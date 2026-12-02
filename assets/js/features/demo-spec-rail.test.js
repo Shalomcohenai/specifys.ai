@@ -12,7 +12,7 @@ test('the demo defers third parties and the user-flow rail wraps', async () => {
   assert.doesNotMatch(page, /highlight\.min\.js/);
   assert.match(css, /flex-wrap:\s*wrap/);
   assert.match(css, /background:\s*#B33A00/);
-  assert.doesNotMatch(stepper, /spec-viewer\.html/);
+  assert.match(stepper, /readFileSync\('pages\/spec-viewer\.html'/);
   assert.doesNotMatch(stepper, /style\.display\s*=\s*'flex'/);
   assert.match(demoCss, /\.spec-content\.active\s*\{[^}]*min-height:\s*720px/s);
   assert.match(demoCss, /Montserrat Fallback/);
