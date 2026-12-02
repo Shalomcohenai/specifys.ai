@@ -4,6 +4,7 @@
 {% assign perf_shell = page.perf_shell | default: layout.perf_shell %}
 {% assign skip_firebase_flag = page.skip_firebase | default: layout.skip_firebase %}
 <body{% if page.page_class %} class="{{ page.page_class }}"{% endif %}{% if page.no_track %} data-no-track="true"{% endif %}{% if perf_shell %} data-perf-shell="{{ perf_shell }}"{% endif %}>
+    <a href="#main-content" class="skip-to-main">Skip to main content</a>
     <!-- Header -->
     {% unless page.hide_header %}
     {% include header.html %}
