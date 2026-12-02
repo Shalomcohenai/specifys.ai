@@ -43,15 +43,7 @@
     
     <!-- CSS - Unified compiled CSS file -->
     <link rel="stylesheet" href="/assets/css/main-compiled.css">
-    <!-- Components -->
-    <link rel="stylesheet" href="/assets/css/components/buttons.css">
-    <!-- Display Utilities -->
-    <link rel="stylesheet" href="/assets/css/utilities/display.css">
-    <!-- Text Utilities -->
-    <link rel="stylesheet" href="/assets/css/utilities/text.css">
-    <!-- Spacing Utilities -->
-    <link rel="stylesheet" href="/assets/css/utilities/spacing.css">
-    <!-- Auth Page Specific Styles -->
+    <!-- Auth Page Specific Styles. Buttons and utilities already ship inside main-compiled.css. -->
     <link rel="stylesheet" href="/assets/css/pages/auth.css">
     
     <!-- Preconnect to external resources -->
@@ -71,10 +63,10 @@
     
     <!-- API base URL - required for POST /api/users/initialize after Google sign-in -->
     <script src="/assets/js/core/config.js"></script>
-    <!-- Page view beacon (config must load first; auth page has no shared head.html include) -->
-    <script src="/assets/js/core/analytics-schema.js"></script>
-    <script src="/assets/js/services/analytics-tracker.js"></script>
-    <script src="/assets/js/ga4-wrapper.js"></script>
+    <!-- Page view beacon. Deferred so it does not block first paint; config.js above stays synchronous. -->
+    <script defer src="/assets/js/core/analytics-schema.js"></script>
+    <script defer src="/assets/js/services/analytics-tracker.js"></script>
+    <script defer src="/assets/js/ga4-wrapper.js"></script>
     <!-- Credits Configuration - Must load before auth scripts -->
     <script src="/assets/js/credits-config.js"></script>
     
