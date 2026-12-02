@@ -33,14 +33,9 @@ jobs:
           cd backend
           npm run build
 
-      - name: Run tests (if configured)
-        run: |
-          cd backend
-          if [ -f "package.json" ] && grep -q '"test"' package.json; then
-            npm test || echo "Tests not configured"
-          else
-            echo "No tests configured, skipping..."
-          fi
+      - name: Run backend unit tests
+        working-directory: backend
+        run: node --test server/*.test.js
 
       - name: Deploy to Render
         env:
