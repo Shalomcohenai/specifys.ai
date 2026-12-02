@@ -181,11 +181,8 @@
     {% assign optimize_lcp = page.optimize_lcp | default: layout.optimize_lcp %}
     {% if optimize_lcp == nil and page.permalink == '/' %}{% assign optimize_lcp = true %}{% endif %}
 
-    {% include critical-shell.html %}
-    <!-- Full stylesheet is compiled from assets/css/main.scss (buttons and utilities included). -->
-    <link rel="preload" href="{{ '/assets/css/main-compiled.css' | relative_url }}" as="style">
-    <link rel="stylesheet" href="{{ '/assets/css/main-compiled.css' | relative_url }}" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="{{ '/assets/css/main-compiled.css' | relative_url }}"></noscript>
+    <!-- Full stylesheet stays render-blocking. Buttons and utilities are already compiled into it, so they are not linked again. Deferring this file regressed homepage LCP. -->
+    <link rel="stylesheet" href="{{ '/assets/css/main-compiled.css' | relative_url }}">
     {% if optimize_lcp %}
     {% include critical-lcp-home.html %}
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
