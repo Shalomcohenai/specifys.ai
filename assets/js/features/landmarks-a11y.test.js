@@ -55,3 +55,17 @@ test('tools map subscribe control clears 4.5:1 and the compare table is named', 
   const pricing = fs.readFileSync('pages/pricing.html', 'utf8');
   assert.match(pricing, /class="plan-compare-scroll"[^>]*aria-label="Free vs Pro feature comparison, scroll horizontally"/);
 });
+
+test('standalone admin academy documents keep their only main', () => {
+  const files = [
+    'pages/admin/academy/index.html',
+    'pages/admin/academy/edit-guide.html',
+    'pages/admin/academy/new-guide.html',
+    'pages/admin/academy/new-category.html',
+  ];
+  for (const file of files) {
+    const html = fs.readFileSync(file, 'utf8');
+    assert.equal(html.startsWith('<!DOCTYPE html>'), true, file);
+    assert.equal((html.match(/<main[\s>]/g) || []).length, 1, file);
+  }
+});
