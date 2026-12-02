@@ -935,9 +935,10 @@ extra_js:
       width: 250px;
     }
 
-    .newsletter-container button {
+    .newsletter-container form button[type="submit"] {
       padding: 0.3rem 0.8rem;
-      background: #FF6B35;
+      min-height: 44px;
+      background: #B33A00;
       color: white;
       border-radius: 5px;
       border: none;
@@ -947,8 +948,8 @@ extra_js:
       overflow: hidden;
     }
 
-    .newsletter-container button:hover {
-      background: #FF8551;
+    .newsletter-container form button[type="submit"]:hover {
+      background: #8F2E00;
     }
 
     .newsletter-container button.loading::after {
