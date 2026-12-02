@@ -181,6 +181,18 @@
     {% assign optimize_lcp = page.optimize_lcp | default: layout.optimize_lcp %}
     {% if optimize_lcp == nil and page.permalink == '/' %}{% assign optimize_lcp = true %}{% endif %}
 
+    {% assign asset_v = site.time | date: '%s' %}
+    {% if page.preload_extra_js and page.extra_js %}
+      {% for js in page.extra_js %}
+    <link rel="preload" href="{{ js | relative_url }}?v={{ asset_v }}" as="script">
+      {% endfor %}
+    {% endif %}
+    {% if page.preload_fetch %}
+      {% for src in page.preload_fetch %}
+    <link rel="preload" href="{{ src | relative_url }}" as="fetch" crossorigin>
+      {% endfor %}
+    {% endif %}
+
     <!-- CSS - Unified compiled CSS file -->
     <link rel="stylesheet" href="{{ '/assets/css/main-compiled.css' | relative_url }}">
     <!-- Components -->
