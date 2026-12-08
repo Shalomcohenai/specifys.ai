@@ -36,6 +36,86 @@
       "statusCode": 301
     },
     {
+      "source": "/Demo.html",
+      "destination": "/pages/demo-spec.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/ToolPicker",
+      "destination": "/pages/ToolPicker.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/ToolPicker.html",
+      "destination": "/pages/ToolPicker.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/ToolPicker/",
+      "destination": "/pages/ToolPicker.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/about",
+      "destination": "/pages/about.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/about.html",
+      "destination": "/pages/about.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/about/",
+      "destination": "/pages/about.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/article1.html",
+      "destination": "/2025/09/26/article1/",
+      "statusCode": 301
+    },
+    {
+      "source": "/article2.html",
+      "destination": "/2025/09/26/article2/",
+      "statusCode": 301
+    },
+    {
+      "source": "/article3.html",
+      "destination": "/2025/09/26/article3/",
+      "statusCode": 301
+    },
+    {
+      "source": "/article4.html",
+      "destination": "/2025/09/26/article4/",
+      "statusCode": 301
+    },
+    {
+      "source": "/article5.html",
+      "destination": "/2025/09/26/article5/",
+      "statusCode": 301
+    },
+    {
+      "source": "/article6.html",
+      "destination": "/2025/09/26/article6/",
+      "statusCode": 301
+    },
+    {
+      "source": "/article7.html",
+      "destination": "/2025/09/26/article7/",
+      "statusCode": 301
+    },
+    {
+      "source": "/article8.html",
+      "destination": "/2025/09/26/article8/",
+      "statusCode": 301
+    },
+    {
+      "source": "/article9.html",
+      "destination": "/2025/09/26/article9/",
+      "statusCode": 301
+    },
+    {
       "source": "/articles.html",
       "destination": "/blog/",
       "statusCode": 301
@@ -401,6 +481,11 @@
       "statusCode": 301
     },
     {
+      "source": "/blog/map/vibe-coding-tools-map.html",
+      "destination": "/tools/map/vibe-coding-tools-map.html",
+      "statusCode": 301
+    },
+    {
       "source": "/blog/navigating-the-vibe-coding-chaos-a-deep-dive-into-claude-codes-outage-and-the-shift-to-google-antigravity.html",
       "destination": "/2026/03/03/navigating-the-vibe-coding-chaos-a-deep-dive-into-claude-codes-outage-and-the-shift-to-google-antigravity/",
       "statusCode": 301
@@ -711,8 +796,48 @@
       "statusCode": 301
     },
     {
+      "source": "/contact",
+      "destination": "/pages/contact.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/contact.html",
+      "destination": "/pages/contact.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/contact/",
+      "destination": "/pages/contact.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/how",
+      "destination": "/pages/how.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/how/",
+      "destination": "/pages/how.html",
+      "statusCode": 301
+    },
+    {
       "source": "/index.html",
       "destination": "/",
+      "statusCode": 301
+    },
+    {
+      "source": "/login",
+      "destination": "/pages/auth.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/login/",
+      "destination": "/pages/auth.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/map/vibe-coding-tools-map.html",
+      "destination": "/tools/map/vibe-coding-tools-map.html",
       "statusCode": 301
     },
     {
@@ -728,6 +853,81 @@
     {
       "source": "/pages/articles.html",
       "destination": "/blog/",
+      "statusCode": 301
+    },
+    {
+      "source": "/pages/demo.html",
+      "destination": "/pages/demo-spec.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/pages/research.html",
+      "destination": "/pages/legacy-viewer.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/pages/spec.html",
+      "destination": "/pages/legacy-viewer.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/privacy",
+      "destination": "/pages/privacy.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/privacy.html",
+      "destination": "/pages/privacy.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/privacy/",
+      "destination": "/pages/privacy.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/register",
+      "destination": "/pages/auth.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/register.html",
+      "destination": "/pages/auth.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/register/",
+      "destination": "/pages/auth.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/signup",
+      "destination": "/pages/auth.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/signup.html",
+      "destination": "/pages/auth.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/signup/",
+      "destination": "/pages/auth.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/terms",
+      "destination": "/pages/terms.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/terms.html",
+      "destination": "/pages/terms.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/terms/",
+      "destination": "/pages/terms.html",
       "statusCode": 301
     }
   ],
