@@ -92,6 +92,14 @@ app.use(compression({
     if (req.headers['x-no-compression']) {
       return false;
     }
+    // Do not compress MCP v2 SSE — buffering breaks event streams
+    const path = req.path || '';
+    if (path === '/api/v2/mcp' || path.endsWith('/v2/mcp')) {
+      const accept = String(req.headers.accept || '');
+      if (accept.includes('text/event-stream')) return false;
+      const ct = String(res.getHeader?.('Content-Type') || '');
+      if (ct.includes('text/event-stream')) return false;
+    }
     // Use compression for all text-based content
     return compression.filter(req, res);
   },
@@ -398,6 +406,12 @@ const { verifyApiKey } = require('./mcp-auth');
 const mcpRoutes = require('./mcp-routes');
 app.use('/api/mcp', verifyApiKey, mcpRoutes);
 logger.info({ type: 'route_mounted', path: '/api/mcp' }, '[UNIFIED SERVER] ✅ MCP routes mounted');
+
+// Sprint 3 Wave 1 — AI Development Control Plane (workspace sync + scoped tokens + MCP v2)
+// Legacy /api/mcp above remains untouched for existing specifys-mcp-server clients.
+logger.info({ type: 'route_mount', path: '/api/v2', route: 'controlPlane' }, '[UNIFIED SERVER] 📌 Mounting control-plane routes');
+app.use('/api/v2', require('./control-plane'));
+logger.info({ type: 'route_mounted', path: '/api/v2' }, '[UNIFIED SERVER] ✅ Control-plane routes mounted');
 
 // Credits routes for credit management (OLD - REMOVED)
 // Old routes have been removed. V2 routes have been removed. V3 is now the only active system.
