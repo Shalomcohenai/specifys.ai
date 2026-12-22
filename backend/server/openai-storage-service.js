@@ -1094,9 +1094,11 @@ Return ONLY the corrected Mermaid code.`;
       }
 
       const model = resolveChatModel(options.model);
+      const instructions =
+        (options.instructions && String(options.instructions).trim()) || SPEC_CHAT_INSTRUCTIONS;
       const body = {
         model,
-        instructions: SPEC_CHAT_INSTRUCTIONS,
+        instructions,
         input: [{ role: 'user', content: message }],
         conversation: conversationId,
         tools: [
@@ -1108,6 +1110,10 @@ Return ONLY the corrected Mermaid code.`;
         store: true,
         include: ['file_search_call.results']
       };
+
+      if (options.textFormat) {
+        body.text = { format: options.textFormat };
+      }
 
       if (options.previousResponseId) {
         // previous_response_id cannot be combined with conversation in some API versions;
@@ -1336,6 +1342,93 @@ IMPORTANT: Answer based on the context and knowledge you have about this specifi
 
       throw error;
     }
+  }
+
+  /**
+   * Stateless Responses API call with structured JSON output (no conversation / file_search).
+   * Used by Living AI refinement (impact-preview, refine-section).
+   * @param {{ instructions: string, input: string|Array, schema: object, schemaName: string, model?: string, strict?: boolean }} opts
+   * @returns {Promise<object>} Parsed JSON object
+   */
+  async createJsonResponse(opts = {}) {
+    const requestId = `json-response-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    const startTime = Date.now();
+    const model = resolveChatModel(opts.model);
+    const schemaName = opts.schemaName || 'structured_output';
+    const input =
+      typeof opts.input === 'string'
+        ? [{ role: 'user', content: opts.input }]
+        : Array.isArray(opts.input)
+          ? opts.input
+          : [{ role: 'user', content: JSON.stringify(opts.input || {}) }];
+
+    const body = {
+      model,
+      instructions: opts.instructions || 'Return valid JSON matching the requested schema.',
+      input,
+      text: {
+        format: {
+          type: 'json_schema',
+          name: schemaName,
+          strict: opts.strict === true,
+          schema: opts.schema || { type: 'object', additionalProperties: true }
+        }
+      },
+      store: false
+    };
+
+    logger.debug({ requestId, model, schemaName }, '[openai-storage] createJsonResponse - Starting');
+
+    const response = await this._fetch(`${this.baseURL}/responses`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      logger.error(
+        { requestId, status: response.status, errorText: errorText.slice(0, 500) },
+        '[openai-storage] createJsonResponse - Error'
+      );
+      throw new Error(`Responses API failed: ${errorText}`);
+    }
+
+    const data = await response.json();
+    const text = this.extractResponseText(data);
+    if (!text) {
+      throw new Error('No response text from Responses API');
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (_) {
+      const start = text.indexOf('{');
+      const end = text.lastIndexOf('}');
+      if (start >= 0 && end > start) {
+        parsed = JSON.parse(text.slice(start, end + 1));
+      } else {
+        throw new Error('Failed to parse JSON from Responses API');
+      }
+    }
+
+    logger.info(
+      {
+        requestId,
+        model,
+        schemaName,
+        duration: `${Date.now() - startTime}ms`,
+        inputTokens: data.usage?.input_tokens,
+        outputTokens: data.usage?.output_tokens
+      },
+      '[openai-storage] createJsonResponse - Success'
+    );
+
+    return parsed;
   }
 }
 

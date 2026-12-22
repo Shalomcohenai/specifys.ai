@@ -161,11 +161,16 @@ router.post('/message', verifyFirebaseToken, async (req, res, next) => {
       logger.debug({ requestId, newThreadId: currentThreadId }, '[chat-routes] New thread created');
     }
     
+    // Project-aware instructions: live overview / requirements / architecture / tasks
+    // injected as a stable instructions prefix (prompt-cache friendly).
+    const projectInstructions = chatService.buildProjectAwareInstructions(specData);
+    const sendOptions = { instructions: projectInstructions };
+
     // Send message with retry
     const response = await retryWithBackoff(
       async () => {
         try {
-          return await openaiStorage.sendMessage(currentThreadId, assistantId, message);
+          return await openaiStorage.sendMessage(currentThreadId, assistantId, message, sendOptions);
         } catch (error) {
           // If assistant is corrupted, try to recreate it
           if (isRetryableError(error) && specData.openaiFileId) {
@@ -175,7 +180,7 @@ router.post('/message', verifyFirebaseToken, async (req, res, next) => {
               // Create new thread for new assistant
               const newThreadId = await chatService.createThread(specId, userId, requestId);
               return {
-                response: await openaiStorage.sendMessage(newThreadId, newAssistantId, message),
+                response: await openaiStorage.sendMessage(newThreadId, newAssistantId, message, sendOptions),
                 threadId: newThreadId,
                 assistantId: newAssistantId
               };
@@ -191,10 +196,15 @@ router.post('/message', verifyFirebaseToken, async (req, res, next) => {
       }
     );
 
+    const rawResponse = response.response || response;
+    const { reply, suggestedActions } = chatService.parseChatResponseWithActions(rawResponse);
+
     // Handle response (might include new threadId/assistantId if assistant was recreated)
+    // Keep `response` as a string for backwards compatibility with existing clients.
     const result = {
       success: true,
-      response: response.response || response
+      response: reply || (typeof rawResponse === 'string' ? rawResponse : String(rawResponse || '')),
+      suggestedActions
     };
     
     // Always include threadId (either original or newly created)
@@ -206,7 +216,10 @@ router.post('/message', verifyFirebaseToken, async (req, res, next) => {
       result.assistantId = assistantId;
     }
     
-    logger.info({ requestId, specId, userId }, '[chat-routes] POST /message - Success');
+    logger.info(
+      { requestId, specId, userId, suggestedActionCount: suggestedActions.length },
+      '[chat-routes] POST /message - Success'
+    );
     res.json(result);
     
   } catch (error) {

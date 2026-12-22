@@ -8,6 +8,12 @@
 const { db, admin } = require('./firebase-admin');
 const { logger } = require('./logger');
 const { retryWithBackoff, shouldRecreateAssistant, isRetryableError } = require('./retry-handler');
+const {
+  buildProjectAwareInstructions,
+  buildWorkspaceContext,
+  parseChatResponseWithActions
+} = require('./living-ai-refinement-service');
+const { SPEC_CHAT_INSTRUCTIONS } = require('./spec-chat-prompts');
 
 class ChatService {
   constructor(openaiStorage) {
@@ -359,6 +365,34 @@ class ChatService {
     this.assistantCache.clear();
     this.threadCache.clear();
     logger.debug('[chat-service] All caches cleared');
+  }
+
+  /**
+   * Build project-aware Responses instructions (stable base + live workspace context).
+   * Keeps file_search base instructions intact and appends structured workspace state
+   * so prompt-prefix caching remains stable across turns when the workspace is unchanged.
+   * @param {object} specData
+   * @returns {string}
+   */
+  buildProjectAwareInstructions(specData) {
+    return buildProjectAwareInstructions(specData, SPEC_CHAT_INSTRUCTIONS);
+  }
+
+  /**
+   * @param {object} specData
+   * @returns {string}
+   */
+  buildWorkspaceContext(specData) {
+    return buildWorkspaceContext(specData);
+  }
+
+  /**
+   * Parse model output into reply + optional suggestedActions (backwards-compatible).
+   * @param {string|object} response
+   * @returns {{ reply: string, suggestedActions: Array<object> }}
+   */
+  parseChatResponseWithActions(response) {
+    return parseChatResponseWithActions(response);
   }
 }
 
