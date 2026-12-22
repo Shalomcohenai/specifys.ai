@@ -588,6 +588,90 @@
     }, { entityId: specId || 'locked_edit', entityType: 'ux' });
   }
 
+  // ----- Sprint 2 living-workspace activation helpers -----
+
+  function trackWorkspaceTabViewed(tabName, extra = {}) {
+    return trackCanonicalEvent('workspace_tab_viewed', {
+      tab_name: tabName || 'unknown',
+      ...extra
+    }, { entityId: extra.spec_id || tabName || 'tab', entityType: 'workspace' });
+  }
+
+  function trackRequirementEdited(requirementId, extra = {}) {
+    return trackCanonicalEvent('requirement_edited', {
+      requirement_id: requirementId || 'unknown',
+      ...extra
+    }, { entityId: extra.spec_id || requirementId || 'requirement', entityType: 'workspace' });
+  }
+
+  function trackInlineAiRefineApplied(target, extra = {}) {
+    return trackCanonicalEvent('inline_ai_refine_applied', {
+      target: target || 'unknown',
+      ...extra
+    }, { entityId: extra.spec_id || target || 'refine', entityType: 'workspace' });
+  }
+
+  function trackImpactPreviewViewed(extra = {}) {
+    return trackCanonicalEvent('impact_preview_viewed', {
+      ...extra
+    }, { entityId: extra.spec_id || extra.change_id || 'impact', entityType: 'workspace' });
+  }
+
+  function trackVersionRestored(versionId, extra = {}) {
+    return trackCanonicalEvent('version_restored', {
+      version_id: versionId || 'unknown',
+      ...extra
+    }, { entityId: extra.spec_id || versionId || 'version', entityType: 'workspace' });
+  }
+
+  function trackChatApplyToSpecClicked(extra = {}) {
+    return trackCanonicalEvent('chat_apply_to_spec_clicked', {
+      ...extra
+    }, { entityId: extra.spec_id || extra.message_id || 'chat_apply', entityType: 'workspace' });
+  }
+
+  function trackTaskChecked(taskId, extra = {}) {
+    return trackCanonicalEvent('task_checked', {
+      task_id: taskId || 'unknown',
+      checked: extra.checked !== undefined ? extra.checked : true,
+      ...extra
+    }, { entityId: extra.spec_id || taskId || 'task', entityType: 'workspace' });
+  }
+
+  function trackTaskPromptCopied(taskId, extra = {}) {
+    return trackCanonicalEvent('task_prompt_copied', {
+      task_id: taskId || 'unknown',
+      ...extra
+    }, { entityId: extra.template_id || extra.spec_id || taskId || 'task_prompt', entityType: 'workspace' });
+  }
+
+  function trackAgentPackExported(exportFormat, extra = {}) {
+    return trackCanonicalEvent('agent_pack_exported', {
+      export_format: exportFormat || 'unknown',
+      ...extra
+    }, { entityId: extra.spec_id || exportFormat || 'agent_pack', entityType: 'workspace' });
+  }
+
+  function trackShareLinkCreated(extra = {}) {
+    return trackCanonicalEvent('share_link_created', {
+      ...extra
+    }, { entityId: extra.spec_id || 'share', entityType: 'workspace' });
+  }
+
+  function trackTemplateExplored(templateId, extra = {}) {
+    return trackCanonicalEvent('template_explored', {
+      template_id: templateId || 'unknown',
+      ...extra
+    }, { entityId: templateId || 'template', entityType: 'template' });
+  }
+
+  function trackTemplateCloned(templateId, extra = {}) {
+    return trackCanonicalEvent('template_cloned', {
+      template_id: templateId || 'unknown',
+      ...extra
+    }, { entityId: templateId || 'template', entityType: 'template' });
+  }
+
   /**
    * Count the caller's specs and emit project_created (+ second_project_created when count === 2).
    */
@@ -667,6 +751,19 @@
     trackMcpConnected,
     trackUserReturned,
     trackOverviewEdited,
-    trackLockedEditClicked
+    trackLockedEditClicked,
+    // Sprint 2 living-workspace activation
+    trackWorkspaceTabViewed,
+    trackRequirementEdited,
+    trackInlineAiRefineApplied,
+    trackImpactPreviewViewed,
+    trackVersionRestored,
+    trackChatApplyToSpecClicked,
+    trackTaskChecked,
+    trackTaskPromptCopied,
+    trackAgentPackExported,
+    trackShareLinkCreated,
+    trackTemplateExplored,
+    trackTemplateCloned
   };
 })();

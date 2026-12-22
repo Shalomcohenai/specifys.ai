@@ -10,10 +10,11 @@ sitemap: false
 ## Entity
 
 - **Name:** Specifys.ai
-- **Category:** AI app specification generator / planning platform
+- **Category:** AI Specification Workspace / living specs & Agent Packs
 - **URL:** https://www.specifys-ai.com/
 - **Pricing:** Free tier; Specifys Pro $1.99/month (unlimited specs, editing, mockups, exports)
 - **Users:** founders, product managers, developers using vibe coding workflows
+- **Workspace:** Overview, REQ-### Requirements, Architecture, Dev Tasks, AI Project Chat, Refine with AI, Change Impact Preview, Version History, Apply to Spec, Agent Pack (AGENTS.md, CLAUDE.md, PRD.md, tasks.md), Share Links
 
 ## Specifys vs Lovable
 
@@ -34,6 +35,14 @@ Vibe coding = building via natural language + AI code generation. Risk: skipping
 ## App specification (pillar)
 
 A strong app spec includes overview, user flows, technical/API/data models, security, and launch SEO/GEO checklist. Specifys.ai generates these sections automatically from a guided interview.
+
+## Living spec & Agent Packs
+
+Guide: /pages/guides/living-spec-agents-md-claude-md.html — idea → living workspace → AGENTS.md / CLAUDE.md / tasks.md templates; why static prompts drift.
+
+## Spec-driven vs vibe coding
+
+Guide: /pages/guides/spec-driven-development-vs-vibe-coding.html — comparison table, sync checklist, hybrid workflow CTA into Specifys workspace.
 
 ## Academy highlights
 

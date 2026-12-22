@@ -9,6 +9,8 @@ import * as UiRenderer from './modules/UiRenderer.js';
 import * as DiagramEngine from './modules/DiagramEngine.js';
 import * as PromptEngine from './modules/PromptEngine.js';
 import * as OverviewReadiness from './modules/overviewReadiness.js';
+import { WORKSPACE_HEADER_HOOKS, WORKSPACE_PRIMARY_TABS } from './modules/workspace/WorkspaceState.js';
+import * as WorkspaceHub from './modules/workspace/WorkspaceHub.js';
 
 window.SPEC_SCROLL_ORDER = SPEC_SCROLL_ORDER;
 
@@ -18,6 +20,9 @@ window.uiRenderer = UiRenderer;
 window.diagramEngine = DiagramEngine;
 window.promptEngine = PromptEngine;
 window.overviewReadiness = OverviewReadiness;
+window.workspaceHub = WorkspaceHub.api;
+window.WORKSPACE_HEADER_HOOKS = WORKSPACE_HEADER_HOOKS;
+window.WORKSPACE_PRIMARY_TABS = WORKSPACE_PRIMARY_TABS;
 
 // main.js (deferred classic) can render Overview before this module assigns uiRenderer.
 // Re-render once so enriched sections (personas, epics) appear in the correct core-first order.
@@ -39,6 +44,11 @@ window.addEventListener('load', () => {
   attachDiagramBridge(window);
   window.showTab = TabManager.showTab;
   TabManager.attach({ dataService: DataService });
+  try {
+    WorkspaceHub.attachWorkspaceHub();
+  } catch (error) {
+    console.warn('[coordinator] workspace hub attach failed', error);
+  }
   window.generateMockupSpec = MockupService.generate;
   window.retryMockup = MockupService.retry;
   window.displayMockup = MockupService.display;

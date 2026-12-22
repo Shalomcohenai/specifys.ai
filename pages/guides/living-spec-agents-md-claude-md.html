@@ -1,0 +1,174 @@
+---
+layout: default
+title: "Turn a Product Idea into a Living Spec & AGENTS.md / CLAUDE.md"
+description: "Practical guide: turn a product idea into a living spec, copyable AGENTS.md + tasks.md templates for Cursor and Claude Code, and why static prompts drift."
+permalink: /pages/guides/living-spec-agents-md-claude-md.html
+extra_css:
+  - /assets/css/pages/ai-content-pages.css
+keywords: AGENTS.md, CLAUDE.md, living spec, Cursor, Claude Code, Agent Pack, product idea to PRD
+---
+
+<div class="content-box">
+  <article>
+    <h1>How to Turn a Product Idea into a Living Spec &amp; <code>AGENTS.md</code> / <code>CLAUDE.md</code> for Cursor and Claude Code</h1>
+    <p>
+      Most AI coding sessions start with a clever prompt and end with a repo that no longer matches the original intent.
+      The fix is not a longer prompt — it is a <strong>living specification</strong> that stays in sync with requirements,
+      architecture, and coding tasks, plus agent entry files (<code>AGENTS.md</code>, <code>CLAUDE.md</code>) that point tools at that source of truth.
+    </p>
+    <p>
+      This guide walks through a practical workflow, gives you copyable templates, explains why static prompts drift,
+      and shows how <a href="/">Specifys.ai — The AI Specification Workspace</a> produces the same artifacts with one export.
+    </p>
+
+    <section>
+      <h2>Why static prompts drift</h2>
+      <p>Static prompts and one-shot PRDs fail for predictable reasons:</p>
+      <ul>
+        <li><strong>Chat history is not a system of record.</strong> Decisions live in threads agents never re-read.</li>
+        <li><strong>Requirements lose IDs.</strong> Without <code>REQ-###</code> style anchors, agents cannot cite or update a single requirement.</li>
+        <li><strong>Architecture and tasks diverge.</strong> You change the data model in code; the markdown plan stays frozen.</li>
+        <li><strong>Agent files go stale.</strong> An <code>AGENTS.md</code> written on day one describes a product that no longer exists by day ten.</li>
+      </ul>
+      <p>
+        A living spec treats Overview, Requirements, Architecture, and Dev Tasks as one workspace you refine over time —
+        then regenerates Agent Packs so Cursor, Claude Code, and Codex always load current context.
+      </p>
+    </section>
+
+    <section>
+      <h2>Workflow: idea → living spec → agent files</h2>
+      <ol>
+        <li><strong>Capture the brief</strong> — problem, users, must-haves, non-goals, constraints.</li>
+        <li><strong>Lock an Overview</strong> — edit freely before you commit; this becomes the north star.</li>
+        <li><strong>Structure requirements</strong> — assign stable IDs (<code>REQ-001</code>…) with acceptance criteria.</li>
+        <li><strong>Document architecture</strong> — stack, data model, auth, key APIs, deployment shape.</li>
+        <li><strong>Derive Dev Tasks</strong> — map implementation work to requirement IDs.</li>
+        <li><strong>Export agent context</strong> — <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>PRD.md</code>, <code>tasks.md</code>.</li>
+        <li><strong>Refine in place</strong> — when scope changes, update the workspace, preview impact, restore if needed, re-export.</li>
+      </ol>
+      <p>
+        In Specifys.ai this is the Project Workspace flow: Overview, structured <code>REQ-###</code> Requirements,
+        Architecture, Dev Tasks, AI Project Chat with 1-click Apply to Spec, Refine with AI, Change Impact Preview,
+        Version History with 1-click restore, and a 1-click <strong>Agent Pack</strong> export.
+      </p>
+    </section>
+
+    <section>
+      <h2>Copyable <code>AGENTS.md</code> template</h2>
+      <p>Drop this at the repo root. Replace bracketed sections with your product facts — or export it from Specifys.</p>
+<pre><code># AGENTS.md
+
+## Product
+- Name: [Product name]
+- One-liner: [Who it is for + the job it does]
+- Non-goals: [Explicit out-of-scope items]
+
+## Source of truth
+- Living spec / PRD: [link or path to PRD.md]
+- Requirements: cite REQ-IDs; do not invent scope
+- Architecture: follow Architecture section before adding libraries
+
+## Coding rules
+- Prefer small, reviewable diffs mapped to a REQ-ID
+- Ask before changing auth, billing, or data model
+- Update tasks.md status when a task is done
+- Never commit secrets; use env vars
+
+## Stack constraints
+- Frontend: [e.g. Next.js]
+- Backend: [e.g. Node API]
+- Data: [e.g. Postgres]
+- Hosting: [e.g. Vercel]
+
+## Current focus
+- Active REQ-IDs: [REQ-012, REQ-018]
+- Do not start unrelated epics
+</code></pre>
+    </section>
+
+    <section>
+      <h2>Copyable <code>tasks.md</code> template</h2>
+<pre><code># tasks.md
+
+## Sprint / focus
+- Goal: [Outcome for this coding session]
+- Spec version: [date or workspace version]
+
+## Tasks
+- [ ] T-001 — [Implement signup email flow] (REQ-004)
+- [ ] T-002 — [Add RLS policies for projects] (REQ-011)
+- [ ] T-003 — [Wire Agent Pack export UI] (REQ-022)
+
+## Done
+- [x] T-000 — [Scaffold repo] (REQ-001)
+
+## Blocked
+- T-004 — Waiting on API key for [service] (REQ-015)
+</code></pre>
+      <p>
+        Pair <code>tasks.md</code> with a short <code>CLAUDE.md</code> (or Cursor rules) that says:
+        “Read <code>AGENTS.md</code> and <code>PRD.md</code> first; only implement open tasks; cite REQ-IDs in commits.”
+      </p>
+    </section>
+
+    <section>
+      <h2>Minimal <code>CLAUDE.md</code> stub</h2>
+<pre><code># CLAUDE.md
+
+Before writing code:
+1. Read AGENTS.md and PRD.md
+2. Confirm the task ID and REQ-ID in tasks.md
+3. Summarize the change plan in 3 bullets
+4. Implement only what the REQ acceptance criteria require
+
+After coding:
+- Mark the task done in tasks.md
+- Note any new REQ gaps instead of silently expanding scope
+</code></pre>
+    </section>
+
+    <section>
+      <h2>Do this in Specifys.ai instead of hand-maintaining drift</h2>
+      <p>
+        Hand-written templates work until the second major pivot. Specifys.ai keeps the same surfaces as a
+        <strong>persistent Project Workspace</strong>, then regenerates the Agent Pack when you change the spec:
+      </p>
+      <ul>
+        <li>Overview + structured <code>REQ-###</code> Requirements + Architecture + Dev Tasks + AI Project Chat</li>
+        <li>Inline Refine with AI, Change Impact Preview, Version History with 1-click restore</li>
+        <li>1-click Apply to Spec from AI Chat</li>
+        <li>1-click Agent Pack: <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>PRD.md</code>, <code>tasks.md</code></li>
+        <li>Opt-in read-only Share Links for review</li>
+      </ul>
+      <p>
+        <a href="/?autoStart=true">Open The AI Specification Workspace</a> —
+        or read <a href="/pages/how.html">how the workspace works</a> and
+        <a href="/pages/guides/spec-driven-development-vs-vibe-coding.html">spec-driven development vs vibe coding</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2>Related reading</h2>
+      <ul>
+        <li><a href="/pages/guides/app-specification.html">App specification guide</a></li>
+        <li><a href="/pages/guides/vibe-coding.html">Vibe coding guide</a></li>
+        <li><a href="/pages/cursor-windsurf-integration.html">Cursor &amp; Windsurf integration</a></li>
+        <li><a href="/pages/example-specs.html">Example specs library</a></li>
+      </ul>
+    </section>
+  </article>
+</div>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": ["Article", "TechArticle"],
+  "headline": "How to Turn a Product Idea into a Living Spec & AGENTS.md / CLAUDE.md for Cursor and Claude Code",
+  "description": "Practical guide: turn a product idea into a living spec, copyable AGENTS.md + tasks.md templates for Cursor and Claude Code, and why static prompts drift.",
+  "author": { "@type": "Organization", "name": "Specifys.ai" },
+  "publisher": { "@type": "Organization", "name": "Specifys.ai", "url": "https://www.specifys-ai.com" },
+  "mainEntityOfPage": "https://www.specifys-ai.com/pages/guides/living-spec-agents-md-claude-md.html",
+  "about": ["AGENTS.md", "CLAUDE.md", "living specification", "Cursor", "Claude Code"]
+}
+</script>

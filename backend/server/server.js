@@ -383,6 +383,12 @@ const specsRoutes = require('./specs-routes');
 app.use('/api/specs', specsRoutes);
 logger.info({ type: 'route_mounted', path: '/api/specs' }, '[UNIFIED SERVER] ✅ Specs routes mounted');
 
+// Living AI refinement engine (impact-preview, refine-section, versions, apply-chat-action)
+logger.info({ type: 'route_mount', path: '/api/specs', route: 'livingAiRoutes' }, '[UNIFIED SERVER] 📌 Mounting living AI routes');
+const livingAiRoutes = require('./living-ai-routes');
+app.use('/api/specs', livingAiRoutes);
+logger.info({ type: 'route_mounted', path: '/api/specs', route: 'livingAiRoutes' }, '[UNIFIED SERVER] ✅ Living AI routes mounted');
+
 // Opt-in read-only share links (S2-WP4) — single-line mount; routes own their full paths
 app.use(require('./share-routes'));
 

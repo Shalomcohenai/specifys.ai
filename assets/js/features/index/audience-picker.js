@@ -8,32 +8,32 @@
 
   const MESSAGING = {
     founder: {
-      h1: 'Plan your startup before AI writes a single line of code',
-      tagline: 'Stop prompting. Start planning.',
+      h1: 'Turn your startup idea into a living AI Specification Workspace',
+      tagline: 'Overview, REQ-###, Architecture, and Agent Packs that stay in sync.',
       cta: 'Start free',
       seeExample: 'See example'
     },
     developer: {
-      h1: 'Give AI the plan it needs before it writes code',
-      tagline: 'Stop prompting. Start planning.',
+      h1: 'Keep requirements, architecture, and Agent Packs in sync while you code',
+      tagline: 'Export AGENTS.md + CLAUDE.md for Cursor, Claude Code, and Codex.',
       cta: 'Start free',
       seeExample: 'See example'
     },
     pm: {
-      h1: 'Align your team with a PRD in minutes',
-      tagline: 'Stop prompting. Start planning.',
-      cta: 'Create a PRD',
+      h1: 'One workspace for Overview, REQ-###, Architecture, and Dev Tasks',
+      tagline: 'Refine with AI, preview impact, restore versions in one click.',
+      cta: 'Open a workspace',
       seeExample: 'See example'
     },
     agency: {
-      h1: 'Deliver client-ready specs in one sitting',
-      tagline: 'Stop prompting. Start planning.',
-      cta: 'Generate client spec',
+      h1: 'Deliver living client specs with Agent Packs and Share Links',
+      tagline: 'Read-only review links plus 1-click Apply to Spec from AI Chat.',
+      cta: 'Generate client workspace',
       seeExample: 'See example'
     },
     default: {
-      h1: 'Plan your app before AI writes a single line of code',
-      tagline: 'Stop prompting. Start planning.',
+      h1: 'The AI Specification Workspace for builders who ship with agents',
+      tagline: 'Living specs, REQ-### requirements, and 1-click Agent Packs — not a one-shot generator.',
       cta: 'Start free',
       seeExample: 'See example'
     }
