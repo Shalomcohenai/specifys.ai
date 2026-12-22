@@ -1,0 +1,116 @@
+import { el, escapeHtml } from './dom.js';
+
+/**
+ * @param {object} task
+ */
+export function buildAgentBriefClipboardText(task) {
+  const reqs = (task.requirementIds || []).join(', ') || '—';
+  return [
+    `# ${task.id} · ${task.title}`,
+    '',
+    task.description || '',
+    '',
+    `Requirements: ${reqs}`,
+    '',
+    '## Agent brief',
+    task.agentBrief || ''
+  ].join('\n');
+}
+
+/**
+ * @param {Array<object>} tasks
+ * @param {{selectedId?: string|null}} [opts]
+ */
+export function renderTasksHtml(tasks = [], opts = {}) {
+  const columns = [
+    { key: 'todo', label: 'To do' },
+    { key: 'in_progress', label: 'In progress' },
+    { key: 'done', label: 'Done' }
+  ];
+
+  const boards = columns
+    .map((col) => {
+      const cards = tasks
+        .filter((t) => t.status === col.key)
+        .map((task) => {
+          const selected = task.id === opts.selectedId ? ' is-selected' : '';
+          const pills = (task.requirementIds || [])
+            .map((id) =>
+              el(
+                'button',
+                {
+                  type: 'button',
+                  class: 's2-req-chip',
+                  'data-entity-type': 'requirement',
+                  'data-entity-id': id,
+                  'data-action': 'select-requirement'
+                },
+                escapeHtml(id)
+              )
+            )
+            .join('');
+
+          return el(
+            'article',
+            {
+              class: `s2-task-card${selected}`,
+              'data-entity-type': 'task',
+              'data-entity-id': task.id,
+              'data-action': 'select-task',
+              tabindex: '0',
+              role: 'button'
+            },
+            [
+              el('div', { class: 's2-task-card-head' }, [
+                el('span', { class: 's2-task-id' }, escapeHtml(task.id)),
+                el('span', { class: `s2-status s2-status-${escapeHtml(task.status)}` }, escapeHtml(task.status))
+              ]),
+              el('h3', {}, escapeHtml(task.title)),
+              el('p', {}, escapeHtml(task.description || '')),
+              el('div', { class: 's2-wf-chips' }, pills),
+              el('div', { class: 's2-task-actions' }, [
+                el(
+                  'a',
+                  {
+                    class: 's2-btn s2-btn-primary',
+                    href: '/pages/workspace.html',
+                    'data-action': 'open-control-plane'
+                  },
+                  'Open in Control Plane Workspace'
+                ),
+                el(
+                  'button',
+                  {
+                    type: 'button',
+                    class: 's2-btn s2-btn-ghost',
+                    'data-action': 'copy-agent-brief',
+                    'data-task-id': task.id
+                  },
+                  'Copy Agent Brief'
+                )
+              ])
+            ]
+          );
+        })
+        .join('');
+
+      return el('div', { class: 's2-task-column', 'data-status': col.key }, [
+        el('h3', { class: 's2-task-column-title' }, escapeHtml(col.label)),
+        el('div', { class: 's2-task-column-body' }, cards || el('p', { class: 's2-muted' }, 'Empty'))
+      ]);
+    })
+    .join('');
+
+  return el('section', { class: 's2-tasks' }, [
+    el('header', { class: 's2-section-header' }, [
+      el('p', { class: 's2-kicker' }, 'Tasks'),
+      el('h2', { class: 's2-section-title' }, 'Execution board'),
+      el(
+        'p',
+        { class: 's2-section-sub' },
+        'Jump into the Control Plane Workspace or copy an agent-ready brief.'
+      )
+    ]),
+    el('div', { class: 's2-task-board' }, boards)
+  ]);
+}
