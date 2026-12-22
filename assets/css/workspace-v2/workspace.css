@@ -33,7 +33,6 @@ body {
   margin: 0;
   min-height: 100%;
   max-width: 100vw;
-  overflow-x: hidden;
   color-scheme: light;
   background:
     radial-gradient(circle at 12% -10%, rgba(15, 122, 108, 0.1), transparent 42%),
@@ -44,15 +43,20 @@ body {
 
 body.ws-page {
   min-height: 100vh;
-  overflow-x: hidden;
 }
 
 #workspace-root {
   min-height: 100vh;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .ws-shell {
   min-height: 100vh;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -234,9 +238,12 @@ body.ws-page {
 
 .ws-body {
   display: grid;
-  grid-template-columns: var(--ws-nav-w) 1fr;
+  grid-template-columns: var(--ws-nav-w) minmax(0, 1fr);
   flex: 1;
   min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .ws-nav {
@@ -402,22 +409,43 @@ body.ws-page {
 
 .ws-grid-2 {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 1.25rem;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+
+.ws-grid-2 > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ws-stack {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ws-mt {
   margin-top: 1.25rem;
 }
 
+.ws-panel,
+.ws-panel__header {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .ws-table-wrap {
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
   border: 1px solid var(--ws-line);
   border-radius: var(--ws-radius);
   background: var(--ws-surface);
@@ -425,7 +453,8 @@ body.ws-page {
 }
 
 .ws-table {
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   border-collapse: collapse;
   font-size: 0.92rem;
 }
@@ -517,6 +546,10 @@ body.ws-page {
   background: var(--ws-surface);
   padding: 0.9rem 1rem;
   box-shadow: var(--ws-shadow);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ws-alert header,
@@ -857,15 +890,18 @@ body.ws-page {
 
 .ws-toast {
   position: fixed;
-  bottom: 1.1rem;
+  top: 1.1rem;
   right: 1.1rem;
+  bottom: auto;
   z-index: 80;
+  max-width: min(22rem, calc(100vw - 2rem));
   padding: 0.7rem 0.95rem;
   border-radius: 10px;
   background: var(--ws-ink);
   color: #fff;
   box-shadow: var(--ws-shadow);
   animation: ws-fade-up 180ms ease;
+  pointer-events: none;
 }
 
 .ws-toast[hidden] {
@@ -900,9 +936,9 @@ body.ws-page {
 
   .ws-grid-2,
   .ws-req-table-wrap {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     max-width: 100%;
-    overflow-x: auto;
+    min-width: 0;
   }
 
   .ws-next-task {
@@ -921,10 +957,19 @@ body.ws-page {
 
   #workspace-root,
   .ws-shell,
-  .ws-main {
+  .ws-main,
+  .ws-panel,
+  .ws-grid-2,
+  .ws-stack,
+  .ws-table-wrap,
+  .ws-alert,
+  .ws-proposal {
     max-width: 100%;
     min-width: 0;
-    overflow-x: hidden;
+  }
+
+  .ws-table-wrap {
+    overflow-x: auto;
   }
 }
 

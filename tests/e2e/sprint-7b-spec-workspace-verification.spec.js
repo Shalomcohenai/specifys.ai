@@ -29,6 +29,40 @@ async function assertNoHorizontalOverflow(page) {
   ).toBeLessThanOrEqual(overflow.innerWidth + 1);
 }
 
+/**
+ * Assert interactive chrome + brief cards are genuinely inside the viewport
+ * (rect.right), not merely masked by overflow-x: hidden.
+ * Skips intentionally scrollable canvases/tables.
+ */
+async function assertViewportContainment(page, selectors) {
+  const report = await page.evaluate((sels) => {
+    const vw = window.innerWidth;
+    const slack = 2;
+    const skipClosest = '.s2-map-canvas, .s2-arch-canvas, .ws-table-wrap, [data-pan-root]';
+    const out = [];
+    for (const sel of sels) {
+      for (const el of document.querySelectorAll(sel)) {
+        if (el.closest(skipClosest)) continue;
+        const style = getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 1 || rect.height < 1) continue;
+        if (rect.right > vw + slack) {
+          out.push({
+            sel,
+            testid: el.getAttribute('data-testid') || '',
+            text: String(el.textContent || '').trim().slice(0, 48),
+            right: Math.round(rect.right),
+            vw
+          });
+        }
+      }
+    }
+    return out;
+  }, selectors);
+  expect(report, `clipped elements: ${JSON.stringify(report)}`).toEqual([]);
+}
+
 async function assertLightCanvas(page) {
   const probe = await page.evaluate(() => {
     const body = document.body;
@@ -60,6 +94,23 @@ for (const scheme of COLOR_SCHEMES) {
         await expect(page.locator('[data-brief-key="coreGoals"]')).toBeVisible();
         await expect(page.locator('[data-brief-key="nonGoals"]')).toContainText(/Non-Goals/i);
 
+        if (vp.width <= 768) {
+          await assertViewportContainment(page, [
+            '.s2-app',
+            '.s2-tab',
+            '.s2-btn',
+            '.s2-example-btn',
+            '.s2-brief-card',
+            '.s2-brief-text',
+            '[data-testid="top-open-workspace"]',
+            '[data-testid="spec-not-found-banner"]'
+          ]);
+          await expect(page.getByRole('tab', { name: 'GTM Add-On' })).toBeVisible();
+          const gtmTabBox = await page.getByRole('tab', { name: 'GTM Add-On' }).boundingBox();
+          expect(gtmTabBox).toBeTruthy();
+          expect(gtmTabBox.x + gtmTabBox.width).toBeLessThanOrEqual(vp.width + 2);
+        }
+
         await page.getByRole('tab', { name: 'Architecture' }).click();
         const entityCards = page.locator('.s2-entity-card');
         await expect(entityCards.first()).toBeVisible();
@@ -71,6 +122,32 @@ for (const scheme of COLOR_SCHEMES) {
           nodes.filter((n) => /^→\s*\(\)|^\s*→\s*\(\s*\)\s*$/.test(String(n.textContent || '').trim())).length
         );
         expect(emptyRelations).toBe(0);
+
+        const labelCollisions = await page.evaluate(() => {
+          const nodes = [...document.querySelectorAll('.s2-arch-node')].map((n) => n.getBoundingClientRect());
+          const labels = [...document.querySelectorAll('.s2-arch-edge-label-bg')].map((n) =>
+            n.getBoundingClientRect()
+          );
+          const hits = [];
+          for (const label of labels) {
+            for (const node of nodes) {
+              const overlap = !(
+                label.right <= node.left ||
+                label.left >= node.right ||
+                label.bottom <= node.top ||
+                label.top >= node.bottom
+              );
+              if (overlap) {
+                hits.push({
+                  label: { l: label.left, r: label.right, t: label.top, b: label.bottom },
+                  node: { l: node.left, r: node.right, t: node.top, b: node.bottom }
+                });
+              }
+            }
+          }
+          return hits;
+        });
+        expect(labelCollisions, `edge label overlaps node: ${JSON.stringify(labelCollisions)}`).toEqual([]);
 
         await page.getByRole('tab', { name: 'API' }).click();
         await expect(page.getByTestId('api-expand-cue').first()).toBeVisible();
@@ -99,6 +176,35 @@ for (const scheme of COLOR_SCHEMES) {
         await expect(page.getByTestId('mission-control')).toBeVisible();
         await assertLightCanvas(page);
         await assertNoHorizontalOverflow(page);
+
+        if (vp.width <= 390) {
+          await assertViewportContainment(page, [
+            '.ws-alert',
+            '.ws-proposal',
+            '.ws-next-task',
+            '.ws-table-wrap',
+            '[data-testid="mission-control"]'
+          ]);
+          const tableScroll = await page.locator('.ws-table-wrap').evaluate((el) => ({
+            clientWidth: el.clientWidth,
+            scrollWidth: el.scrollWidth,
+            canScroll: el.scrollWidth > el.clientWidth + 1
+          }));
+          expect(tableScroll.clientWidth).toBeLessThanOrEqual(vp.width);
+          expect(tableScroll.canScroll || tableScroll.scrollWidth <= tableScroll.clientWidth + 1).toBeTruthy();
+          if (tableScroll.canScroll) {
+            await page.locator('.ws-table-wrap').evaluate((el) => {
+              el.scrollLeft = el.scrollWidth;
+            });
+            const coverageVisible = await page.locator('[data-req-row] td:nth-child(5)').first().evaluate((el) => {
+              const rect = el.getBoundingClientRect();
+              const wrap = el.closest('.ws-table-wrap')?.getBoundingClientRect();
+              if (!wrap) return false;
+              return rect.left >= wrap.left - 1 && rect.right <= wrap.right + 1;
+            });
+            expect(coverageVisible).toBe(true);
+          }
+        }
 
         const headerCoverage = Number(
           (await page.getByTestId('coverage-stat').locator('.ws-stat__value').innerText()).replace('%', '')
@@ -223,5 +329,53 @@ test.describe('Sprint 7B handoff + edge cases', () => {
     const proposal = page.locator('.ws-proposal').first();
     await expect(proposal.getByTestId('proposal-impact')).toBeVisible();
     await expect(proposal.getByTestId('proposal-impact')).toContainText(/Requirements:|Tasks:|Files:|Risk:/i);
+  });
+
+  test('LaunchPad / Habitide / ReviewerMCP have rich non-goals, GTM ICP, estimates, arch, APIs', async ({
+    page,
+    baseURL
+  }) => {
+    const rich = [
+      { id: 'saas-mvp', title: /LaunchPad/i, nonGoal: /white-label|marketing automation|air-gapped/i },
+      { id: 'mobile-app', title: /Habitide/i, nonGoal: /leaderboard|clinical|wearable/i },
+      { id: 'ai-agent-tool', title: /ReviewerMCP/i, nonGoal: /foundation model|chat UI|VCS/i }
+    ];
+
+    for (const item of rich) {
+      await page.goto(`${baseURL}/pages/spec-v2.html?demo=1&id=${item.id}`);
+      await expect(page.locator('[data-role="spec-title"]')).toContainText(item.title);
+      await expect(page.locator('[data-brief-key="nonGoals"]')).toContainText(item.nonGoal);
+      await expect(page.locator('[data-brief-key="nonGoals"]')).not.toContainText(/^—$|\n—\n/);
+
+      await page.getByRole('tab', { name: 'Tasks' }).click();
+      const estimates = await page.getByTestId('task-estimate').allTextContents();
+      expect(estimates.length).toBeGreaterThan(0);
+      expect(estimates.every((t) => /\d/.test(t))).toBeTruthy();
+
+      await page.getByRole('tab', { name: 'Architecture' }).click();
+      const modelNames = await page.locator('.s2-entity-card h3').allTextContents();
+      expect(modelNames.join(' ')).not.toMatch(/^Requirement\s*Task$/);
+      expect(modelNames.length).toBeGreaterThanOrEqual(3);
+
+      await page.getByRole('tab', { name: 'API' }).click();
+      const apiCount = await page.locator('.s2-api-card').count();
+      expect(apiCount).toBeGreaterThanOrEqual(6);
+
+      await page.getByRole('tab', { name: 'GTM Add-On' }).click();
+      await expect(page.getByTestId('gtm-icp')).toBeVisible();
+      await expect(page.getByTestId('gtm-icp')).toContainText(/Buyer persona|Firmographics/i);
+    }
+  });
+
+  test('invalid id banner is in view at 390px', async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${baseURL}/pages/spec-v2.html?id=nonexistent-spec-999&demo=1`);
+    const banner = page.getByTestId('spec-not-found-banner');
+    await expect(banner).toBeVisible();
+    const box = await banner.boundingBox();
+    expect(box).toBeTruthy();
+    expect(box.x + box.width).toBeLessThanOrEqual(392);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeLessThan(844);
   });
 });

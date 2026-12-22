@@ -1,5 +1,12 @@
 import { el, escapeHtml, escapeAttr } from './dom.js';
 
+const NODE_W = 180;
+const NODE_H = 78;
+const GAP_X = 460;
+const GAP_Y = 300;
+const ORIGIN_X = 120;
+const ORIGIN_Y = 130;
+
 /**
  * @param {Array<{id:string,label:string,type:string}>} nodes
  */
@@ -10,9 +17,72 @@ export function layoutArchitectureNodes(nodes = []) {
     const row = Math.floor(index / cols);
     return {
       ...node,
-      position: { x: 60 + col * 240, y: 50 + row * 150 }
+      position: { x: ORIGIN_X + col * GAP_X, y: ORIGIN_Y + row * GAP_Y }
     };
   });
+}
+
+/**
+ * @param {{x:number,y:number,w:number,h:number}} a
+ * @param {{x:number,y:number,w:number,h:number}} b
+ * @param {number} [pad]
+ */
+function boxesOverlap(a, b, pad = 8) {
+  return !(
+    a.x + a.w + pad <= b.x ||
+    b.x + b.w + pad <= a.x ||
+    a.y + a.h + pad <= b.y ||
+    b.y + b.h + pad <= a.y
+  );
+}
+
+/**
+ * Place an edge label so its backdrop does not intersect any node box.
+ * @param {number} midX
+ * @param {number} midY
+ * @param {number} dx
+ * @param {number} dy
+ * @param {string} text
+ * @param {Array<{x:number,y:number,w:number,h:number}>} nodeBoxes
+ * @param {number} index
+ */
+export function placeEdgeLabel(midX, midY, dx, dy, text, nodeBoxes, index = 0) {
+  const tw = Math.max(72, Math.min(260, String(text).length * 6.8 + 20));
+  const th = 24;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const along = 36 + (index % 3) * 12;
+  const above = NODE_H / 2 + th / 2 + 16;
+  const candidates = [
+    // Prefer clear vertical offsets above/below the corridor between nodes.
+    { x: midX, y: midY - above },
+    { x: midX, y: midY + above },
+    { x: midX, y: midY - above - 18 - index * 10 },
+    { x: midX, y: midY + above + 18 + index * 10 },
+    { x: midX + nx * 36, y: midY + ny * 36 },
+    { x: midX - nx * 36, y: midY - ny * 36 },
+    { x: midX + nx * 58, y: midY + ny * 58 },
+    { x: midX - nx * 58, y: midY - ny * 58 },
+    { x: midX + (dx / len) * along, y: midY + (dy / len) * along - above },
+    { x: midX - (dx / len) * along, y: midY - (dy / len) * along + above },
+    { x: midX + 72, y: midY - above },
+    { x: midX - 72, y: midY + above }
+  ];
+
+  for (const c of candidates) {
+    const box = { x: c.x - tw / 2, y: c.y - th / 2, w: tw, h: th };
+    if (!nodeBoxes.some((nb) => boxesOverlap(box, nb, 12))) {
+      return { x: c.x, y: c.y, tw, th };
+    }
+  }
+
+  return {
+    x: midX,
+    y: midY - above - 40 - index * 18,
+    tw,
+    th
+  };
 }
 
 /**
@@ -22,26 +92,40 @@ export function layoutArchitectureNodes(nodes = []) {
 export function renderArchitectureHtml(architecture = {}, dataModels = []) {
   const nodes = layoutArchitectureNodes(architecture.nodes || []);
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  const width = Math.max(720, ...nodes.map((n) => n.position.x + 200), 720);
-  const height = Math.max(320, ...nodes.map((n) => n.position.y + 120), 320);
+  const nodeBoxes = nodes.map((n) => ({
+    x: n.position.x,
+    y: n.position.y,
+    w: NODE_W,
+    h: NODE_H
+  }));
+
+  const maxX = Math.max(0, ...nodes.map((n) => n.position.x + NODE_W));
+  const maxY = Math.max(0, ...nodes.map((n) => n.position.y + NODE_H));
+  const width = Math.max(1240, maxX + 160);
+  const height = Math.max(620, maxY + 160);
 
   const edges = (architecture.edges || [])
     .map((edge, index) => {
       const from = byId.get(edge.from);
       const to = byId.get(edge.to);
       if (!from || !to) return '';
-      const x1 = from.position.x + 150;
-      const y1 = from.position.y + 36;
+
+      const x1 = from.position.x + NODE_W;
+      const y1 = from.position.y + NODE_H / 2;
       const x2 = to.position.x;
-      const y2 = to.position.y + 36;
+      const y2 = to.position.y + NODE_H / 2;
+      const dx = x2 - x1;
+      const dy = y2 - y1;
       const midX = (x1 + x2) / 2;
       const midY = (y1 + y2) / 2;
-      // Alternate label offsets so mid-cluster labels do not stack on each other.
-      const labelDy = ((index % 5) - 2) * 14;
       const label = String(edge.label || edge.protocol || '').trim();
       const path = `<path class="s2-arch-edge" d="M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}" fill="none" marker-end="url(#s2-arch-arrow)" />`;
       if (!label) return path;
-      return `${path}<text class="s2-arch-edge-label" text-anchor="middle" x="${midX}" y="${midY + labelDy - 8}">${escapeHtml(label)}</text>`;
+
+      const placed = placeEdgeLabel(midX, midY, dx, dy, label, nodeBoxes, index);
+      const bg = `<rect class="s2-arch-edge-label-bg" x="${placed.x - placed.tw / 2}" y="${placed.y - placed.th / 2}" width="${placed.tw}" height="${placed.th}" />`;
+      const text = `<text class="s2-arch-edge-label" text-anchor="middle" dominant-baseline="middle" x="${placed.x}" y="${placed.y}">${escapeHtml(label)}</text>`;
+      return `${path}${bg}${text}`;
     })
     .join('');
 
@@ -51,7 +135,7 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
         'div',
         {
           class: `s2-arch-node s2-arch-type-${escapeAttr(node.type)}`,
-          style: `left:${node.position.x}px;top:${node.position.y}px`,
+          style: `left:${node.position.x}px;top:${node.position.y}px;width:${NODE_W}px`,
           'data-node-id': node.id
         },
         [
