@@ -268,6 +268,8 @@
   background: #fff;
   box-shadow: var(--hv-shadow);
   overflow: hidden;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .hv-demo-tabs {
@@ -276,6 +278,7 @@
   gap: 0;
   border-bottom: 1px solid var(--hv-line);
   background: var(--hv-paper-2);
+  min-width: 0;
 }
 
 .hv-demo-tab {
@@ -289,6 +292,8 @@
   font: inherit;
   color: var(--hv-ink-soft);
   transition: background 180ms ease, color 180ms ease;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .hv-demo-tab:last-child {
@@ -332,9 +337,10 @@
 
 .hv-demo-stage.is-active {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   gap: 1.25rem;
   align-items: start;
+  min-width: 0;
 }
 
 .hv-panel {
@@ -342,6 +348,8 @@
   border-radius: 12px;
   background: var(--hv-paper);
   padding: 1rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .hv-panel--white {
@@ -896,6 +904,61 @@
   }
 }
 
+/* Phone widths: stack demo stage + 2×2 tabs so nothing is clipped by overflow:hidden */
+@media (max-width: 480px) {
+  .hv-demo-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hv-demo-tab {
+    padding: 0.75rem 0.65rem;
+    border-bottom: 1px solid var(--hv-line);
+  }
+
+  .hv-demo-tab:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .hv-demo-tab:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
+
+  .hv-demo-tab__stage {
+    font-size: 0.62rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .hv-demo-tab__title {
+    font-size: 0.82rem;
+    line-height: 1.25;
+  }
+
+  .hv-demo-stage {
+    padding: 1rem 0.85rem 1.15rem;
+    min-height: 0;
+  }
+
+  .hv-demo-stage.is-active {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+
+  .hv-brief-list li {
+    grid-template-columns: minmax(0, 72px) minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+
+  .hv-ide-tabs {
+    flex-wrap: wrap;
+  }
+
+  .hv-matrix {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 390px) {
   .home-v2-shell {
     width: calc(100% - 16px);
@@ -923,5 +986,17 @@
 
   .hv-final__box h2 {
     font-size: 1.25rem;
+  }
+
+  .hv-demo-tab {
+    padding: 0.65rem 0.55rem;
+  }
+
+  .hv-demo-tab__title {
+    font-size: 0.78rem;
+  }
+
+  .hv-demo-stage {
+    padding: 0.85rem 0.7rem 1rem;
   }
 }

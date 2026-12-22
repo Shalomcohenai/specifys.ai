@@ -84,15 +84,30 @@ jobs:
           node-version: '18'
           cache: 'npm'
 
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+
       - name: Install dependencies
         run: npm ci
+
+      - name: Install Jekyll dependencies
+        run: bundle install
 
       - name: Install backend dependencies
         run: npm ci --omit=dev
         working-directory: backend
 
+      - name: Build CSS + Vite + Jekyll for browser specs
+        run: |
+          npm run build:css
+          npm run build:vite
+          bundle exec jekyll build
+
       - name: Run frontend unit tests
-        run: node --test assets/js/features/*.test.js
+        run: node --test assets/js/features/*.test.js assets/js/home-v2/*.test.js assets/js/spec-v2/ui/*.test.js assets/js/workspace-v2/*.test.js
 
       - name: Run backend unit tests
         run: node --test backend/server/*.test.js backend/server/control-plane/*.test.js backend/server/control-plane-ai/*.test.js backend/server/spec-v2/*.test.js backend/server/spec-v2-ai/*.test.js
@@ -100,9 +115,9 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
-      - name: Serve the repo for browser specs
+      - name: Serve the built site for browser specs
         run: |
-          python3 -m http.server 4000 >/tmp/playwright-server.log 2>&1 &
+          python3 -m http.server 4000 --directory _site >/tmp/playwright-server.log 2>&1 &
           for _ in $(seq 1 50); do
             if curl -sf -o /dev/null http://127.0.0.1:4000/; then
               exit 0

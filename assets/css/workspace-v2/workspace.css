@@ -409,7 +409,7 @@ body.ws-page {
 
 .ws-grid-2 {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
   gap: 1.25rem;
   min-width: 0;
   max-width: 100%;
@@ -453,18 +453,23 @@ body.ws-page {
 }
 
 .ws-table {
-  width: max-content;
+  width: 100%;
   min-width: 100%;
   border-collapse: collapse;
   font-size: 0.92rem;
 }
 
+.ws-table[data-testid="traceability-matrix"] {
+  table-layout: fixed;
+}
+
 .ws-table th,
 .ws-table td {
-  padding: 0.7rem 0.8rem;
+  padding: 0.7rem 0.65rem;
   border-bottom: 1px solid var(--ws-line);
   text-align: left;
   vertical-align: top;
+  overflow-wrap: anywhere;
 }
 
 .ws-table th {
@@ -475,17 +480,43 @@ body.ws-page {
   background: var(--ws-paper);
 }
 
+/* Traceability matrix column budget — keeps Tasks/Coverage in view at 1280–1440 */
+.ws-table[data-testid="traceability-matrix"] th:nth-child(1),
+.ws-table[data-testid="traceability-matrix"] td:nth-child(1) {
+  width: 11%;
+}
+
+.ws-table[data-testid="traceability-matrix"] th:nth-child(2),
+.ws-table[data-testid="traceability-matrix"] td:nth-child(2) {
+  width: 28%;
+}
+
+.ws-table[data-testid="traceability-matrix"] th:nth-child(3),
+.ws-table[data-testid="traceability-matrix"] td:nth-child(3) {
+  width: 39%;
+}
+
+.ws-table[data-testid="traceability-matrix"] th:nth-child(4),
+.ws-table[data-testid="traceability-matrix"] td:nth-child(4) {
+  width: 10%;
+}
+
+.ws-table[data-testid="traceability-matrix"] th:nth-child(5),
+.ws-table[data-testid="traceability-matrix"] td:nth-child(5) {
+  width: 12%;
+}
+
 .ws-lifecycle {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.2rem;
-  font-size: 0.72rem;
-  white-space: nowrap;
+  gap: 0.18rem 0.2rem;
+  font-size: 0.68rem;
+  max-width: 100%;
 }
 
 .ws-lifecycle__step {
-  padding: 0.15rem 0.35rem;
+  padding: 0.12rem 0.3rem;
   border-radius: 999px;
   background: var(--ws-paper-2);
   color: var(--ws-ink-soft);
@@ -970,6 +1001,12 @@ body.ws-page {
 
   .ws-table-wrap {
     overflow-x: auto;
+  }
+
+  /* On stacked layouts, allow natural table width with horizontal scroll if needed */
+  .ws-table[data-testid="traceability-matrix"] {
+    table-layout: auto;
+    width: max-content;
   }
 }
 
