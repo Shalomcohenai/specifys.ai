@@ -211,8 +211,18 @@ async function transcribeWithWhisper(audioBuffer, mimeType, requestId) {
       filename: `audio.${extension}`,
       contentType: mimeType
     });
-    formData.append('model', 'whisper-1');
-    formData.append('language', 'en');
+    // Default whisper-1 until gpt-transcribe cutover (deadline 2027-02-26).
+    // See docs/migrations/whisper-1-to-gpt-transcribe.md
+    const transcribeModel = (process.env.OPENAI_TRANSCRIBE_MODEL || 'whisper-1').trim();
+    formData.append('model', transcribeModel);
+    if (transcribeModel === 'whisper-1') {
+      formData.append('language', 'en');
+    } else {
+      // gpt-transcribe: languages array (multipart) + JSON response.
+      // See docs/migrations/whisper-1-to-gpt-transcribe.md
+      formData.append('languages', JSON.stringify(['en']));
+      formData.append('response_format', 'json');
+    }
     
     const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
       method: 'POST',
@@ -262,7 +272,7 @@ async function generateSummary(transcript, requestId) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: require('./openai-model-config').resolveAuxModel(),
         messages: [
           {
             role: 'system',
@@ -322,7 +332,7 @@ async function extractAnswersFromSummary(summary, requestId) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: require('./openai-model-config').resolveAuxModel(),
         messages: [
           {
             role: 'system',

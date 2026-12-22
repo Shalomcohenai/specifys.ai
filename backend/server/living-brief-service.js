@@ -945,7 +945,7 @@ async function aiTurn(messages, draftInput, apiKey) {
     system: SYSTEM_PROMPT,
     user: userPayload,
     temperature: 0.72,
-    model: process.env.OPENAI_AUX_MODEL || 'gpt-4o-mini'
+    model: require('./openai-model-config').resolveAuxModel()
   });
 
   let parsed;

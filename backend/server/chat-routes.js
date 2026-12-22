@@ -77,10 +77,10 @@ router.post('/init', verifyFirebaseToken, async (req, res, next) => {
     const userId = req.user.uid;
     logger.debug({ requestId, specId, userId }, '[chat-routes] Initializing chat session');
     
-    // Ensure spec is ready for chat (uploaded, assistant exists with vector store)
+    // Ensure spec is ready for chat (uploaded + vector store). assistantId = vs_* (compat field).
     const { fileId, assistantId } = await chatService.ensureSpecReadyForChat(specId, userId, requestId);
     
-    // Create thread
+    // Create Conversation (HTTP field still named threadId)
     const threadId = await chatService.createThread(specId, userId, requestId);
     
     logger.info({ requestId, specId, userId, assistantId, threadId }, '[chat-routes] POST /init - Success');

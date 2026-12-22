@@ -24,6 +24,12 @@ How-to guides: creating pages, testing, logging, simulation.
 
 Page configuration, security, migration, production QA.
 
+## Migrations (`migrations/`)
+
+| File | Description |
+|------|-------------|
+| [whisper-1-to-gpt-transcribe.md](migrations/whisper-1-to-gpt-transcribe.md) | Live Brief voice: `whisper-1` → `gpt-transcribe` (deadline Feb 26, 2027) |
+
 ## References (`references/`)
 
 | File | Description |

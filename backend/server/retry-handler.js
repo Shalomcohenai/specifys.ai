@@ -75,7 +75,12 @@ function shouldRecreateAssistant(error) {
     'vector store configuration not propagated',
     'tool_resources',
     'assistant not found',
-    'assistant_id'
+    'assistant_id',
+    'legacy assistants api',
+    'no longer valid after',
+    'recreate the chat resource',
+    'recreate vector store',
+    'invalid chat resource'
   ];
 
   for (const indicator of recreateIndicators) {

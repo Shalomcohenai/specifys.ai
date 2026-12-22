@@ -34,8 +34,9 @@ class OpenAIClient {
 
     // OpenAI's web-search-enabled chat models (e.g. gpt-4o-mini-search-preview)
     // reject `temperature` and `response_format: json_object`. Strip those when the caller picks such a model.
+    const { resolveAuxModel } = require('./openai-model-config');
     const requestParams = {
-      model: 'gpt-4o-mini',
+      model: resolveAuxModel(),
       messages: [],
       ...params
     };

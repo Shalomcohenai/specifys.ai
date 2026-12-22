@@ -129,7 +129,7 @@ DAILY_ARTICLES_TIMEZONE=UTC
 # כך שהפרומפט "חפש ברשת ב-7-30 הימים האחרונים" באמת מתבצע ולא מומצא).
 # חלופות אפשריות:
 #   - gpt-4o-search-preview    (חזק יותר, יקר יותר)
-#   - gpt-4o-mini              (זול / מהיר, אבל ללא גלישה אמיתית — יסתמך רק על training data)
+#   - gpt-5-mini               (זול / מהיר, אבל ללא גלישה אמיתית — יסתמך רק על training data; מחליף gpt-4o-mini)
 #   - gpt-4o                   (חזק, ללא גלישה)
 # שים לב: מודלי *-search-preview לא תומכים ב-temperature ולא ב-response_format=json_object;
 # ה-wrapper שלנו (automation-service.chatCompletion) מסיר אוטומטית פרמטרים לא נתמכים.
