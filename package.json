@@ -19,7 +19,6 @@
     "watch:css": "sass --watch assets/css/main.scss:assets/css/main-compiled.css",
     "check:env": "node scripts/check-env.mjs",
     "check:ports": "npm run check:env",
-    "check:sprint-c": "node scripts/perf/check-sprint-c.mjs",
     "validate:enriched-sample": "node scripts/validate-enriched-sample.mjs",
     "validate:example-specs": "node scripts/validate-enriched-sample.mjs --all",
     "build:example-specs": "node scripts/build-example-specs.mjs",

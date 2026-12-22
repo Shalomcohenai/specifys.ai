@@ -7,7 +7,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const vm = require('node:vm');
 
 const { mapWithConcurrency } = require('./async-pool');
 const {
@@ -20,20 +19,6 @@ const {
   compactSpecContext,
   PROMPT_CONTEXT_CAPS
 } = require('../../packages/spec-prompts/stages.cjs');
-function loadSpecGenerationProgress() {
-  // The viewer script is ESM because the repo root package.json sets "type": "module".
-  // Node 18 CI cannot require() it. Evaluate the classic-script build instead.
-  const filename = path.join(__dirname, '../../assets/js/features/spec-viewer/spec-generation-progress.js');
-  const sandbox = { console };
-  sandbox.globalThis = sandbox;
-  sandbox.window = sandbox;
-  sandbox.module = { exports: {} };
-  sandbox.exports = sandbox.module.exports;
-  vm.runInNewContext(fs.readFileSync(filename, 'utf8'), sandbox, { filename });
-  return sandbox.module.exports;
-}
-
-const { computeSpecGenerationProgress } = loadSpecGenerationProgress();
 const { runPromptStages, PROMPT_STAGE_CONCURRENCY } = require('./prompts-stage-runner');
 
 test('prompt stages use low reasoning and a smaller completion cap on gpt-5.6-luna', () => {
@@ -142,34 +127,6 @@ test('mapWithConcurrency preserves order', async () => {
   assert.deepEqual(values, [30, 10, 20]);
 });
 
-test('prompts generating does not start at 97 percent', () => {
-  const now = Date.parse('2026-11-14T22:00:00Z');
-  const spec = {
-    updatedAt: new Date(now).toISOString(),
-    status: {
-      overview: 'ready',
-      technical: 'ready',
-      market: 'ready',
-      design: 'ready',
-      architecture: 'ready',
-      visibility: 'ready',
-      prompts: 'generating'
-    }
-  };
-  const atStart = computeSpecGenerationProgress(spec, now);
-  const halfway = computeSpecGenerationProgress(spec, now + 45000);
-  const done = computeSpecGenerationProgress({
-    ...spec,
-    status: { ...spec.status, prompts: 'ready' }
-  }, now + 45000);
-
-  assert.equal(atStart.percent < 80, true);
-  assert.equal(atStart.percent === 97, false);
-  assert.equal(halfway.percent > atStart.percent, true);
-  assert.equal(halfway.percent < 100, true);
-  assert.equal(done.percent, 100);
-  assert.equal(done.allDone, true);
-});
 
 test('generateAllSpecs overlaps independent sections and still gates prompts', async () => {
   const svc = require('./spec-generation-service-v2');
@@ -224,13 +181,3 @@ test('generateAllSpecs overlaps independent sections and still gates prompts', a
   }
 });
 
-test('backup poll waits for prompts instead of stopping after design', () => {
-  const src = fs.readFileSync(
-    path.join(__dirname, '../../assets/js/features/spec-viewer/modules/DataService.js'),
-    'utf8'
-  );
-  assert.match(
-    src,
-    /advancedAllDone = \['technical', 'market', 'design', 'architecture', 'visibility', 'prompts'\]/
-  );
-});

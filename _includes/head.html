@@ -222,7 +222,7 @@
     {% if page.extra_css %}
       {% for css in page.extra_css %}
         {% if optimize_lcp %}
-          {% if css contains 'index-value' or css contains 'planning.css' or css contains 'paywall.css' or css contains 'living-brief' %}
+          {% if css contains 'index-value' or css contains 'paywall.css' %}
         <link rel="preload" href="{{ css | relative_url }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
         <noscript><link rel="stylesheet" href="{{ css | relative_url }}"></noscript>
           {% else %}

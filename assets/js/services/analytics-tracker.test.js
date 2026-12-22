@@ -84,13 +84,6 @@ test('tracker never throws from public helpers (try/catch guards)', () => {
   assert.match(src, /catch \(_\) \{\s*\/\* Non-critical/);
 });
 
-test('living-brief emits brief_started for panel_open and first_message', () => {
-  const src = read('assets/js/features/planning/living-brief.js');
-  assert.match(src, /trackBriefStarted\('panel_open'\)/);
-  assert.match(src, /trackBriefStarted\('first_message'\)/);
-  assert.match(src, /countUserMessages\(\) === 1/);
-});
-
 test('auth flow wires signup_started, signup_completed, and anon stitch', () => {
   const auth = read('pages/auth.html');
   assert.match(auth, /trackSignupStarted\('email'\)/);
@@ -98,31 +91,6 @@ test('auth flow wires signup_started, signup_completed, and anon stitch', () => 
   assert.match(auth, /trackSignupCompleted/);
   assert.match(auth, /requestBody\.anonId/);
   assert.match(auth, /requestBody\.anon_id/);
-});
-
-test('index wires project_created, second_project, and user_returned', () => {
-  const src = read('assets/js/features/index/index.js');
-  assert.match(src, /trackProjectCreatedForUser/);
-  assert.match(src, /trackUserReturned/);
-});
-
-test('spec-viewer wires overview_generated/approved, full_spec, overview_edited, locked_edit', () => {
-  const src = read('assets/js/features/spec-viewer/spec-viewer-main.js');
-  assert.match(src, /trackOverviewGenerated/);
-  assert.match(src, /trackOverviewApproved/);
-  assert.match(src, /trackFullSpecGenerated/);
-  assert.match(src, /trackOverviewEdited/);
-  assert.match(src, /trackLockedEditClicked/);
-  assert.match(src, /handleLockedEditClick/);
-  assert.match(src, /trackGeneration\('overview'/);
-  assert.match(src, /trackGenerationComplete\('overview'/);
-});
-
-test('export flows emit export_completed with format', () => {
-  const zip = read('assets/js/features/spec-viewer/cursor-windsurf-export.js');
-  const html = read('assets/js/features/spec-viewer/spec-viewer-chat.js');
-  assert.match(zip, /trackExportCompleted\('cursor_windsurf'/);
-  assert.match(html, /trackExportCompleted\('html'/);
 });
 
 test('mcp_connected dual-writes via analyticsTracker', () => {

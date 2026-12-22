@@ -31,7 +31,10 @@ function checkNoindexInSitemap() {
   const noindexPages = [
     '/pages/auth.html',
     '/pages/profile.html',
+    '/pages/spec-v2.html',
     '/pages/spec-viewer.html',
+    '/pages/legacy-viewer.html',
+    '/pages/planning.html',
     '/pages/articles.html',
     '/academy/guide.html',
     '/academy/category.html'

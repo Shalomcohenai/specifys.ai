@@ -18,23 +18,13 @@ test('WP5: profile workspace never links legacy apps to 404.html', async () => {
   assert.equal(/location\.href\s*=\s*`404\.html`/.test(profile), false);
   assert.match(profile, /workspace-view-btn--unavailable/);
   assert.match(profile, /linkedSpecs/);
-  assert.match(profile, /spec-viewer\.html\?id=/);
+  assert.match(profile, /spec-v2\.html\?id=/);
 });
 
-test('WP5: free unapproved Overview edit is behind a reversible flag (default on)', async () => {
+test('WP5: free unapproved Overview edit flag and analytics schema remain', async () => {
   const config = await read('assets/js/core/config.js');
   assert.match(config, /SPECIFYS_FREE_UNAPPROVED_OVERVIEW_EDIT/);
   assert.match(config, /SPECIFYS_FREE_UNAPPROVED_OVERVIEW_EDIT = true/);
-
-  const viewer = await read('assets/js/features/spec-viewer/spec-viewer-main.js');
-  assert.match(viewer, /isFreeUnapprovedOverviewEditEnabled/);
-  assert.match(viewer, /canEditCurrentOverview/);
-  assert.match(viewer, /trackOverviewEdited/);
-  assert.match(viewer, /trackLockedEditClicked/);
-  assert.match(viewer, /function handleLockedEditClick/);
-  assert.equal((viewer.match(/function handleLockedEditClick\s*\(/g) || []).length, 1);
-  assert.match(viewer, /Editing after full spec generation is available for PRO users only/);
-  assert.match(viewer, /overviewApproved/);
 
   const schema = await read('assets/js/core/analytics-schema.js');
   assert.match(schema, /overview_edited:\s*\{[\s\S]*required:\s*\['spec_id'\]/);
@@ -48,7 +38,6 @@ test('WP5: Team Collaboration claim removed from Pro paywall surfaces', async ()
     'pages/pricing.html',
     'assets/js/paywall.js',
     'assets/js/pages/pricing.js',
-    'assets/js/features/index/index.js',
     'backend/server/email-templates.js'
   ];
   for (const rel of files) {

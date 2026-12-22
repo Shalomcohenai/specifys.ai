@@ -49,8 +49,13 @@
 /blog/feefwe.html /2025/11/12/feefwe/ 301
 /blog/the-rise-of-multi-agent-coding-how-github-s-agent-hq-is-powering-the-next-wave-of-vibe-coding.html /2025/11/12/the-rise-of-multi-agent-coding-how-github-s-agent-hq-is-powering-the-next-wave-of-vibe-coding/ 301
 # Legacy specification viewer redirects
-/pages/spec.html* /pages/legacy-viewer.html 301
-/pages/research.html* /pages/legacy-viewer.html 301
+/pages/spec.html* /pages/spec-v2.html 301
+/pages/research.html* /pages/spec-v2.html 301
+/pages/legacy-viewer.html /pages/spec-v2.html 301
+/pages/legacy-viewer.html* /pages/spec-v2.html 301
+/pages/planning.html /pages/spec-v2.html 301
+/pages/spec-viewer.html /pages/spec-v2.html 301
+/pages/spec-viewer.html* /pages/spec-v2.html 301
 
 # App dashboard redirect to 404
 /pages/app-dashboard.html* /pages/404.html 301

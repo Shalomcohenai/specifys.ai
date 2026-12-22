@@ -278,7 +278,7 @@ class EmailService {
 
     try {
       // Generate tracking URL
-      const specLinkBase = `${baseUrl}/pages/spec-viewer.html?id=${specId}`;
+      const specLinkBase = `${baseUrl}/pages/spec-v2.html?id=${specId}`;
       const specLink = emailTracking.generateTrackingUrl(
         specLinkBase, 
         'spec-ready', 
@@ -334,7 +334,7 @@ class EmailService {
 
     try {
       // Generate tracking URL
-      const specLinkBase = `${baseUrl}/pages/spec-viewer.html?id=${specId}`;
+      const specLinkBase = `${baseUrl}/pages/spec-v2.html?id=${specId}`;
       const specLink = emailTracking.generateTrackingUrl(
         specLinkBase, 
         'spec-ready-subsequent', 
@@ -666,7 +666,7 @@ class EmailService {
 
     try {
       // Generate tracking URL
-      const specLinkBase = `${baseUrl}/pages/spec-viewer.html?id=${specId}`;
+      const specLinkBase = `${baseUrl}/pages/spec-v2.html?id=${specId}`;
       const specLink = emailTracking.generateTrackingUrl(
         specLinkBase, 
         'advanced-spec-ready', 
@@ -771,7 +771,7 @@ class EmailService {
     try {
       const finalBaseUrl = baseUrl || process.env.BASE_URL || process.env.SITE_URL || 'https://specifys-ai.com';
       const continueBase = specId
-        ? `${finalBaseUrl}/pages/spec-viewer.html?id=${specId}`
+        ? `${finalBaseUrl}/pages/spec-v2.html?id=${specId}`
         : `${finalBaseUrl}/?resumeBrief=1`;
       const continueUrl = emailTracking.generateTrackingUrl(
         continueBase,
@@ -807,7 +807,7 @@ class EmailService {
     try {
       const finalBaseUrl = baseUrl || process.env.BASE_URL || process.env.SITE_URL || 'https://specifys-ai.com';
       const continueUrl = emailTracking.generateTrackingUrl(
-        `${finalBaseUrl}/pages/spec-viewer.html?id=${specId}`,
+        `${finalBaseUrl}/pages/spec-v2.html?id=${specId}`,
         'overview-stuck',
         userId || 'anonymous',
         'continue-pipeline',
@@ -872,14 +872,14 @@ class EmailService {
     try {
       const finalBaseUrl = baseUrl || process.env.BASE_URL || process.env.SITE_URL || 'https://specifys-ai.com';
       const specUrl = emailTracking.generateTrackingUrl(
-        `${finalBaseUrl}/pages/spec-viewer.html?id=${specId}#prompts`,
+        `${finalBaseUrl}/pages/spec-v2.html?id=${specId}#prompts`,
         'prompts-ready-mcp',
         userId || 'anonymous',
         'open-prompts',
         { specId }
       );
       const mcpUrl = emailTracking.generateTrackingUrl(
-        `${finalBaseUrl}/pages/spec-viewer.html?id=${specId}#mcp`,
+        `${finalBaseUrl}/pages/spec-v2.html?id=${specId}#mcp`,
         'prompts-ready-mcp',
         userId || 'anonymous',
         'connect-mcp',

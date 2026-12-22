@@ -9,7 +9,18 @@ test('the share banner and toast sit above the bottom tab bar', async ({ page })
     </div>
   `);
   await page.addScriptTag({ path: path.resolve('assets/js/features/share-prompt/share-prompt-modal.js') });
-  await page.addScriptTag({ path: path.resolve('assets/js/features/spec-viewer/spec-viewer-main.js') });
+  await page.addScriptTag({
+    content: `
+      window.showNotification = function showNotification(message, type) {
+        const el = document.createElement('div');
+        el.className = 'notification notification-' + (type || 'info');
+        el.textContent = message;
+        el.style.cssText = 'position:fixed;top:16px;right:16px;z-index:200;padding:12px 16px;background:#111;color:#fff;';
+        document.body.appendChild(el);
+        return el;
+      };
+    `
+  });
 
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);

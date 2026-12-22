@@ -1,7 +1,6 @@
 ---
 ---
 
-// Here, you can test out the Sass/SCSS that you include in your theme.
-// Simply `@import` the necessary file(s) to get the proper styles on the site.
-// E.g.:
-//   @import "a-file-from-my-theme";
+// Site styles are compiled from assets/css/main.scss into main-compiled.css.
+// This stub keeps Jekyll from compiling the GitHub Pages primer theme copy of
+// assets/css/style.scss, which fails under Vercel's US-ASCII locale.

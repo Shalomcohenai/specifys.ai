@@ -216,7 +216,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                         updatedAt: data.updatedAt,
                         status: data.status,
                         linkedSpecs,
-                        viewUrl: firstLinkedSpecId ? `spec-viewer.html?id=${encodeURIComponent(firstLinkedSpecId)}` : null
+                        viewUrl: firstLinkedSpecId ? `spec-v2.html?id=${encodeURIComponent(firstLinkedSpecId)}` : null
                     });
                 });
                 
@@ -243,7 +243,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                             type: 'research',
                             title: data.title,
                             createdAt: data.createdAt,
-                            viewUrl: `legacy-viewer.html?id=${doc.id}`
+                            viewUrl: `spec-v2.html?id=${doc.id}`
                         });
                     } else if (isNewSpec) {
                         // New spec from spec-viewer
@@ -263,7 +263,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                             prompts: data.prompts,
                             overviewApproved: data.overviewApproved,
                             chatInitialized: data.chatInitialized,
-                            viewUrl: `spec-viewer.html?id=${doc.id}`
+                            viewUrl: `spec-v2.html?id=${doc.id}`
                         });
                     } else {
                         // Old spec
@@ -274,7 +274,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                             description: 'Legacy specification document',
                             createdAt: data.createdAt,
                             updatedAt: data.updatedAt,
-                            viewUrl: `legacy-viewer.html?id=${doc.id}`
+                            viewUrl: `spec-v2.html?id=${doc.id}`
                         });
                     }
                 });
@@ -294,7 +294,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                         description: 'Market research and analysis',
                         createdAt: data.createdAt,
                         updatedAt: data.updatedAt,
-                        viewUrl: `legacy-viewer.html?id=${doc.id}`
+                        viewUrl: `spec-v2.html?id=${doc.id}`
                     });
                 });
                 
@@ -1486,7 +1486,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 <div class="app-card" data-spec-id="${spec.id}">
                     <div class="app-card-header">
                         <h4 class="app-card-title">
-                            <a href="legacy-viewer.html?id=${spec.id}" class="spec-link">${spec.title}</a>
+                            <a href="spec-v2.html?id=${spec.id}" class="spec-link">${spec.title}</a>
                         </h4>
                         <div class="app-card-actions">
                             <button class="btn-icon link-spec-btn" data-spec-id="${spec.id}" title="Link to App">
@@ -1540,7 +1540,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 <div class="app-card" data-research-id="${research.id}">
                     <div class="app-card-header">
                         <h4 class="app-card-title">
-                            <a href="legacy-viewer.html?id=${research.id}" class="spec-link">${research.title}</a>
+                            <a href="spec-v2.html?id=${research.id}" class="spec-link">${research.title}</a>
                         </h4>
                         <div class="app-card-actions">
                             <button class="btn-icon link-research-btn" data-research-id="${research.id}" title="Link to App">
@@ -1643,7 +1643,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 <div class="spec-card" data-spec-id="${spec.id}">
                     <div class="spec-card-header">
                         <h4 class="spec-card-title">
-                            <a href="legacy-viewer.html?id=${spec.id}" class="spec-link">${spec.title}</a>
+                            <a href="spec-v2.html?id=${spec.id}" class="spec-link">${spec.title}</a>
                         </h4>
                         <div class="spec-card-actions">
                             <button class="btn-icon link-spec-btn" data-spec-id="${spec.id}" title="Link to App">
@@ -1679,7 +1679,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 <div class="spec-card" data-research-id="${research.id}">
                     <div class="spec-card-header">
                         <h4 class="spec-card-title">
-                            <a href="legacy-viewer.html?id=${research.id}" class="spec-link">${research.title}</a>
+                            <a href="spec-v2.html?id=${research.id}" class="spec-link">${research.title}</a>
                         </h4>
                         <div class="spec-card-actions">
                             <button class="btn-icon link-research-btn" data-research-id="${research.id}" title="Link to App">
@@ -1795,7 +1795,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 || [];
             const firstLinkedSpecId = linkedSpecs.find(Boolean);
             if (firstLinkedSpecId) {
-                window.location.href = `spec-viewer.html?id=${encodeURIComponent(firstLinkedSpecId)}`;
+                window.location.href = `spec-v2.html?id=${encodeURIComponent(firstLinkedSpecId)}`;
                 return;
             }
             if (typeof showError === 'function') {

@@ -72,7 +72,7 @@ Specifys maintains a DefinedTermSet glossary at /pages/glossary/index.html cover
 ## Crawl policy
 
 - Indexable: marketing, blog posts (/YYYY/MM/DD/slug/), academy static guides, compare, glossary
-- Noindex: auth, profile, spec-viewer, legacy article shells, admin
+- Noindex: auth, profile, spec-v2, legacy article shells, admin
 
 ## Canonical machine files
 
