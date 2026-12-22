@@ -10,6 +10,7 @@ extra_css:
   - /assets/css/features/spec-viewer.css
   - /assets/css/features/spec-viewer-navigation.css
   - /assets/css/features/spec-viewer-tour.css
+  - /assets/css/features/workspace-hub.css
   - /assets/css/pages/mcp-modal.css
   - /assets/css/components/flow-states.css
 extra_js:
@@ -41,6 +42,7 @@ defer_js:
 custom_js_modules:
   - /assets/js/features/spec-viewer/spec-viewer-coordinator.js
   - /assets/js/features/spec-viewer/spec-viewer-event-handlers.js
+  - /assets/js/features/spec-viewer/modules/workspace/workspace-boot.js
 ---
 
 {% include spec-viewer-navigation.html %}
@@ -181,6 +183,18 @@ custom_js_modules:
                     </button>
                 </div>
                 <div id="overview-data" class="content-body"></div>
+            </div>
+
+            <div id="requirements-content" class="tab-content hidden">
+                <div id="requirements-data" class="content-body"></div>
+            </div>
+
+            <div id="tasks-content" class="tab-content hidden">
+                <div id="tasks-data" class="content-body"></div>
+            </div>
+
+            <div id="history-content" class="tab-content hidden">
+                <div id="history-data" class="content-body"></div>
             </div>
             
             <div id="technical-content" class="tab-content hidden">
