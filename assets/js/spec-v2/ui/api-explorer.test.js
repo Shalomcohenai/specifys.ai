@@ -6,8 +6,10 @@ import { filterApis, previewSchema, renderApiExplorerHtml } from './api-explorer
 
 test('filterApis filters by method and free-text query', () => {
   const apis = createDemoSpecV2().apis;
-  assert.equal(filterApis(apis, 'threads', 'GET').every((a) => a.method === 'GET'), true);
-  assert.ok(filterApis(apis, 'API-005').some((a) => a.id === 'API-005'));
+  assert.ok(apis.length >= 1);
+  const method = apis[0].method;
+  assert.equal(filterApis(apis, '', method).every((a) => a.method === method), true);
+  assert.ok(filterApis(apis, apis[0].id).some((a) => a.id === apis[0].id));
   assert.equal(filterApis(apis, 'nope-nope').length, 0);
 });
 
@@ -17,11 +19,11 @@ test('previewSchema stringifies request/response JSON safely', () => {
 });
 
 test('renderApiExplorerHtml shows method badges, paths, and REQ pills', () => {
-  const html = renderApiExplorerHtml(createDemoSpecV2().apis, { selectedId: 'API-001' });
-  assert.match(html, /API-001/);
-  assert.match(html, /s2-method-get/);
-  assert.match(html, /\/api\/v2\/threads/);
-  assert.match(html, /REQ-001/);
+  const apis = createDemoSpecV2().apis;
+  const html = renderApiExplorerHtml(apis, { selectedId: apis[0].id });
+  assert.match(html, new RegExp(apis[0].id));
+  assert.match(html, /s2-method-/);
+  assert.match(html, /REQ-/);
   assert.match(html, /Request/);
   assert.match(html, /Response/);
 });

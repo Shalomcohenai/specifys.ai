@@ -57,18 +57,23 @@ test('getSpecV2Example resolves each id (case-insensitive) and misses unknown', 
   assert.equal(getSpecV2Example(''), null);
 });
 
-test('exactly one example includes goToMarket add-on (saas-crm)', () => {
+test('all examples include goToMarket with distinct pillars and tactics', () => {
   const withGtm = listSpecV2Examples().filter((ex) => ex.goToMarket != null);
-  assert.equal(withGtm.length, 1);
-  assert.equal(withGtm[0].id, 'saas-crm');
-  assert.ok(withGtm[0].goToMarket.positioning);
-  assert.ok(withGtm[0].goToMarket.icp);
-  assert.ok(Array.isArray(withGtm[0].goToMarket.acquisitionChannels));
-  assert.ok(Array.isArray(withGtm[0].goToMarket.seoGeoKeywordThemes));
-  assert.ok(Array.isArray(withGtm[0].goToMarket.launchChecklist));
-
-  assert.equal(getSpecV2Example('habit-tracker-mobile').goToMarket, undefined);
-  assert.equal(getSpecV2Example('ai-support-agent').goToMarket, undefined);
+  assert.equal(withGtm.length, 3);
+  for (const ex of withGtm) {
+    assert.ok(ex.goToMarket.positioning);
+    assert.ok(Array.isArray(ex.goToMarket.acquisitionChannels));
+    assert.ok(Array.isArray(ex.goToMarket.seoGeoKeywordThemes));
+    assert.ok(Array.isArray(ex.goToMarket.contentPillars));
+    assert.ok(Array.isArray(ex.goToMarket.launchChecklist));
+    const queries = new Set(ex.goToMarket.seoGeoKeywordThemes.map((q) => String(q).toLowerCase()));
+    for (const pillar of ex.goToMarket.contentPillars) {
+      assert.equal(queries.has(String(pillar).toLowerCase()), false);
+    }
+    for (const step of ex.goToMarket.launchChecklist) {
+      assert.ok(Array.isArray(step.tactics) && step.tactics.length > 0);
+    }
+  }
 });
 
 test('all 3 examples pass full Spec 2.0 structure + cross-link validation', () => {

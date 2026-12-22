@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex, follow">
+  <meta name="robots" content="index, follow">
   <title>Spec 2.0 — Visual Specification · Specifys.ai</title>
   <meta name="description" content="Visual-first interactive Spec 2.0: Brief, Screen Map, REQ-linked wireframes, architecture, APIs, requirements, and tasks.">
   <link rel="canonical" href="https://www.specifys-ai.com/pages/spec-v2.html">
@@ -15,13 +15,14 @@
   <script src="/assets/js/core/config.js"></script>
 </head>
 <body class="spec-v2-page">
-  <main class="spec-v2-page-shell" id="main-content" role="main">
+  <main class="s2-page-shell spec-v2-page-shell" id="main-content" role="main">
     <div id="spec-v2-root" class="spec-v2-root" data-testid="spec-v2-root" aria-live="polite">
       <p class="s2-boot-msg">Loading Spec 2.0…</p>
     </div>
   </main>
   <script type="module">
     import { autoMountSpecV2 } from '/assets/js/spec-v2/ui/app.js';
+    // Mount immediately; Firebase Auth hydrates asynchronously in the app.
     autoMountSpecV2();
   </script>
 </body>

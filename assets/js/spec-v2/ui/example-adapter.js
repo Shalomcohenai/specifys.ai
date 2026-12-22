@@ -50,7 +50,6 @@ function adaptWireframeStates(screen) {
  */
 export function adaptGoToMarket(gtm) {
   if (!gtm || typeof gtm !== 'object') return null;
-  if (Array.isArray(gtm.channels) && gtm.geoSeo) return { ...gtm };
 
   const channels = Array.isArray(gtm.acquisitionChannels)
     ? gtm.acquisitionChannels.map((c) => (typeof c === 'string' ? c : c?.name || c?.channel || String(c)))
@@ -65,14 +64,25 @@ export function adaptGoToMarket(gtm) {
       : [];
 
   const launchPlan = Array.isArray(gtm.launchPlan)
-    ? gtm.launchPlan
+    ? gtm.launchPlan.map((phase, index) => normalizeLaunchPhase(phase, index))
     : Array.isArray(gtm.launchChecklist)
-      ? gtm.launchChecklist.map((item, index) => ({
-          phase: typeof item === 'string' ? `Step ${index + 1}` : item?.phase || `Step ${index + 1}`,
-          goals: typeof item === 'string' ? [item] : item?.goals || [item?.title || item?.item || String(item)],
-          tactics: typeof item === 'string' ? [] : item?.tactics || item?.actions || []
-        }))
+      ? gtm.launchChecklist.map((item, index) => normalizeLaunchPhase(item, index))
       : [];
+
+  const rawPillars = Array.isArray(gtm.geoSeo?.contentPillars)
+    ? gtm.geoSeo.contentPillars
+    : Array.isArray(gtm.contentPillars)
+      ? gtm.contentPillars
+      : [];
+
+  const querySet = new Set(queries.map((q) => String(q).trim().toLowerCase()));
+  let contentPillars = rawPillars
+    .map((p) => (typeof p === 'string' ? p : p?.title || p?.name || String(p)))
+    .filter((p) => p && !querySet.has(String(p).trim().toLowerCase()));
+
+  if (!contentPillars.length) {
+    contentPillars = defaultContentPillars(gtm.positioning || channels[0] || 'product');
+  }
 
   return {
     generatedAt: gtm.generatedAt || new Date().toISOString(),
@@ -81,14 +91,45 @@ export function adaptGoToMarket(gtm) {
     channels,
     geoSeo: {
       primaryQueries: queries,
-      contentPillars: Array.isArray(gtm.geoSeo?.contentPillars)
-        ? gtm.geoSeo.contentPillars
-        : Array.isArray(gtm.contentPillars)
-          ? gtm.contentPillars
-          : queries.slice(0, 3)
+      contentPillars
     },
     launchPlan
   };
+}
+
+/**
+ * @param {unknown} item
+ * @param {number} index
+ */
+function normalizeLaunchPhase(item, index) {
+  if (typeof item === 'string') {
+    return {
+      phase: `Step ${index + 1}`,
+      goals: [item],
+      tactics: [`Execute: ${item}`]
+    };
+  }
+  const goals = item?.goals || [item?.title || item?.item || item?.phase || `Step ${index + 1}`];
+  const tactics = item?.tactics || item?.actions || [];
+  return {
+    phase: item?.phase || `Step ${index + 1}`,
+    goals: Array.isArray(goals) ? goals : [String(goals)],
+    tactics: Array.isArray(tactics) && tactics.length
+      ? tactics
+      : [`Ship deliverable for ${item?.phase || `Step ${index + 1}`}`]
+  };
+}
+
+/**
+ * @param {string} seed
+ */
+function defaultContentPillars(seed) {
+  const label = String(seed || 'product').slice(0, 48);
+  return [
+    `Editorial: customer stories around ${label}`,
+    `Playbooks: how teams adopt ${label}`,
+    `Education: frameworks that complement ${label}`
+  ];
 }
 
 /**

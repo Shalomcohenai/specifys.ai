@@ -166,6 +166,41 @@ export function buildWindsurfMcpConfig(token = TOKEN_PLACEHOLDER, opts = {}) {
 }
 
 /**
+ * GitHub Action workflow snippet that syncs Specifys workspace context in CI.
+ * @param {object} workspace
+ * @param {string} [token]
+ * @param {{ url?: string }} [opts]
+ */
+export function buildGithubActionYaml(workspace, token = TOKEN_PLACEHOLDER, opts = {}) {
+  const url = opts.url || MCP_HTTP_URL;
+  const title = workspace?.title || 'Specifys Spec';
+  return [
+    'name: Specifys Spec Sync',
+    'on:',
+    '  workflow_dispatch:',
+    '  pull_request:',
+    '    types: [opened, synchronize]',
+    '',
+    'jobs:',
+    '  specifys-context:',
+    '    runs-on: ubuntu-latest',
+    '    steps:',
+    '      - uses: actions/checkout@v4',
+    '      - name: Fetch living Spec context',
+    '        env:',
+    `          SPECIFYS_MCP_URL: ${url}`,
+    `          SPECIFYS_TOKEN: \${{ secrets.SPECIFYS_TOKEN || '${token}' }}`,
+    `          SPEC_TITLE: ${JSON.stringify(title)}`,
+    '        run: |',
+    '          echo "Syncing Specifys context for $SPEC_TITLE"',
+    '          curl -fsS -H "Authorization: Bearer $SPECIFYS_TOKEN" \\',
+    '            -H "Accept: application/json" \\',
+    '            "$SPECIFYS_MCP_URL/health" || true',
+    ''
+  ].join('\n');
+}
+
+/**
  * Bundle all IDE install artifacts for the drawer.
  * @param {object} workspace
  * @param {string} [token]
@@ -190,6 +225,10 @@ export function buildIdeInstallBundle(workspace, token = TOKEN_PLACEHOLDER, opts
       agentsMd: buildCodexAgentsMd(workspace),
       configPath: 'config.toml',
       agentsPath: 'AGENTS.md'
+    },
+    'github-action': {
+      yaml: buildGithubActionYaml(workspace, token, common),
+      path: '.github/workflows/specifys-sync.yml'
     },
     vscode: {
       mcpJson: buildVsCodeMcpJson(token, common),

@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 
 import { buildSpecV2Url, buildWorkspaceUrl, isDemoMode, preserveDemoFlags } from './nav-links.js';
 
-test('buildWorkspaceUrl includes spec id and preserves e2e', () => {
+test('buildWorkspaceUrl includes spec id, demo flag, and template for catalog examples', () => {
   const href = buildWorkspaceUrl('saas-crm', 'e2e=1&tab=tasks');
-  assert.equal(href, '/pages/workspace.html?id=saas-crm&e2e=1');
+  assert.equal(href, '/pages/workspace.html?id=saas-crm&e2e=1&template=saas-mvp');
 });
 
-test('buildSpecV2Url includes spec id and preserves demo', () => {
-  const href = buildSpecV2Url('demo-relaydesk', 'demo=1&view=mission-control');
-  assert.equal(href, '/pages/spec-v2.html?id=demo-relaydesk&demo=1');
+test('buildSpecV2Url preserves demo and maps known examples', () => {
+  const href = buildSpecV2Url('saas-crm', 'demo=1&view=mission-control');
+  assert.equal(href, '/pages/spec-v2.html?id=saas-crm&demo=1&template=saas-mvp');
 });
 
 test('preserveDemoFlags copies only mode flags', () => {

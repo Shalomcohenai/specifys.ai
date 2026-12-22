@@ -35,9 +35,20 @@ export const IDE_TABS = Object.freeze([
   'cursor',
   'claude',
   'codex',
+  'github-action',
   'vscode',
   'windsurf'
 ]);
+
+/** Display labels — keep exact casing (no CSS capitalize). */
+export const IDE_TAB_LABELS = Object.freeze({
+  cursor: 'Cursor',
+  claude: 'Claude Code',
+  codex: 'Codex',
+  'github-action': 'GitHub Action',
+  vscode: 'VS Code',
+  windsurf: 'Windsurf'
+});
 
 /** Path helpers for Cloud Workspace + living AI APIs */
 export const paths = Object.freeze({

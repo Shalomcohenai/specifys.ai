@@ -167,11 +167,11 @@ test('brief and architecture renderers cover Spec 2.0 opening surfaces', () => {
   assert.match(brief, /Success Metrics/);
   const arch = renderArchitectureHtml(spec.architecture, spec.dataModels);
   assert.match(arch, /System graph/);
-  assert.match(arch, /Thread/);
+  assert.match(arch, /Pipeflow|Workspace|Deal/);
   assert.match(arch, /s2-arch-node/);
 });
 
-test('createSpecV2App boots with API fallback and can show legacy upgrade banner', async () => {
+test('createSpecV2App boots with API fallback and legacy upgrade UI stays retired', async () => {
   const { root } = createMemoryDom();
   const api = createSpecV2Api({
     fetchImpl: async () => {
@@ -180,15 +180,14 @@ test('createSpecV2App boots with API fallback and can show legacy upgrade banner
   });
   const app = createSpecV2App(root, {
     api,
-    params: new URLSearchParams('legacy=1&tab=overview')
+    params: new URLSearchParams('id=saas-crm&legacy=1&tab=overview&demo=1')
   });
   const result = await app.boot();
   assert.equal(result.source, 'demo');
-  assert.equal(app.getState().spec.legacyAvailable, true);
-  assert.equal(app.getState().spec.upgraded, false);
-  const upgrade = root.querySelector('[data-role="upgrade-slot"]');
+  const preview = root.querySelector('[data-role="preview-slot"]');
   const main = root.querySelector('[data-role="main"]');
-  assert.match(upgrade.innerHTML, /Upgrade Legacy Spec to Spec 2\.0/);
+  assert.equal(preview?.innerHTML || '', '');
+  assert.doesNotMatch(root.innerHTML, /Upgrade Legacy Spec/);
   assert.match(main.innerHTML, /Product Brief|s2-brief|Screen Map|s2-screen-map/);
 });
 
@@ -200,7 +199,7 @@ test('createSpecV2App switches to wireframes when a screen is selected', async (
     },
     demoFactory: createDemoSpecV2
   });
-  const app = createSpecV2App(root, { api, params: {} });
+  const app = createSpecV2App(root, { api, params: new URLSearchParams('id=saas-crm&demo=1') });
   await app.boot();
 
   const click = listeners.find((l) => l.type === 'click');
@@ -222,7 +221,7 @@ test('createSpecV2App switches to wireframes when a screen is selected', async (
   });
 
   assert.equal(app.getState().activeTab, 'wireframes');
-  assert.equal(app.getState().selection.id, 'SCR-002');
+  assert.equal(app.getState().activeScreenId, 'SCR-002');
   const main = root.querySelector('[data-role="main"]');
-  assert.match(main.innerHTML, /Wireframes|SCR-002|Thread Detail/);
+  assert.match(main.innerHTML, /Wireframes|SCR-002|Pipeline/);
 });

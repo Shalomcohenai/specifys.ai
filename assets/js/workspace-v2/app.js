@@ -2,7 +2,7 @@
  * Workspace v2 + Mission Control UI bootstrap (greenfield).
  */
 
-import { NAV_VIEWS, REQ_STATUSES, IDE_TABS } from './constants.js';
+import { NAV_VIEWS, REQ_STATUSES, IDE_TABS, IDE_TAB_LABELS } from './constants.js';
 import { createApiClient } from './api-client.js';
 import {
   buildTraceabilityMatrix,
@@ -40,7 +40,22 @@ import {
 } from './telemetry/control-plane-telemetry.js';
 import { listControlPlaneTemplates } from './telemetry/templates-loader.js';
 import { adaptTemplateToWorkspace } from './template-adapter.js';
+import { createDemoWorkspace } from './demo-data.js';
 import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js';
+import {
+  DEFAULT_WORKSPACE_SPEC_ID,
+  isKnownSpecExample,
+  templateIdForSpec
+} from '../spec-v2/ui/handoff-map.js';
+import {
+  ensureAuthSession,
+  getAuthToken,
+  getCurrentUser,
+  onAuthChange,
+  renderAuthControlsHtml,
+  signOut,
+  startSignIn
+} from '../spec-v2/ui/auth-session.js';
 
 function $(sel, root = document) {
   return root.querySelector(sel);
@@ -95,7 +110,7 @@ function downloadText(filename, content) {
 
 function specIdFromUrl() {
   const params = new URLSearchParams(window.location.search);
-  return params.get('id') || params.get('specId') || 'demo-relaydesk';
+  return params.get('id') || params.get('specId') || DEFAULT_WORKSPACE_SPEC_ID;
 }
 
 function viewFromUrl() {
@@ -124,14 +139,19 @@ function trackSafe(fn) {
 export async function bootWorkspaceApp(root, options = {}) {
   if (!root) throw new Error('Workspace root element required');
 
+  const urlParams = new URLSearchParams(window.location.search);
+  const bootSpecId = options.specId || specIdFromUrl();
   const forceDemo =
     options.forceDemo === true ||
-    new URLSearchParams(window.location.search).get('demo') === '1' ||
-    new URLSearchParams(window.location.search).get('e2e') === '1';
+    urlParams.get('demo') === '1' ||
+    urlParams.get('e2e') === '1' ||
+    isKnownSpecExample(bootSpecId) ||
+    !urlParams.get('id');
 
   const api = createApiClient({
     forceDemo,
-    getToken: options.getToken || null,
+    getAuthToken: options.getAuthToken || options.getToken || getAuthToken,
+    getToken: options.getAuthToken || options.getToken || getAuthToken,
     baseUrl: options.baseUrl
   });
 
@@ -139,9 +159,9 @@ export async function bootWorkspaceApp(root, options = {}) {
 
   const ctx = {
     api,
-    specId: options.specId || specIdFromUrl(),
+    specId: bootSpecId,
     view: options.view || viewFromUrl(),
-    templateId: options.templateId || templateIdFromUrl(),
+    templateId: options.templateId || templateIdFromUrl() || templateIdForSpec(bootSpecId),
     workspace: null,
     source: 'demo',
     ideToken: null,
@@ -149,7 +169,9 @@ export async function bootWorkspaceApp(root, options = {}) {
     taskFilter: { status: 'all', query: '' },
     toastTimer: null,
     compileBusy: false,
-    driftBusy: false
+    driftBusy: false,
+    authUser: getCurrentUser(),
+    compileModal: null
   };
 
   function toast(message, tone = 'info') {
@@ -214,6 +236,7 @@ export async function bootWorkspaceApp(root, options = {}) {
       m.hidden = true;
       m.setAttribute('aria-hidden', 'true');
     });
+    ctx.compileModal = null;
   }
 
   function specV2Href() {
@@ -254,7 +277,8 @@ export async function bootWorkspaceApp(root, options = {}) {
             <span class="ws-badge" data-testid="workspace-source">${escapeHtml(ctx.source)}</span>
           </div>
           <div class="ws-actions">
-            <a class="ws-btn" data-testid="spec-v2-view-link" href="${escapeHtml(specV2Href())}">Spec 2.0 View</a>
+            <div class="ws-auth-slot" data-role="auth-slot">${renderAuthControlsHtml(ctx.authUser)}</div>
+            <a class="ws-btn ws-btn--link" data-testid="spec-v2-view-link" href="${escapeHtml(specV2Href())}">Spec 2.0 View</a>
             <button type="button" class="ws-btn ws-btn--primary" data-action="connect-ide" data-testid="connect-ide-btn">Connect IDE</button>
             <button type="button" class="ws-btn" data-action="export-pack" data-testid="export-pack-btn">Export Pack</button>
             <button type="button" class="ws-btn" data-action="share" data-testid="share-btn">Share</button>
@@ -270,6 +294,7 @@ export async function bootWorkspaceApp(root, options = {}) {
       <aside class="ws-drawer" data-drawer="connect-ide" data-testid="connect-ide-drawer" hidden aria-hidden="true"></aside>
       <div class="ws-modal" data-modal="export-pack" data-testid="export-pack-modal" hidden aria-hidden="true"></div>
       <div class="ws-modal" data-modal="share" data-testid="share-modal" hidden aria-hidden="true"></div>
+      <div class="ws-modal" data-modal="compile-prompt" data-testid="compile-prompt-modal" hidden aria-hidden="true"></div>
       <div class="ws-toast" id="ws-toast" hidden role="status"></div>
     `;
   }
@@ -320,23 +345,35 @@ export async function bootWorkspaceApp(root, options = {}) {
 
     const proposalHtml = proposals.length
       ? proposals
-          .map(
-            (p) => `
+          .map((p) => {
+            const impact = p.impactAnalysis || {};
+            const risk = impact.risk || 'medium';
+            const affected = (impact.affectedRequirements || [p.requirementId]).filter(Boolean);
+            return `
         <article class="ws-proposal" data-proposal-id="${escapeHtml(p.id)}" data-testid="proposal-${escapeHtml(p.id)}">
           <header>
             <strong>${escapeHtml(p.title || p.id)}</strong>
             <span class="ws-pill">${escapeHtml(p.source || 'ide')}</span>
+            <span class="ws-pill ws-pill--${escapeHtml(risk)}" data-testid="proposal-risk">${escapeHtml(risk)} risk</span>
           </header>
-          <p>${escapeHtml(p.summary || '')}</p>
-          <p class="ws-muted">Target: ${escapeHtml(p.requirementId || 'new')}</p>
+          <p>${escapeHtml(impact.summary || p.summary || '')}</p>
+          <p class="ws-muted">Affected: ${escapeHtml(affected.join(', ') || 'new')}</p>
+          <p class="ws-muted" data-testid="proposal-recommended-action">${escapeHtml(impact.recommendedAction || 'Review, then Approve or Reject.')}</p>
           <div class="ws-alert__actions">
             <button type="button" class="ws-btn ws-btn--sm ws-btn--primary" data-approve-proposal="${escapeHtml(p.id)}" data-testid="approve-proposal">Approve</button>
             <button type="button" class="ws-btn ws-btn--sm" data-reject-proposal="${escapeHtml(p.id)}" data-testid="reject-proposal">Reject</button>
           </div>
-        </article>`
-          )
+        </article>`;
+          })
           .join('')
       : `<p class="ws-empty">No pending IDE proposals.</p>`;
+
+    const ideSelector = ['cursor', 'claude', 'codex']
+      .map(
+        (ide) =>
+          `<option value="${ide}">${escapeHtml(IDE_TAB_LABELS[ide] || ide)}</option>`
+      )
+      .join('');
 
     const nextHtml = nextTask
       ? `
@@ -348,7 +385,11 @@ export async function bootWorkspaceApp(root, options = {}) {
         </div>
         <div class="ws-next-task__actions">
           <button type="button" class="ws-btn ws-btn--primary" data-copy-next-prompt data-testid="copy-agent-prompt">Copy Agent Prompt</button>
-          <button type="button" class="ws-btn" data-compile-prompt="${escapeHtml(nextTask.id)}" data-ide="cursor" data-testid="compile-agent-prompt" ${ctx.compileBusy ? 'disabled' : ''}>
+          <label class="ws-ide-select">
+            <span class="ws-muted">IDE</span>
+            <select data-compile-ide data-testid="compile-ide-select" aria-label="Compile target IDE">${ideSelector}</select>
+          </label>
+          <button type="button" class="ws-btn" data-compile-prompt="${escapeHtml(nextTask.id)}" data-testid="compile-agent-prompt" ${ctx.compileBusy ? 'disabled' : ''}>
             ${ctx.compileBusy ? 'Compiling…' : 'Compile Agent Prompt'}
           </button>
         </div>
@@ -617,7 +658,7 @@ export async function bootWorkspaceApp(root, options = {}) {
 
     const tabs = IDE_TABS.map(
       (t) =>
-        `<button type="button" class="ws-tab${ctx.ideTab === t ? ' is-active' : ''}" data-ide-tab="${t}">${t}</button>`
+        `<button type="button" class="ws-tab${ctx.ideTab === t ? ' is-active' : ''}" data-ide-tab="${t}">${escapeHtml(IDE_TAB_LABELS[t] || t)}</button>`
     ).join('');
 
     let panel = '';
@@ -625,7 +666,7 @@ export async function bootWorkspaceApp(root, options = {}) {
       panel = `
         <p class="ws-muted">1-click Cursor MCP install + project rules.</p>
         <a class="ws-btn ws-btn--primary" data-testid="cursor-deeplink" href="${escapeHtml(bundle.cursor.deeplink)}">Install in Cursor</a>
-        <label class="ws-field"><span>${escapeHtml(bundle.cursor.rulesPath)}</span>
+        <label class="ws-field"><span class="ws-filename">${escapeHtml(bundle.cursor.rulesPath)}</span>
           <textarea class="ws-mono" rows="12" readonly data-copy-source>${escapeHtml(bundle.cursor.rulesMdc)}</textarea>
         </label>
         <div class="ws-alert__actions">
@@ -639,19 +680,29 @@ export async function bootWorkspaceApp(root, options = {}) {
         <button type="button" class="ws-btn ws-btn--sm" data-copy-from>Copy command</button>`;
     } else if (ctx.ideTab === 'codex') {
       panel = `
-        <label class="ws-field"><span>config.toml</span>
+        <label class="ws-field"><span class="ws-filename">config.toml</span>
           <textarea class="ws-mono" rows="6" readonly data-copy-source data-testid="codex-toml">${escapeHtml(bundle.codex.configToml)}</textarea>
         </label>
         <div class="ws-alert__actions">
           <button type="button" class="ws-btn ws-btn--sm" data-copy-from>Copy</button>
           <button type="button" class="ws-btn ws-btn--sm" data-download-file="config.toml">Download</button>
         </div>
-        <label class="ws-field"><span>AGENTS.md</span>
+        <label class="ws-field"><span class="ws-filename">AGENTS.md</span>
           <textarea class="ws-mono" rows="8" readonly data-copy-source-2>${escapeHtml(bundle.codex.agentsMd)}</textarea>
         </label>`;
+    } else if (ctx.ideTab === 'github-action') {
+      panel = `
+        <p class="ws-muted">Add this workflow to sync Specifys context in CI.</p>
+        <label class="ws-field"><span class="ws-filename">${escapeHtml(bundle['github-action'].path)}</span>
+          <textarea class="ws-mono" rows="14" readonly data-copy-source data-testid="github-action-yaml">${escapeHtml(bundle['github-action'].yaml)}</textarea>
+        </label>
+        <div class="ws-alert__actions">
+          <button type="button" class="ws-btn ws-btn--sm" data-copy-from>Copy</button>
+          <button type="button" class="ws-btn ws-btn--sm" data-download-file="${escapeHtml(bundle['github-action'].path)}">Download</button>
+        </div>`;
     } else if (ctx.ideTab === 'vscode') {
       panel = `
-        <label class="ws-field"><span>.mcp.json</span>
+        <label class="ws-field"><span class="ws-filename">.mcp.json</span>
           <textarea class="ws-mono" rows="10" readonly data-copy-source data-testid="vscode-mcp">${escapeHtml(bundle.vscode.mcpJson)}</textarea>
         </label>
         <div class="ws-alert__actions">
@@ -660,7 +711,7 @@ export async function bootWorkspaceApp(root, options = {}) {
         </div>`;
     } else {
       panel = `
-        <label class="ws-field"><span>mcp_config.json</span>
+        <label class="ws-field"><span class="ws-filename">mcp_config.json</span>
           <textarea class="ws-mono" rows="10" readonly data-copy-source data-testid="windsurf-mcp">${escapeHtml(bundle.windsurf.mcpConfig)}</textarea>
         </label>
         <div class="ws-alert__actions">
@@ -688,13 +739,56 @@ export async function bootWorkspaceApp(root, options = {}) {
       <div class="ws-drawer__body">
         <section class="ws-token-panel" data-testid="token-panel">
           <h3>Scoped tokens</h3>
-          <p class="ws-muted">Wired to POST/GET/DELETE /api/v2/tokens (demo fallback when offline).</p>
+          <p class="ws-muted">Generate a scoped token for IDE and MCP clients. Demo tokens work offline.</p>
           <button type="button" class="ws-btn ws-btn--primary" data-create-token data-testid="create-token">Generate token</button>
           <ul class="ws-token-list">${tokenList || '<li class="ws-muted">No tokens yet.</li>'}</ul>
           <p class="ws-mono ws-token-value" data-testid="active-token">${escapeHtml(tokenValue)}</p>
         </section>
         <div class="ws-tabs">${tabs}</div>
         <div class="ws-tab-panel" data-testid="ide-tab-panel">${panel}</div>
+      </div>`;
+  }
+
+  function renderCompileModal() {
+    const modal = $('[data-modal="compile-prompt"]', root);
+    if (!modal || modal.hidden || !ctx.compileModal) return;
+    const { taskId, ide, result } = ctx.compileModal;
+    const targets = ['cursor', 'claude', 'codex'];
+    const tabs = targets
+      .map(
+        (t) =>
+          `<button type="button" class="ws-tab${ide === t ? ' is-active' : ''}" data-compile-target="${t}" data-testid="compile-target-${t}">${escapeHtml(IDE_TAB_LABELS[t] || t)}</button>`
+      )
+      .join('');
+    const tokens = result?.meta?.estimatedTokens || Math.max(1, Math.round(String(result?.executionBrief || '').length / 4));
+    const rules =
+      ide === 'cursor' && result?.rulesFile
+        ? `<label class="ws-field"><span class="ws-filename">${escapeHtml(result.rulesFile.path || '.cursor/rules/specifys.mdc')}</span>
+            <textarea class="ws-mono" rows="10" readonly data-testid="compile-rules-preview">${escapeHtml(result.rulesFile.content || '')}</textarea>
+          </label>`
+        : ide === 'cursor'
+          ? `<p class="ws-muted">Cursor rules preview unavailable for this compile.</p>`
+          : '';
+
+    modal.innerHTML = `
+      <div class="ws-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="compile-prompt-title">
+        <header class="ws-modal__header">
+          <div>
+            <h2 id="compile-prompt-title">Compile Agent Prompt</h2>
+            <p class="ws-muted">Task ${escapeHtml(taskId)} · <span data-testid="compile-token-badge">${tokens} tokens</span></p>
+          </div>
+          <button type="button" class="ws-icon-btn" data-close-modal aria-label="Close">×</button>
+        </header>
+        <div class="ws-tabs" data-testid="compile-ide-tabs">${tabs}</div>
+        <label class="ws-field"><span>Compiled prompt</span>
+          <textarea class="ws-mono ws-modal__preview" rows="14" readonly data-testid="compile-prompt-preview">${escapeHtml(result?.executionBrief || '')}</textarea>
+        </label>
+        ${rules}
+        <footer class="ws-modal__footer">
+          <button type="button" class="ws-btn" data-copy-compile data-testid="copy-compile-prompt">Copy</button>
+          <button type="button" class="ws-btn" data-download-compile data-testid="download-compile-prompt">Download</button>
+          <button type="button" class="ws-btn ws-btn--primary" data-close-modal>Done</button>
+        </footer>
       </div>`;
   }
 
@@ -707,7 +801,7 @@ export async function bootWorkspaceApp(root, options = {}) {
     const tabs = files
       .map(
         ([name], i) =>
-          `<button type="button" class="ws-tab${i === 0 ? ' is-active' : ''}" data-pack-file="${escapeHtml(name)}">${escapeHtml(name)}</button>`
+          `<button type="button" class="ws-tab ws-tab--filename${i === 0 ? ' is-active' : ''}" data-pack-file="${escapeHtml(name)}">${escapeHtml(name)}</button>`
       )
       .join('');
 
@@ -817,7 +911,8 @@ export async function bootWorkspaceApp(root, options = {}) {
     );
   }
 
-  async function runCompilePrompt(taskId, ide = 'cursor') {
+  async function runCompilePrompt(taskId, ide = 'cursor', opts = {}) {
+    const shouldOpen = opts.shouldOpen !== false;
     if (!taskId || ctx.compileBusy) return;
     ctx.compileBusy = true;
     render();
@@ -825,7 +920,7 @@ export async function bootWorkspaceApp(root, options = {}) {
       ide,
       workspace: ctx.workspace
     });
-    await copyText(result.executionBrief || '');
+    ctx.compileModal = { taskId, ide, result };
     trackSafe(() =>
       trackNextAgentTaskLaunched({
         project_id: ctx.specId,
@@ -836,15 +931,21 @@ export async function bootWorkspaceApp(root, options = {}) {
     );
     ctx.compileBusy = false;
     render();
+    if (shouldOpen) {
+      openModal('compile-prompt');
+      renderCompileModal();
+    }
     toast(
-      result.fallback ? `Compiled ${ide} prompt (demo)` : `Compiled ${ide} prompt`,
+      result.fallback
+        ? `Compiled ${IDE_TAB_LABELS[ide] || ide} prompt (demo)`
+        : `Compiled ${IDE_TAB_LABELS[ide] || ide} prompt`,
       'success'
     );
   }
 
   function bindShellEvents() {
     root.onclick = async (event) => {
-      const t = event.target.closest('[data-nav], [data-action], [data-close-drawer], [data-close-modal], [data-drawer-backdrop], [data-jump-req], [data-ack-drift], [data-approve-proposal], [data-reject-proposal], [data-copy-next-prompt], [data-add-req], [data-save-req], [data-refine-req], [data-impact-req], [data-save-arch], [data-add-task], [data-toggle-task], [data-copy-task-prompt], [data-apply-action], [data-restore-version], [data-ide-tab], [data-create-token], [data-use-token], [data-delete-token], [data-copy-from], [data-download-file], [data-pack-file], [data-copy-pack], [data-download-pack], [data-download-all-pack], [data-enable-share], [data-revoke-share], [data-copy-share], [data-load-template], [data-drift-scan], [data-compile-prompt], [data-testid="cursor-deeplink"]');
+      const t = event.target.closest('[data-nav], [data-action], [data-close-drawer], [data-close-modal], [data-drawer-backdrop], [data-jump-req], [data-ack-drift], [data-approve-proposal], [data-reject-proposal], [data-copy-next-prompt], [data-add-req], [data-save-req], [data-refine-req], [data-impact-req], [data-save-arch], [data-add-task], [data-toggle-task], [data-copy-task-prompt], [data-apply-action], [data-restore-version], [data-ide-tab], [data-create-token], [data-use-token], [data-delete-token], [data-copy-from], [data-download-file], [data-pack-file], [data-copy-pack], [data-download-pack], [data-download-all-pack], [data-enable-share], [data-revoke-share], [data-copy-share], [data-load-template], [data-drift-scan], [data-compile-prompt], [data-compile-target], [data-copy-compile], [data-download-compile], [data-testid="cursor-deeplink"]');
       if (!t) return;
 
       if (t.matches('[data-nav]')) {
@@ -860,10 +961,41 @@ export async function bootWorkspaceApp(root, options = {}) {
         return;
       }
       if (t.matches('[data-compile-prompt]')) {
-        await runCompilePrompt(
-          t.getAttribute('data-compile-prompt'),
-          t.getAttribute('data-ide') || 'cursor'
-        );
+        const ideSelect = root.querySelector('[data-compile-ide]');
+        const ide =
+          t.getAttribute('data-ide') ||
+          ideSelect?.value ||
+          ctx.compileModal?.ide ||
+          'cursor';
+        await runCompilePrompt(t.getAttribute('data-compile-prompt'), ide);
+        return;
+      }
+      if (t.matches('[data-compile-target]')) {
+        const ide = t.getAttribute('data-compile-target') || 'cursor';
+        const taskId = ctx.compileModal?.taskId;
+        if (taskId) await runCompilePrompt(taskId, ide);
+        return;
+      }
+      if (t.matches('[data-copy-compile]')) {
+        const preview = root.querySelector('[data-testid="compile-prompt-preview"]');
+        await copyText(preview?.value || '');
+        toast('Compiled prompt copied', 'success');
+        return;
+      }
+      if (t.matches('[data-download-compile]')) {
+        const preview = root.querySelector('[data-testid="compile-prompt-preview"]');
+        const ide = ctx.compileModal?.ide || 'cursor';
+        downloadText(`agent-prompt-${ide}.md`, preview?.value || '');
+        return;
+      }
+      if (t.matches('[data-action="sign-in"]')) {
+        startSignIn();
+        return;
+      }
+      if (t.matches('[data-action="sign-out"]')) {
+        await signOut();
+        ctx.authUser = null;
+        render();
         return;
       }
       if (t.matches('[data-action="connect-ide"]')) {
@@ -1227,9 +1359,29 @@ export async function bootWorkspaceApp(root, options = {}) {
     }
   }
 
-  if (ctx.templateId && forceDemo) {
+  ensureAuthSession()
+    .then(() =>
+      onAuthChange((user) => {
+        ctx.authUser = user;
+        const slot = root.querySelector('[data-role="auth-slot"]');
+        if (slot) slot.innerHTML = renderAuthControlsHtml(user);
+      })
+    )
+    .then(() => {
+      ctx.authUser = getCurrentUser();
+      const slot = root.querySelector('[data-role="auth-slot"]');
+      if (slot) slot.innerHTML = renderAuthControlsHtml(ctx.authUser);
+    })
+    .catch(() => {});
+
+  if (forceDemo) {
     try {
-      ctx.workspace = adaptTemplateToWorkspace(ctx.templateId, { specId: ctx.specId });
+      if (ctx.templateId && options.templateId && !isKnownSpecExample(ctx.specId)) {
+        ctx.workspace = adaptTemplateToWorkspace(ctx.templateId, { specId: ctx.specId });
+      } else {
+        ctx.workspace = createDemoWorkspace(ctx.specId);
+      }
+      ctx.templateId = ctx.workspace.templateId || ctx.templateId;
       ctx.source = 'demo';
       await persist();
     } catch {
@@ -1242,6 +1394,12 @@ export async function bootWorkspaceApp(root, options = {}) {
     ctx.workspace = loaded.workspace;
     ctx.source = loaded.source;
   }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    closeDrawers();
+    closeModals();
+  });
 
   render();
   trackSafe(() =>

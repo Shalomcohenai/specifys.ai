@@ -14,7 +14,7 @@ import {
 test('AGENTS.md stays within the 1,800 token budget', () => {
   const ws = createDemoWorkspace('pack-1');
   // Inflate overview to force truncation path
-  ws.overview.ideaSummary = 'RelayDesk '.repeat(800);
+  ws.overview.ideaSummary = 'LaunchPad '.repeat(800);
   const agents = buildAgentsMd(ws);
   const tokens = estimateTokens(agents);
   assert.ok(tokens <= AGENTS_MD_TOKEN_BUDGET, `expected <= ${AGENTS_MD_TOKEN_BUDGET}, got ${tokens}`);

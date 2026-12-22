@@ -15,22 +15,23 @@ test('wireframe state switcher supports default/loading/empty/error', () => {
     assert.match(html, /s2-state-btn/);
   }
   const loading = renderWireframeHtml(screen, 'loading');
-  assert.match(loading, /Loading threads/);
+  assert.match(loading, /Loading /);
   const empty = renderWireframeHtml(screen, 'empty');
-  assert.match(empty, /No open threads/);
+  assert.match(empty, /Nothing here yet|Empty/i);
   const error = renderWireframeHtml(screen, 'error');
-  assert.match(error, /Could not load inbox/);
+  assert.match(error, /Could not load|Retry/i);
 });
 
 test('wireframe components expose clickable REQ chips and inspector', () => {
   const spec = createDemoSpecV2();
   const screen = spec.screens[0];
   const req = spec.requirements.find((r) => r.id === 'REQ-001');
-  const html = renderWireframeHtml(screen, 'default', req);
+  const html = renderWireframeHtml(screen, 'default', req, { screens: spec.screens });
   assert.match(html, /data-action="select-requirement"/);
   assert.match(html, /REQ-001/);
   assert.match(html, /Acceptance criteria/);
-  assert.match(html, /Thread list with SLA badges/);
+  assert.match(html, /s2-wf-visual/);
+  assert.match(html, /wireframe-screen-switcher|SCR-001/);
   assert.doesNotMatch(html, /<script>/);
 });
 

@@ -2,9 +2,30 @@
  * Spec 2.0 API client with demo/offline fallback.
  */
 
-import { createDemoGoToMarket, createDemoSpecV2, DEMO_SPEC_ID } from './demo-data.js';
+import { createDemoGoToMarket, createDemoSpecV2, DEMO_SPEC_ID, buildHonestPreviewSpec } from './demo-data.js';
 import { adaptSpecV2Example } from './example-adapter.js';
 import { getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js';
+
+const RENDER_API_DEFAULT = 'https://specifys-ai-backend.onrender.com';
+
+/**
+ * @param {string|null|undefined} explicit
+ * @returns {string}
+ */
+export function resolveSpecV2BaseUrl(explicit) {
+  if (explicit != null && String(explicit).trim() !== '') {
+    return String(explicit).replace(/\/$/, '');
+  }
+  if (typeof window !== 'undefined') {
+    const fromConfig = window.API_CONFIG?.baseUrl;
+    const fromFn =
+      typeof window.getApiBaseUrl === 'function' ? window.getApiBaseUrl() : null;
+    const fromWin = window.API_BASE_URL || window.BACKEND_URL || window.SPECIFYS_BACKEND_URL;
+    const resolved = fromConfig || fromFn || fromWin;
+    if (resolved) return String(resolved).replace(/\/$/, '');
+  }
+  return RENDER_API_DEFAULT;
+}
 
 /**
  * @param {object} [options]
@@ -12,16 +33,34 @@ import { getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js';
  * @param {string} [options.baseUrl]
  * @param {() => object} [options.demoFactory]
  * @param {boolean} [options.forceDemo]
+ * @param {() => Promise<string|null>|string|null} [options.getAuthToken]
+ * @param {() => Promise<string|null>|string|null} [options.getToken]
  */
 export function createSpecV2Api(options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch?.bind(globalThis);
-  const baseUrl = (options.baseUrl || '').replace(/\/$/, '');
+  const baseUrl = resolveSpecV2BaseUrl(options.baseUrl);
   const demoFactory = options.demoFactory || createDemoSpecV2;
   const forceDemo = Boolean(options.forceDemo);
+  const getAuthToken = options.getAuthToken || options.getToken || null;
 
   /** @type {object|null} */
   let cached = null;
   let usedFallback = false;
+
+  async function authHeaders() {
+    const headers = {
+      Accept: 'application/json',
+      'Content-Type': 'application/json'
+    };
+    if (!getAuthToken) return headers;
+    try {
+      const token = await getAuthToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    } catch {
+      /* unauthenticated */
+    }
+    return headers;
+  }
 
   /**
    * @param {string} path
@@ -42,8 +81,7 @@ export function createSpecV2Api(options = {}) {
     const res = await fetchImpl(url, {
       ...init,
       headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
+        ...(await authHeaders()),
         ...(init.headers || {})
       }
     });
@@ -136,25 +174,12 @@ export function createSpecV2Api(options = {}) {
       cached = spec;
       return { spec, source: 'api' };
     } catch {
+      // Honest contextual preview — never silently clone Pipeflow / example CRM screens.
       const idea = String(body.idea || body.title || 'New product idea').trim();
-      const base = demoFactory();
-      const example = getSpecV2Example('saas-crm');
-      const seed = example ? adaptSpecV2Example(example) : base;
-      const spec = {
-        ...seed,
-        id: `generated-${Date.now().toString(36)}`,
-        title: body.title || `Spec 2.0 · ${idea.slice(0, 48)}`,
-        brief: {
-          ...seed.brief,
-          vision: idea,
-          coreValue: seed.brief?.coreValue || idea
-        },
-        upgraded: true,
-        legacyAvailable: false,
-        goToMarket: null
-      };
+      const title = String(body.title || '').trim() || `Spec 2.0 · ${idea.slice(0, 48)}`;
+      const spec = buildHonestPreviewSpec({ idea, title });
       cached = spec;
-      return { spec, source: 'demo' };
+      return { spec, source: 'demo', preview: true };
     }
   }
 
@@ -261,6 +286,9 @@ export function createSpecV2Api(options = {}) {
   }
 
   return {
+    get baseUrl() {
+      return baseUrl;
+    },
     getSpec,
     generateSpec,
     regenerateWireframe,
