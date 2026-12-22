@@ -55,8 +55,9 @@ function renderComponent(component) {
  * @param {object|null} screen
  * @param {'default'|'loading'|'empty'|'error'} [state]
  * @param {object|null} [inspectorRequirement]
+ * @param {{ regenerating?: boolean }} [opts]
  */
-export function renderWireframeHtml(screen, state = 'default', inspectorRequirement = null) {
+export function renderWireframeHtml(screen, state = 'default', inspectorRequirement = null, opts = {}) {
   if (!screen) {
     return el('section', { class: 's2-wireframes' }, [
       el('p', { class: 's2-empty' }, 'Select a screen from the Screen Map to inspect its wireframe.')
@@ -118,7 +119,21 @@ export function renderWireframeHtml(screen, state = 'default', inspectorRequirem
         el('h2', { class: 's2-section-title' }, escapeHtml(`${screen.id} · ${screen.name}`)),
         el('p', { class: 's2-section-sub' }, escapeHtml(screen.description || ''))
       ]),
-      el('div', { class: 's2-state-switcher', role: 'group', 'aria-label': 'Wireframe state' }, stateSwitcher)
+      el('div', { class: 's2-wf-header-actions' }, [
+        el('div', { class: 's2-state-switcher', role: 'group', 'aria-label': 'Wireframe state' }, stateSwitcher),
+        el(
+          'button',
+          {
+            type: 'button',
+            class: 's2-btn s2-btn-ghost',
+            'data-action': 'regenerate-wireframe',
+            'data-screen-id': screen.id,
+            'data-testid': 'regenerate-wireframe',
+            disabled: opts.regenerating ? true : undefined
+          },
+          opts.regenerating ? 'Regenerating…' : 'Regenerate Wireframe'
+        )
+      ])
     ]),
     el('div', { class: 's2-wf-layout' }, [
       el('div', { class: `s2-wf-canvas layout-${escapeHtml(screen.wireframe?.layout || 'stack')}` }, [

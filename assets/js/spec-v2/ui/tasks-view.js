@@ -1,4 +1,5 @@
 import { el, escapeHtml } from './dom.js';
+import { buildWorkspaceUrl } from './nav-links.js';
 
 /**
  * @param {object} task
@@ -13,15 +14,19 @@ export function buildAgentBriefClipboardText(task) {
     `Requirements: ${reqs}`,
     '',
     '## Agent brief',
-    task.agentBrief || ''
+    task.agentBrief || task.agentPrompt || ''
   ].join('\n');
 }
 
 /**
  * @param {Array<object>} tasks
- * @param {{selectedId?: string|null}} [opts]
+ * @param {{selectedId?: string|null, workspaceHref?: string, specId?: string|null}} [opts]
  */
 export function renderTasksHtml(tasks = [], opts = {}) {
+  const workspaceHref =
+    opts.workspaceHref ||
+    buildWorkspaceUrl(opts.specId || null, globalThis.location?.search || '');
+
   const columns = [
     { key: 'todo', label: 'To do' },
     { key: 'in_progress', label: 'In progress' },
@@ -73,8 +78,9 @@ export function renderTasksHtml(tasks = [], opts = {}) {
                   'a',
                   {
                     class: 's2-btn s2-btn-primary',
-                    href: '/pages/workspace.html',
-                    'data-action': 'open-control-plane'
+                    href: workspaceHref,
+                    'data-action': 'open-control-plane',
+                    'data-testid': 'open-control-plane'
                   },
                   'Open in Control Plane Workspace'
                 ),

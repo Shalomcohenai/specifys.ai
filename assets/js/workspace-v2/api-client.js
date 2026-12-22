@@ -325,6 +325,111 @@ export function createApiClient(options = {}) {
     };
   }
 
+  /**
+   * @param {string} specId
+   * @param {object} [body]
+   */
+  async function driftScan(specId, body = {}) {
+    const result = await request(paths.driftScan(specId), {
+      method: 'POST',
+      body: JSON.stringify(body || {})
+    });
+    if (result.ok) {
+      return {
+        alerts: result.data?.alerts || result.data?.driftAlerts || [],
+        summary: result.data?.summary || null,
+        source: 'api',
+        fallback: false
+      };
+    }
+
+    const local = readLocal(specId) || createDemoWorkspace(specId);
+    const reqs = Array.isArray(local.requirements) ? local.requirements : [];
+    const alerts = reqs.slice(0, 2).map((req, index) => ({
+      id: `DRIFT-DEMO-${String(index + 1).padStart(3, '0')}`,
+      requirementId: req.id,
+      title: `AI scan: review ${req.id}`,
+      reason:
+        index === 0
+          ? `Heuristic drift scan flagged ${req.id} for acceptance-criteria vs implementation mismatch.`
+          : `Heuristic drift scan suggests re-checking linked tasks for ${req.id}.`,
+      source: 'ai-drift-scan',
+      severity: index === 0 ? 'high' : 'medium',
+      suggestedFix: `Re-open ${req.id} and recompile the next agent prompt.`
+    }));
+
+    return {
+      alerts,
+      summary: {
+        scannedRequirements: reqs.length,
+        alertCount: alerts.length,
+        mode: 'demo-fallback'
+      },
+      source: 'demo',
+      fallback: true,
+      reason: result.reason || 'demo'
+    };
+  }
+
+  /**
+   * @param {string} specId
+   * @param {string} taskId
+   * @param {{ ide?: string, workspace?: object }} [body]
+   */
+  async function compilePrompt(specId, taskId, body = {}) {
+    const ide = body.ide || 'cursor';
+    const result = await request(paths.compilePrompt(specId, taskId), {
+      method: 'POST',
+      body: JSON.stringify({ ide, ...(body || {}) })
+    });
+    if (result.ok) {
+      return {
+        executionBrief: result.data?.executionBrief || result.data?.prompt || result.data,
+        rulesFile: result.data?.rulesFile || null,
+        meta: result.data?.meta || { ide },
+        source: 'api',
+        fallback: false
+      };
+    }
+
+    const local = body.workspace || readLocal(specId) || createDemoWorkspace(specId);
+    const task =
+      (local.tasks || []).find((t) => t.id === taskId) ||
+      { id: taskId, title: taskId, description: '', requirementIds: [] };
+    const reqLines = (task.requirementIds || task.reqIds || [])
+      .map((id) => {
+        const req = (local.requirements || []).find((r) => r.id === id);
+        return req ? `- ${req.id}: ${req.title}` : `- ${id}`;
+      })
+      .join('\n');
+
+    const executionBrief = [
+      `# Agent execution brief (${ide})`,
+      '',
+      `Task: ${task.id} — ${task.title || ''}`,
+      '',
+      task.description || '',
+      '',
+      '## Linked requirements',
+      reqLines || '- None linked',
+      '',
+      '## Instructions',
+      task.agentPrompt ||
+        'Implement the task against the living workspace. Keep REQ IDs intact, update status when done, and propose requirement changes via IDE sync.',
+      '',
+      `Compiled locally because /api/v2/workspace/${specId}/tasks/${taskId}/compile-prompt was unavailable.`
+    ].join('\n');
+
+    return {
+      executionBrief,
+      rulesFile: null,
+      meta: { ide, mode: 'demo-fallback' },
+      source: 'demo',
+      fallback: true,
+      reason: result.reason || 'demo'
+    };
+  }
+
   return {
     get baseUrl() {
       return state.baseUrl;
@@ -343,6 +448,8 @@ export function createApiClient(options = {}) {
     applyChatAction,
     enableShare,
     revokeShare,
+    driftScan,
+    compilePrompt,
     readLocal,
     writeLocal,
     createEmptyWorkspace,

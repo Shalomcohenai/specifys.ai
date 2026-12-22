@@ -1,18 +1,28 @@
----
-layout: default
-title: "Spec 2.0 — Visual Specification"
-description: "Visual-first interactive Spec 2.0: Brief, Screen Map, REQ-linked wireframes, architecture, APIs, requirements, and tasks."
-permalink: /pages/spec-v2.html
-robots: noindex, follow
-page_class: spec-v2-page
-extra_css:
-  - /assets/css/spec-v2/spec-v2.css
-custom_js_modules:
-  - /assets/js/spec-v2/ui/app.js
----
-
-<main class="spec-v2-page-shell" id="main-content" role="main">
-  <div id="spec-v2-root" class="spec-v2-root" aria-live="polite">
-    <p class="s2-boot-msg">Loading Spec 2.0…</p>
-  </div>
-</main>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, follow">
+  <title>Spec 2.0 — Visual Specification · Specifys.ai</title>
+  <meta name="description" content="Visual-first interactive Spec 2.0: Brief, Screen Map, REQ-linked wireframes, architecture, APIs, requirements, and tasks.">
+  <link rel="canonical" href="https://www.specifys-ai.com/pages/spec-v2.html">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/spec-v2/spec-v2.css">
+  <script src="/assets/js/core/config.js"></script>
+</head>
+<body class="spec-v2-page">
+  <main class="spec-v2-page-shell" id="main-content" role="main">
+    <div id="spec-v2-root" class="spec-v2-root" data-testid="spec-v2-root" aria-live="polite">
+      <p class="s2-boot-msg">Loading Spec 2.0…</p>
+    </div>
+  </main>
+  <script type="module">
+    import { autoMountSpecV2 } from '/assets/js/spec-v2/ui/app.js';
+    autoMountSpecV2();
+  </script>
+</body>
+</html>
