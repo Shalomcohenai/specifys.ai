@@ -1,0 +1,1039 @@
+/**
+ * Workspace v2 + Mission Control UI bootstrap (greenfield).
+ */
+
+import { NAV_VIEWS, REQ_STATUSES, IDE_TABS } from './constants.js';
+import { createApiClient } from './api-client.js';
+import {
+  buildTraceabilityMatrix,
+  detectSpecDrift,
+  acknowledgeDrift,
+  getPendingProposals,
+  approveProposal,
+  rejectProposal,
+  selectNextTaskForAgent,
+  buildAgentPrompt,
+  normalizeReqStatus
+} from './mission-control.js';
+import { buildIdeInstallBundle } from './connect-ide.js';
+import { exportAgentPack, buildTaskPrompt } from './agent-pack.js';
+import {
+  addRequirement,
+  updateRequirement,
+  addTask,
+  updateTask,
+  toggleTaskDone,
+  filterTasks,
+  restoreVersion,
+  applySuggestedActionLocally
+} from './state.js';
+
+function $(sel, root = document) {
+  return root.querySelector(sel);
+}
+
+function $all(sel, root = document) {
+  return Array.from(root.querySelectorAll(sel));
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* fall through to execCommand */
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function downloadText(filename, content) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function specIdFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('id') || params.get('specId') || 'demo-relaydesk';
+}
+
+function viewFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('view') || 'mission-control';
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {object} [options]
+ */
+export async function bootWorkspaceApp(root, options = {}) {
+  if (!root) throw new Error('Workspace root element required');
+
+  const forceDemo =
+    options.forceDemo === true ||
+    new URLSearchParams(window.location.search).get('demo') === '1' ||
+    new URLSearchParams(window.location.search).get('e2e') === '1';
+
+  const api = createApiClient({
+    forceDemo,
+    getToken: options.getToken || null,
+    baseUrl: options.baseUrl
+  });
+
+  const ctx = {
+    api,
+    specId: options.specId || specIdFromUrl(),
+    view: options.view || viewFromUrl(),
+    workspace: null,
+    source: 'demo',
+    ideToken: null,
+    ideTab: 'cursor',
+    taskFilter: { status: 'all', query: '' },
+    toastTimer: null
+  };
+
+  function toast(message, tone = 'info') {
+    const el = $('#ws-toast', root);
+    if (!el) return;
+    el.hidden = false;
+    el.dataset.tone = tone;
+    el.textContent = message;
+    clearTimeout(ctx.toastTimer);
+    ctx.toastTimer = setTimeout(() => {
+      el.hidden = true;
+    }, 2800);
+  }
+
+  async function persist() {
+    const result = await api.putWorkspace(ctx.specId, ctx.workspace);
+    ctx.workspace = result.workspace;
+    ctx.source = result.source;
+    if (result.fallback) {
+      /* stay quiet unless user action needs notice */
+    }
+  }
+
+  function setView(viewId) {
+    ctx.view = NAV_VIEWS.some((v) => v.id === viewId) ? viewId : 'mission-control';
+    const url = new URL(window.location.href);
+    url.searchParams.set('id', ctx.specId);
+    url.searchParams.set('view', ctx.view);
+    window.history.replaceState({}, '', url);
+    render();
+  }
+
+  function openDrawer(name) {
+    const drawer = $(`[data-drawer="${name}"]`, root);
+    const backdrop = $('[data-drawer-backdrop]', root);
+    if (drawer) {
+      drawer.hidden = false;
+      drawer.setAttribute('aria-hidden', 'false');
+    }
+    if (backdrop) backdrop.hidden = false;
+  }
+
+  function closeDrawers() {
+    $all('[data-drawer]', root).forEach((d) => {
+      d.hidden = true;
+      d.setAttribute('aria-hidden', 'true');
+    });
+    const backdrop = $('[data-drawer-backdrop]', root);
+    if (backdrop) backdrop.hidden = true;
+  }
+
+  function openModal(name) {
+    const modal = $(`[data-modal="${name}"]`, root);
+    if (modal) {
+      modal.hidden = false;
+      modal.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function closeModals() {
+    $all('[data-modal]', root).forEach((m) => {
+      m.hidden = true;
+      m.setAttribute('aria-hidden', 'true');
+    });
+  }
+
+  function shellHtml() {
+    const nav = NAV_VIEWS.map(
+      (v) => `
+      <button type="button" class="ws-nav__item${ctx.view === v.id ? ' is-active' : ''}" data-nav="${v.id}" aria-current="${ctx.view === v.id ? 'page' : 'false'}">
+        ${escapeHtml(v.label)}
+      </button>`
+    ).join('');
+
+    return `
+      <div class="ws-shell">
+        <header class="ws-topbar">
+          <div class="ws-brand">
+            <a class="ws-brand__mark" href="/">Specifys</a>
+            <span class="ws-brand__sep" aria-hidden="true">/</span>
+            <h1 class="ws-brand__title" data-testid="workspace-title">${escapeHtml(ctx.workspace?.title || 'Workspace')}</h1>
+            <span class="ws-badge" data-testid="workspace-source">${escapeHtml(ctx.source)}</span>
+          </div>
+          <div class="ws-actions">
+            <button type="button" class="ws-btn ws-btn--primary" data-action="connect-ide" data-testid="connect-ide-btn">Connect IDE</button>
+            <button type="button" class="ws-btn" data-action="export-pack" data-testid="export-pack-btn">Export Pack</button>
+            <button type="button" class="ws-btn" data-action="share" data-testid="share-btn">Share</button>
+          </div>
+        </header>
+        <div class="ws-body">
+          <nav class="ws-nav" aria-label="Workspace views">${nav}</nav>
+          <main class="ws-main" id="ws-main" data-testid="workspace-main"></main>
+        </div>
+      </div>
+      <div class="ws-drawer-backdrop" data-drawer-backdrop hidden></div>
+      <aside class="ws-drawer" data-drawer="connect-ide" data-testid="connect-ide-drawer" hidden aria-hidden="true"></aside>
+      <div class="ws-modal" data-modal="export-pack" data-testid="export-pack-modal" hidden aria-hidden="true"></div>
+      <div class="ws-modal" data-modal="share" data-testid="share-modal" hidden aria-hidden="true"></div>
+      <div class="ws-toast" id="ws-toast" hidden role="status"></div>
+    `;
+  }
+
+  function renderMissionControl() {
+    const matrix = buildTraceabilityMatrix(ctx.workspace);
+    const drifts = detectSpecDrift(ctx.workspace);
+    const proposals = getPendingProposals(ctx.workspace);
+    const nextTask = selectNextTaskForAgent(ctx.workspace);
+
+    const rows = matrix.rows
+      .map((row) => {
+        const steps = row.lifecycle
+          .map(
+            (s, i) =>
+              `<span class="ws-lifecycle__step${i <= row.statusIndex ? ' is-on' : ''}">${escapeHtml(s)}</span>`
+          )
+          .join('<span class="ws-lifecycle__arrow" aria-hidden="true">→</span>');
+        return `
+          <tr data-req-row="${escapeHtml(row.id)}">
+            <td><button type="button" class="ws-linkish" data-jump-req="${escapeHtml(row.id)}">${escapeHtml(row.id)}</button></td>
+            <td>${escapeHtml(row.title)}</td>
+            <td><div class="ws-lifecycle">${steps}</div></td>
+            <td>${row.linkedTaskCount}</td>
+            <td>${row.coveragePercent}%</td>
+          </tr>`;
+      })
+      .join('');
+
+    const driftHtml = drifts.length
+      ? drifts
+          .map(
+            (d) => `
+        <article class="ws-alert" data-drift-id="${escapeHtml(d.id)}">
+          <header>
+            <strong>${escapeHtml(d.title)}</strong>
+            <span class="ws-pill ws-pill--${escapeHtml(d.severity)}">${escapeHtml(d.source)}</span>
+          </header>
+          <p>${escapeHtml(d.reason)}</p>
+          <div class="ws-alert__actions">
+            <button type="button" class="ws-btn ws-btn--sm" data-jump-req="${escapeHtml(d.requirementId || '')}">Jump</button>
+            <button type="button" class="ws-btn ws-btn--sm" data-ack-drift="${escapeHtml(d.id)}">Acknowledge</button>
+          </div>
+        </article>`
+          )
+          .join('')
+      : `<p class="ws-empty">No open spec-drift alerts.</p>`;
+
+    const proposalHtml = proposals.length
+      ? proposals
+          .map(
+            (p) => `
+        <article class="ws-proposal" data-proposal-id="${escapeHtml(p.id)}" data-testid="proposal-${escapeHtml(p.id)}">
+          <header>
+            <strong>${escapeHtml(p.title || p.id)}</strong>
+            <span class="ws-pill">${escapeHtml(p.source || 'ide')}</span>
+          </header>
+          <p>${escapeHtml(p.summary || '')}</p>
+          <p class="ws-muted">Target: ${escapeHtml(p.requirementId || 'new')}</p>
+          <div class="ws-alert__actions">
+            <button type="button" class="ws-btn ws-btn--sm ws-btn--primary" data-approve-proposal="${escapeHtml(p.id)}" data-testid="approve-proposal">Approve</button>
+            <button type="button" class="ws-btn ws-btn--sm" data-reject-proposal="${escapeHtml(p.id)}" data-testid="reject-proposal">Reject</button>
+          </div>
+        </article>`
+          )
+          .join('')
+      : `<p class="ws-empty">No pending IDE proposals.</p>`;
+
+    const nextHtml = nextTask
+      ? `
+      <div class="ws-next-task" data-testid="next-task">
+        <div>
+          <p class="ws-kicker">Next Task for Agent</p>
+          <h3>${escapeHtml(nextTask.id)} — ${escapeHtml(nextTask.title)}</h3>
+          <p>${escapeHtml(nextTask.description || '')}</p>
+        </div>
+        <button type="button" class="ws-btn ws-btn--primary" data-copy-next-prompt data-testid="copy-agent-prompt">Copy Agent Prompt</button>
+      </div>`
+      : `<p class="ws-empty" data-testid="next-task-empty">No unblocked tasks available.</p>`;
+
+    return `
+      <section class="ws-panel" data-testid="mission-control">
+        <header class="ws-panel__header">
+          <div>
+            <h2>Mission Control</h2>
+            <p class="ws-muted">Requirement-to-task traceability, drift, and IDE proposals.</p>
+          </div>
+          <div class="ws-stat" data-testid="coverage-stat">
+            <span class="ws-stat__value">${matrix.coveragePercent}%</span>
+            <span class="ws-stat__label">Coverage</span>
+          </div>
+        </header>
+
+        ${nextHtml}
+
+        <div class="ws-grid-2">
+          <section>
+            <h3>Traceability Matrix</h3>
+            <div class="ws-table-wrap">
+              <table class="ws-table" data-testid="traceability-matrix">
+                <thead>
+                  <tr>
+                    <th>REQ</th><th>Title</th><th>Lifecycle</th><th>Tasks</th><th>Coverage</th>
+                  </tr>
+                </thead>
+                <tbody>${rows || '<tr><td colspan="5">No requirements</td></tr>'}</tbody>
+              </table>
+            </div>
+          </section>
+          <section>
+            <h3>Spec-Drift Alerts</h3>
+            <div class="ws-stack" data-testid="drift-alerts">${driftHtml}</div>
+            <h3 class="ws-mt">Pending IDE Proposals</h3>
+            <div class="ws-stack" data-testid="proposals-inbox">${proposalHtml}</div>
+          </section>
+        </div>
+      </section>`;
+  }
+
+  function renderRequirements() {
+    const reqs = ctx.workspace.requirements || [];
+    const cards = reqs
+      .map((r) => {
+        const statusOpts = REQ_STATUSES.map(
+          (s) =>
+            `<option value="${s}"${normalizeReqStatus(r.status) === s ? ' selected' : ''}>${s}</option>`
+        ).join('');
+        return `
+        <article class="ws-card" data-req-id="${escapeHtml(r.id)}" data-testid="req-card-${escapeHtml(r.id)}">
+          <header class="ws-card__header">
+            <strong>${escapeHtml(r.id)}</strong>
+            <select data-req-status="${escapeHtml(r.id)}" aria-label="Status for ${escapeHtml(r.id)}">${statusOpts}</select>
+          </header>
+          <label class="ws-field">
+            <span>Title</span>
+            <input type="text" value="${escapeHtml(r.title)}" data-req-title="${escapeHtml(r.id)}" />
+          </label>
+          <label class="ws-field">
+            <span>Description</span>
+            <textarea rows="3" data-req-desc="${escapeHtml(r.id)}">${escapeHtml(r.description || '')}</textarea>
+          </label>
+          <div class="ws-card__actions">
+            <button type="button" class="ws-btn ws-btn--sm" data-save-req="${escapeHtml(r.id)}">Save</button>
+            <button type="button" class="ws-btn ws-btn--sm" data-refine-req="${escapeHtml(r.id)}">AI Refine</button>
+            <button type="button" class="ws-btn ws-btn--sm" data-impact-req="${escapeHtml(r.id)}">Impact Preview</button>
+          </div>
+          <pre class="ws-inline-result" data-req-result="${escapeHtml(r.id)}" hidden></pre>
+        </article>`;
+      })
+      .join('');
+
+    return `
+      <section class="ws-panel" data-testid="requirements-view">
+        <header class="ws-panel__header">
+          <div>
+            <h2>Requirements</h2>
+            <p class="ws-muted">REQ-### living board with refine + impact preview.</p>
+          </div>
+          <button type="button" class="ws-btn ws-btn--primary" data-add-req data-testid="add-requirement">Add Requirement</button>
+        </header>
+        <div class="ws-stack">${cards || '<p class="ws-empty">No requirements yet.</p>'}</div>
+      </section>`;
+  }
+
+  function renderArchitecture() {
+    const arch = ctx.workspace.architecture || {};
+    const components = (arch.components || [])
+      .map((c) => `<li><strong>${escapeHtml(c.name)}</strong> — ${escapeHtml(c.role || '')}</li>`)
+      .join('');
+    return `
+      <section class="ws-panel" data-testid="architecture-view">
+        <header class="ws-panel__header">
+          <div>
+            <h2>Architecture</h2>
+            <p class="ws-muted">System map for agents and humans.</p>
+          </div>
+        </header>
+        <label class="ws-field">
+          <span>Summary</span>
+          <textarea rows="4" data-arch-summary>${escapeHtml(arch.summary || '')}</textarea>
+        </label>
+        <label class="ws-field">
+          <span>Mermaid</span>
+          <textarea rows="6" data-arch-mermaid class="ws-mono">${escapeHtml(arch.mermaid || '')}</textarea>
+        </label>
+        <h3>Components</h3>
+        <ul class="ws-list">${components || '<li class="ws-muted">No components listed.</li>'}</ul>
+        <button type="button" class="ws-btn ws-btn--primary" data-save-arch>Save Architecture</button>
+      </section>`;
+  }
+
+  function renderDevTasks() {
+    const tasks = filterTasks(ctx.workspace.tasks || [], ctx.taskFilter);
+    const rows = tasks
+      .map((t) => {
+        const reqs = (t.requirementIds || []).join(', ') || t.requirementId || '—';
+        return `
+        <tr data-task-id="${escapeHtml(t.id)}">
+          <td>
+            <label class="ws-check">
+              <input type="checkbox" data-toggle-task="${escapeHtml(t.id)}" ${t.status === 'done' ? 'checked' : ''} />
+              <span>${escapeHtml(t.id)}</span>
+            </label>
+          </td>
+          <td>${escapeHtml(t.title)}</td>
+          <td>${escapeHtml(t.status)}</td>
+          <td>${escapeHtml(reqs)}</td>
+          <td>
+            <button type="button" class="ws-btn ws-btn--sm" data-copy-task-prompt="${escapeHtml(t.id)}">Copy Task Prompt</button>
+          </td>
+        </tr>`;
+      })
+      .join('');
+
+    return `
+      <section class="ws-panel" data-testid="dev-tasks-view">
+        <header class="ws-panel__header">
+          <div>
+            <h2>Dev Tasks</h2>
+            <p class="ws-muted">Filter, check-off, and copy agent prompts.</p>
+          </div>
+          <button type="button" class="ws-btn ws-btn--primary" data-add-task data-testid="add-task">Add Task</button>
+        </header>
+        <div class="ws-toolbar">
+          <select data-task-status-filter aria-label="Filter by status">
+            <option value="all"${ctx.taskFilter.status === 'all' ? ' selected' : ''}>All</option>
+            <option value="todo"${ctx.taskFilter.status === 'todo' ? ' selected' : ''}>To Do</option>
+            <option value="in_progress"${ctx.taskFilter.status === 'in_progress' ? ' selected' : ''}>In Progress</option>
+            <option value="blocked"${ctx.taskFilter.status === 'blocked' ? ' selected' : ''}>Blocked</option>
+            <option value="done"${ctx.taskFilter.status === 'done' ? ' selected' : ''}>Done</option>
+          </select>
+          <input type="search" placeholder="Search tasks" value="${escapeHtml(ctx.taskFilter.query || '')}" data-task-query />
+        </div>
+        <div class="ws-table-wrap">
+          <table class="ws-table" data-testid="tasks-table">
+            <thead><tr><th>ID</th><th>Title</th><th>Status</th><th>REQs</th><th></th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="5">No tasks match.</td></tr>'}</tbody>
+          </table>
+        </div>
+      </section>`;
+  }
+
+  function renderAiChat() {
+    const chat = ctx.workspace.chat || { messages: [], suggestedActions: [] };
+    const messages = (chat.messages || [])
+      .map(
+        (m) => `
+      <div class="ws-chat-msg ws-chat-msg--${escapeHtml(m.role || 'assistant')}">
+        <strong>${escapeHtml(m.role || 'assistant')}</strong>
+        <p>${escapeHtml(m.content || '')}</p>
+      </div>`
+      )
+      .join('');
+    const actions = (chat.suggestedActions || [])
+      .map(
+        (a) => `
+      <button type="button" class="ws-btn ws-btn--sm" data-apply-action="${escapeHtml(a.id)}" data-testid="apply-action">
+        Apply: ${escapeHtml(a.title || a.type)}
+      </button>`
+      )
+      .join('');
+
+    return `
+      <section class="ws-panel" data-testid="ai-chat-view">
+        <header class="ws-panel__header">
+          <div>
+            <h2>AI Chat</h2>
+            <p class="ws-muted">Suggested actions apply directly to the living workspace.</p>
+          </div>
+        </header>
+        <div class="ws-chat" data-testid="chat-log">${messages || '<p class="ws-empty">Start a conversation about this spec.</p>'}</div>
+        <div class="ws-chat-actions" data-testid="suggested-actions">${actions}</div>
+        <form class="ws-chat-form" data-chat-form>
+          <textarea name="message" rows="3" placeholder="Ask about requirements, architecture, or next tasks…" required></textarea>
+          <button type="submit" class="ws-btn ws-btn--primary" data-testid="send-chat">Send</button>
+        </form>
+      </section>`;
+  }
+
+  function renderVersions() {
+    const versions = ctx.workspace.versions || [];
+    const items = versions
+      .map(
+        (v) => `
+      <article class="ws-version" data-version-id="${escapeHtml(v.id)}">
+        <div>
+          <strong>${escapeHtml(v.label || v.id)}</strong>
+          <p class="ws-muted">${escapeHtml(v.timestamp)} · ${escapeHtml(v.actor || 'workspace')} · ${escapeHtml(v.reason || '')}</p>
+        </div>
+        <button type="button" class="ws-btn ws-btn--sm" data-restore-version="${escapeHtml(v.id)}" data-testid="restore-version">Restore</button>
+      </article>`
+      )
+      .join('');
+
+    return `
+      <section class="ws-panel" data-testid="versions-view">
+        <header class="ws-panel__header">
+          <div>
+            <h2>Versions</h2>
+            <p class="ws-muted">Auto-snapshots with 1-click restore.</p>
+          </div>
+        </header>
+        <div class="ws-stack" data-testid="versions-list">${items || '<p class="ws-empty">No snapshots yet.</p>'}</div>
+      </section>`;
+  }
+
+  function renderMain() {
+    switch (ctx.view) {
+      case 'requirements':
+        return renderRequirements();
+      case 'architecture':
+        return renderArchitecture();
+      case 'dev-tasks':
+        return renderDevTasks();
+      case 'ai-chat':
+        return renderAiChat();
+      case 'versions':
+        return renderVersions();
+      case 'mission-control':
+      default:
+        return renderMissionControl();
+    }
+  }
+
+  async function renderConnectIdeDrawer() {
+    const drawer = $('[data-drawer="connect-ide"]', root);
+    if (!drawer || drawer.hidden) return;
+
+    const tokensResult = await api.listTokens();
+    const tokens = tokensResult.tokens || [];
+    if (!ctx.ideToken && tokens[0]?.token) ctx.ideToken = tokens[0].token;
+    const tokenValue = ctx.ideToken || '<TOKEN>';
+    const bundle = buildIdeInstallBundle(ctx.workspace, tokenValue, { apiBase: api.baseUrl });
+
+    const tabs = IDE_TABS.map(
+      (t) =>
+        `<button type="button" class="ws-tab${ctx.ideTab === t ? ' is-active' : ''}" data-ide-tab="${t}">${t}</button>`
+    ).join('');
+
+    let panel = '';
+    if (ctx.ideTab === 'cursor') {
+      panel = `
+        <p class="ws-muted">1-click Cursor MCP install + project rules.</p>
+        <a class="ws-btn ws-btn--primary" data-testid="cursor-deeplink" href="${escapeHtml(bundle.cursor.deeplink)}">Install in Cursor</a>
+        <label class="ws-field"><span>${escapeHtml(bundle.cursor.rulesPath)}</span>
+          <textarea class="ws-mono" rows="12" readonly data-copy-source>${escapeHtml(bundle.cursor.rulesMdc)}</textarea>
+        </label>
+        <div class="ws-alert__actions">
+          <button type="button" class="ws-btn ws-btn--sm" data-copy-from>Copy</button>
+          <button type="button" class="ws-btn ws-btn--sm" data-download-file="${escapeHtml(bundle.cursor.rulesPath)}">Download</button>
+        </div>`;
+    } else if (ctx.ideTab === 'claude') {
+      panel = `
+        <p class="ws-muted">Copy this Claude Code MCP command.</p>
+        <pre class="ws-code" data-testid="claude-command" data-copy-source>${escapeHtml(bundle.claude.command)}</pre>
+        <button type="button" class="ws-btn ws-btn--sm" data-copy-from>Copy command</button>`;
+    } else if (ctx.ideTab === 'codex') {
+      panel = `
+        <label class="ws-field"><span>config.toml</span>
+          <textarea class="ws-mono" rows="6" readonly data-copy-source data-testid="codex-toml">${escapeHtml(bundle.codex.configToml)}</textarea>
+        </label>
+        <div class="ws-alert__actions">
+          <button type="button" class="ws-btn ws-btn--sm" data-copy-from>Copy</button>
+          <button type="button" class="ws-btn ws-btn--sm" data-download-file="config.toml">Download</button>
+        </div>
+        <label class="ws-field"><span>AGENTS.md</span>
+          <textarea class="ws-mono" rows="8" readonly data-copy-source-2>${escapeHtml(bundle.codex.agentsMd)}</textarea>
+        </label>`;
+    } else if (ctx.ideTab === 'vscode') {
+      panel = `
+        <label class="ws-field"><span>.mcp.json</span>
+          <textarea class="ws-mono" rows="10" readonly data-copy-source data-testid="vscode-mcp">${escapeHtml(bundle.vscode.mcpJson)}</textarea>
+        </label>
+        <div class="ws-alert__actions">
+          <button type="button" class="ws-btn ws-btn--sm" data-copy-from>Copy</button>
+          <button type="button" class="ws-btn ws-btn--sm" data-download-file=".mcp.json">Download</button>
+        </div>`;
+    } else {
+      panel = `
+        <label class="ws-field"><span>mcp_config.json</span>
+          <textarea class="ws-mono" rows="10" readonly data-copy-source data-testid="windsurf-mcp">${escapeHtml(bundle.windsurf.mcpConfig)}</textarea>
+        </label>
+        <div class="ws-alert__actions">
+          <button type="button" class="ws-btn ws-btn--sm" data-copy-from>Copy</button>
+          <button type="button" class="ws-btn ws-btn--sm" data-download-file="mcp_config.json">Download</button>
+        </div>`;
+    }
+
+    const tokenList = tokens
+      .map(
+        (t) => `
+      <li class="ws-token">
+        <span>${escapeHtml(t.name || t.id)} ${t.demo ? '(demo)' : ''}</span>
+        <button type="button" class="ws-btn ws-btn--sm" data-use-token="${escapeHtml(t.token || '')}">Use</button>
+        <button type="button" class="ws-btn ws-btn--sm" data-delete-token="${escapeHtml(t.id)}">Delete</button>
+      </li>`
+      )
+      .join('');
+
+    drawer.innerHTML = `
+      <header class="ws-drawer__header">
+        <h2>Connect IDE</h2>
+        <button type="button" class="ws-icon-btn" data-close-drawer aria-label="Close">×</button>
+      </header>
+      <div class="ws-drawer__body">
+        <section class="ws-token-panel" data-testid="token-panel">
+          <h3>Scoped tokens</h3>
+          <p class="ws-muted">Wired to POST/GET/DELETE /api/v2/tokens (demo fallback when offline).</p>
+          <button type="button" class="ws-btn ws-btn--primary" data-create-token data-testid="create-token">Generate token</button>
+          <ul class="ws-token-list">${tokenList || '<li class="ws-muted">No tokens yet.</li>'}</ul>
+          <p class="ws-mono ws-token-value" data-testid="active-token">${escapeHtml(tokenValue)}</p>
+        </section>
+        <div class="ws-tabs">${tabs}</div>
+        <div class="ws-tab-panel" data-testid="ide-tab-panel">${panel}</div>
+      </div>`;
+  }
+
+  function renderExportModal() {
+    const modal = $('[data-modal="export-pack"]', root);
+    if (!modal || modal.hidden) return;
+    const pack = exportAgentPack(ctx.workspace);
+    const files = Object.entries(pack.files);
+    const first = files[0];
+    const tabs = files
+      .map(
+        ([name], i) =>
+          `<button type="button" class="ws-tab${i === 0 ? ' is-active' : ''}" data-pack-file="${escapeHtml(name)}">${escapeHtml(name)}</button>`
+      )
+      .join('');
+
+    modal.innerHTML = `
+      <div class="ws-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="export-pack-title">
+        <header class="ws-modal__header">
+          <div>
+            <h2 id="export-pack-title">Export Agent Pack</h2>
+            <p class="ws-muted" data-testid="agents-token-meta">AGENTS.md ${pack.agentsTokens}/${pack.budget} tokens</p>
+          </div>
+          <button type="button" class="ws-icon-btn" data-close-modal aria-label="Close">×</button>
+        </header>
+        <div class="ws-tabs">${tabs}</div>
+        <textarea class="ws-mono ws-modal__preview" rows="16" readonly data-pack-preview data-testid="pack-preview">${escapeHtml(first?.[1] || '')}</textarea>
+        <footer class="ws-modal__footer">
+          <button type="button" class="ws-btn" data-copy-pack>Copy file</button>
+          <button type="button" class="ws-btn" data-download-pack>Download file</button>
+          <button type="button" class="ws-btn ws-btn--primary" data-download-all-pack>Download all</button>
+        </footer>
+      </div>`;
+    modal._pack = pack;
+    modal._activeFile = first?.[0];
+  }
+
+  function renderShareModal() {
+    const modal = $('[data-modal="share"]', root);
+    if (!modal || modal.hidden) return;
+    const share = ctx.workspace.share || {};
+    modal.innerHTML = `
+      <div class="ws-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="share-title">
+        <header class="ws-modal__header">
+          <h2 id="share-title">Share</h2>
+          <button type="button" class="ws-icon-btn" data-close-modal aria-label="Close">×</button>
+        </header>
+        <div class="ws-modal__body">
+          <p class="ws-muted">Opt-in read-only share link via POST/DELETE /api/specs/:id/share.</p>
+          <div class="ws-share-row">
+            <input type="text" readonly data-testid="share-url" value="${escapeHtml(share.url || '')}" placeholder="No active share link" />
+            <button type="button" class="ws-btn" data-copy-share ${share.url ? '' : 'disabled'}>Copy</button>
+          </div>
+        </div>
+        <footer class="ws-modal__footer">
+          <button type="button" class="ws-btn ws-btn--primary" data-enable-share data-testid="enable-share">Enable share</button>
+          <button type="button" class="ws-btn" data-revoke-share data-testid="revoke-share" ${share.enabled ? '' : 'disabled'}>Revoke</button>
+        </footer>
+      </div>`;
+  }
+
+  function render() {
+    root.innerHTML = shellHtml();
+    const main = $('#ws-main', root);
+    if (main) main.innerHTML = renderMain();
+    bindShellEvents();
+  }
+
+  function bindShellEvents() {
+    root.onclick = async (event) => {
+      const t = event.target.closest('[data-nav], [data-action], [data-close-drawer], [data-close-modal], [data-drawer-backdrop], [data-jump-req], [data-ack-drift], [data-approve-proposal], [data-reject-proposal], [data-copy-next-prompt], [data-add-req], [data-save-req], [data-refine-req], [data-impact-req], [data-save-arch], [data-add-task], [data-toggle-task], [data-copy-task-prompt], [data-apply-action], [data-restore-version], [data-ide-tab], [data-create-token], [data-use-token], [data-delete-token], [data-copy-from], [data-download-file], [data-pack-file], [data-copy-pack], [data-download-pack], [data-download-all-pack], [data-enable-share], [data-revoke-share], [data-copy-share]');
+      if (!t) return;
+
+      if (t.matches('[data-nav]')) {
+        setView(t.getAttribute('data-nav'));
+        return;
+      }
+      if (t.matches('[data-action="connect-ide"]')) {
+        openDrawer('connect-ide');
+        await renderConnectIdeDrawer();
+        return;
+      }
+      if (t.matches('[data-action="export-pack"]')) {
+        openModal('export-pack');
+        renderExportModal();
+        return;
+      }
+      if (t.matches('[data-action="share"]')) {
+        openModal('share');
+        renderShareModal();
+        return;
+      }
+      if (t.matches('[data-close-drawer], [data-drawer-backdrop]')) {
+        closeDrawers();
+        return;
+      }
+      if (t.matches('[data-close-modal]')) {
+        closeModals();
+        return;
+      }
+      if (t.matches('[data-jump-req]')) {
+        const id = t.getAttribute('data-jump-req');
+        setView('requirements');
+        requestAnimationFrame(() => {
+          const card = root.querySelector(`[data-req-id="${id}"]`);
+          card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        return;
+      }
+      if (t.matches('[data-ack-drift]')) {
+        ctx.workspace = acknowledgeDrift(ctx.workspace, t.getAttribute('data-ack-drift'));
+        await persist();
+        render();
+        toast('Drift acknowledged');
+        return;
+      }
+      if (t.matches('[data-approve-proposal]')) {
+        const result = approveProposal(ctx.workspace, t.getAttribute('data-approve-proposal'));
+        ctx.workspace = result.workspace;
+        await persist();
+        render();
+        toast('Proposal approved · version snapshot saved', 'success');
+        return;
+      }
+      if (t.matches('[data-reject-proposal]')) {
+        ctx.workspace = rejectProposal(ctx.workspace, t.getAttribute('data-reject-proposal'));
+        await persist();
+        render();
+        toast('Proposal rejected');
+        return;
+      }
+      if (t.matches('[data-copy-next-prompt]')) {
+        const next = selectNextTaskForAgent(ctx.workspace);
+        await copyText(buildAgentPrompt(next, ctx.workspace));
+        toast('Agent prompt copied', 'success');
+        return;
+      }
+      if (t.matches('[data-add-req]')) {
+        ctx.workspace = addRequirement(ctx.workspace, { title: 'New requirement' });
+        await persist();
+        setView('requirements');
+        toast('Requirement added');
+        return;
+      }
+      if (t.matches('[data-save-req]')) {
+        const id = t.getAttribute('data-save-req');
+        const title = root.querySelector(`[data-req-title="${id}"]`)?.value;
+        const description = root.querySelector(`[data-req-desc="${id}"]`)?.value;
+        const status = root.querySelector(`[data-req-status="${id}"]`)?.value;
+        ctx.workspace = updateRequirement(ctx.workspace, id, { title, description, status });
+        await persist();
+        render();
+        toast('Requirement saved', 'success');
+        return;
+      }
+      if (t.matches('[data-refine-req]')) {
+        const id = t.getAttribute('data-refine-req');
+        const req = (ctx.workspace.requirements || []).find((r) => r.id === id);
+        const refined = await api.refineSection(ctx.specId, {
+          targetType: 'requirement',
+          targetId: id,
+          instruction: 'Tighten acceptance criteria and clarify outcomes.',
+          current: req,
+          applyMode: 'preview'
+        });
+        const out = root.querySelector(`[data-req-result="${id}"]`);
+        if (out) {
+          out.hidden = false;
+          out.textContent = JSON.stringify(refined.result?.refined || refined.result, null, 2);
+        }
+        toast(refined.fallback ? 'Refine fallback preview' : 'Refine preview ready');
+        return;
+      }
+      if (t.matches('[data-impact-req]')) {
+        const id = t.getAttribute('data-impact-req');
+        const req = (ctx.workspace.requirements || []).find((r) => r.id === id);
+        const preview = await api.impactPreview(ctx.specId, {
+          targetType: 'requirement',
+          targetId: id,
+          proposedChange: { title: req?.title, description: req?.description }
+        });
+        const out = root.querySelector(`[data-req-result="${id}"]`);
+        if (out) {
+          out.hidden = false;
+          out.textContent = JSON.stringify(preview.preview, null, 2);
+        }
+        toast(preview.fallback ? 'Impact fallback preview' : 'Impact preview ready');
+        return;
+      }
+      if (t.matches('[data-save-arch]')) {
+        const summary = root.querySelector('[data-arch-summary]')?.value || '';
+        const mermaid = root.querySelector('[data-arch-mermaid]')?.value || '';
+        ctx.workspace = {
+          ...ctx.workspace,
+          architecture: { ...(ctx.workspace.architecture || {}), summary, mermaid }
+        };
+        await persist();
+        toast('Architecture saved', 'success');
+        return;
+      }
+      if (t.matches('[data-add-task]')) {
+        ctx.workspace = addTask(ctx.workspace, { title: 'New task', status: 'todo' });
+        await persist();
+        render();
+        toast('Task added');
+        return;
+      }
+      if (t.matches('[data-toggle-task]')) {
+        const id = t.getAttribute('data-toggle-task');
+        ctx.workspace = toggleTaskDone(ctx.workspace, id);
+        await persist();
+        render();
+        return;
+      }
+      if (t.matches('[data-copy-task-prompt]')) {
+        const id = t.getAttribute('data-copy-task-prompt');
+        await copyText(buildTaskPrompt(ctx.workspace, id));
+        toast('Task prompt copied', 'success');
+        return;
+      }
+      if (t.matches('[data-apply-action]')) {
+        const id = t.getAttribute('data-apply-action');
+        const action = (ctx.workspace.chat?.suggestedActions || []).find((a) => a.id === id);
+        const remote = await api.applyChatAction(ctx.specId, action);
+        ctx.workspace = applySuggestedActionLocally(ctx.workspace, action);
+        if (ctx.workspace.chat) {
+          ctx.workspace.chat.suggestedActions = (ctx.workspace.chat.suggestedActions || []).filter(
+            (a) => a.id !== id
+          );
+        }
+        await persist();
+        render();
+        toast(remote.fallback ? 'Applied locally (demo)' : 'Applied to spec', 'success');
+        return;
+      }
+      if (t.matches('[data-restore-version]')) {
+        const id = t.getAttribute('data-restore-version');
+        ctx.workspace = restoreVersion(ctx.workspace, id);
+        await persist();
+        render();
+        toast('Version restored', 'success');
+        return;
+      }
+      if (t.matches('[data-ide-tab]')) {
+        ctx.ideTab = t.getAttribute('data-ide-tab');
+        await renderConnectIdeDrawer();
+        return;
+      }
+      if (t.matches('[data-create-token]')) {
+        const created = await api.createToken({ name: 'Workspace MCP token' });
+        ctx.ideToken = created.token?.token || created.token;
+        await renderConnectIdeDrawer();
+        toast(created.fallback ? 'Demo token generated' : 'Token generated', 'success');
+        return;
+      }
+      if (t.matches('[data-use-token]')) {
+        ctx.ideToken = t.getAttribute('data-use-token');
+        await renderConnectIdeDrawer();
+        return;
+      }
+      if (t.matches('[data-delete-token]')) {
+        await api.deleteToken(t.getAttribute('data-delete-token'));
+        await renderConnectIdeDrawer();
+        toast('Token deleted');
+        return;
+      }
+      if (t.matches('[data-copy-from]')) {
+        const source = t.closest('.ws-tab-panel, .ws-drawer__body')?.querySelector('[data-copy-source]');
+        if (source) {
+          await copyText(source.value || source.textContent || '');
+          toast('Copied', 'success');
+        }
+        return;
+      }
+      if (t.matches('[data-download-file]')) {
+        const filename = t.getAttribute('data-download-file');
+        const source = t.closest('.ws-tab-panel, .ws-drawer__body')?.querySelector('[data-copy-source]');
+        downloadText(filename.split('/').pop(), source?.value || source?.textContent || '');
+        return;
+      }
+      if (t.matches('[data-pack-file]')) {
+        const modal = $('[data-modal="export-pack"]', root);
+        const name = t.getAttribute('data-pack-file');
+        modal._activeFile = name;
+        $all('[data-pack-file]', modal).forEach((btn) =>
+          btn.classList.toggle('is-active', btn.getAttribute('data-pack-file') === name)
+        );
+        const preview = $('[data-pack-preview]', modal);
+        if (preview && modal._pack) preview.value = modal._pack.files[name] || '';
+        return;
+      }
+      if (t.matches('[data-copy-pack]')) {
+        const modal = $('[data-modal="export-pack"]', root);
+        const preview = $('[data-pack-preview]', modal);
+        await copyText(preview?.value || '');
+        toast('Copied', 'success');
+        return;
+      }
+      if (t.matches('[data-download-pack]')) {
+        const modal = $('[data-modal="export-pack"]', root);
+        const preview = $('[data-pack-preview]', modal);
+        downloadText((modal._activeFile || 'file.md').split('/').pop(), preview?.value || '');
+        return;
+      }
+      if (t.matches('[data-download-all-pack]')) {
+        const modal = $('[data-modal="export-pack"]', root);
+        const pack = modal._pack;
+        if (!pack) return;
+        for (const [name, content] of Object.entries(pack.files)) {
+          downloadText(name.split('/').pop(), content);
+        }
+        toast('Downloaded pack files', 'success');
+        return;
+      }
+      if (t.matches('[data-enable-share]')) {
+        const result = await api.enableShare(ctx.specId);
+        const share = result.share?.share || result.share;
+        ctx.workspace = {
+          ...ctx.workspace,
+          share: {
+            enabled: true,
+            token: share.token,
+            url: share.url
+          }
+        };
+        await persist();
+        renderShareModal();
+        toast(result.fallback ? 'Demo share link ready' : 'Share enabled', 'success');
+        return;
+      }
+      if (t.matches('[data-revoke-share]')) {
+        await api.revokeShare(ctx.specId);
+        ctx.workspace = { ...ctx.workspace, share: { enabled: false, token: null, url: null } };
+        await persist();
+        renderShareModal();
+        toast('Share revoked');
+        return;
+      }
+      if (t.matches('[data-copy-share]')) {
+        const input = root.querySelector('[data-testid="share-url"]');
+        await copyText(input?.value || '');
+        toast('Share URL copied', 'success');
+      }
+    };
+
+    root.onchange = (event) => {
+      const t = event.target;
+      if (t.matches('[data-task-status-filter]')) {
+        ctx.taskFilter = { ...ctx.taskFilter, status: t.value };
+        render();
+      }
+    };
+
+    root.oninput = (event) => {
+      const t = event.target;
+      if (t.matches('[data-task-query]')) {
+        ctx.taskFilter = { ...ctx.taskFilter, query: t.value };
+      }
+    };
+
+    const chatForm = root.querySelector('[data-chat-form]');
+    if (chatForm) {
+      chatForm.onsubmit = async (event) => {
+        event.preventDefault();
+        const message = new FormData(chatForm).get('message');
+        const text = String(message || '').trim();
+        if (!text) return;
+        const history = [...(ctx.workspace.chat?.messages || []), { role: 'user', content: text }];
+        const result = await api.sendChatMessage({
+          specId: ctx.specId,
+          message: text,
+          threadId: ctx.workspace.chat?.threadId
+        });
+        const data = result.result || {};
+        ctx.workspace = {
+          ...ctx.workspace,
+          chat: {
+            threadId: data.threadId || ctx.workspace.chat?.threadId || null,
+            messages: [
+              ...history,
+              { role: 'assistant', content: data.response || '' }
+            ],
+            suggestedActions: data.suggestedActions || []
+          }
+        };
+        await persist();
+        render();
+      };
+    }
+  }
+
+  const loaded = await api.getWorkspace(ctx.specId);
+  ctx.workspace = loaded.workspace;
+  ctx.source = loaded.source;
+  render();
+
+  return {
+    getWorkspace: () => ctx.workspace,
+    getView: () => ctx.view,
+    setView,
+    api,
+    render
+  };
+}
+
+if (typeof window !== 'undefined') {
+  window.SpecifysWorkspaceV2 = { bootWorkspaceApp };
+}

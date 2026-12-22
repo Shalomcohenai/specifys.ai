@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, follow">
+  <title>Workspace · Specifys.ai</title>
+  <meta name="description" content="AI Specification Workspace and Mission Control — requirements, architecture, dev tasks, IDE connect, and agent pack export.">
+  <link rel="canonical" href="https://www.specifys-ai.com/pages/workspace.html">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/workspace-v2/workspace.css">
+  <script src="/assets/js/core/config.js"></script>
+</head>
+<body class="ws-page">
+  <div id="workspace-root" data-testid="workspace-root" aria-live="polite">
+    <p class="ws-muted" style="padding:2rem;font-family:IBM Plex Sans,sans-serif;">Loading workspace…</p>
+  </div>
+  <script type="module">
+    import { bootWorkspaceApp } from '/assets/js/workspace-v2/app.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const forceDemo = params.get('demo') === '1' || params.get('e2e') === '1' || !params.get('id');
+
+    bootWorkspaceApp(document.getElementById('workspace-root'), {
+      forceDemo,
+      specId: params.get('id') || params.get('specId') || 'demo-relaydesk',
+      view: params.get('view') || 'mission-control',
+      getToken: async () => {
+        try {
+          const user = window.auth?.currentUser || window.firebase?.auth?.()?.currentUser;
+          if (user?.getIdToken) return user.getIdToken();
+        } catch {
+          /* unauthenticated demo path */
+        }
+        return null;
+      }
+    }).catch((err) => {
+      const root = document.getElementById('workspace-root');
+      root.innerHTML = `<p style="padding:2rem;color:#9b2c2c;font-family:IBM Plex Sans,sans-serif;">Workspace failed to load: ${String(err?.message || err)}</p>`;
+    });
+  </script>
+</body>
+</html>
