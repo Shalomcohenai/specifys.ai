@@ -1,0 +1,255 @@
+---
+layout: default
+title: "Connect Specifys.ai to Claude Code via Remote MCP"
+description: "Add Specifys.ai Remote Streamable HTTP MCP to Claude Code with claude mcp add, drop in a CLAUDE.md template, and sync Dev Tasks back to REQ-###."
+permalink: /pages/integrations/claude-code-mcp.html
+extra_css:
+  - /assets/css/pages/ide-mcp-integrations.css
+extra_js:
+  - /assets/js/pages/ide-mcp-integrations.js
+keywords: Claude Code MCP, Remote MCP, Streamable HTTP, CLAUDE.md, AGENTS.md, Specifys.ai, REQ-###, Dev Tasks
+---
+
+<div class="ide-mcp-page">
+  <article>
+    <h1>Connect Specifys.ai to Claude Code via Remote Streamable HTTP MCP &amp; <code>CLAUDE.md</code></h1>
+    <p class="ide-lede">
+      Register Specifys.ai’s <strong>Remote MCP v2 Control Plane</strong> with Claude Code using
+      <code>claude mcp add --transport http</code>, then keep a short <code>CLAUDE.md</code> that forces every session
+      to read living <code>REQ-###</code> requirements before writing code.
+    </p>
+    <p>
+      The goal is to stop vibe-coding drift: Claude Code implements against the Specifys.ai AI Specification Workspace,
+      syncs Dev Task status (and PR progress) back to requirement IDs, and proposes spec updates into Version History
+      instead of inventing scope in chat.
+    </p>
+
+    <section aria-labelledby="claude-setup">
+      <h2 id="claude-setup">Add Remote MCP to Claude Code</h2>
+      <ol class="ide-steps">
+        <li>
+          Create a Bearer token in
+          <a href="/pages/profile.html">Profile → MCP API Key</a>.
+        </li>
+        <li>
+          Run the <code>claude mcp add</code> command below (replace <code>&lt;YOUR_TOKEN&gt;</code>).
+        </li>
+        <li>
+          Add the <code>CLAUDE.md</code> template at the repo root (and keep <code>AGENTS.md</code> nearby from an Agent Pack export).
+        </li>
+        <li>
+          In Claude Code, ask: “Fetch open Dev Tasks from Specifys and map each one to its REQ-### before editing files.”
+        </li>
+      </ol>
+
+      <div class="ide-code-block">
+        <div class="ide-code-block__bar">
+          <span class="ide-code-block__label">claude mcp add (Streamable HTTP)</span>
+          <button type="button" class="ide-copy-btn" data-copy-target="claude-mcp-cmd">Copy</button>
+        </div>
+        <pre><code id="claude-mcp-cmd">claude mcp add --transport http specifys-ai https://specifys-ai-backend.onrender.com/api/v2/mcp --header "Authorization: Bearer &lt;YOUR_TOKEN&gt;"</code></pre>
+      </div>
+      <p class="ide-note">
+        Endpoint: <code>https://specifys-ai-backend.onrender.com/api/v2/mcp</code> — Remote Streamable HTTP, no local MCP binary required.
+      </p>
+    </section>
+
+    <section aria-labelledby="claude-md">
+      <h2 id="claude-md">Copyable <code>CLAUDE.md</code> template</h2>
+      <p>
+        Claude Code reads <code>CLAUDE.md</code> as project instructions. Use this stub so the agent always starts from Specifys context.
+        Export a fuller pack (<code>AGENTS.md</code>, <code>PRD.md</code>, <code>tasks.md</code>) from the workspace when you want committed offline files.
+      </p>
+      <div class="ide-code-block">
+        <div class="ide-code-block__bar">
+          <span class="ide-code-block__label">CLAUDE.md</span>
+          <button type="button" class="ide-copy-btn" data-copy-target="claude-md-template">Copy</button>
+        </div>
+        <pre><code id="claude-md-template"># CLAUDE.md — Specifys.ai living spec
+
+Before writing code:
+1. Use Specifys Remote MCP (specifys-ai) to read Overview, REQ-### requirements, and open Dev Tasks.
+2. Read AGENTS.md and PRD.md when present in the repo.
+3. Confirm the task ID + REQ-### you are implementing; summarize a 3-bullet plan.
+4. Implement only what the REQ acceptance criteria require.
+
+While coding:
+- Cite REQ-### in commit messages and PR descriptions.
+- Do not invent features that are not in the living spec.
+- Prefer stack and constraints declared in AGENTS.md / Architecture.
+
+After coding:
+- Update Dev Task status through Specifys MCP (or tasks.md if offline).
+- If scope changed, propose a spec update via MCP so Version History records it.
+- Note new REQ gaps instead of silently expanding scope.
+
+Never commit Bearer tokens or secrets.</code></pre>
+      </div>
+    </section>
+
+    <section aria-labelledby="claude-flow">
+      <h2 id="claude-flow">Bi-directional workflow</h2>
+      <p>Use Claude Code and Specifys as one loop, not two disconnected chats:</p>
+      <table class="ide-tools">
+        <thead>
+          <tr>
+            <th scope="col">Step</th>
+            <th scope="col">In Specifys.ai</th>
+            <th scope="col">In Claude Code</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Step">1. Plan</td>
+            <td data-label="In Specifys.ai">Lock Overview, <code>REQ-###</code>, Architecture, and Dev Tasks in the AI Specification Workspace.</td>
+            <td data-label="In Claude Code">Pull the same artifacts over Remote MCP before touching files.</td>
+          </tr>
+          <tr>
+            <td data-label="Step">2. Build</td>
+            <td data-label="In Specifys.ai">Keep the workspace as source of truth; refine with AI / impact preview when scope shifts.</td>
+            <td data-label="In Claude Code">Implement only open tasks; stop vibe-coding drift by refusing unscoped work.</td>
+          </tr>
+          <tr>
+            <td data-label="Step">3. Sync</td>
+            <td data-label="In Specifys.ai">Dev Task status and Version History reflect reality; optional GitHub Action drift check on PRs.</td>
+            <td data-label="In Claude Code">Update task status and propose spec edits via MCP; link PRs back to <code>REQ-###</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><strong>Read:</strong> living requirements, architecture, and Dev Tasks through <code>/api/v2/mcp</code>.</li>
+        <li><strong>Write:</strong> task status updates and proposed spec changes that enter Version History.</li>
+        <li><strong>Repo files:</strong> <code>CLAUDE.md</code>, <code>AGENTS.md</code>, and Agent Pack exports for offline grounding.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="claude-faq">
+      <h2 id="claude-faq">FAQ</h2>
+      <dl class="ide-faq">
+        <dt>Does this replace Claude Desktop stdio MCP?</dt>
+        <dd>
+          This page targets <strong>Claude Code</strong> with Remote Streamable HTTP.
+          Desktop / local stdio setups remain documented on <a href="/pages/mcp.html">/pages/mcp.html</a>.
+        </dd>
+        <dt>Why both MCP and <code>CLAUDE.md</code>?</dt>
+        <dd>
+          MCP gives live tools against the workspace. <code>CLAUDE.md</code> (and <code>AGENTS.md</code>) tell the agent
+          <em>how</em> to behave when those tools are available — cite <code>REQ-###</code>, sync tasks, do not invent scope.
+        </dd>
+        <dt>How do I get a token?</dt>
+        <dd>
+          Sign in → <a href="/pages/profile.html">Profile</a> → MCP API Key → Create (or Regenerate). Use it only in the
+          <code>Authorization: Bearer</code> header; never commit it.
+        </dd>
+        <dt>What about Cursor?</dt>
+        <dd>
+          Use the sibling guide:
+          <a href="/pages/integrations/cursor-mcp.html">Connect Specifys.ai to Cursor via Remote MCP</a>.
+        </dd>
+      </dl>
+    </section>
+
+    <section aria-labelledby="claude-cta">
+      <h2 id="claude-cta">Open the workspace</h2>
+      <p>
+        Start from a living Specifys workspace, then let Claude Code implement against real <code>REQ-###</code> IDs.
+      </p>
+      <div class="ide-cta">
+        <a class="btn btn-primary" href="/pages/workspace.html">Open AI Specification Workspace</a>
+        <a class="btn btn-secondary" href="/pages/integrations/cursor-mcp.html">Cursor setup</a>
+        <a class="btn btn-secondary" href="/pages/guides/living-spec-agents-md-claude-md.html">AGENTS.md / CLAUDE.md guide</a>
+      </div>
+    </section>
+  </article>
+</div>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Specifys.ai Remote MCP for Claude Code",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Claude Code",
+      "url": "https://www.specifys-ai.com/pages/integrations/claude-code-mcp.html",
+      "description": "Connect Specifys.ai AI Specification Workspace to Claude Code via Remote Streamable HTTP MCP and CLAUDE.md for REQ-### and Dev Task sync.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "provider": {
+        "@type": "Organization",
+        "name": "Specifys.ai",
+        "url": "https://www.specifys-ai.com/"
+      }
+    },
+    {
+      "@type": "HowTo",
+      "name": "Install Specifys.ai Remote MCP in Claude Code",
+      "description": "Register the Specifys.ai Remote Streamable HTTP MCP server and add a CLAUDE.md template.",
+      "totalTime": "PT5M",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "name": "Create an API token",
+          "text": "Sign in to Specifys.ai and create an MCP API key in Profile."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Add the HTTP MCP server",
+          "text": "Run: claude mcp add --transport http specifys-ai https://specifys-ai-backend.onrender.com/api/v2/mcp --header \"Authorization: Bearer <YOUR_TOKEN>\"."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Add CLAUDE.md",
+          "text": "Save the CLAUDE.md template so Claude Code cites REQ-### IDs and syncs Dev Tasks."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Verify the loop",
+          "text": "Ask Claude Code to fetch open Dev Tasks from Specifys and map each task to a requirement ID."
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does this replace Claude Desktop stdio MCP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "This page targets Claude Code with Remote Streamable HTTP. Desktop and local stdio setups remain on /pages/mcp.html."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why both MCP and CLAUDE.md?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "MCP provides live tools against the workspace. CLAUDE.md and AGENTS.md instruct the agent to cite REQ-### IDs, sync tasks, and avoid inventing scope."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get a token?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sign in, open Profile → MCP API Key, create or regenerate a key, and use it only in the Authorization Bearer header."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What about Cursor?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use https://www.specifys-ai.com/pages/integrations/cursor-mcp.html for the Cursor Remote MCP and specifys.mdc setup."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
