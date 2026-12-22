@@ -820,6 +820,15 @@ async function generateExport() {
         await new Promise(resolve => setTimeout(resolve, 100));
         
         presentHtmlDownload(htmlContent, currentSpecData.title || 'specification');
+
+        try {
+            const specId = (currentSpecData && currentSpecData.id) || null;
+            if (window.analyticsTracker && typeof window.analyticsTracker.trackExportCompleted === 'function') {
+                window.analyticsTracker.trackExportCompleted('html', specId, {
+                    export_target: 'html_download'
+                });
+            }
+        } catch (_) { /* ignore analytics */ }
         
         updateProgress(100, 'Export ready.');
         showNotification('Export ready. Use the download link if the file did not save.', 'success');

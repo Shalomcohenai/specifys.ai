@@ -96,6 +96,12 @@
         body: JSON.stringify(body)
       }).catch(function () {});
     }).catch(function () {});
+    // Dual-write canonical funnel event to Firestore analytics_events + GA4
+    try {
+      if (type === 'mcp_connected' && window.analyticsTracker && typeof window.analyticsTracker.trackMcpConnected === 'function') {
+        window.analyticsTracker.trackMcpConnected(extra || {});
+      }
+    } catch (_) { /* ignore analytics */ }
   }
 
   function hasRealMcpKey() {

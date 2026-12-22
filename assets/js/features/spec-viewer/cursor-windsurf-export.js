@@ -133,6 +133,15 @@ async function generateCursorWindsurfExport() {
 
         updateProgress(100, 'Export completed!');
 
+        try {
+            const specId = (typeof currentSpecData !== 'undefined' && currentSpecData && currentSpecData.id) || null;
+            if (window.analyticsTracker && typeof window.analyticsTracker.trackExportCompleted === 'function') {
+                window.analyticsTracker.trackExportCompleted('cursor_windsurf', specId, {
+                    export_target: 'cursor_windsurf_zip'
+                });
+            }
+        } catch (_) { /* ignore analytics */ }
+
         // Show success notification
         if (typeof showNotification === 'function') {
             showNotification('Export generated successfully!', 'success');

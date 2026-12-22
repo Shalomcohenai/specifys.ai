@@ -229,23 +229,34 @@ async function recordPageView(page, userId = null, metadata = {}, req = null) {
 
 /**
  * Record an analytics event
+ * @param {string} type
+ * @param {string} entityId
+ * @param {string} entityType
+ * @param {string|null} userId
+ * @param {object} metadata
+ * @param {string|null} [anonId] - anonymous visitor id for pre-auth → uid stitching
  */
-async function recordEvent(type, entityId, entityType, userId = null, metadata = {}) {
+async function recordEvent(type, entityId, entityType, userId = null, metadata = {}, anonId = null) {
   const requestId = `analytics-event-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
   
   try {
+    const resolvedAnonId = anonId || metadata?.anon_id || metadata?.anonId || null;
     const eventData = {
       type,
       entityId,
       entityType,
       userId: userId || null,
+      anonId: resolvedAnonId,
       timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      metadata
+      metadata: {
+        ...metadata,
+        ...(resolvedAnonId && !metadata?.anon_id ? { anon_id: resolvedAnonId } : {})
+      }
     };
     
     await db.collection(COLLECTIONS.ANALYTICS_EVENTS).add(eventData);
     
-    logger.debug({ requestId, type, entityId, entityType, userId }, '[analytics-service] Analytics event recorded');
+    logger.debug({ requestId, type, entityId, entityType, userId, anonId: resolvedAnonId }, '[analytics-service] Analytics event recorded');
     return { success: true };
   } catch (error) {
     logger.error({ requestId, error: { message: error.message, stack: error.stack } }, '[analytics-service] Failed to record analytics event');

@@ -293,13 +293,13 @@ router.post('/event', async (req, res, next) => {
   logger.debug({ requestId, body: req.body }, '[analytics-routes] POST /event');
   
   try {
-    const { type, entityId, entityType, userId, metadata } = req.body;
+    const { type, entityId, entityType, userId, metadata, anonId } = req.body;
     
     if (!type || !entityId || !entityType) {
       return next(createError('type, entityId, and entityType are required', ERROR_CODES.MISSING_REQUIRED_FIELD, 400));
     }
     
-    await recordEvent(type, entityId, entityType, userId || null, metadata || {});
+    await recordEvent(type, entityId, entityType, userId || null, metadata || {}, anonId || null);
     
     res.json({
       success: true,
