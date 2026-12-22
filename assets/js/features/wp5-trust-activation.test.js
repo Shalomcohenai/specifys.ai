@@ -29,13 +29,18 @@ test('WP5: free unapproved Overview edit is behind a reversible flag (default on
   const viewer = await read('assets/js/features/spec-viewer/spec-viewer-main.js');
   assert.match(viewer, /isFreeUnapprovedOverviewEditEnabled/);
   assert.match(viewer, /canEditCurrentOverview/);
-  assert.match(viewer, /trackOverviewEditAnalytics\('overview_edited'/);
-  assert.match(viewer, /trackOverviewEditAnalytics\('locked_edit_clicked'|handleLockedEditClick/);
+  assert.match(viewer, /trackOverviewEdited/);
+  assert.match(viewer, /trackLockedEditClicked/);
+  assert.match(viewer, /function handleLockedEditClick/);
+  assert.equal((viewer.match(/function handleLockedEditClick\s*\(/g) || []).length, 1);
+  assert.match(viewer, /Editing after full spec generation is available for PRO users only/);
   assert.match(viewer, /overviewApproved/);
 
   const schema = await read('assets/js/core/analytics-schema.js');
-  assert.match(schema, /overview_edited/);
-  assert.match(schema, /locked_edit_clicked/);
+  assert.match(schema, /overview_edited:\s*\{[\s\S]*required:\s*\['spec_id'\]/);
+  assert.match(schema, /locked_edit_clicked:\s*\{[\s\S]*optional:\s*\[[^\]]*feature/);
+  assert.match(schema, /overviewApproved/);
+  assert.match(schema, /hasProAccess/);
 });
 
 test('WP5: Team Collaboration claim removed from Pro paywall surfaces', async () => {

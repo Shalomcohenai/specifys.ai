@@ -1,7 +1,15 @@
 const FormData = require('form-data');
 const { logger } = require('./logger');
 const { applySpecCompletionLimits, DEFAULT_TIMEOUT_MS } = require('./spec-generation-call-options');
+const { resolveChatModel } = require('./openai-model-config');
+const { SPEC_CHAT_INSTRUCTIONS } = require('./spec-chat-prompts');
 
+/**
+ * Chat/Brain Dump no longer use the sunset Assistants API (threads/runs).
+ * Spec context is a Vector Store + file_search on the Responses API;
+ * multi-turn state uses Conversations (API-compatible threadId field).
+ * The legacy `assistantId` field in HTTP contracts now carries a vector_store id (vs_...).
+ */
 class OpenAIStorageService {
   constructor(apiKey) {
     this.apiKey = apiKey;
@@ -13,6 +21,72 @@ class OpenAIStorageService {
       // Will use dynamic import when needed for older Node versions
       this.fetch = null;
     }
+  }
+
+  /** @param {string} id */
+  isVectorStoreId(id) {
+    return typeof id === 'string' && id.startsWith('vs_');
+  }
+
+  /** @param {string} id */
+  isLegacyAssistantId(id) {
+    return typeof id === 'string' && id.startsWith('asst_');
+  }
+
+  /** @param {string} id */
+  isConversationId(id) {
+    return typeof id === 'string' && (id.startsWith('conv_') || id.startsWith('thread_'));
+  }
+
+  /**
+   * Extract plain text from a Responses API payload.
+   * @param {object} response
+   * @returns {string}
+   */
+  extractResponseText(response) {
+    if (!response || typeof response !== 'object') return '';
+    if (typeof response.output_text === 'string' && response.output_text.trim()) {
+      return response.output_text;
+    }
+    const parts = [];
+    const output = Array.isArray(response.output) ? response.output : [];
+    for (const item of output) {
+      if (!item || item.type !== 'message') continue;
+      const content = Array.isArray(item.content) ? item.content : [];
+      for (const block of content) {
+        if (!block) continue;
+        if (block.type === 'output_text' && typeof block.text === 'string') {
+          parts.push(block.text);
+        } else if (typeof block.text === 'string') {
+          parts.push(block.text);
+        }
+      }
+    }
+    return parts.join('\n').trim();
+  }
+
+  /**
+   * Build a synthetic "assistant-shaped" object so callers that still read
+   * tool_resources / model / instructions keep working after Assistants sunset.
+   * @param {string} vectorStoreId
+   * @param {object} [vectorStore]
+   */
+  toChatResource(vectorStoreId, vectorStore = null) {
+    return {
+      id: vectorStoreId,
+      object: 'chat.resource',
+      name: vectorStore?.name || `Spec Vector Store - ${vectorStoreId}`,
+      model: resolveChatModel(),
+      instructions: SPEC_CHAT_INSTRUCTIONS,
+      tools: [{ type: 'file_search' }],
+      tool_resources: {
+        file_search: {
+          vector_store_ids: [vectorStoreId]
+        }
+      },
+      temperature: 1.0,
+      vector_store: vectorStore || null
+    };
   }
 
   /**
@@ -180,90 +254,48 @@ class OpenAIStorageService {
   }
 
   /**
-   * Create an Assistant for a spec
+   * Create a Vector Store for a spec (Responses API file_search).
+   * Kept as createAssistant() for call-site compatibility; returned id is vs_...
    * @param {string} specId - Spec ID
    * @param {string} fileId - OpenAI File ID
-   * @returns {Promise<object>} Assistant object
+   * @returns {Promise<object>} Chat resource shaped like a former Assistant
    */
   async createAssistant(specId, fileId) {
-    const requestId = `create-assistant-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    return this.createSpecVectorStore(specId, fileId);
+  }
+
+  /**
+   * Create a Vector Store containing the uploaded spec file.
+   * @param {string} specId
+   * @param {string} fileId
+   * @returns {Promise<object>}
+   */
+  async createSpecVectorStore(specId, fileId) {
+    const requestId = `create-vs-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     const startTime = Date.now();
-    
-    logger.debug({ requestId, specId, fileId }, '[openai-storage] createAssistant - Starting');
-    
+
+    logger.debug({ requestId, specId, fileId }, '[openai-storage] createSpecVectorStore - Starting');
+
     try {
-      
-      const createStart = Date.now();
-      const response = await this._fetch(`${this.baseURL}/assistants`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-          'OpenAI-Beta': 'assistants=v2'
-        },
-        body: JSON.stringify({
-          name: `Spec Assistant - ${specId}`,
-          instructions: `You are a helpful assistant for a specific application specification.
-CRITICAL: Only answer based on the specification file provided to you. 
-The file contains: specId, title, overview, technical details, market analysis, and design specifications.
-
-IMPORTANT RULES:
-1. Always check the "specId" field to confirm you're discussing the correct specification
-2. When asked about the application name or title, refer to the "title" field in the specification
-3. Use the "overview" field for general information about the application
-4. Use the "technical" field for technical implementation details
-5. Use the "market" field for market analysis and target audience
-6. Use the "design" field for design and UI/UX information
-7. If information is not in the provided specification, clearly state that it's not available
-8. Never make up information or refer to other specifications
-
-Always reference specific parts of the spec when relevant.`,
-          model: 'gpt-5.6-luna',
-          tools: [{ type: 'file_search' }],
-          tool_resources: {
-            file_search: {
-              vector_store_ids: []
-            }
-          }
-        })
-      });
-      
-      const createTime = Date.now() - createStart;
-      logger.debug({ requestId, specId, createTime, status: response.status }, '[openai-storage] createAssistant - Creation request completed');
-      
-      if (!response.ok) {
-        let errorText;
-        try {
-          errorText = await response.text();
-        } catch (textError) {
-          errorText = `HTTP ${response.status}: ${response.statusText}`;
-        }
-        
-        const totalTime = Date.now() - startTime;
-        logger.error({ requestId, specId, status: response.status, error: errorText, duration: `${totalTime}ms` }, '[openai-storage] createAssistant - Failed');
-        throw new Error(`Failed to create assistant: ${errorText}`);
-      }
-      
-      const assistant = await response.json();
-      logger.debug({ requestId, specId, assistantId: assistant.id }, '[openai-storage] createAssistant - Assistant created, creating vector store');
-      
       const vectorStoreStart = Date.now();
       const fileSearchResponse = await this._fetch(`${this.baseURL}/vector_stores`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-          'OpenAI-Beta': 'assistants=v2'
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           name: `Spec Vector Store - ${specId}`,
           file_ids: [fileId]
         })
       });
-      
+
       const vectorStoreTime = Date.now() - vectorStoreStart;
-      logger.debug({ requestId, specId, vectorStoreTime, status: fileSearchResponse.status }, '[openai-storage] createAssistant - Vector store creation request completed');
-      
+      logger.debug(
+        { requestId, specId, vectorStoreTime, status: fileSearchResponse.status },
+        '[openai-storage] createSpecVectorStore - Creation request completed'
+      );
+
       if (!fileSearchResponse.ok) {
         let errorText;
         try {
@@ -271,68 +303,38 @@ Always reference specific parts of the spec when relevant.`,
         } catch (textError) {
           errorText = `HTTP ${fileSearchResponse.status}: ${fileSearchResponse.statusText}`;
         }
-
         const totalTime = Date.now() - startTime;
-        logger.warn({ requestId, specId, status: fileSearchResponse.status, error: errorText, duration: `${totalTime}ms` }, '[openai-storage] createAssistant - Completed without vector store');
-        return assistant;
+        logger.error(
+          { requestId, specId, status: fileSearchResponse.status, error: errorText, duration: `${totalTime}ms` },
+          '[openai-storage] createSpecVectorStore - Failed'
+        );
+        throw new Error(`Failed to create vector store: ${errorText}`);
       }
-      
+
       const vectorStore = await fileSearchResponse.json();
-      logger.debug({ requestId, specId, vectorStoreId: vectorStore.id, status: vectorStore.status }, '[openai-storage] createAssistant - Vector store created, waiting for ready');
-      
-      // Wait for vector store to be ready
       const waitStart = Date.now();
       const isReady = await this.waitForVectorStoreReady(vectorStore.id);
       const waitTime = Date.now() - waitStart;
-      
-      if (!isReady) {
-        logger.warn({ requestId, specId, waitTime }, '[openai-storage] createAssistant - Vector store not ready after waiting, continuing');
-      } else {
-        logger.debug({ requestId, specId, waitTime }, '[openai-storage] createAssistant - Vector store is ready');
-      }
-      
-      const updateStart = Date.now();
-      const updateResponse = await this._fetch(`${this.baseURL}/assistants/${assistant.id}`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-          'OpenAI-Beta': 'assistants=v2'
-        },
-        body: JSON.stringify({
-          tool_resources: {
-            file_search: {
-              vector_store_ids: [vectorStore.id]
-            }
-          }
-        })
-      });
-      
-      const updateTime = Date.now() - updateStart;
-      logger.debug({ requestId, specId, updateTime, status: updateResponse.status }, '[openai-storage] createAssistant - Update request completed');
-      
-      if (!updateResponse.ok) {
-        let errorText;
-        try {
-          errorText = await updateResponse.text();
-        } catch (textError) {
-          errorText = `HTTP ${updateResponse.status}: ${updateResponse.statusText}`;
-        }
 
-        const totalTime = Date.now() - startTime;
-        logger.error({ requestId, specId, status: updateResponse.status, error: errorText, duration: `${totalTime}ms` }, '[openai-storage] createAssistant - Failed to update');
-        throw new Error(`Failed to update assistant with vector store: ${errorText}`);
+      if (!isReady) {
+        logger.warn({ requestId, specId, waitTime }, '[openai-storage] createSpecVectorStore - Vector store not ready after waiting, continuing');
+      } else {
+        logger.debug({ requestId, specId, waitTime }, '[openai-storage] createSpecVectorStore - Vector store is ready');
       }
-      
-      const updatedAssistant = await updateResponse.json();
-      
+
+      const chatResource = this.toChatResource(vectorStore.id, vectorStore);
       const totalTime = Date.now() - startTime;
-      logger.info({ requestId, specId, assistantId: updatedAssistant.id, vectorStoreIds: updatedAssistant.tool_resources?.file_search?.vector_store_ids || [], duration: `${totalTime}ms` }, '[openai-storage] createAssistant - Success');
-      
-      return updatedAssistant;
+      logger.info(
+        { requestId, specId, vectorStoreId: vectorStore.id, duration: `${totalTime}ms` },
+        '[openai-storage] createSpecVectorStore - Success'
+      );
+      return chatResource;
     } catch (error) {
       const totalTime = Date.now() - startTime;
-      logger.error({ requestId, specId, error: { message: error.message, stack: error.stack, name: error.name }, duration: `${totalTime}ms` }, '[openai-storage] createAssistant - Error');
+      logger.error(
+        { requestId, specId, error: { message: error.message, stack: error.stack, name: error.name }, duration: `${totalTime}ms` },
+        '[openai-storage] createSpecVectorStore - Error'
+      );
       throw error;
     }
   }
@@ -351,7 +353,7 @@ Always reference specific parts of the spec when relevant.`,
         const response = await this._fetch(`${this.baseURL}/vector_stores/${vectorStoreId}`, {
           headers: {
             'Authorization': `Bearer ${this.apiKey}`,
-            'OpenAI-Beta': 'assistants=v2'
+            'Content-Type': 'application/json'
           }
         });
         
@@ -385,28 +387,43 @@ Always reference specific parts of the spec when relevant.`,
   }
 
   /**
-   * Create a thread for chat
-   * @returns {Promise<object>} Thread object
+   * Create a Conversation for chat (API-compatible replacement for Assistants Threads).
+   * Callers still treat the returned `.id` as threadId in HTTP contracts.
+   * @returns {Promise<{id: string, object?: string}>}
    */
   async createThread() {
+    return this.createConversation();
+  }
+
+  /**
+   * Create an OpenAI Conversation for multi-turn Responses API chat.
+   * @param {object} [metadata]
+   * @returns {Promise<{id: string}>}
+   */
+  async createConversation(metadata = undefined) {
     try {
-      const response = await this._fetch(`${this.baseURL}/threads`, {
+      const body = {};
+      if (metadata && typeof metadata === 'object') {
+        body.metadata = metadata;
+      }
+
+      const response = await this._fetch(`${this.baseURL}/conversations`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-          'OpenAI-Beta': 'assistants=v2'
-        }
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
       });
-      
+
       if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(`Failed to create thread: ${errorText}`);
+        throw new Error(`Failed to create conversation: ${errorText}`);
       }
-      
-      return await response.json();
-    } catch (error) {
 
+      const conversation = await response.json();
+      return { id: conversation.id, object: conversation.object || 'conversation' };
+    } catch (error) {
       throw error;
     }
   }
@@ -568,274 +585,86 @@ Always reference specific parts of the spec when relevant.`,
    * @returns {Promise<object>} Assistant object
    */
   async getAssistant(assistantId) {
-    try {
-      const response = await this._fetch(`${this.baseURL}/assistants/${assistantId}`, {
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'OpenAI-Beta': 'assistants=v2'
-        }
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Failed to get assistant: ${response.statusText}`);
-      }
-      
-      return await response.json();
-    } catch (error) {
-
-      throw error;
+    if (this.isLegacyAssistantId(assistantId)) {
+      const err = new Error(
+        `Legacy Assistants API id ${assistantId} is no longer valid after the Aug 26, 2026 sunset. Recreate the chat resource (vector store).`
+      );
+      err.isCorruptedAssistant = true;
+      err.assistantId = assistantId;
+      throw err;
     }
+
+    if (!this.isVectorStoreId(assistantId)) {
+      throw new Error(`Invalid chat resource id: ${assistantId}`);
+    }
+
+    const vectorStore = await this.getVectorStore(assistantId);
+    return this.toChatResource(assistantId, vectorStore);
   }
 
   /**
-   * Ensure assistant has vector store configured
-   * @param {string} assistantId - Assistant ID
-   * @param {string} fileId - File ID to use
-   * @returns {Promise<object>} Updated assistant object
+   * Ensure the chat resource (vector store id) is ready.
+   * Legacy asst_* ids are rejected so callers recreate via createSpecVectorStore.
+   * @param {string} assistantId - Vector store ID (compat field name)
+   * @param {string} fileId - File ID (used only when recreating)
+   * @returns {Promise<object>} Chat resource object
    */
   async ensureAssistantHasVectorStore(assistantId, fileId) {
     const requestId = `ensure-vector-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     const startTime = Date.now();
-    
-    console.log(`[${requestId}] ===== ensureAssistantHasVectorStore START =====`);
-    console.log(`[${requestId}] Timestamp: ${new Date().toISOString()}`);
-    console.log(`[${requestId}] Assistant ID: ${assistantId}`);
-    console.log(`[${requestId}] File ID: ${fileId}`);
-    
-    try {
-      // Get current assistant
-      console.log(`[${requestId}] 📤 Step 1: Getting current assistant`);
-      const getStart = Date.now();
-      const assistant = await this.getAssistant(assistantId);
-      const getTime = Date.now() - getStart;
-      console.log(`[${requestId}] ⏱️  Get assistant took ${getTime}ms`);
-      console.log(`[${requestId}] Assistant Data:`, {
-        id: assistant.id,
-        name: assistant.name,
-        model: assistant.model
-      });
-      
-      // Check if assistant already has vector store
-      const currentVectorStoreIds = assistant.tool_resources?.file_search?.vector_store_ids || [];
-      console.log(`[${requestId}] Current Vector Store IDs:`, currentVectorStoreIds);
-      
-      if (currentVectorStoreIds.length > 0) {
-        console.log(`[${requestId}] ✅ Assistant already has vector stores configured`);
-        
-        // Verify all vector stores are ready
-        console.log(`[${requestId}] ⏳ Step 2: Verifying vector stores are ready`);
-        for (const vsId of currentVectorStoreIds) {
-          console.log(`[${requestId}] Checking vector store: ${vsId}`);
-          const isReady = await this.waitForVectorStoreReady(vsId, 10); // Quick check
-          if (!isReady) {
-            console.warn(`[${requestId}] ⚠️  Vector store ${vsId} is not ready, but continuing`);
-          } else {
-            console.log(`[${requestId}] ✅ Vector store ${vsId} is ready`);
-          }
-        }
-        
-        const totalTime = Date.now() - startTime;
-        console.log(`[${requestId}] ✅ ensureAssistantHasVectorStore COMPLETE (already configured) (${totalTime}ms)`);
-        console.log(`[${requestId}] ===== ensureAssistantHasVectorStore COMPLETE =====`);
-        return assistant;
-      }
-      
-      // Create new vector store
-      console.log(`[${requestId}] 📤 Step 2: Creating new vector store`);
-      console.log(`[${requestId}] OpenAI URL: ${this.baseURL}/vector_stores`);
-      console.log(`[${requestId}] Vector Store Name: Vector Store for ${assistantId}`);
-      
-      const vectorStoreStart = Date.now();
-      const fileSearchResponse = await this._fetch(`${this.baseURL}/vector_stores`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-          'OpenAI-Beta': 'assistants=v2'
-        },
-        body: JSON.stringify({
-          name: `Vector Store for ${assistantId}`,
-          file_ids: [fileId]
-        })
-      });
-      
-      const vectorStoreTime = Date.now() - vectorStoreStart;
-      console.log(`[${requestId}] ⏱️  Vector store creation request took ${vectorStoreTime}ms`);
-      console.log(`[${requestId}] 📥 Response Status: ${fileSearchResponse.status} ${fileSearchResponse.statusText}`);
-      
-      if (!fileSearchResponse.ok) {
-        let errorText;
-        try {
-          errorText = await fileSearchResponse.text();
-          console.error(`[${requestId}] ❌ Failed to create vector store:`, {
-            status: fileSearchResponse.status,
-            statusText: fileSearchResponse.statusText,
-            error: errorText
-          });
-        } catch (textError) {
-          errorText = `HTTP ${fileSearchResponse.status}: ${fileSearchResponse.statusText}`;
-          console.error(`[${requestId}] ❌ Failed to read error response:`, textError.message);
-        }
-        
-        const totalTime = Date.now() - startTime;
-        console.error(`[${requestId}] ===== ensureAssistantHasVectorStore FAILED (${totalTime}ms) =====`);
-        throw new Error(`Failed to create vector store: ${errorText}`);
-      }
-      
-      const vectorStore = await fileSearchResponse.json();
-      console.log(`[${requestId}] ✅ Vector store created successfully:`, {
-        id: vectorStore.id,
-        name: vectorStore.name,
-        file_counts: vectorStore.file_counts,
-        status: vectorStore.status
-      });
-      
-      // Wait for vector store to be ready
-      console.log(`[${requestId}] ⏳ Step 3: Waiting for vector store to be ready`);
-      const waitStart = Date.now();
-      const isReady = await this.waitForVectorStoreReady(vectorStore.id);
-      const waitTime = Date.now() - waitStart;
-      console.log(`[${requestId}] ⏱️  Vector store ready check took ${waitTime}ms`);
-      
-      if (!isReady) {
-        console.warn(`[${requestId}] ⚠️  Vector store not ready after waiting, but continuing`);
-      } else {
-        console.log(`[${requestId}] ✅ Vector store is ready`);
-      }
-      
-      // Update assistant with vector store
-      console.log(`[${requestId}] 📤 Step 4: Updating assistant with vector store`);
-      console.log(`[${requestId}] OpenAI URL: ${this.baseURL}/assistants/${assistantId}`);
-      
-      const updateStart = Date.now();
-      const updateResponse = await this._fetch(`${this.baseURL}/assistants/${assistantId}`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-          'OpenAI-Beta': 'assistants=v2'
-        },
-        body: JSON.stringify({
-          tool_resources: {
-            file_search: {
-              vector_store_ids: [vectorStore.id]
-            }
-          }
-        })
-      });
-      
-      const updateTime = Date.now() - updateStart;
-      console.log(`[${requestId}] ⏱️  Assistant update request took ${updateTime}ms`);
-      console.log(`[${requestId}] 📥 Response Status: ${updateResponse.status} ${updateResponse.statusText}`);
-      
-      if (!updateResponse.ok) {
-        let errorText;
-        try {
-          errorText = await updateResponse.text();
-          console.error(`[${requestId}] ❌ Failed to update assistant with vector store:`, {
-            status: updateResponse.status,
-            statusText: updateResponse.statusText,
-            error: errorText
-          });
-        } catch (textError) {
-          errorText = `HTTP ${updateResponse.status}: ${updateResponse.statusText}`;
-          console.error(`[${requestId}] ❌ Failed to read error response:`, textError.message);
-        }
 
-        const totalTime = Date.now() - startTime;
-        console.error(`[${requestId}] ===== ensureAssistantHasVectorStore FAILED (${totalTime}ms) =====`);
-        throw new Error(`Failed to update assistant with vector store: ${errorText}`);
-      }
-      
-      const updatedAssistant = await updateResponse.json();
-      console.log(`[${requestId}] ✅ Assistant updated successfully with vector store:`, {
-        id: updatedAssistant.id,
-        vectorStoreIds: updatedAssistant.tool_resources?.file_search?.vector_store_ids || []
-      });
-      
-      // Wait a bit to ensure OpenAI API has processed the update
-      console.log(`[${requestId}] ⏳ Step 5: Waiting 2s for OpenAI API to process update`);
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // Verify the update was successful by fetching the assistant again
-      console.log(`[${requestId}] 🔍 Step 6: Verifying update was successful`);
-      const verifyStart = Date.now();
-      let verifiedAssistant = await this.getAssistant(assistantId);
-      const verifyTime = Date.now() - verifyStart;
-      console.log(`[${requestId}] ⏱️  Verification took ${verifyTime}ms`);
-      
-      let verifiedVectorStoreIds = verifiedAssistant.tool_resources?.file_search?.vector_store_ids || [];
-      console.log(`[${requestId}] Verified Vector Store IDs:`, verifiedVectorStoreIds);
-      
-      // Retry up to 3 times if update didn't stick
-      let retries = 0;
-      while (verifiedVectorStoreIds.length === 0 && retries < 3) {
-        console.warn(`[${requestId}] ⚠️  Update didn't stick (attempt ${retries + 1}/3), retrying...`);
-        
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        
-        // Update again
-        console.log(`[${requestId}] 📤 Retry: Updating assistant again`);
-        const retryStart = Date.now();
-        const retryUpdateResponse = await this._fetch(`${this.baseURL}/assistants/${assistantId}`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${this.apiKey}`,
-            'Content-Type': 'application/json',
-            'OpenAI-Beta': 'assistants=v2'
-          },
-          body: JSON.stringify({
-            tool_resources: {
-              file_search: {
-                vector_store_ids: [vectorStore.id]
-              }
-            }
-          })
-        });
-        
-        if (retryUpdateResponse.ok) {
-          await new Promise(resolve => setTimeout(resolve, 2000));
-          verifiedAssistant = await this.getAssistant(assistantId);
-          verifiedVectorStoreIds = verifiedAssistant.tool_resources?.file_search?.vector_store_ids || [];
-        }
-        retries++;
-      }
-      
-      if (verifiedVectorStoreIds.length === 0) {
+    logger.debug({ requestId, assistantId, fileId }, '[openai-storage] ensureAssistantHasVectorStore - Starting');
 
-        throw new Error(`Failed to configure vector store for assistant after multiple attempts`);
-      } else {
-
-        // Ensure vector store is ready before returning
-        for (const vsId of verifiedVectorStoreIds) {
-          await this.waitForVectorStoreReady(vsId, 30); // Wait up to 30 seconds
-        }
-      }
-      
-      return verifiedAssistant;
-    } catch (error) {
-
-      throw error;
+    if (this.isLegacyAssistantId(assistantId)) {
+      const err = new Error(
+        `Legacy Assistants API id ${assistantId} cannot be repaired after sunset. Recreate vector store.`
+      );
+      err.isCorruptedAssistant = true;
+      err.assistantId = assistantId;
+      throw err;
     }
+
+    if (!this.isVectorStoreId(assistantId)) {
+      logger.info({ requestId, fileId }, '[openai-storage] ensureAssistantHasVectorStore - Creating new vector store');
+      return this.createSpecVectorStore(`ensure-${Date.now()}`, fileId);
+    }
+
+    const isReady = await this.waitForVectorStoreReady(assistantId, 30);
+    if (!isReady) {
+      logger.warn({ requestId, assistantId }, '[openai-storage] ensureAssistantHasVectorStore - Vector store not ready, continuing');
+    }
+
+    const resource = await this.getAssistant(assistantId);
+    logger.info(
+      { requestId, vectorStoreId: assistantId, duration: `${Date.now() - startTime}ms` },
+      '[openai-storage] ensureAssistantHasVectorStore - Ready'
+    );
+    return resource;
   }
 
   /**
-   * Delete an assistant from OpenAI
-   * @param {string} assistantId - Assistant ID
+   * Delete a chat resource (vector store). Legacy asst_* deletes are no-ops (API gone).
+   * @param {string} assistantId - Vector store ID or legacy assistant id
    * @returns {Promise<boolean>} Success status
    */
   async deleteAssistant(assistantId) {
     try {
-      const response = await this._fetch(`${this.baseURL}/assistants/${assistantId}`, {
+      if (this.isLegacyAssistantId(assistantId)) {
+        logger.info({ assistantId }, '[openai-storage] deleteAssistant - Skipping legacy asst_* (Assistants API sunset)');
+        return true;
+      }
+      if (!this.isVectorStoreId(assistantId)) {
+        return false;
+      }
+      const response = await this._fetch(`${this.baseURL}/vector_stores/${assistantId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
-          'OpenAI-Beta': 'assistants=v2'
+          'Content-Type': 'application/json'
         }
       });
       return response.ok;
     } catch (error) {
-
       return false;
     }
   }
@@ -1218,349 +1047,152 @@ Return ONLY the corrected Mermaid code.`;
   }
 
   /**
-   * Send message and get response
-   * @param {string} threadId - Thread ID
-   * @param {string} assistantId - Assistant ID
+   * Send a chat message via the Responses API (Conversations + file_search).
+   * @param {string} threadId - Conversation ID (HTTP contract still calls this threadId)
+   * @param {string} assistantId - Vector store ID (HTTP contract still calls this assistantId)
    * @param {string} message - User message
-   * @returns {Promise<string>} Assistant response
+   * @param {{ previousResponseId?: string, model?: string }} [options]
+   * @returns {Promise<string|{response: string, responseId?: string, threadId?: string, assistantId?: string}>}
    */
-  async sendMessage(threadId, assistantId, message) {
+  async sendMessage(threadId, assistantId, message, options = {}) {
     const requestId = `send-message-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     const startTime = Date.now();
-    
-    console.log(`[${requestId}] ===== sendMessage START =====`);
-    console.log(`[${requestId}] Timestamp: ${new Date().toISOString()}`);
-    console.log(`[${requestId}] Thread ID: ${threadId}`);
-    console.log(`[${requestId}] Assistant ID: ${assistantId}`);
-    console.log(`[${requestId}] Message length: ${message.length} characters`);
-    
+
+    logger.debug(
+      { requestId, threadId, assistantId, messageLength: message?.length || 0 },
+      '[openai-storage] sendMessage (Responses) - Starting'
+    );
+
     try {
-      // Verify assistant is ready before sending (using new verifyAssistantReady function)
-      console.log(`[${requestId}] 📤 Step 1: Verifying assistant is ready`);
-      const verifyStart = Date.now();
+      if (this.isLegacyAssistantId(assistantId)) {
+        const err = new Error(
+          `Legacy Assistants API id ${assistantId} is no longer valid. Recreate the chat resource (vector store).`
+        );
+        err.isCorruptedAssistant = true;
+        err.assistantId = assistantId;
+        throw err;
+      }
+
+      if (!this.isVectorStoreId(assistantId)) {
+        throw new Error(`Invalid chat resource id (expected vs_*): ${assistantId}`);
+      }
+
+      // Legacy Assistants thread ids cannot be reused after sunset — mint a Conversation.
+      let conversationId = threadId;
+      if (!conversationId || String(conversationId).startsWith('thread_')) {
+        const conversation = await this.createConversation();
+        conversationId = conversation.id;
+        logger.info(
+          { requestId, oldThreadId: threadId, conversationId },
+          '[openai-storage] sendMessage - Created new Conversation (legacy thread or missing id)'
+        );
+      }
+
       const verification = await this.verifyAssistantReady(assistantId, 10);
-      const verifyTime = Date.now() - verifyStart;
-      console.log(`[${requestId}] ⏱️  Assistant verification took ${verifyTime}ms`);
-      
       if (!verification.ready) {
-        console.error(`[${requestId}] ❌ Assistant is not ready: ${verification.error}`);
-        throw new Error(`Assistant ${assistantId} is not ready: ${verification.error}`);
+        throw new Error(`Chat resource ${assistantId} is not ready: ${verification.error}`);
       }
-      
-      const assistantCheck = verification.assistant;
-      const vectorStoreIds = assistantCheck.tool_resources?.file_search?.vector_store_ids || [];
-      console.log(`[${requestId}] ✅ Assistant is ready:`, {
-        hasVectorStore: vectorStoreIds.length > 0,
-        vectorStoreIds,
-        toolCount: assistantCheck.tools?.length || 0
-      });
 
-      
-      // Add message to thread
-      console.log(`[${requestId}] 📤 Step 2: Adding message to thread`);
-      console.log(`[${requestId}] OpenAI URL: ${this.baseURL}/threads/${threadId}/messages`);
-      
-      const messageStart = Date.now();
-      const messageResponse = await this._fetch(`${this.baseURL}/threads/${threadId}/messages`, {
+      const model = resolveChatModel(options.model);
+      const body = {
+        model,
+        instructions: SPEC_CHAT_INSTRUCTIONS,
+        input: [{ role: 'user', content: message }],
+        conversation: conversationId,
+        tools: [
+          {
+            type: 'file_search',
+            vector_store_ids: [assistantId]
+          }
+        ],
+        store: true,
+        include: ['file_search_call.results']
+      };
+
+      if (options.previousResponseId) {
+        // previous_response_id cannot be combined with conversation in some API versions;
+        // prefer conversation for durable threads. Only set when no conversation.
+        delete body.conversation;
+        body.previous_response_id = options.previousResponseId;
+      }
+
+      const response = await this._fetch(`${this.baseURL}/responses`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-          'OpenAI-Beta': 'assistants=v2'
+          'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          role: 'user',
-          content: message
-        })
+        body: JSON.stringify(body)
       });
-      
-      const messageTime = Date.now() - messageStart;
-      console.log(`[${requestId}] ⏱️  Add message request took ${messageTime}ms`);
-      console.log(`[${requestId}] 📥 Response Status: ${messageResponse.status} ${messageResponse.statusText}`);
-      
-      if (!messageResponse.ok) {
-        let errorText;
-        try {
-          errorText = await messageResponse.text();
-          console.error(`[${requestId}] ❌ Failed to add message to thread:`, {
-            status: messageResponse.status,
-            statusText: messageResponse.statusText,
-            error: errorText
-          });
-        } catch (textError) {
-          errorText = `HTTP ${messageResponse.status}: ${messageResponse.statusText}`;
-          console.error(`[${requestId}] ❌ Failed to read error response:`, textError.message);
-        }
 
-        const totalTime = Date.now() - startTime;
-        console.error(`[${requestId}] ===== sendMessage FAILED (${totalTime}ms) =====`);
-        throw new Error(`Failed to add message to thread: ${errorText}`);
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Responses API failed: ${errorText}`);
       }
-      
-      const messageResult = await messageResponse.json();
-      console.log(`[${requestId}] ✅ Message added successfully:`, {
-        id: messageResult.id,
-        role: messageResult.role,
-        created_at: messageResult.created_at
-      });
-      
-      // Run assistant - include tool_resources in run to ensure they're used
-      // Get fresh assistant info right before run to ensure we have latest config
-      console.log(`[${requestId}] 📤 Step 3: Getting fresh assistant info before run`);
-      const assistantCheckStart = Date.now();
-      const assistantBeforeRun = await this.getAssistant(assistantId);
-      const assistantCheckTime = Date.now() - assistantCheckStart;
-      console.log(`[${requestId}] ⏱️  Assistant check took ${assistantCheckTime}ms`);
-      
-      const runVectorStoreIds = assistantBeforeRun.tool_resources?.file_search?.vector_store_ids || [];
-      console.log(`[${requestId}] Run Vector Store IDs:`, runVectorStoreIds);
-      
 
-      
-      if (runVectorStoreIds.length === 0) {
-        console.error(`[${requestId}] ❌ Assistant has no vector stores configured for run`);
-
-        const totalTime = Date.now() - startTime;
-        console.error(`[${requestId}] ===== sendMessage FAILED (${totalTime}ms) =====`);
-        throw new Error(`Assistant ${assistantId} has no vector stores configured. Cannot proceed with run.`);
+      const data = await response.json();
+      const responseText = this.extractResponseText(data);
+      if (!responseText) {
+        throw new Error('No response text from Responses API');
       }
-      
-      console.log(`[${requestId}] 📤 Step 4: Creating run`);
-      console.log(`[${requestId}] OpenAI URL: ${this.baseURL}/threads/${threadId}/runs`);
-      
-      const runStart = Date.now();
-      const runResponse = await this._fetch(`${this.baseURL}/threads/${threadId}/runs`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-          'OpenAI-Beta': 'assistants=v2'
+
+      logger.info(
+        {
+          requestId,
+          conversationId,
+          vectorStoreId: assistantId,
+          responseId: data.id,
+          model,
+          duration: `${Date.now() - startTime}ms`,
+          outputChars: responseText.length,
+          inputTokens: data.usage?.input_tokens,
+          outputTokens: data.usage?.output_tokens
         },
-        body: JSON.stringify({
-          assistant_id: assistantId
-        })
-      });
-      
-      const runTime = Date.now() - runStart;
-      console.log(`[${requestId}] ⏱️  Create run request took ${runTime}ms`);
-      console.log(`[${requestId}] 📥 Response Status: ${runResponse.status} ${runResponse.statusText}`);
-      
-      if (!runResponse.ok) {
-        let errorText;
-        try {
-          errorText = await runResponse.text();
-          console.error(`[${requestId}] ❌ Failed to create run:`, {
-            status: runResponse.status,
-            statusText: runResponse.statusText,
-            error: errorText
-          });
-        } catch (textError) {
-          errorText = `HTTP ${runResponse.status}: ${runResponse.statusText}`;
-          console.error(`[${requestId}] ❌ Failed to read error response:`, textError.message);
-        }
+        '[openai-storage] sendMessage (Responses) - Success'
+      );
 
-        const totalTime = Date.now() - startTime;
-        console.error(`[${requestId}] ===== sendMessage FAILED (${totalTime}ms) =====`);
-        throw new Error(`Failed to create run: ${errorText}`);
+      // Preserve string return for most callers; attach ids when object form is needed.
+      // chat-routes checks response.response || response, so a plain string is fine.
+      // When conversation was reminted, return object so routes can update threadId.
+      if (conversationId !== threadId) {
+        return {
+          response: responseText,
+          threadId: conversationId,
+          assistantId,
+          responseId: data.id
+        };
       }
-      
-      const run = await runResponse.json();
-      console.log(`[${requestId}] ✅ Run created successfully:`, {
-        id: run.id,
-        status: run.status,
-        created_at: run.created_at
-      });
-      
-      // Wait for completion
-      console.log(`[${requestId}] ⏳ Step 5: Waiting for run completion (max ${60} attempts)`);
-      let runStatus = run;
-      let attempts = 0;
-      const maxAttempts = 60; // 60 seconds timeout
-      
-      while ((runStatus.status === 'queued' || runStatus.status === 'in_progress') && attempts < maxAttempts) {
-        if (attempts > 0 && attempts % 5 === 0) {
-          console.log(`[${requestId}] ⏳ Still waiting... (attempt ${attempts}/${maxAttempts}, status: ${runStatus.status})`);
-        }
-        
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        const statusStart = Date.now();
-        const statusResponse = await this._fetch(`${this.baseURL}/threads/${threadId}/runs/${run.id}`, {
-          headers: {
-            'Authorization': `Bearer ${this.apiKey}`,
-            'OpenAI-Beta': 'assistants=v2'
-          }
-        });
-        
-        if (!statusResponse.ok) {
-          const errorText = await statusResponse.text();
 
-          throw new Error(`Failed to check run status: ${errorText}`);
-        }
-        
-        runStatus = await statusResponse.json();
-        
-        // Check for failed status early
-        if (runStatus.status === 'failed' || runStatus.status === 'cancelled' || runStatus.status === 'expired') {
-          break;
-        }
-        
-        attempts++;
-      }
-      
-      // Check for timeout
-      if (attempts >= maxAttempts && runStatus.status !== 'completed') {
-
-        throw new Error(`Run timeout: Still in status ${runStatus.status} after ${maxAttempts} seconds`);
-      }
-      
-      if (runStatus.status !== 'completed') {
-        // Log detailed error information
-        const errorDetails = runStatus.last_error || {};
-        const errorMessage = errorDetails.message || 'Unknown error';
-        const errorCode = errorDetails.code || 'unknown';
-        const runToolResources = runStatus.tool_resources || {};
-        const runVectorStoreIds = runToolResources.file_search?.vector_store_ids || [];
-        
-
-
-
-
-        
-        // If tool_resources is empty in run but assistant has them, this is a known OpenAI API bug
-        // But first, check if it's a retryable server_error
-        if (runVectorStoreIds.length === 0 && errorCode === 'server_error') {
-          // Check if this is a retryable error before marking as corrupted
-          const isRetryableError = errorMessage.includes('rate_limit') || 
-                                   errorMessage.includes('timeout') ||
-                                   errorMessage.includes('internal_error');
-          
-          // Only mark as corrupted if it's NOT a retryable error
-          if (!isRetryableError) {
-            console.error(`[${requestId}] ❌ Vector store configuration not propagated to run (non-retryable server_error)`);
-            // Create a custom error with metadata to help caller recreate the assistant
-            const customError = new Error(`Assistant run failed: Vector store configuration not propagated to run. This may indicate the assistant ${assistantId} is corrupted. Please try recreating the assistant. (Original error: ${errorMessage})`);
-            customError.isCorruptedAssistant = true;
-            customError.assistantId = assistantId;
-            throw customError;
-          } else {
-            // It's a retryable error, throw regular error to be handled by retry logic
-            console.warn(`[${requestId}] ⚠️  Server error detected (retryable): ${errorMessage}`);
-            throw new Error(`Assistant run failed: ${errorMessage} (code: ${errorCode})`);
-          }
-        }
-        
-        // For other server errors, check if retryable
-        if (errorCode === 'server_error') {
-          const isRetryableError = errorMessage.includes('rate_limit') || 
-                                   errorMessage.includes('timeout') ||
-                                   errorMessage.includes('internal_error');
-          if (isRetryableError) {
-            console.warn(`[${requestId}] ⚠️  Retryable server error: ${errorMessage}`);
-          }
-        }
-        
-        throw new Error(`Assistant run failed: ${errorMessage} (code: ${errorCode})`);
-      }
-      
-      // Get messages
-      console.log(`[${requestId}] 📤 Step 6: Getting messages from thread`);
-      console.log(`[${requestId}] OpenAI URL: ${this.baseURL}/threads/${threadId}/messages`);
-      
-      const messagesStart = Date.now();
-      const messagesResponse = await this._fetch(`${this.baseURL}/threads/${threadId}/messages`, {
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'OpenAI-Beta': 'assistants=v2'
-        }
-      });
-      
-      const messagesTime = Date.now() - messagesStart;
-      console.log(`[${requestId}] ⏱️  Get messages request took ${messagesTime}ms`);
-      console.log(`[${requestId}] 📥 Response Status: ${messagesResponse.status} ${messagesResponse.statusText}`);
-      
-      if (!messagesResponse.ok) {
-        let errorText;
-        try {
-          errorText = await messagesResponse.text();
-          console.error(`[${requestId}] ❌ Failed to get messages:`, {
-            status: messagesResponse.status,
-            statusText: messagesResponse.statusText,
-            error: errorText
-          });
-        } catch (textError) {
-          errorText = `HTTP ${messagesResponse.status}: ${messagesResponse.statusText}`;
-          console.error(`[${requestId}] ❌ Failed to read error response:`, textError.message);
-        }
-
-        const totalTime = Date.now() - startTime;
-        console.error(`[${requestId}] ===== sendMessage FAILED (${totalTime}ms) =====`);
-        throw new Error(`Failed to get messages: ${errorText}`);
-      }
-      
-      const messages = await messagesResponse.json();
-      console.log(`[${requestId}] ✅ Messages retrieved:`, {
-        messageCount: messages.data?.length || 0,
-        hasData: !!messages.data
-      });
-      
-      if (messages.data && messages.data.length > 0 && messages.data[0].content) {
-        // Find the first assistant message
-        const assistantMessage = messages.data.find(msg => msg.role === 'assistant');
-        if (assistantMessage && assistantMessage.content && assistantMessage.content.length > 0) {
-          const responseText = assistantMessage.content[0].text.value;
-          const responseLength = responseText.length;
-          
-          console.log(`[${requestId}] ✅ Assistant response found:`, {
-            messageId: assistantMessage.id,
-            role: assistantMessage.role,
-            responseLength,
-            created_at: assistantMessage.created_at
-          });
-          
-          const totalTime = Date.now() - startTime;
-          console.log(`[${requestId}] ✅ sendMessage SUCCESS (${totalTime}ms total)`);
-          console.log(`[${requestId}] ===== sendMessage COMPLETE =====`);
-          
-          return responseText;
-        }
-      }
-      
-      console.error(`[${requestId}] ❌ No assistant message found in response`);
-      const totalTime = Date.now() - startTime;
-      console.error(`[${requestId}] ===== sendMessage FAILED (${totalTime}ms) =====`);
-      throw new Error('No response from assistant');
+      return responseText;
     } catch (error) {
-      const totalTime = Date.now() - startTime;
-      console.error(`[${requestId}] ❌ ERROR in sendMessage (${totalTime}ms):`, {
-        message: error.message,
-        stack: error.stack,
-        name: error.name
-      });
+      logger.error(
+        {
+          requestId,
+          error: { message: error.message, name: error.name, stack: error.stack },
+          duration: `${Date.now() - startTime}ms`
+        },
+        '[openai-storage] sendMessage (Responses) - Error'
+      );
 
-      // If it's an assistant corruption error, try Chat Completions fallback
-      if (error.message && error.message.includes('Vector store configuration not propagated')) {
-        console.log(`[${requestId}] 🔄 Attempting Chat Completions fallback due to assistant corruption`);
-
+      // Stateless Chat Completions fallback when Responses/file_search fails hard.
+      if (
+        error.message &&
+        (error.message.includes('Responses API failed') ||
+          error.message.includes('file_search') ||
+          error.message.includes('Vector store'))
+      ) {
         try {
-          const fallbackResult = await this.sendMessageWithChatCompletions(threadId, assistantId, message);
-          console.log(`[${requestId}] ✅ Chat Completions fallback succeeded`);
-          const totalTime = Date.now() - startTime;
-          console.log(`[${requestId}] ✅ sendMessage SUCCESS (with fallback) (${totalTime}ms total)`);
-          console.log(`[${requestId}] ===== sendMessage COMPLETE =====`);
-          return fallbackResult;
+          logger.warn({ requestId }, '[openai-storage] sendMessage - Falling back to Chat Completions');
+          return await this.sendMessageWithChatCompletions(threadId, assistantId, message);
         } catch (fallbackError) {
-          console.error(`[${requestId}] ❌ Chat Completions fallback also failed:`, {
-            message: fallbackError.message,
-            name: fallbackError.name
-          });
-
-          console.error(`[${requestId}] ===== sendMessage ERROR =====`);
-          throw error; // Throw original error
+          logger.error(
+            { requestId, error: fallbackError.message },
+            '[openai-storage] sendMessage - Chat Completions fallback failed'
+          );
+          throw error;
         }
       }
 
-      console.error(`[${requestId}] ===== sendMessage ERROR =====`);
       throw error;
     }
   }
@@ -1572,13 +1204,12 @@ Return ONLY the corrected Mermaid code.`;
    */
   async getVectorStore(vectorStoreId) {
     try {
-      const response = await this._fetch(`${this.baseURL}/vector_stores/${vectorStoreId}`, {
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-          'OpenAI-Beta': 'assistants=v2'
-        }
-      });
+        const response = await this._fetch(`${this.baseURL}/vector_stores/${vectorStoreId}`, {
+          headers: {
+            'Authorization': `Bearer ${this.apiKey}`,
+            'Content-Type': 'application/json'
+          }
+        });
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -1593,105 +1224,43 @@ Return ONLY the corrected Mermaid code.`;
   }
 
   /**
-   * Verify that an assistant is ready for use
-   * Checks that assistant exists, has vector store configured, and vector store is ready
-   * @param {string} assistantId - Assistant ID
-   * @param {number} maxWaitAttempts - Maximum attempts to wait for vector store (default: 10)
+   * Verify that a chat resource (vector store) is ready for Responses file_search.
+   * @param {string} assistantId - Vector store ID
+   * @param {number} maxWaitAttempts
    * @returns {Promise<{ready: boolean, error?: string, assistant?: object}>}
    */
   async verifyAssistantReady(assistantId, maxWaitAttempts = 10) {
     const requestId = `verify-ready-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    
+
     try {
-      console.log(`[${requestId}] ===== verifyAssistantReady START =====`);
-      console.log(`[${requestId}] Assistant ID: ${assistantId}`);
-      
-      // Step 1: Check if assistant exists
-      console.log(`[${requestId}] 📤 Step 1: Checking if assistant exists`);
-      const assistant = await this.getAssistant(assistantId);
-      
-      if (!assistant) {
-        console.error(`[${requestId}] ❌ Assistant not found`);
-        return { ready: false, error: `Assistant ${assistantId} not found` };
-      }
-      
-      console.log(`[${requestId}] ✅ Assistant exists:`, {
-        id: assistant.id,
-        name: assistant.name,
-        model: assistant.model
-      });
-      
-      // Step 2: Check if assistant has vector store configured
-      const vectorStoreIds = assistant.tool_resources?.file_search?.vector_store_ids || [];
-      console.log(`[${requestId}] 📤 Step 2: Checking vector store configuration`);
-      console.log(`[${requestId}] Vector Store IDs:`, vectorStoreIds);
-      
-      if (vectorStoreIds.length === 0) {
-        console.error(`[${requestId}] ❌ Assistant has no vector stores configured`);
-        return { 
-          ready: false, 
-          error: `Assistant ${assistantId} has no vector stores configured`,
-          assistant 
+      if (this.isLegacyAssistantId(assistantId)) {
+        return {
+          ready: false,
+          error: `Legacy Assistants API id ${assistantId} is no longer valid after sunset`
         };
       }
-      
-      console.log(`[${requestId}] ✅ Assistant has ${vectorStoreIds.length} vector store(s) configured`);
-      
-      // Step 3: Verify all vector stores are ready
-      console.log(`[${requestId}] 📤 Step 3: Verifying vector stores are ready`);
-      for (const vsId of vectorStoreIds) {
-        console.log(`[${requestId}] Checking vector store: ${vsId}`);
-        const isReady = await this.waitForVectorStoreReady(vsId, maxWaitAttempts);
-        
-        if (!isReady) {
-          // Try to get status for better error message
-          try {
-            const vectorStore = await this.getVectorStore(vsId);
-            const status = vectorStore.status || 'unknown';
-            console.error(`[${requestId}] ❌ Vector store ${vsId} is not ready, status: ${status}`);
-            return { 
-              ready: false, 
-              error: `Vector store ${vsId} is not ready (status: ${status})`,
-              assistant 
-            };
-          } catch (vsError) {
-            console.error(`[${requestId}] ❌ Failed to get vector store status:`, vsError.message);
-            return { 
-              ready: false, 
-              error: `Vector store ${vsId} is not ready and status check failed: ${vsError.message}`,
-              assistant 
-            };
-          }
-        }
-        
-        console.log(`[${requestId}] ✅ Vector store ${vsId} is ready`);
+
+      if (!this.isVectorStoreId(assistantId)) {
+        return { ready: false, error: `Invalid chat resource id: ${assistantId}` };
       }
-      
-      console.log(`[${requestId}] ✅ All vector stores are ready`);
-      console.log(`[${requestId}] ===== verifyAssistantReady SUCCESS =====`);
-      
+
+      const isReady = await this.waitForVectorStoreReady(assistantId, maxWaitAttempts);
+      if (!isReady) {
+        return { ready: false, error: `Vector store ${assistantId} is not ready` };
+      }
+
+      const assistant = this.toChatResource(assistantId);
+      logger.debug({ requestId, assistantId }, '[openai-storage] verifyAssistantReady - Ready');
       return { ready: true, assistant };
     } catch (error) {
-      console.error(`[${requestId}] ❌ ERROR in verifyAssistantReady:`, {
-        assistantId,
-        error: error.message,
-        stack: error.stack
-      });
-      console.error(`[${requestId}] ===== verifyAssistantReady ERROR =====`);
-      
-      return { 
-        ready: false, 
-        error: `Failed to verify assistant: ${error.message}` 
-      };
+      logger.warn({ requestId, assistantId, error: error.message }, '[openai-storage] verifyAssistantReady - Failed');
+      return { ready: false, error: error.message };
     }
   }
 
   /**
-   * Send message using Chat Completions API as fallback
-   * @param {string} threadId - Thread ID (not used in Chat Completions)
-   * @param {string} assistantId - Assistant ID
-   * @param {string} message - User message
-   * @returns {Promise<string>} Chat response
+   * Fallback: Chat Completions without file_search when Responses path fails.
+   * Uses standing instructions only (no Assistants API).
    */
   async sendMessageWithChatCompletions(threadId, assistantId, message) {
     try {
@@ -1733,7 +1302,7 @@ IMPORTANT: Answer based on the context and knowledge you have about this specifi
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: assistant.model || 'gpt-5.6-luna',
+          model: resolveChatModel(assistant.model),
           messages: [
             {
               role: 'system',
@@ -1744,7 +1313,7 @@ IMPORTANT: Answer based on the context and knowledge you have about this specifi
               content: message
             }
           ],
-          temperature: assistant.temperature || 1.0,
+          temperature: typeof assistant.temperature === 'number' ? assistant.temperature : 1.0,
           max_tokens: 2048
         })
       });

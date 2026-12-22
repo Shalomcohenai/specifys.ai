@@ -1244,6 +1244,13 @@
 
     appendMessage('user', text);
     state.messages.push({ role: 'user', content: text });
+    try {
+      if (countUserMessages() === 1 && window.analyticsTracker && typeof window.analyticsTracker.trackBriefStarted === 'function') {
+        window.analyticsTracker.trackBriefStarted('first_message');
+      }
+    } catch (e) {
+      /* ignore analytics */
+    }
     state.readiness = computeLocalReadiness(state.draft);
     renderStatus({ skipConfetti: true });
     syncProgressVisibility();
@@ -2603,6 +2610,9 @@
     try {
       if (window.analyticsTracker && typeof window.analyticsTracker.trackEvent === 'function') {
         window.analyticsTracker.trackEvent('living_brief_open', 'living_brief', 'planning', {});
+      }
+      if (window.analyticsTracker && typeof window.analyticsTracker.trackBriefStarted === 'function') {
+        window.analyticsTracker.trackBriefStarted('panel_open');
       }
     } catch (e) {
       /* ignore */

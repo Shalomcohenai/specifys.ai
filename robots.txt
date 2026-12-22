@@ -6,6 +6,9 @@ Disallow: /pages/spec-viewer.html
 Disallow: /pages/unsubscribe.html
 Disallow: /pages/new-admin-dashboard.html
 Disallow: /pages/legacy-viewer.html
+Disallow: /admin/
+Disallow: /private/
+Disallow: /temp/
 
 # Sitemap
 Sitemap: https://www.specifys-ai.com/sitemap.xml
@@ -66,8 +69,3 @@ Allow: /
 
 User-agent: LinkedInBot
 Allow: /
-
-# Block access to admin areas (if any)
-Disallow: /admin/
-Disallow: /private/
-Disallow: /temp/

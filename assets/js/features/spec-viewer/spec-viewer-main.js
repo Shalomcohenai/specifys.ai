@@ -1057,10 +1057,23 @@ async function loadSpec(specId) {
                                 sessionStorage.removeItem(`overviewAutoRetry:${updatedData.id}`);
                             }
                         } catch (_) { /* ignore */ }
+                        try {
+                            if (typeof trackGenerationComplete === 'function') {
+                                trackGenerationComplete('overview', 'unified', true);
+                            }
+                            if (window.analyticsTracker && typeof window.analyticsTracker.trackOverviewGenerated === 'function') {
+                                window.analyticsTracker.trackOverviewGenerated(updatedData.id);
+                            }
+                        } catch (_) { /* ignore analytics */ }
                     } else if (newOverviewStatus === 'generating' && prevOverviewStatus !== 'generating') {
                         console.log('[Firestore Listener] Overview started generating, showing skeleton...');
                         syncOverviewReadyBanner(updatedData);
                         syncGenerationProgressUi(updatedData);
+                        try {
+                            if (typeof trackGeneration === 'function') {
+                                trackGeneration('overview', 'unified');
+                            }
+                        } catch (_) { /* ignore analytics */ }
                     } else if (newOverviewStatus === 'error' && prevOverviewStatus !== 'error') {
                         syncOverviewReadyBanner(updatedData);
                         syncGenerationProgressUi(updatedData);
@@ -1228,6 +1241,11 @@ async function loadSpec(specId) {
                         syncGenerationProgressUi(updatedData);
                         dataService.stopStatusPolling();
                         triggerOpenAIUploadForSpec(updatedData.id).catch(err => console.warn('Failed to upload spec to OpenAI:', err));
+                        try {
+                            if (allSuccessful && window.analyticsTracker && typeof window.analyticsTracker.trackFullSpecGenerated === 'function') {
+                                window.analyticsTracker.trackFullSpecGenerated(updatedData.id);
+                            }
+                        } catch (_) { /* ignore analytics */ }
                     }
 
                     // Update all notification dots
@@ -6437,33 +6455,31 @@ function canEditCurrentOverview() {
     return isFreeUnapprovedOverviewEditEnabled() && isOverviewUnapprovedForEdit();
 }
 
-function trackOverviewEditAnalytics(type, metadata = {}) {
-    try {
-        if (window.analyticsTracker && typeof window.analyticsTracker.trackEvent === 'function') {
-            window.analyticsTracker.trackEvent(
-                type,
-                (currentSpecData && currentSpecData.id) || 'editBtn',
-                'overview',
-                {
-                    overviewApproved: !!(currentSpecData && currentSpecData.overviewApproved),
-                    hasProAccess: !!userHasProAccess,
-                    freeUnapprovedEditEnabled: isFreeUnapprovedOverviewEditEnabled(),
-                    ...metadata
-                }
-            );
-        }
-    } catch (_) {
-        // Non-critical analytics
-    }
+function getOverviewEditAnalyticsExtra(metadata = {}) {
+    return {
+        overviewApproved: !!(currentSpecData && currentSpecData.overviewApproved),
+        hasProAccess: !!userHasProAccess,
+        freeUnapprovedEditEnabled: isFreeUnapprovedOverviewEditEnabled(),
+        ...metadata
+    };
 }
 
+// Single locked-edit handler: WP5 free-unapproved gating messaging + WP3 dual-write telemetry
 function handleLockedEditClick(event) {
     if (event && typeof event.preventDefault === 'function') {
         event.preventDefault();
     }
-    trackOverviewEditAnalytics('locked_edit_clicked');
+    try {
+        const specId = (currentSpecData && currentSpecData.id) || null;
+        if (window.analyticsTracker && typeof window.analyticsTracker.trackLockedEditClicked === 'function') {
+            window.analyticsTracker.trackLockedEditClicked(specId, getOverviewEditAnalyticsExtra({
+                feature: 'overview_edit'
+            }));
+        }
+    } catch (_) { /* ignore analytics */ }
     showNotification('Editing after full spec generation is available for PRO users. Please upgrade to PRO to edit.', 'error');
 }
+window.handleLockedEditClick = handleLockedEditClick;
 
 // Update edit button based on PRO access + WP5 free unapproved-overview edit flag
 async function updateEditButton() {
@@ -6751,9 +6767,14 @@ async function saveOverviewEdit() {
                 // Reset chat history since spec was updated
                 autoResetChatOnSpecUpdate();
 
-                trackOverviewEditAnalytics('overview_edited', {
-                    changed: true
-                });
+                try {
+                    if (window.analyticsTracker && typeof window.analyticsTracker.trackOverviewEdited === 'function') {
+                        window.analyticsTracker.trackOverviewEdited(
+                            currentSpecData.id,
+                            getOverviewEditAnalyticsExtra({ changed: true })
+                        );
+                    }
+                } catch (_) { /* ignore analytics */ }
                 
                 showNotification('Overview saved successfully!', 'success');
             }
@@ -6951,7 +6972,12 @@ async function approveOverview() {
                 
                 // Reset chat history since spec status changed
                 autoResetChatOnSpecUpdate();
-                
+
+                try {
+                    if (window.analyticsTracker && typeof window.analyticsTracker.trackOverviewApproved === 'function') {
+                        window.analyticsTracker.trackOverviewApproved(currentSpecData.id);
+                    }
+                } catch (_) { /* ignore analytics */ }
 
                 showNotification('Overview approved successfully', 'success');
             } catch (error) {

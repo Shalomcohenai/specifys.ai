@@ -1,9 +1,10 @@
 const OpenAI = require('openai');
+const { resolveAuxModel } = require('./openai-model-config');
 
 class AIService {
   constructor(apiKey) {
     this.client = new OpenAI({ apiKey: apiKey || process.env.OPENAI_API_KEY });
-    this.defaultModel = process.env.OPENAI_AUX_MODEL || 'gpt-4o-mini';
+    this.defaultModel = resolveAuxModel();
   }
 
   async callJsonChatCompletion({

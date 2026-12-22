@@ -99,6 +99,13 @@ CREDITS_V3_MIGRATION_MODE=parallel
 # קבל מ: https://platform.openai.com/api-keys
 OPENAI_API_KEY=sk-your-openai-api-key-here
 
+# Model overrides (Sprint 1 WP2 — gpt-4o-mini retires 2027-01-14)
+# OPENAI_AUX_MODEL=gpt-5-mini
+# OPENAI_CHAT_MODEL=gpt-5-mini
+# OPENAI_SPEC_GENERATION_MODEL=gpt-5.6-luna
+# OPENAI_TRANSCRIBE_MODEL=whisper-1
+# (whisper → gpt-transcribe: docs/migrations/whisper-1-to-gpt-transcribe.md)
+
 # Enable OpenAI Storage Upload
 # Options: true, false
 # Default: false
@@ -129,7 +136,7 @@ DAILY_ARTICLES_TIMEZONE=UTC
 # כך שהפרומפט "חפש ברשת ב-7-30 הימים האחרונים" באמת מתבצע ולא מומצא).
 # חלופות אפשריות:
 #   - gpt-4o-search-preview    (חזק יותר, יקר יותר)
-#   - gpt-4o-mini              (זול / מהיר, אבל ללא גלישה אמיתית — יסתמך רק על training data)
+#   - gpt-5-mini               (זול / מהיר, אבל ללא גלישה אמיתית — יסתמך רק על training data; מחליף gpt-4o-mini)
 #   - gpt-4o                   (חזק, ללא גלישה)
 # שים לב: מודלי *-search-preview לא תומכים ב-temperature ולא ב-response_format=json_object;
 # ה-wrapper שלנו (automation-service.chatCompletion) מסיר אוטומטית פרמטרים לא נתמכים.

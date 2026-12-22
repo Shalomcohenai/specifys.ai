@@ -29,6 +29,14 @@ router.post('/initialize', verifyFirebaseToken, async (req, res, next) => {
 
         const userDataOverrides = req.body && typeof req.body === 'object' ? req.body.userData || {} : {};
         const isNewUserFromClient = req.body?.isNewUser === true;
+        const anonIdFromClient =
+          (typeof req.body?.anonId === 'string' && req.body.anonId.trim()) ||
+          (typeof req.body?.anon_id === 'string' && req.body.anon_id.trim()) ||
+          null;
+
+        if (anonIdFromClient && !userDataOverrides.anon_id) {
+          userDataOverrides.anon_id = anonIdFromClient;
+        }
         
         // Extract referrer and UTM parameters from request for new users
         if (isNewUserFromClient) {
@@ -111,11 +119,16 @@ router.post('/initialize', verifyFirebaseToken, async (req, res, next) => {
         if (result.created) {
             logger.info({ requestId, userId }, '[user-routes] Step 4 - Recording analytics event for new user...');
             try {
-                await recordEvent('user_created', userId, 'user', userId, {
+                const stitchMeta = {
                     email: result.user?.email || req.user?.email,
-                    method: 'email' // Could be enhanced to detect Google OAuth
-                });
-                logger.info({ requestId, userId }, '[user-routes] ✅ Analytics event recorded successfully');
+                    method: req.body?.method || 'email',
+                    anon_id: anonIdFromClient || result.user?.anon_id || null,
+                    stitched: !!(anonIdFromClient || result.user?.anon_id),
+                    uid: userId
+                };
+                // Client emits signup_completed (Firestore + GA4). Server records user_created with anon stitch metadata.
+                await recordEvent('user_created', userId, 'user', userId, stitchMeta, anonIdFromClient);
+                logger.info({ requestId, userId, anonId: anonIdFromClient }, '[user-routes] ✅ Analytics event recorded successfully');
             } catch (analyticsError) {
                 // Don't fail the request if analytics fails
                 logger.warn({ requestId, userId, error: analyticsError.message }, '[user-routes] ⚠️ Failed to record user creation event (non-fatal)');

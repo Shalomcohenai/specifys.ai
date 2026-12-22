@@ -149,9 +149,12 @@
       ]
     }{% endunless %}{% if page.url == '/pages/pricing.html' %},
     {
-      "@type": "Product",
-      "name": "Specifys.ai Plans",
-      "description": "Free plan and Specifys Pro subscription for unlimited app specification generation",
+      "@type": "SoftwareApplication",
+      "name": "Specifys.ai",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Web",
+      "url": "https://www.specifys-ai.com/pages/pricing.html",
+      "description": "AI-powered app specification generator with Free and Specifys Pro plans for unlimited specs, Database Design, Export to Cursor, AI Review, Team Collaboration, and MCP Integration.",
       "offers": [
         {
           "@type": "Offer",
@@ -170,7 +173,7 @@
             "@type": "UnitPriceSpecification",
             "price": "1.99",
             "priceCurrency": "USD",
-            "billingIncrement": "P1M"
+            "billingDuration": "P1M"
           },
           "availability": "https://schema.org/InStock",
           "url": "https://www.specifys-ai.com/pages/pricing.html"

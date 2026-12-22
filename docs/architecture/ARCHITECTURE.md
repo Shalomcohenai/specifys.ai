@@ -50,7 +50,7 @@ The system uses three OpenAI integration patterns:
 
 1. **Spec Generation (v2):** Direct **Chat Completions API** with **Structured Outputs** (strict JSON schema via Zod). No threads, no assistants runs — a single `POST /v1/chat/completions` call per stage. This replaced the legacy Cloudflare Worker approach.
 
-2. **Chat & Brain Dump:** OpenAI **Assistants API** with threads, runs, and `file_search` (spec uploaded to vector store). Conversational context is maintained via real OpenAI threads.
+2. **Chat & Brain Dump:** OpenAI **Responses API** with Conversations + `file_search` against a per-spec Vector Store (Assistants API / threads / runs removed after the Aug 26, 2026 sunset). HTTP contracts still expose `threadId` / `assistantId` (now conversation id / vector store id).
 
 3. **Auxiliary features** (mockups, prompts, mindmap, jira export): now use backend `/api/auxiliary/*` endpoints on Express.
 
@@ -63,9 +63,9 @@ The system uses three OpenAI integration patterns:
        │                 │  │ Spec Engine v2   │──│─────│─▶ Structured Outputs   │
        │                 │  │ Chat Completions │  │     │   (Zod JSON schema)    │
        │                 │  └─────────────────┘  │     │                        │
-       │                 │  ┌─────────────────┐  │     │─▶ Assistants API       │
-       │                 │  │ Chat Service     │──│─────│   (threads + runs +    │
-       │                 │  │ Assistants API   │  │     │    file_search)        │
+       │                 │  ┌─────────────────┐  │     │─▶ Responses API        │
+       │                 │  │ Chat Service     │──│─────│   (Conversations +     │
+       │                 │  │ Responses API    │  │     │    file_search)        │
        │                 │  └─────────────────┘  │     │                        │
        │                 │  ┌─────────────────┐  │     │─▶ Whisper API          │
        │                 │  │ Live Brief       │──│─────│   (audio transcription)│
@@ -78,7 +78,7 @@ The system uses three OpenAI integration patterns:
        │
        │                 │  ┌─────────────────┐  │
        └────────────────▶│  │ Auxiliary API    │──│─────▶ Chat Completions
-                         │  │ /api/auxiliary/* │  │       (gpt-4o-mini)
+                         │  │ /api/auxiliary/* │  │       (gpt-5-mini)
                          │  └─────────────────┘  │
                          └──────────────────────┘
 
@@ -93,7 +93,7 @@ The system uses three OpenAI integration patterns:
 | Pattern | Used By | How |
 |---------|---------|-----|
 | **Chat Completions + Structured Outputs** | Spec Engine v2, Live Brief summary, Clarify | `POST /v1/chat/completions` with `response_format: { type: 'json_schema', json_schema: { strict: true } }` |
-| **Assistants API (threads + runs + file_search)** | Chat with spec, Brain Dump, Diagram repair | `POST /v1/threads`, `POST /v1/threads/:id/messages`, `POST /v1/threads/:id/runs` |
+| **Responses API (Conversations + file_search)** | Chat with spec, Brain Dump, Diagram repair | `POST /v1/conversations`, `POST /v1/responses` with `tools: [{ type: file_search, vector_store_ids }]` |
 | **Auxiliary API (frontend → backend → OpenAI)** | Mockups, Prompts, Mindmap, Jira | Frontend `fetch()` → `/api/auxiliary/*` → backend `ai-service.js` |
 
 ---
@@ -110,8 +110,8 @@ The system uses three OpenAI integration patterns:
 | Database | Google Firestore (Firebase Admin SDK) |
 | Auth | Firebase Authentication (client SDK + server token verification) |
 | AI / LLM (spec gen) | OpenAI Chat Completions API with Structured Outputs (strict JSON schema via Zod) |
-| AI / LLM (chat, brain dump) | OpenAI Assistants API v2 (threads, runs, file_search with vector stores) |
-| AI / LLM (auxiliary) | Express auxiliary routes + OpenAI Chat Completions (`gpt-4o-mini`) |
+| AI / LLM (chat, brain dump) | OpenAI Responses API (Conversations + file_search with vector stores); default model `gpt-5-mini` via `OPENAI_CHAT_MODEL` / `OPENAI_AUX_MODEL` |
+| AI / LLM (auxiliary) | Express auxiliary routes + OpenAI Chat Completions (`gpt-5-mini` via `OPENAI_AUX_MODEL`) |
 | AI / LLM (live brief) | OpenAI Whisper (transcription) + Chat Completions (summary) |
 | Payments | Lemon Squeezy (checkout + webhooks) |
 | Email | Resend SDK |
@@ -263,7 +263,7 @@ flowchart TB
 | `backend/server/sitemap-generator.js` | Dynamic `sitemap.xml`, optional IndexNow ping |
 | `backend/server/resend-audience-bulk-sync.js` | Admin batch sync of `users` → Resend audience |
 
-**Heavy coupling points (today)** — intentional for velocity, targets for gradual refactors: `server.js` concentration (API + static + blog dynamic route), pervasive `require('./firebase-admin')`, and mixed **Chat Completions** vs **Assistants API** stacks inside `openai-storage-service.js`.
+**Heavy coupling points (today)** — intentional for velocity, targets for gradual refactors: `server.js` concentration (API + static + blog dynamic route), pervasive `require('./firebase-admin')`, and mixed **Chat Completions** vs **Responses API** stacks inside `openai-storage-service.js`.
 
 **Route registration order (summary)** — order matters where paths overlap (`/:year/:month/:day/:slug/` vs static) or middleware must run first (Lemon webhook, body parsing):
 
@@ -369,7 +369,7 @@ The core product engine. Replaced the legacy Cloudflare Worker–based flow with
 |------|------|
 | `spec-generation-service-v2.js` | Orchestrates generation for overview, technical, market, design, architecture, visibility, prompts. Builds prompts, calls thread manager, runs the diagram QA pipeline (`_processDiagrams`), emits events |
 | `spec-thread-manager.js` | Model resolution (`resolveSpecGeneratorTarget`), calls `openaiStorage.runSpecGeneration`, Zod validation of response, single-diagram repair sub-call (`repairMermaidDiagram`) |
-| `openai-storage-service.js` | Low-level OpenAI HTTP: `runSpecGeneration` → `POST /v1/chat/completions`. Also has Assistants API methods for chat/brain-dump (separate from spec gen) |
+| `openai-storage-service.js` | Low-level OpenAI HTTP: `runSpecGeneration` → `POST /v1/chat/completions`. Chat/Brain Dump → `POST /v1/responses` + Conversations + vector stores |
 | `spec-queue.js` | In-memory queue (concurrency=1) for `generateAllSpecs` background jobs |
 | `spec-queue-firestore-listeners.js` | Attaches `spec.update`/`spec.complete`/`spec.error` listeners that sync generation status to Firestore |
 | `spec-events.js` | EventEmitter for generation progress (`spec.update`, `spec.complete`, `spec.error`) |
@@ -579,21 +579,20 @@ Routes mounted at `/api/v3/credits` only when `CREDITS_V3_ENABLED=true`.
 
 ### 4.7 Chat & Brain Dump
 
-These features use the **OpenAI Assistants API** (threads + runs + file_search) — a different OpenAI pattern than spec generation (which uses Chat Completions).
+These features use the **OpenAI Responses API** (Conversations + `file_search` on a per-spec Vector Store) — not the sunset Assistants API. HTTP contracts still expose `threadId` / `assistantId` (conversation id / vector store id).
 
 **Chat** (`chat-service.js` + `chat-routes.js`):
-- Uses **Assistants API with `file_search`**: spec is uploaded to OpenAI Files, attached to a vector store, linked to an assistant
-- Per-spec assistant (cached in memory: `assistantCache`, `threadCache`)
-- Real OpenAI threads maintain conversation history
-- `ensureSpecUploaded` → `getOrCreateAssistant` (with vector store) → `createThread`
-- Model: `gpt-5.6-luna` (hardcoded in `createAssistant`)
+- Spec uploaded to OpenAI Files → Vector Store (`openaiVectorStoreId`, dual-written to `openaiAssistantId` for compat)
+- Per-spec vector store + Conversations (cached: `assistantCache`, `threadCache`)
+- `ensureSpecUploaded` → `getOrCreateAssistant` (vector store) → `createThread` (Conversation)
+- Model: `OPENAI_CHAT_MODEL` / `OPENAI_AUX_MODEL` / default `gpt-5-mini` (`openai-model-config.js`)
 - Endpoints: `POST /api/chat/init`, `/message`, `/demo` (demo is rate-limited, no auth)
 - `POST /api/chat/diagrams/generate` returns `{ deprecated: true }` — diagrams are now embedded in Technical/Architecture sections
-- `POST /api/chat/diagrams/repair` uses `openaiStorage.repairDiagram` (Assistants path)
+- `POST /api/chat/diagrams/repair` uses `openaiStorage.repairDiagram` (Responses path)
 
 **Brain Dump** (`brain-dump-routes.js`):
-- Also uses **Assistants API** (threads + messages via `openaiStorage`)
-- `POST /api/brain-dump/generate`: single-shot — creates thread, sends message, returns `{ plainText, mermaidCode, fullPrompt }`
+- Same Responses + Conversations + vector store stack via `openaiStorage`
+- `POST /api/brain-dump/generate`: single-shot — creates conversation, sends message, returns `{ plainText, mermaidCode, fullPrompt }`
 - Rate limited: 5 per day per user (`brainDumpRateLimit` collection)
 - Pro-only `POST /api/brain-dump/apply-to-spec`: merges change into overview + technical sections in Firestore
 - Gate: requires technical, market, design all `status: 'ready'` + architecture present
@@ -748,7 +747,7 @@ Pointers for refactoring **without** changing product behavior — ordered rough
 1. **Split the monolith bootstrap** — Move `server.js` toward `createApp()` + `routes/index.js`; keep one process on Render initially. Extract **diagnostics** (`/api/logs`, `/api/admin/error-*`, `/api/admin/css-crash-*`, `/api/sync-users`) into `diagnostics-routes.js` or similar so the root file stays a wiring-only surface.
 2. **Unify mounting style** — Blog and articles mix `app.use` routers with **`app.post`/`app.get` hand-wiring**. Collapsing onto `express.Router()` per domain simplifies testing and Swagger maintenance.
 3. **Separate concerns: API vs static** — Today the backend serves `_site`, dynamic blog HTML, and the API. Consider **CDN / GitHub Pages** for HTML + assets and **API-only** Node service when you want stricter isolation, smaller deploy artifacts, or different scaling.
-4. **OpenAI client boundaries** — `openai-storage-service.js` combines Chat Completions (spec / auxiliary glue) with Assistants API (chat / brain dump). Splitting modules (and shared HTTP helper) reduces cognitive load and eases mocking in tests.
+4. **OpenAI client boundaries** — `openai-storage-service.js` combines Chat Completions (spec gen) with Responses API (chat / brain dump). Splitting modules (and shared HTTP helper) reduces cognitive load and eases mocking in tests.
 5. **Datastore access layer** — Many files call Firestore inline. A thin repository layer per bounded context (`usersRepo`, `specsRepo`) would localize index assumptions and transactions.
 6. **Observability** — Structured logs exist (`logger.js`), but client **`POST /api/logs`** is console-only. Optional: unify with Cloud Logging / persisted `client_logs` with sampling to avoid reinventing frontend telemetry twice.
 7. **Contract tests** — Golden tests for webhook payload shapes (Lemon), critical Firestore guards (credits consume idempotency), and one smoke test per mounted router reduce regressions when extracting routes.
@@ -1178,14 +1177,14 @@ Spec Viewer
 ```
 Mockup Generation (Pro):
   Frontend → POST /api/auxiliary/mockup/analyze-screens {overview, design, technical}
-  Backend ai-service → OpenAI gpt-4o-mini → screen list
+  Backend ai-service → OpenAI gpt-5-mini (OPENAI_AUX_MODEL) → screen list
   Frontend → POST /api/auxiliary/mockup/generate-single per screen
   Backend ai-service → OpenAI → HTML mockup
   Frontend → save to Firestore (specs/{id}.mockups)
 
 Prompt Generation:
   Frontend → POST /api/auxiliary/prompts/generate × stages + integrations
-  Backend ai-service → OpenAI gpt-4o-mini → structured prompts
+  Backend ai-service → OpenAI gpt-5-mini (OPENAI_AUX_MODEL) → structured prompts
   Frontend → save to Firestore (specs/{id}.prompts)
 
 Mind Map:
@@ -1212,22 +1211,23 @@ User → Pricing page → Lemon Squeezy checkout (external)
        └─ Record in audit_logs
 ```
 
-### 9.5 Chat with Spec (Assistants API)
+### 9.5 Chat with Spec (Responses API)
 
 ```
 User → Spec Viewer → Chat tab → POST /api/chat/init {specId}
   ├─ chatService.ensureSpecUploaded(specId) → POST /v1/files (purpose: assistants)
   ├─ chatService.getOrCreateAssistant(specId)
-  │    → POST /v1/assistants (gpt-5.6-luna, file_search tool)
-  │    → POST /v1/vector_stores → attach file
-  └─ chatService.createThread() → POST /v1/threads
-     Return { threadId, assistantId }
+  │    → POST /v1/vector_stores { file_ids }  (id returned as assistantId for HTTP compat)
+  └─ chatService.createThread() → POST /v1/conversations
+     Return { threadId: conv_..., assistantId: vs_... }
 
 User sends message → POST /api/chat/message {threadId, assistantId, message}
-  ├─ POST /v1/threads/{threadId}/messages (user message)
-  ├─ POST /v1/threads/{threadId}/runs (with assistantId)
-  ├─ Poll GET /v1/threads/{threadId}/runs/{runId} until completed
-  └─ GET /v1/threads/{threadId}/messages → return assistant response
+  └─ POST /v1/responses
+       model: OPENAI_CHAT_MODEL|OPENAI_AUX_MODEL|gpt-5-mini
+       conversation: threadId
+       tools: [{ type: file_search, vector_store_ids: [assistantId] }]
+       instructions: SPEC_CHAT_INSTRUCTIONS
+     Return assistant text (output_text)
 ```
 
 ### 9.6 Brain Dump
@@ -1235,9 +1235,9 @@ User sends message → POST /api/chat/message {threadId, assistantId, message}
 ```
 User → Spec Viewer → Brain Dump tab → POST /api/brain-dump/generate {specId, description}
   ├─ Rate limit check (brainDumpRateLimit/{userId} — 5/day)
-  ├─ openaiStorage.createThread() → POST /v1/threads
-  ├─ openaiStorage.sendMessage(threadId, assistantId, prompt)
-  │    → POST /v1/threads/{threadId}/messages + runs + poll
+  ├─ openaiStorage.createThread() → POST /v1/conversations
+  ├─ openaiStorage.sendMessage(conversationId, vectorStoreId, prompt)
+  │    → POST /v1/responses (file_search + conversation)
   └─ Return { plainText, mermaidCode, fullPrompt }
 
 Pro user → POST /api/brain-dump/apply-to-spec {specId, plainText, fullPrompt}
@@ -1249,11 +1249,12 @@ Pro user → POST /api/brain-dump/apply-to-spec {specId, plainText, fullPrompt}
 ```
 User → Live Brief modal → record audio
 Frontend → POST /api/live-brief/transcribe (audio file)
-  └─ Backend → POST https://api.openai.com/v1/audio/transcriptions (Whisper)
+  └─ Backend → POST /v1/audio/transcriptions (model: OPENAI_TRANSCRIBE_MODEL|whisper-1)
      Return { text }
+     (Migrate to gpt-transcribe by 2027-02-26 — docs/migrations/whisper-1-to-gpt-transcribe.md)
 
 Frontend → POST /api/live-brief/summarize {text}
-  └─ Backend → POST /v1/chat/completions (gpt-4o-mini) → structured summary
+  └─ Backend → POST /v1/chat/completions (OPENAI_AUX_MODEL|gpt-5-mini) → structured summary
      Return { summary, answers }
 ```
 
@@ -1275,8 +1276,12 @@ Frontend → POST /api/live-brief/summarize {text}
 
 | Variable | Purpose |
 |----------|---------|
-| `OPENAI_SPEC_GENERATOR_ASSISTANT_ID` | Pre-created generator assistant (skips auto-creation) |
-| `OPENAI_SPEC_GENERATION_MODEL` | Model override (default: `gpt-5.6-luna`) |
+| `OPENAI_SPEC_GENERATOR_ASSISTANT_ID` | Optional: read model/instructions from a saved assistant record for spec gen only (no threads/runs) |
+| `OPENAI_SPEC_GENERATION_MODEL` | Spec Engine model (default: `gpt-5.6-luna`) |
+| `OPENAI_AUX_MODEL` | Auxiliary / Living Brief / Live Brief summary (default: `gpt-5-mini`; replaces retiring `gpt-4o-mini`) |
+| `OPENAI_CHAT_MODEL` | Spec chat + Brain Dump Responses model (falls back to `OPENAI_AUX_MODEL` then `gpt-5-mini`) |
+| `OPENAI_EMAIL_DRAFT_MODEL` | Admin email drafts (falls back to aux) |
+| `OPENAI_TRANSCRIBE_MODEL` | Live Brief transcription (default `whisper-1`; plan cutover to `gpt-transcribe`) |
 | `OPENAI_SPEC_API_KEY` | Separate key for spec generation |
 | `CREDITS_V3_ENABLED` | Production: `true` required to mount `/api/v3/credits`. Non-production: V3 on unless set to `false`. |
 | `NODE_ENV` | `production` / `development` |

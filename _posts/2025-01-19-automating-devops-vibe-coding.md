@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Automating DevOps with Vibe Coding: Seamless Deployment with AI"
-description: "Vibe coding's intuitive approach extends to DevOps, where AI and no-code tools like Vercel and Netlify automate deployment, CI/CD pipelines, and cloud management. This lets vibe coders focus on creativity while ensuring smooth app launches..."
+description: "Automate DevOps with vibe coding: use AI plus Vercel and Netlify for deployments, CI/CD, and cloud management so you ship faster without the ops grind."
 date: 2025-01-19
 tags: ["ai", "vibe-coding", "no-code", "vercel", "netlify", "devops", "tools", "coding", "app-development"]
 author: "specifys.ai Team"

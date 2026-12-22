@@ -18,6 +18,8 @@ on:
       - 'backend/server/academy-routes.js'
       - 'backend/scripts/generate-sitemap.js'
       - 'backend/scripts/backfill-articles-to-jekyll.js'
+      - 'scripts/generate-static-sitemap.cjs'
+      - 'scripts/seo-audit.cjs'
       - '.github/workflows/update-sitemap.yml'
   # Allow manual trigger
   workflow_dispatch:
@@ -36,7 +38,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '20'
 
       - name: Install dependencies
         run: |
@@ -48,7 +50,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
         run: |
           if [ -z "$FIREBASE_SERVICE_ACCOUNT_KEY" ]; then
-            echo "⚠️ Warning: FIREBASE_SERVICE_ACCOUNT_KEY secret not set. Skipping sitemap generation."
+            echo "⚠️ Warning: FIREBASE_SERVICE_ACCOUNT_KEY secret not set. Will use static sitemap generator."
             exit 0
           fi
           mkdir -p backend
@@ -67,11 +69,13 @@ jobs:
           SITE_URL: https://www.specifys-ai.com
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
         run: |
-          if [ ! -f backend/firebase-service-account.json ]; then
-            echo "⚠️ Firebase credentials not available. Skipping sitemap generation."
-            exit 0
+          if [ -f backend/firebase-service-account.json ]; then
+            echo "Generating sitemap via Firebase-backed generator..."
+            node backend/scripts/generate-sitemap.js
+          else
+            echo "Generating sitemap via static generator (no Firebase credentials)..."
+            node scripts/generate-static-sitemap.cjs
           fi
-          node backend/scripts/generate-sitemap.js
 
       - name: SEO audit
         run: node scripts/seo-audit.cjs
@@ -98,4 +102,3 @@ jobs:
           git add sitemap.xml
           git commit -m "Auto-update sitemap [skip ci]"
           git push
-
