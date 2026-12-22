@@ -344,6 +344,11 @@ body.spec-v2-page {
   cursor: grab;
 }
 
+.s2-arch-stage {
+  position: relative;
+  transform-origin: top left;
+}
+
 .s2-map-canvas.is-panning {
   cursor: grabbing;
 }
@@ -353,6 +358,20 @@ body.spec-v2-page {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  max-width: none;
+}
+
+/* Desktop: scale graph to container — no oversized min-width / horizontal scroll */
+@media (min-width: 1024px) {
+  .s2-arch-canvas {
+    overflow-x: hidden;
+  }
+
+  .s2-arch-svg {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
 }
 
 .s2-map-edge,
@@ -372,12 +391,11 @@ body.spec-v2-page {
 }
 
 .s2-arch-edge-label-bg {
-  fill: var(--s2-surface);
-  stroke: var(--s2-line);
+  fill: #ffffff;
+  stroke: #cbd5e1;
   stroke-width: 1;
-  rx: 6;
-  ry: 6;
-  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.08));
+  rx: 5;
+  ry: 5;
 }
 
 .s2-map-nodes,

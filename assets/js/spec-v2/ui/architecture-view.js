@@ -40,11 +40,12 @@ export function boxesOverlap(a, b, pad = 8) {
 
 /**
  * Estimate edge-label backdrop size from text length.
+ * Comfortable horizontal/vertical padding so text never kisses the pill edge.
  * @param {string} text
  */
 export function measureEdgeLabelSize(text) {
-  const tw = Math.max(72, Math.min(280, String(text).length * 6.8 + 20));
-  const th = 24;
+  const tw = Math.max(76, Math.min(288, String(text).length * 6.8 + 28));
+  const th = 26;
   return { tw, th };
 }
 
@@ -228,16 +229,20 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
 
   resolveLabelCollisions(placements, nodeBoxes);
 
+  // Paint order: ALL edge paths first (lower layer), THEN all label pills on top.
+  // Interleaving path→label→path lets later curves strike through earlier labels.
+  const edgePaths = edgeDefs.map((edge) => edge.path).join('');
   let labelIndex = 0;
-  const edges = edgeDefs
+  const edgeLabels = edgeDefs
     .map((edge) => {
-      if (!edge.label) return edge.path;
+      if (!edge.label) return '';
       const placed = placements[labelIndex++];
       const bg = `<rect class="s2-arch-edge-label-bg" x="${placed.x - placed.tw / 2}" y="${placed.y - placed.th / 2}" width="${placed.tw}" height="${placed.th}" />`;
       const text = `<text class="s2-arch-edge-label" text-anchor="middle" dominant-baseline="middle" x="${placed.x}" y="${placed.y}">${escapeHtml(edge.label)}</text>`;
-      return `${edge.path}${bg}${text}`;
+      return `${bg}${text}`;
     })
     .join('');
+  const edges = `<g class="s2-arch-edges">${edgePaths}</g><g class="s2-arch-edge-labels">${edgeLabels}</g>`;
 
   const maxX = Math.max(
     0,
@@ -319,12 +324,79 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
     ]),
     el(
       'div',
-      { class: 's2-arch-canvas', role: 'img', 'aria-label': 'Interactive system architecture graph' },
+      {
+        class: 's2-arch-canvas',
+        role: 'img',
+        'aria-label': 'Interactive system architecture graph',
+        'data-arch-width': String(width),
+        'data-arch-height': String(height)
+      },
       [
-        `<svg class="s2-arch-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true"><defs><marker id="s2-arch-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" class="s2-map-arrow"></path></marker></defs>${shiftGroupOpen}${edges}${shiftGroupClose}</svg>`,
-        el('div', { class: 's2-arch-nodes', style: nodeOffsetStyle }, nodeHtml)
+        el(
+          'div',
+          {
+            class: 's2-arch-stage',
+            style: `--arch-w:${width};--arch-h:${height};width:${width}px;height:${height}px`
+          },
+          [
+            `<svg class="s2-arch-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><marker id="s2-arch-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" class="s2-map-arrow"></path></marker></defs>${shiftGroupOpen}${edges}${shiftGroupClose}</svg>`,
+            el('div', { class: 's2-arch-nodes', style: nodeOffsetStyle }, nodeHtml)
+          ]
+        )
       ]
     ),
     el('div', { class: 's2-entity-grid' }, models || el('p', { class: 's2-empty' }, 'No data models yet.'))
   ]);
+}
+
+/**
+ * Scale the System Graph stage to fit the canvas width at desktop (≥1024px)
+ * so scrollWidth ≤ clientWidth. On smaller viewports keep native pan/scroll.
+ * @param {HTMLElement|null} canvas
+ * @returns {() => void} cleanup
+ */
+export function fitArchitectureCanvas(canvas) {
+  if (!canvas || typeof window === 'undefined') return () => {};
+  const stage = canvas.querySelector('.s2-arch-stage');
+  if (!stage) return () => {};
+
+  const designW = Number(canvas.getAttribute('data-arch-width')) || 0;
+  const designH = Number(canvas.getAttribute('data-arch-height')) || 0;
+
+  const apply = () => {
+    const available = canvas.clientWidth;
+    const desktop = window.matchMedia('(min-width: 1024px)').matches;
+    if (desktop && designW > 0 && available > 0 && designW > available) {
+      const scale = available / designW;
+      stage.style.transform = `scale(${scale})`;
+      stage.style.transformOrigin = 'top left';
+      // transform does not shrink layout — pull margins so scrollWidth == visual width.
+      stage.style.marginRight = `${designW * scale - designW}px`;
+      stage.style.marginBottom = `${designH * scale - designH}px`;
+      canvas.style.height = `${Math.ceil(designH * scale)}px`;
+      canvas.style.overflowX = 'hidden';
+    } else {
+      stage.style.transform = '';
+      stage.style.transformOrigin = '';
+      stage.style.marginRight = '';
+      stage.style.marginBottom = '';
+      canvas.style.height = '';
+      canvas.style.overflowX = '';
+    }
+  };
+
+  apply();
+
+  /** @type {ResizeObserver|null} */
+  let ro = null;
+  if (typeof ResizeObserver !== 'undefined') {
+    ro = new ResizeObserver(() => apply());
+    ro.observe(canvas);
+  }
+  window.addEventListener('resize', apply);
+
+  return () => {
+    if (ro) ro.disconnect();
+    window.removeEventListener('resize', apply);
+  };
 }

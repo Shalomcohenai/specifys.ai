@@ -480,30 +480,38 @@ body.ws-page {
   background: var(--ws-paper);
 }
 
-/* Traceability matrix column budget — keeps Tasks/Coverage in view at 1280–1440 */
+/* Headers must stay on one crisp line — never mid-word wrap (COVERAG/E). */
+.ws-table thead th {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+/* Traceability matrix column budget — nowrap headers + no horizontal scroll at 1280–1440 */
 .ws-table[data-testid="traceability-matrix"] th:nth-child(1),
 .ws-table[data-testid="traceability-matrix"] td:nth-child(1) {
-  width: 11%;
+  width: 9%;
 }
 
 .ws-table[data-testid="traceability-matrix"] th:nth-child(2),
 .ws-table[data-testid="traceability-matrix"] td:nth-child(2) {
-  width: 28%;
+  width: 24%;
 }
 
 .ws-table[data-testid="traceability-matrix"] th:nth-child(3),
 .ws-table[data-testid="traceability-matrix"] td:nth-child(3) {
-  width: 39%;
+  width: 38%;
 }
 
 .ws-table[data-testid="traceability-matrix"] th:nth-child(4),
 .ws-table[data-testid="traceability-matrix"] td:nth-child(4) {
-  width: 10%;
+  width: 12%;
 }
 
 .ws-table[data-testid="traceability-matrix"] th:nth-child(5),
 .ws-table[data-testid="traceability-matrix"] td:nth-child(5) {
-  width: 12%;
+  width: 17%;
 }
 
 .ws-lifecycle {

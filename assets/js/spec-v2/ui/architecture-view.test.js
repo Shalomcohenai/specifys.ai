@@ -116,3 +116,52 @@ test('renderArchitectureHtml emits non-overlapping label backdrops for dense edg
     }
   }
 });
+
+test('renderArchitectureHtml paints all edge paths before all edge labels', () => {
+  const html = renderArchitectureHtml(
+    {
+      nodes: [
+        { id: 'a', label: 'Client', type: 'client' },
+        { id: 'b', label: 'API', type: 'service' },
+        { id: 'c', label: 'DB', type: 'data' }
+      ],
+      edges: [
+        { from: 'a', to: 'b', label: 'HTTPS JSON' },
+        { from: 'b', to: 'c', label: 'SQL queries' },
+        { from: 'c', to: 'b', label: 'Row sets' }
+      ]
+    },
+    []
+  );
+
+  const edgesOpen = html.indexOf('class="s2-arch-edges"');
+  const labelsOpen = html.indexOf('class="s2-arch-edge-labels"');
+  assert.ok(edgesOpen > -1, 'edges layer missing');
+  assert.ok(labelsOpen > -1, 'labels layer missing');
+  assert.ok(edgesOpen < labelsOpen, 'edges layer must precede labels layer');
+
+  const edgesChunk = html.slice(edgesOpen, labelsOpen);
+  const labelsChunk = html.slice(labelsOpen);
+  assert.match(edgesChunk, /s2-arch-edge"/);
+  assert.equal(edgesChunk.includes('s2-arch-edge-label'), false, 'no labels inside edges layer');
+  assert.match(labelsChunk, /s2-arch-edge-label-bg/);
+  assert.match(labelsChunk, /s2-arch-edge-label"/);
+  assert.equal(labelsChunk.includes('s2-arch-edge"'), false, 'no edge paths inside labels layer');
+  assert.match(html, /s2-arch-stage/);
+  assert.match(html, /data-arch-width="/);
+});
+
+test('workspace matrix header CSS forbids mid-word wrap on thead th', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const { dirname, join } = await import('node:path');
+  const here = dirname(fileURLToPath(import.meta.url));
+  const css = readFileSync(join(here, '../../../css/workspace-v2/workspace.css'), 'utf8');
+  assert.match(css, /\.ws-table\s+thead\s+th\s*\{[^}]*white-space:\s*nowrap/s);
+  assert.match(css, /\.ws-table\s+thead\s+th\s*\{[^}]*overflow-wrap:\s*normal/s);
+
+  const archCss = readFileSync(join(here, '../../../css/spec-v2/spec-v2.css'), 'utf8');
+  assert.match(archCss, /\.s2-arch-edge-label-bg\s*\{[^}]*fill:\s*#ffffff/si);
+  assert.match(archCss, /\.s2-arch-edge-label-bg\s*\{[^}]*stroke:\s*#cbd5e1/si);
+  assert.match(archCss, /\.s2-arch-edge-label-bg\s*\{[^}]*rx:\s*5/s);
+});
