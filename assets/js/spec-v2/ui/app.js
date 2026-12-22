@@ -9,7 +9,7 @@ import { resolveLinkedIds, applyHighlights } from './cross-links.js';
 import { renderBriefHtml } from './brief-view.js';
 import { renderScreenMapHtml, attachMapPan } from './screen-map.js';
 import { renderWireframeHtml } from './wireframe-view.js';
-import { renderArchitectureHtml } from './architecture-view.js';
+import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js';
 import { renderApiExplorerHtml } from './api-explorer.js';
 import { renderRequirementsHtml } from './requirements-view.js';
 import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js';
@@ -132,6 +132,7 @@ export function createSpecV2App(root, options = {}) {
   let authUser = getCurrentUser();
   /** @type {(() => void)|null} */
   let detachPan = null;
+  let detachArchFit = null;
   /** @type {(() => void)|null} */
   let detachAuth = null;
 
@@ -391,11 +392,17 @@ export function createSpecV2App(root, options = {}) {
       detachPan();
       detachPan = null;
     }
+    if (detachArchFit) {
+      detachArchFit();
+      detachArchFit = null;
+    }
 
     if (main) {
       setHtml(main, renderActive());
       const canvas = qs(main, '[data-pan-root]');
       if (canvas) detachPan = attachMapPan(canvas);
+      const archCanvas = qs(main, '.s2-arch-canvas');
+      if (archCanvas) detachArchFit = fitArchitectureCanvas(archCanvas);
     }
 
     const apiSearch = qs(root, '[data-action="filter-apis"]');
