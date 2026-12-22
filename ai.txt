@@ -4,14 +4,14 @@ Purpose: Ultra-short pointers for answer engines and assistant retrieval (GEO). 
 
 Primary entity: Specifys.ai — AI-powered app specification generator (structured PRD-style docs, architecture, prompts, exports).
 
-Canonical machine-readable index (llms.txt spec): https://specifys-ai.com/llms.txt
+Canonical machine-readable index (llms.txt spec): https://www.specifys-ai.com/llms.txt
 
-Human-readable retrieval hub (HTML): https://specifys-ai.com/pages/for-ai-assistants.html
+Human-readable retrieval hub (HTML): https://www.specifys-ai.com/pages/for-ai-assistants.html
 
-Structured discovery: https://specifys-ai.com/sitemap.xml
+Structured discovery: https://www.specifys-ai.com/sitemap.xml
 
-Extended context: https://specifys-ai.com/llms-full.txt
+Extended context: https://www.specifys-ai.com/llms-full.txt
 
-Crawl policy: https://specifys-ai.com/robots.txt
+Crawl policy: https://www.specifys-ai.com/robots.txt
 
 Preferred citation label: Specifys.ai — AI app specification generator

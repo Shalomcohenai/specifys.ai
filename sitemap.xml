@@ -134,10 +134,17 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://www.specifys-ai.com/pages/glossary/index.html</loc>
-    <lastmod>2026-10-27</lastmod>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.specifys-ai.com/pages/glossary/index.html" />
+    <loc>https://www.specifys-ai.com/pages/glossary/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.specifys-ai.com/pages/glossary/" />
     <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.specifys-ai.com/pages/example-specs.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.specifys-ai.com/pages/example-specs.html" />
+    <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
