@@ -46,7 +46,7 @@
 }
 
 .hero-title {
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   font-size: clamp(2.5rem, 6vw, 4.5rem);
   font-weight: 700;
   margin-bottom: 1.5rem;
@@ -61,7 +61,7 @@
 
 .hero-title-sub {
   display: block;
-  color: #FF6B35;
+  color: #0F7A6C;
   font-size: 0.6em;
 }
 
@@ -74,7 +74,7 @@
 }
 
 .hero-subtitle strong {
-  color: #FF6B35;
+  color: #0F7A6C;
   font-weight: 700;
 }
 
@@ -95,7 +95,7 @@
 
 .hero-icon-item i {
   font-size: 3rem;
-  color: #FF6B35;
+  color: #0F7A6C;
   margin-bottom: 0.5rem;
 }
 
@@ -158,7 +158,7 @@
 }
 
 .section-title {
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 700;
   color: #333;
@@ -170,7 +170,7 @@
 }
 
 .section-title strong {
-  color: #FF6B35;
+  color: #0F7A6C;
   font-weight: 700;
 }
 
@@ -186,7 +186,7 @@ h1.section-title {
 
 h2.section-title strong,
 h1.section-title strong {
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 .section-intro {
@@ -203,7 +203,7 @@ h1.section-title strong {
 }
 
 .section-intro strong {
-  color: #FF6B35;
+  color: #0F7A6C;
   font-weight: 600;
 }
 
@@ -243,14 +243,14 @@ h1.section-title strong {
 
 .feature-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 8px 30px rgba(255, 107, 53, 0.2);
+  box-shadow: 0 8px 30px rgba(15, 122, 108, 0.2);
 }
 
 .feature-icon {
   width: 80px;
   height: 80px;
   margin: 0 auto 1.5rem;
-  background: linear-gradient(135deg, #FF6B35 0%, #FF8551 100%);
+  background: linear-gradient(135deg, #0F7A6C 0%, #0B6156 100%);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -296,7 +296,7 @@ h1.section-title strong {
 
 .step-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 4px 20px rgba(255, 107, 53, 0.15);
+  box-shadow: 0 4px 20px rgba(15, 122, 108, 0.15);
 }
 
 .step-header {
@@ -310,7 +310,7 @@ h1.section-title strong {
 .step-number {
   width: 40px;
   height: 40px;
-  background: linear-gradient(135deg, #FF6B35 0%, #FF8551 100%);
+  background: linear-gradient(135deg, #0F7A6C 0%, #0B6156 100%);
   color: #fff;
   border-radius: 50%;
   display: flex;
@@ -333,7 +333,7 @@ h1.section-title strong {
 
 .step-icon i {
   font-size: 1.2rem;
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 .step-card h3 {
@@ -354,12 +354,12 @@ h1.section-title strong {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #FF6B35;
+  color: #0F7A6C;
   font-size: 1.5rem;
 }
 
 .step-connector i {
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 /* Legacy support for old class names */
@@ -426,7 +426,7 @@ h1.section-title strong {
 }
 
 .folder-item i {
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 .file-item {
@@ -460,7 +460,7 @@ h1.section-title strong {
 }
 
 .file-item:hover i {
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 .file-name {
@@ -469,7 +469,7 @@ h1.section-title strong {
 }
 
 .file-item:hover .file-name {
-  color: #FF6B35;
+  color: #0F7A6C;
   font-weight: 700;
 }
 
@@ -514,7 +514,7 @@ h1.section-title strong {
 .file-tooltip strong {
   display: block;
   margin-bottom: 0.5rem;
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 /* ===== BENEFITS GRID ===== */
@@ -561,14 +561,14 @@ h1.section-title strong {
 
 .benefit-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 8px 30px rgba(255, 107, 53, 0.2);
+  box-shadow: 0 8px 30px rgba(15, 122, 108, 0.2);
 }
 
 .benefit-icon {
   width: 80px;
   height: 80px;
   margin: 0 auto 1.5rem;
-  background: linear-gradient(135deg, #FF6B35 0%, #FF8551 100%);
+  background: linear-gradient(135deg, #0F7A6C 0%, #0B6156 100%);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -593,7 +593,7 @@ h1.section-title strong {
 }
 
 .benefit-card p strong {
-  color: #FF6B35;
+  color: #0F7A6C;
   font-weight: 600;
 }
 
@@ -638,8 +638,8 @@ h1.section-title strong {
 
 .faq-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 8px 30px rgba(255, 107, 53, 0.15);
-  border-color: #FF6B35;
+  box-shadow: 0 8px 30px rgba(15, 122, 108, 0.15);
+  border-color: #0F7A6C;
 }
 
 .faq-card-header {
@@ -652,7 +652,7 @@ h1.section-title strong {
 .faq-icon {
   width: 50px;
   height: 50px;
-  background: linear-gradient(135deg, #FF6B35 0%, #FF8551 100%);
+  background: linear-gradient(135deg, #0F7A6C 0%, #0B6156 100%);
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -701,7 +701,7 @@ h1.section-title strong {
 }
 
 .faq-card-content strong {
-  color: #FF6B35;
+  color: #0F7A6C;
   font-weight: 600;
 }
 
@@ -711,7 +711,7 @@ h2.section-title {
 }
 
 h2.section-title strong {
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 /* Responsive */
@@ -760,7 +760,7 @@ h2.section-title strong {
 }
 
 .btn-primary {
-  background: #FF6B35;
+  background: #0F7A6C;
   color: #fff;
 }
 
@@ -769,22 +769,22 @@ h2.section-title strong {
 }
 
 .btn-primary:hover {
-  background: #FF8551;
+  background: #0B6156;
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.3);
 }
 
 .btn-secondary {
   background: #fff;
-  color: #FF6B35;
-  border: 2px solid #FF6B35;
+  color: #0F7A6C;
+  border: 2px solid #0F7A6C;
 }
 
 .btn-secondary:hover {
-  background: #FF6B35;
+  background: #0F7A6C;
   color: #fff;
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.3);
 }
 
 /* ===== RESPONSIVE ===== */

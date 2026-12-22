@@ -15,6 +15,38 @@ class AcademyApp {
             .replace(/^-+|-+$/g, '');
     }
 
+    normalizeCategoryTitle(title) {
+        return String(title || '')
+            .trim()
+            .toLowerCase()
+            .replace(/\s+/g, ' ');
+    }
+
+    dedupeCategoriesByTitle(categories, guides) {
+        const guideCounts = {};
+        (guides || []).forEach((guide) => {
+            const categoryId = guide && guide.category;
+            if (!categoryId) return;
+            guideCounts[categoryId] = (guideCounts[categoryId] || 0) + 1;
+        });
+
+        const bestByTitle = new Map();
+        (categories || []).forEach((category) => {
+            const key = this.normalizeCategoryTitle(category && category.title) || `__untitled__${category && category.id}`;
+            const existing = bestByTitle.get(key);
+            if (!existing) {
+                bestByTitle.set(key, category);
+                return;
+            }
+            const existingCount = guideCounts[existing.id] || 0;
+            const nextCount = guideCounts[category.id] || 0;
+            if (nextCount > existingCount) {
+                bestByTitle.set(key, category);
+            }
+        });
+        return Array.from(bestByTitle.values());
+    }
+
     getGuideUrl(guide) {
         if (guide && guide.jekyll_permalink) {
             try {
@@ -506,6 +538,9 @@ class AcademyApp {
                 ...doc.data()
             }));
 
+            // Firebase can contain duplicate category docs (e.g. two "App Structure" cards).
+            this.allCategories = this.dedupeCategoriesByTitle(this.allCategories, this.allGuides);
+
             // Update SEO for main page
             this.updateMainPageSEO(this.allCategories, this.allGuides);
 
@@ -620,12 +655,14 @@ class AcademyApp {
         const grid = document.getElementById('categories-grid');
         if (!grid) return;
 
-        if (categories.length === 0) {
+        const uniqueCategories = this.dedupeCategoriesByTitle(categories, this.allGuides);
+
+        if (uniqueCategories.length === 0) {
             grid.innerHTML = '<div class="loading-placeholder">No categories found.</div>';
             return;
         }
 
-        grid.innerHTML = categories.map(category => {
+        grid.innerHTML = uniqueCategories.map(category => {
             return `
                 <a href="/academy/category.html?category=${category.id}" class="category-card" role="listitem" aria-label="Browse ${this.escapeHTML(category.title)} guides">
                     <div class="icon" aria-hidden="true">

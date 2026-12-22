@@ -3,9 +3,6 @@ layout: default
 title: "AI App Spec Blog | Insights, Tips & Updates"
 description: "Stay ahead in the world of AI development. Explore insights on Vibe Coding, app specification trends, and expert tips for modern software planning."
 permalink: /blog/
-perf_shell: lean
-skip_firebase: true
-skip_credits: true
 extra_css:
   - /assets/css/pages/blog.css
 ---
@@ -36,9 +33,21 @@ extra_css:
       <div class="article-date">
         {{ post.date | date: "%B %d, %Y" }}
       </div>
-      {% if post.excerpt %}
+      {% assign card_summary = post.description | default: '' | strip %}
+      {% if card_summary == blank %}
+        {% assign card_summary = post.excerpt | strip_html | strip %}
+        {% assign card_summary_lc = card_summary | downcase %}
+        {% if card_summary_lc == 'introduction' or card_summary_lc == 'introduction.' %}
+          {% assign card_summary = post.content | strip_html | strip %}
+        {% endif %}
+        {% assign first_token = card_summary | split: ' ' | first | downcase | replace: ':', '' | replace: '.', '' %}
+        {% if first_token == 'introduction' %}
+          {% assign card_summary = card_summary | remove_first: 'Introduction' | remove_first: 'introduction' | strip %}
+        {% endif %}
+      {% endif %}
+      {% if card_summary != blank %}
       <div class="article-intro">
-        {{ post.excerpt | strip_html | truncatewords: 30 }}
+        {{ card_summary | truncatewords: 30 }}
       </div>
       {% endif %}
       <a href="{{ post.url | relative_url }}" class="read-more-btn" onclick="trackButtonClick('Read Article', 'Blog', 'article_preview', {'article_title': '{{ post.title }}'})">Read More</a>

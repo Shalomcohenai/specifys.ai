@@ -1,7 +1,7 @@
 ---
 layout: default
-title: "Live Demo"
-description: "Explore enriched Specifys AI example specs — overview, technical, market, design, architecture diagrams, and agent prompts."
+title: "Spec 2.0 Live Demo"
+description: "Explore a sample Spec 2.0 — visual brief, screen map, REQ-linked wireframes, and agent prompts. Open Spec 2.0 or Workspace v2 to keep Cursor and Claude Code in sync."
 permalink: /pages/demo-spec.html
 robots: noindex, follow
 page_class: demo-spec-page
@@ -16,29 +16,39 @@ custom_js_modules:
 ---
 
 <div class="demo-container">
-    <div class="demo-header">
-        <h1>See Specifys AI in Action: Live App Spec Demo</h1>
-        <p>Explore an enriched specification — switch examples and tabs to view overview, technical, market, design, diagrams, and agent prompts.</p>
+    <header class="demo-header">
+        <h1>See Spec 2.0 in action: live app spec demo</h1>
+        <p>Explore a sample visual specification — switch examples and sections to review the brief, screens, requirements, diagrams, and agent prompts.</p>
         <div id="demoExampleSwitcher" class="demo-example-switcher" aria-live="polite"></div>
-    </div>
+    </header>
+
+    <nav class="demo-spec-cta-row" aria-label="Open Spec 2.0 or Workspace">
+        <p>This demo shows a sample spec. Create and keep a living source of truth in the product surfaces:</p>
+        <p>
+            <a class="btn btn-primary" href="/pages/spec-v2.html">Try Spec 2.0 Live</a>
+            <a class="btn btn-secondary" href="/pages/workspace.html?demo=1">Explore Workspace Control Plane</a>
+        </p>
+    </nav>
 
     <div class="spec-tabs" id="specTabs" role="tablist" aria-label="Specification sections">
-        <button class="spec-tab active" data-tab="overview" role="tab" aria-selected="true" aria-controls="overview" id="demo-overview-tab">Overview</button>
-        <button class="spec-tab" data-tab="technical" role="tab" aria-selected="false" aria-controls="technical" id="demo-technical-tab">Technical</button>
-        <button class="spec-tab" data-tab="market" role="tab" aria-selected="false" aria-controls="market" id="demo-market-tab">Market Research</button>
-        <button class="spec-tab" data-tab="design" role="tab" aria-selected="false" aria-controls="design" id="demo-design-tab">Design</button>
+        <button class="spec-tab active" data-tab="overview" role="tab" aria-selected="true" aria-controls="overview" id="demo-overview-tab">Brief</button>
+        <button class="spec-tab" data-tab="technical" role="tab" aria-selected="false" aria-controls="technical" id="demo-technical-tab">Screens &amp; technical</button>
+        <button class="spec-tab" data-tab="market" role="tab" aria-selected="false" aria-controls="market" id="demo-market-tab">Audience</button>
+        <button class="spec-tab" data-tab="design" role="tab" aria-selected="false" aria-controls="design" id="demo-design-tab">Wireframes</button>
         <button class="spec-tab" data-tab="diagrams" role="tab" aria-selected="false" aria-controls="diagrams" id="demo-diagrams-tab">Diagrams</button>
-        <button class="spec-tab" data-tab="prompts" role="tab" aria-selected="false" aria-controls="prompts" id="demo-prompts-tab">Prompts</button>
+        <button class="spec-tab" data-tab="prompts" role="tab" aria-selected="false" aria-controls="prompts" id="demo-prompts-tab">Agent prompts</button>
         <button class="spec-tab" data-tab="chat" role="tab" aria-selected="false" aria-controls="chat" id="demo-chat-tab">Chat with AI</button>
         <button class="spec-tab" data-tab="export" role="tab" aria-selected="false" aria-controls="export" id="demo-export-tab">Export</button>
     </div>
 
-    <div id="overview" class="spec-content active" role="tabpanel" aria-labelledby="demo-overview-tab" aria-hidden="false"></div>
-    <div id="technical" class="spec-content" role="tabpanel" aria-labelledby="demo-technical-tab" aria-hidden="true"></div>
-    <div id="market" class="spec-content" role="tabpanel" aria-labelledby="demo-market-tab" aria-hidden="true"></div>
-    <div id="design" class="spec-content" role="tabpanel" aria-labelledby="demo-design-tab" aria-hidden="true"></div>
-    <div id="diagrams" class="spec-content" role="tabpanel" aria-labelledby="demo-diagrams-tab" aria-hidden="true"></div>
-    <div id="prompts" class="spec-content" role="tabpanel" aria-labelledby="demo-prompts-tab" aria-hidden="true"></div>
-    <div id="chat" class="spec-content" role="tabpanel" aria-labelledby="demo-chat-tab" aria-hidden="true"></div>
-    <div id="export" class="spec-content" role="tabpanel" aria-labelledby="demo-export-tab" aria-hidden="true"></div>
+    <div class="demo-spec-panels">
+        <div id="overview" class="spec-content active" role="tabpanel" aria-labelledby="demo-overview-tab" aria-hidden="false"></div>
+        <div id="technical" class="spec-content" role="tabpanel" aria-labelledby="demo-technical-tab" aria-hidden="true"></div>
+        <div id="market" class="spec-content" role="tabpanel" aria-labelledby="demo-market-tab" aria-hidden="true"></div>
+        <div id="design" class="spec-content" role="tabpanel" aria-labelledby="demo-design-tab" aria-hidden="true"></div>
+        <div id="diagrams" class="spec-content" role="tabpanel" aria-labelledby="demo-diagrams-tab" aria-hidden="true"></div>
+        <div id="prompts" class="spec-content" role="tabpanel" aria-labelledby="demo-prompts-tab" aria-hidden="true"></div>
+        <div id="chat" class="spec-content" role="tabpanel" aria-labelledby="demo-chat-tab" aria-hidden="true"></div>
+        <div id="export" class="spec-content" role="tabpanel" aria-labelledby="demo-export-tab" aria-hidden="true"></div>
+    </div>
 </div>

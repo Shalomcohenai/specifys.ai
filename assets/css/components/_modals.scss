@@ -140,7 +140,7 @@
 }
 
 .preview-article code {
-  font-family: "Courier New", Courier, monospace;
+  font-family: "IBM Plex Mono", monospace;
 }
 
 /* Scrollbars */
@@ -390,7 +390,7 @@
   font-size: 1.5rem;
   font-weight: 600;
   color: var(--text-color, #333);
-  font-family: var(--font-display, "Montserrat", sans-serif);
+  font-family: var(--font-display, "IBM Plex Sans", sans-serif);
 }
 
 .welcome-modal-close {
@@ -419,7 +419,7 @@
 
 .welcome-icon {
   font-size: 3rem;
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
   margin-bottom: 1rem;
 }
 
@@ -428,7 +428,7 @@
   font-weight: 600;
   color: var(--text-color, #333);
   margin-bottom: 0.75rem;
-  font-family: var(--font-display, "Montserrat", sans-serif);
+  font-family: var(--font-display, "IBM Plex Sans", sans-serif);
 }
 
 .welcome-modal-body p {
@@ -458,7 +458,7 @@
 .welcome-features li i {
   position: absolute;
   left: 0;
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
   font-size: 1rem;
 }
 
@@ -466,7 +466,7 @@
   background: var(--bg-secondary, #f5f5f5);
   padding: 0.75rem 1rem;
   border-radius: var(--border-radius-md, 0.5rem);
-  border-left: 3px solid var(--primary-color, #FF6B35);
+  border-left: 3px solid var(--primary-color, #0F7A6C);
   margin: 1rem 0;
   font-style: italic;
   text-align: left;
@@ -476,7 +476,7 @@
 .welcome-modal-btn {
   margin-top: 1rem;
   padding: 0.75rem 2rem;
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   color: white;
   border: none;
   border-radius: var(--border-radius-md, 0.5rem);
@@ -484,11 +484,11 @@
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s ease;
-  font-family: var(--font-ui, "Inter", sans-serif);
+  font-family: var(--font-ui, "IBM Plex Sans", sans-serif);
 }
 
 .welcome-modal-btn:hover {
-  background: var(--primary-hover, #FF8551);
+  background: var(--primary-hover, #0B6156);
 }
 .points-modal {
   position: fixed;
@@ -540,7 +540,7 @@
   font-size: 1.5rem;
   font-weight: 600;
   color: var(--text-color, #333);
-  font-family: var(--font-display, "Montserrat", sans-serif);
+  font-family: var(--font-display, "IBM Plex Sans", sans-serif);
 }
 
 .points-modal-close {
@@ -578,8 +578,8 @@
 .points-value {
   font-size: 3rem;
   font-weight: 700;
-  color: var(--primary-color, #FF6B35);
-  font-family: var(--font-display, "Montserrat", sans-serif);
+  color: var(--primary-color, #0F7A6C);
+  font-family: var(--font-display, "IBM Plex Sans", sans-serif);
 }
 
 .points-label {
@@ -609,7 +609,7 @@
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--primary-color, #FF6B35), var(--primary-hover, #FF8551));
+  background: linear-gradient(90deg, var(--primary-color, #0F7A6C), var(--primary-hover, #0B6156));
   border-radius: 6px;
   transition: width 0.3s ease;
 }
@@ -637,8 +637,8 @@
 .stat-value {
   font-size: 2rem;
   font-weight: 700;
-  color: var(--primary-color, #FF6B35);
-  font-family: var(--font-display, "Montserrat", sans-serif);
+  color: var(--primary-color, #0F7A6C);
+  font-family: var(--font-display, "IBM Plex Sans", sans-serif);
   margin-bottom: 0.5rem;
 }
 

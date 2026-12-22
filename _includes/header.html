@@ -1,38 +1,36 @@
-<!-- Header: user left, nav, centered logo, credits right -->
+<!-- Site header — 3-zone flex: brand | nav | auth+CTA -->
 <header class="thematic-header" role="banner">
-    <div class="header-left">
-        <div class="auth-buttons auth-buttons--pending" id="auth-buttons" role="group" aria-label="Authentication buttons" aria-busy="true">
-            <!-- Empty until Firebase auth resolves — avoids false "logged out" flash -->
-        </div>
-        <button type="button" class="header-menu-toggle" aria-expanded="false" aria-controls="header-nav" aria-label="Open menu">
-            <span class="header-menu-toggle-bars" aria-hidden="true"></span>
-        </button>
-        <nav class="header-nav" id="header-nav" aria-label="Site navigation">
-            <a href="{{ '/pages/spec-v2.html' | relative_url }}" class="header-nav-link header-nav-link--product">Spec 2.0</a>
-            <a href="{{ '/pages/workspace.html?demo=1' | relative_url }}" class="header-nav-link header-nav-link--product">Workspace</a>
-            <a href="{{ '/pages/how.html' | relative_url }}">How</a>
-            <a href="{{ '/pages/example-specs.html' | relative_url }}">Examples</a>
-            <a href="{{ '/pages/pricing.html' | relative_url }}">Pricing</a>
-            <a href="{{ '/blog/' | relative_url }}">Blog</a>
-            <a href="{{ '/pages/mcp.html' | relative_url }}">MCP</a>
-            <a href="{{ '/academy.html' | relative_url }}">Academy</a>
-            <a href="{{ '/pages/guides.html' | relative_url }}">Guides</a>
-            <a href="{{ '/pages/compare.html' | relative_url }}">Compare</a>
-            <a href="{{ '/pages/spec-v2.html' | relative_url }}" class="header-nav-cta">Open Spec 2.0</a>
-        </nav>
-    </div>
-    <div class="header-center">
-        <div class="logo">
-            <a href="{{ '/' | relative_url }}" aria-label="Specifys.ai homepage">
-                <span class="logo-text">Specifys<span class="logo-dot">.</span>AI</span>
-            </a>
-        </div>
-    </div>
-    <div class="header-right" role="complementary" aria-label="User credits">
-        <div class="credits-display hidden" id="credits-display" role="status" aria-live="polite" aria-atomic="true">
-            <div class="credits-container">
-                <span id="credits-text" aria-label="Available credits">Credits: 0</span>
+    <div class="header-inner">
+        <div class="header-left">
+            <button type="button" class="header-menu-toggle" aria-expanded="false" aria-controls="header-nav" aria-label="Open menu">
+                <span class="header-menu-toggle-bars" aria-hidden="true"></span>
+            </button>
+            <div class="logo">
+                <a href="{{ '/' | relative_url }}" aria-label="Specifys.ai homepage">
+                    <span class="logo-text">Specifys<span class="logo-dot">.</span>AI</span>
+                </a>
             </div>
+        </div>
+
+        <nav class="header-nav" id="header-nav" aria-label="Site navigation">
+            <a href="{{ '/pages/how.html' | relative_url }}" class="header-nav-link">How it Works</a>
+            <a href="{{ '/pages/example-specs.html' | relative_url }}" class="header-nav-link">Examples</a>
+            <a href="{{ '/pages/pricing.html' | relative_url }}" class="header-nav-link">Pricing</a>
+            <a href="{{ '/pages/mcp.html' | relative_url }}" class="header-nav-link">MCP</a>
+            <a href="{{ '/blog/' | relative_url }}" class="header-nav-link">Blog</a>
+            <a href="{{ '/academy.html' | relative_url }}" class="header-nav-link">Academy</a>
+        </nav>
+
+        <div class="header-right" role="complementary" aria-label="Account and actions">
+            <div class="auth-buttons" id="auth-buttons" role="group" aria-label="Authentication buttons">
+                <a href="{{ '/pages/auth.html' | relative_url }}" class="auth-btn"><span class="auth-label-full">Log in/Sign up</span><span class="auth-label-short">Log in</span></a>
+            </div>
+            <div class="credits-display hidden" id="credits-display" role="status" aria-live="polite" aria-atomic="true">
+                <div class="credits-container">
+                    <span id="credits-text" aria-label="Available credits">Credits: 0</span>
+                </div>
+            </div>
+            <a href="{{ '/pages/spec-v2.html' | relative_url }}" class="header-nav-cta">Open Spec 2.0</a>
         </div>
     </div>
 </header>
@@ -40,8 +38,7 @@
 {% assign perf_shell = page.perf_shell | default: layout.perf_shell %}
 {% assign skip_credits_flag = page.skip_credits | default: layout.skip_credits %}
 <script src="{{ '/assets/js/header-menu.js' | relative_url }}" defer></script>
-{% unless perf_shell == 'lean' or skip_credits_flag %}
-<!-- Credits Display Scripts (V3) — deferred to reduce main-thread contention on LCP -->
+{% unless skip_credits_flag %}
 <script defer src="/assets/js/pages/credits-v3-manager.js"></script>
 <script defer src="/assets/js/pages/credits-v3-display.js"></script>
 {% endunless %}

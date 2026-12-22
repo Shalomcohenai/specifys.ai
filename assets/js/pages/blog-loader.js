@@ -6,6 +6,59 @@
     ? window.getApiBaseUrl()
     : (window.getApiBaseUrl ? window.getApiBaseUrl() : (window.API_BASE_URL || window.BACKEND_URL || ''));
 
+  function normalizeToken(value) {
+    return String(value || '').trim().toLowerCase();
+  }
+
+  function isCheck2TestPost(post) {
+    const title = normalizeToken(post && post.title);
+    const slug = normalizeToken(post && post.slug);
+    const description = String((post && post.description) || '').trim();
+    const titleLooksLikeTest = title === 'check2' || title.indexOf('check2') !== -1;
+    const slugLooksLikeTest = slug === 'check2' || slug.indexOf('check2') !== -1;
+    if (titleLooksLikeTest || slugLooksLikeTest) {
+      return true;
+    }
+    // Keep empty-description posts unless they match the check2 test post.
+    if (!description && (title === 'check2' || slug === 'check2')) {
+      return true;
+    }
+    return false;
+  }
+
+  function stripHtml(value) {
+    return String(value || '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[#*_`>~-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function firstMeaningfulParagraph(content) {
+    const raw = String(content || '').replace(/\r\n/g, '\n');
+    const blocks = raw.split(/\n\s*\n/);
+    for (let i = 0; i < blocks.length; i++) {
+      let block = blocks[i].trim();
+      if (!block) continue;
+      block = block.replace(/^#{1,6}\s+/, '');
+      const text = stripHtml(block);
+      if (!text) continue;
+      if (/^introduction\.?$/i.test(text)) continue;
+      if (text.length < 24) continue;
+      return text;
+    }
+    const fallback = stripHtml(raw).replace(/^introduction\.?\s*/i, '').trim();
+    return fallback;
+  }
+
+  function resolveExcerpt(post) {
+    const description = String((post && post.description) || '').trim();
+    if (description && description.toLowerCase() !== 'introduction') {
+      return description;
+    }
+    return firstMeaningfulParagraph(post && post.content) || description;
+  }
+
   async function loadBlogPosts() {
     const container = document.getElementById('blog-posts-container');
     if (!container) {
@@ -20,11 +73,13 @@
       });
       
       if (!data) return;
-      const posts = data.posts || [];
+      const posts = (data.posts || []).filter(function(post) {
+        return !isCheck2TestPost(post);
+      });
 
       if (posts.length === 0) {
         // No new posts from Firebase, but legacy posts are already displayed
-        container.style.display = 'none';
+        container.replaceChildren();
         return;
       }
 
@@ -36,7 +91,7 @@
           day: 'numeric'
         }) : 'No date';
         
-        const description = post.description || '';
+        const description = resolveExcerpt(post);
         const url = post.url || `/${post.date.split('-')[0]}/${post.date.split('-')[1]}/${post.date.split('-')[2]}/${post.slug}/`;
 
         return `
@@ -83,4 +138,3 @@
     loadBlogPosts();
   }
 })();
-

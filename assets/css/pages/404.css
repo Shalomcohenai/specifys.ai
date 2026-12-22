@@ -29,9 +29,9 @@ body {
 .error-404-code {
   font-size: 8rem;
   font-weight: 700;
-  color: #FF6B35;
+  color: #0F7A6C;
   margin-bottom: 1rem;
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
 }
 
 .error-404-title {
@@ -39,7 +39,7 @@ body {
   font-weight: 600;
   color: #333;
   margin-bottom: 1rem;
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
 }
 
 .error-404-message {
@@ -47,7 +47,7 @@ body {
   color: #666;
   margin-bottom: 2rem;
   max-width: 600px;
-  font-family: 'Inter', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
   line-height: 1.6;
 }
 

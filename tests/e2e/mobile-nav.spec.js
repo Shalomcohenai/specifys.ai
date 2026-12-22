@@ -12,29 +12,27 @@ test('the header menu opens from a real click and closes with Escape', async ({ 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.setContent(`<!doctype html>
     <header class="thematic-header">
-      <div class="header-left">
-        <div class="auth-buttons" id="auth-buttons">
-          <button class="auth-btn" type="button"><span class="auth-label-full">Log in/Sign up</span><span class="auth-label-short">Log in</span></button>
+      <div class="header-inner">
+        <div class="header-left">
+          <button type="button" class="header-menu-toggle" aria-expanded="false" aria-controls="header-nav" aria-label="Open menu">
+            <span class="header-menu-toggle-bars" aria-hidden="true"></span>
+          </button>
+          <div class="logo"><a href="/"><span class="logo-text">Specifys.AI</span></a></div>
         </div>
-        <button type="button" class="header-menu-toggle" aria-expanded="false" aria-controls="header-nav" aria-label="Open menu">
-          <span class="header-menu-toggle-bars" aria-hidden="true"></span>
-        </button>
         <nav class="header-nav" id="header-nav" aria-label="Site navigation">
           <a href="/pages/how.html">How</a>
           <a href="/pages/pricing.html">Pricing</a>
           <a href="/pages/compare.html">Compare</a>
         </nav>
+        <div class="header-right">
+          <div class="auth-buttons" id="auth-buttons">
+            <button class="auth-btn" type="button"><span class="auth-label-full">Log in/Sign up</span><span class="auth-label-short">Log in</span></button>
+          </div>
+          <a class="header-nav-cta" href="/pages/spec-v2.html">Open Spec 2.0</a>
+        </div>
       </div>
-      <div class="header-center">
-        <div class="logo"><a href="/"><span class="logo-text">Specifys.AI</span></a></div>
-      </div>
-      <div class="header-right">
-        <a class="auth-btn primary" href="/pages/pricing.html">Pricing</a>
-      </div>
-      </header>`);
-  await page.addStyleTag({
-    content: compiledCss + '\n.logo a{font-size:1.5rem}.header-center{position:absolute;left:0;right:0;top:0;bottom:0}'
-  });
+    </header>`);
+  await page.addStyleTag({ content: compiledCss });
   await page.addScriptTag({ content: fs.readFileSync('assets/js/header-menu.js', 'utf8') });
 
   const toggle = page.locator('.header-menu-toggle');
@@ -61,6 +59,8 @@ test('the header menu opens from a real click and closes with Escape', async ({ 
   await expect(how).toBeVisible();
   const howBox = await how.boundingBox();
   expect(howBox.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.logo a')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(how).toBeFocused();
   await page.keyboard.press('Escape');

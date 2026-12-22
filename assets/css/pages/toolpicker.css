@@ -107,8 +107,8 @@ textarea.search-input {
 .form-control:focus,
 .search-input:focus {
   outline: none;
-  border-color: var(--primary-color, #FF6B35);
-  box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+  border-color: var(--primary-color, #0F7A6C);
+  box-shadow: 0 0 0 3px rgba(15, 122, 108, 0.1);
 }
 
 .form-control::placeholder,
@@ -147,7 +147,7 @@ textarea.search-input {
 .search-button,
 .btn-primary {
   padding: 0.875rem 2rem;
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   color: white;
   border: none;
   border-radius: 8px;
@@ -162,9 +162,9 @@ textarea.search-input {
 
 .search-button:hover,
 .btn-primary:hover {
-  background: var(--primary-hover, #FF8551);
+  background: var(--primary-hover, #0B6156);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.3);
 }
 
 .search-button:disabled,
@@ -227,8 +227,8 @@ textarea.search-input {
 
 .feature-item {
   padding: 0.5rem 1rem;
-  background: var(--primary-light, #FFF4F0);
-  color: var(--primary-color, #FF6B35);
+  background: var(--primary-light, #ECFDF5);
+  color: var(--primary-color, #0F7A6C);
   border-radius: 20px;
   font-size: 0.9rem;
   font-weight: 500;
@@ -257,7 +257,7 @@ textarea.search-input {
 }
 
 .table thead {
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   color: white;
 }
 
@@ -281,7 +281,7 @@ textarea.search-input {
 }
 
 .column-highlight {
-  background: var(--primary-light, #FFF4F0) !important;
+  background: var(--primary-light, #ECFDF5) !important;
 }
 
 /* Error Message */

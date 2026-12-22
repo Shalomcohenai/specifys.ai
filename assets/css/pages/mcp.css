@@ -6,9 +6,48 @@
 .mcp-page {
   width: 100%;
   overflow-x: hidden;
-  padding-top: 60px;
-  background: #fff;
-  color: #333;
+  padding-top: 0;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+body,
+body * {
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+body code,
+body pre,
+body kbd,
+body samp,
+body #credits-display,
+body #credits-display * {
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.mcp-page .btn-primary {
+  background: #0F7A6C;
+  color: #FFFFFF;
+  border-color: #0F7A6C;
+}
+
+.mcp-page .btn-primary:hover {
+  background: #0B6156;
+  color: #FFFFFF;
+  border-color: #0B6156;
+}
+
+.mcp-page .btn-secondary {
+  background: #FFFFFF;
+  color: #0F172A;
+  border: 1px solid #0F7A6C;
+}
+
+.mcp-page .btn-secondary:hover {
+  background: #ECFDF5;
+  color: #0B6156;
+  border-color: #0B6156;
 }
 
 .container {
@@ -22,16 +61,16 @@
 }
 
 .section-title {
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   font-weight: 700;
   text-align: center;
   margin-bottom: 1rem;
-  color: #333;
+  color: #0F172A;
 }
 
 .section-title strong {
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 .section-intro {
@@ -40,11 +79,11 @@
   text-align: center;
   font-size: 1.1rem;
   line-height: 1.65;
-  color: #555;
+  color: #475569;
 }
 
 .section-intro strong {
-  color: #333;
+  color: #0F172A;
 }
 
 /* ----- Fade-in (initial hidden, then .visible) ----- */
@@ -61,10 +100,10 @@
 
 /* ===== HERO ===== */
 .mcp-hero {
-  padding: 80px 20px 60px;
+  padding: 3.5rem 20px 3rem;
   text-align: center;
-  background: linear-gradient(180deg, #fafafa 0%, #fff 100%);
-  border-bottom: 1px solid #eee;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E2E8F0;
 }
 
 .mcp-hero__inner {
@@ -73,23 +112,23 @@
 }
 
 .mcp-hero__title {
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   font-size: clamp(2rem, 5vw, 3.5rem);
   font-weight: 700;
   margin-bottom: 1.25rem;
   line-height: 1.2;
-  color: #333;
+  color: #0F172A;
 }
 
 .mcp-hero__subtitle {
   font-size: clamp(1rem, 2vw, 1.2rem);
   line-height: 1.65;
-  color: #555;
+  color: #475569;
   margin-bottom: 2rem;
 }
 
 .mcp-hero__subtitle strong {
-  color: #FF6B35;
+  color: #0F7A6C;
   font-weight: 600;
 }
 
@@ -101,7 +140,7 @@
 }
 
 .mcp-hero__anchors a {
-  color: #FF6B35;
+  color: #0F7A6C;
   text-decoration: none;
   font-weight: 500;
   padding: 0.35rem 0.75rem;
@@ -110,8 +149,8 @@
 }
 
 .mcp-hero__anchors a:hover {
-  background: rgba(255, 107, 53, 0.12);
-  color: #e55a2b;
+  background: rgba(15, 122, 108, 0.12);
+  color: #0B6156;
 }
 
 /* ===== EXPLAINED (What is MCP) ===== */
@@ -152,7 +191,7 @@
 }
 
 .mcp-point a {
-  color: #FF6B35;
+  color: #0F7A6C;
   text-decoration: none;
   font-weight: 500;
 }
@@ -197,12 +236,12 @@
   min-width: 0;
   font-size: 0.95rem;
   line-height: 1.5;
-  color: #333;
-  font-family: "SF Mono", "Monaco", "Consolas", "Menlo", monospace;
+  color: #0F172A;
+  font-family: "IBM Plex Mono", monospace;
 }
 
 .mcp-example-prompt__at {
-  color: #FF6B35;
+  color: #0F7A6C;
   font-weight: 600;
 }
 
@@ -213,7 +252,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #FF6B35;
+  background: #0F7A6C;
   color: #fff;
   border-radius: 50%;
   font-size: 0.85rem;
@@ -221,7 +260,7 @@
 }
 
 .mcp-example-prompt:hover .mcp-example-prompt__arrow {
-  background: #e55a2b;
+  background: #0B6156;
   transform: translateX(2px);
 }
 
@@ -240,10 +279,10 @@
 
 .mcp-cmd-btn {
   padding: 0.6rem 1rem;
-  font-family: "SF Mono", "Monaco", "Consolas", monospace;
+  font-family: "IBM Plex Mono", monospace;
   font-size: 0.9rem;
   font-weight: 500;
-  color: #333;
+  color: #0F172A;
   background: #f0f0f0;
   border: 1px solid #ddd;
   border-radius: 8px;
@@ -253,15 +292,15 @@
 
 .mcp-cmd-btn:hover,
 .mcp-cmd-btn:focus {
-  background: rgba(255, 107, 53, 0.12);
-  border-color: #FF6B35;
-  color: #FF6B35;
+  background: rgba(15, 122, 108, 0.12);
+  border-color: #0F7A6C;
+  color: #0F7A6C;
   outline: none;
 }
 
 .mcp-cmd-btn.active {
-  background: #FF6B35;
-  border-color: #FF6B35;
+  background: #0F7A6C;
+  border-color: #0F7A6C;
   color: #fff;
 }
 
@@ -305,7 +344,7 @@
 .mcp-commands__explanation .mcp-commands__explanation-text {
   font-size: 1rem;
   line-height: 1.5;
-  color: #333;
+  color: #0F172A;
 }
 
 
@@ -349,22 +388,22 @@
   cursor: pointer;
   font-size: 1.1rem;
   font-weight: 500;
-  color: #333;
+  color: #0F172A;
   transition: color 0.3s ease;
 }
 
 .mcp-faq .faq-question:hover {
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 .mcp-faq .faq-question i {
   transition: transform 0.3s ease;
-  color: #333;
+  color: #0F172A;
 }
 
 .mcp-faq .faq-question.open i,
 .mcp-faq .faq-question:hover i {
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 .mcp-faq .faq-question.open i {
@@ -375,7 +414,7 @@
   max-height: 0;
   overflow: hidden;
   font-size: 1rem;
-  color: #333;
+  color: #0F172A;
   padding: 0 2rem;
   transition: max-height 0.3s ease, padding 0.3s ease;
   line-height: 1.8;
@@ -388,7 +427,7 @@
 }
 
 .mcp-faq .faq-answer a {
-  color: #FF6B35;
+  color: #0F7A6C;
   text-decoration: none;
   font-weight: 500;
 }
@@ -398,12 +437,12 @@
 }
 
 .mcp-faq .faq-answer code {
-  font-family: "SF Mono", "Monaco", "Consolas", monospace;
+  font-family: "IBM Plex Mono", monospace;
   font-size: 0.9em;
   padding: 0.15rem 0.4rem;
   background: #eee;
   border-radius: 4px;
-  color: #333;
+  color: #0F172A;
 }
 
 /* ===== CTA ===== */
@@ -434,9 +473,9 @@
 
 .mcp-cta__buttons .btn-primary,
 .mcp-cta__buttons .mcp-cta__primary {
-  background: #FF6B35;
+  background: #0F7A6C;
   color: #fff;
-  border: 2px solid #FF6B35;
+  border: 2px solid #0F7A6C;
 }
 
 .mcp-cta__buttons .btn-primary i,
@@ -446,8 +485,8 @@
 
 .mcp-cta__buttons .btn-primary:hover,
 .mcp-cta__buttons .mcp-cta__primary:hover {
-  background: #e55a2b;
-  border-color: #e55a2b;
+  background: #0B6156;
+  border-color: #0B6156;
   color: #fff;
 }
 
@@ -457,14 +496,14 @@
 }
 
 .mcp-cta__buttons .btn-secondary {
-  background: transparent;
-  color: #333;
-  border: 2px solid #ddd;
+  background: #FFFFFF;
+  color: #0F172A;
+  border: 2px solid #0F7A6C;
 }
 
 .mcp-cta__buttons .btn-secondary:hover {
-  border-color: #FF6B35;
-  color: #FF6B35;
+  border-color: #0F7A6C;
+  color: #0F7A6C;
 }
 
 /* Responsive */

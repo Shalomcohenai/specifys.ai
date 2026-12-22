@@ -13,7 +13,7 @@
 
 /* ===== HERO SECTION ===== */
 .articles-hero {
-  background: linear-gradient(135deg, var(--primary-color, #FF6B35) 0%, #F97316 50%, #E53E3E 100%);
+  background: #ECFDF5;
   padding: calc(var(--spacing-2xl, 3rem) + 70px) var(--spacing-md, 1rem) var(--spacing-2xl, 3rem);
   text-align: center;
   color: var(--text-white, #ffffff);
@@ -175,7 +175,7 @@
 }
 
 .carousel-slide-title a:hover {
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
 }
 
 .carousel-slide-teaser {
@@ -242,7 +242,7 @@
 }
 
 .carousel-btn:hover {
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   color: var(--text-white, #ffffff);
   transform: scale(1.1);
   box-shadow: var(--shadow-lg, 0 6px 16px rgba(0, 0, 0, 0.15));
@@ -279,13 +279,13 @@
 }
 
 .carousel-indicator.active {
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   width: 24px;
   border-radius: var(--border-radius-md, 0.5rem);
 }
 
 .carousel-indicator:hover {
-  background: var(--primary-hover, #FF8551);
+  background: var(--primary-hover, #0B6156);
 }
 
 .carousel-placeholder {
@@ -403,7 +403,7 @@
 }
 
 .article-card-title a:hover {
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
 }
 
 .article-card-teaser {
@@ -491,9 +491,9 @@
 }
 
 .pagination-btn:hover:not(:disabled) {
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   color: var(--text-white, #ffffff);
-  border-color: var(--primary-color, #FF6B35);
+  border-color: var(--primary-color, #0F7A6C);
 }
 
 .pagination-btn:disabled {
@@ -522,15 +522,15 @@
 }
 
 .pagination-page:hover {
-  background: var(--primary-light, #FFF4F0);
-  border-color: var(--primary-color, #FF6B35);
-  color: var(--primary-color, #FF6B35);
+  background: var(--primary-light, #ECFDF5);
+  border-color: var(--primary-color, #0F7A6C);
+  color: var(--primary-color, #0F7A6C);
 }
 
 .pagination-page.active {
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   color: var(--text-white, #ffffff);
-  border-color: var(--primary-color, #FF6B35);
+  border-color: var(--primary-color, #0F7A6C);
 }
 
 .pagination-ellipsis {

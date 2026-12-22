@@ -50,8 +50,8 @@ test('WP5: homepage and pricing FAQ align on free unapproved Overview edit + Pro
   const index = await read('index.html');
   const pricing = await read('pages/pricing.html');
   assert.equal(index.includes('purchased credits'), false);
-  assert.match(pricing, /unapproved Overview for free/i);
-  assert.match(pricing, /Unapproved overview only/);
+  assert.match(pricing, /unapproved Spec 2\.0 brief for free/i);
+  assert.match(pricing, /Unapproved brief only/);
   assert.equal(/450\+|550\+|70%\s*<\/p>\s*<p class="value-number-label">Fewer prompt iterations/s.test(index), false);
   assert.match(index, /REQ-###/);
   assert.match(index, /AGENTS\.md|Agent Pack/);

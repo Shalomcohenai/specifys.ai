@@ -2,23 +2,39 @@
    Pricing Page — Specifys Pro ($1.99/mo)
    ============================================ */
 
+body,
+body * {
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+body code,
+body pre,
+body kbd,
+body samp,
+body #credits-display,
+body #credits-display * {
+  font-family: "IBM Plex Mono", monospace;
+}
+
 .pricing-page {
   min-height: 100vh;
-  background: #fafafa;
+  background: #F8FAFC;
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #0F172A;
 }
 
 /* ---- Hero ---- */
 .pro-hero {
-  margin-top: 60px;
+  margin-top: 0;
   padding: 3.5rem 1.5rem 4rem;
-  background: linear-gradient(165deg, #fff 0%, #fff8f5 45%, #fff 100%);
-  border-bottom: 1px solid #eee;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E2E8F0;
   text-align: center;
   transition: box-shadow 0.3s ease;
 }
 
 .pro-hero.is-current-plan {
-  box-shadow: inset 0 0 0 3px rgba(255, 107, 53, 0.35);
+  box-shadow: inset 0 0 0 3px rgba(15, 122, 108, 0.35);
 }
 
 .pro-hero-inner {
@@ -30,15 +46,14 @@
   display: inline-block;
   padding: 0.35rem 0.85rem;
   margin-bottom: 1.25rem;
-  /* #B33A00 with white is about 6.1:1 */
-  background: #B33A00;
-  color: #fff;
+  background: #0F7A6C;
+  color: #FFFFFF;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   border-radius: 999px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: "IBM Plex Mono", "IBM Plex Sans", monospace;
 }
 
 @keyframes pro-badge-in {
@@ -55,20 +70,19 @@
 .pro-hero h1 {
   margin: 0 0 0.75rem;
   font-size: clamp(2rem, 5vw, 2.75rem);
-  font-weight: 800;
-  color: #1a1a1a;
+  font-weight: 700;
+  color: #0F172A;
   line-height: 1.15;
-  /* System face so LCP text paints without waiting on the webfont. */
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .pro-hero-tagline {
   margin: 0 auto 2rem;
   max-width: 480px;
   font-size: 1.05rem;
-  color: #4a4a4a;
+  color: #475569;
   line-height: 1.55;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .pro-hero-price-block {
@@ -86,15 +100,15 @@
 .pro-hero-currency {
   font-size: 1.5rem;
   font-weight: 600;
-  color: #B33A00;
+  color: #0F7A6C;
 }
 
 .pro-hero-amount {
   font-size: clamp(3rem, 8vw, 4rem);
   font-weight: 800;
-  color: #B33A00;
+  color: #0F7A6C;
   letter-spacing: -0.02em;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .pro-hero-period {
@@ -114,14 +128,14 @@
 }
 
 .pricing-page .btn-primary {
-  background: #B33A00;
-  border-color: #B33A00;
+  background: #0F7A6C;
+  border-color: #0F7A6C;
   color: #fff;
 }
 
 .pricing-page .btn-primary:hover {
-  background: #8F2E00;
-  border-color: #8F2E00;
+  background: #0B6156;
+  border-color: #0B6156;
   color: #fff;
 }
 
@@ -145,8 +159,8 @@
   max-width: 480px;
   margin: 1.25rem auto 0;
   padding: 0.75rem 1rem;
-  background: #FFF4F0;
-  border: 1px solid rgba(255, 107, 53, 0.35);
+  background: #ECFDF5;
+  border: 1px solid rgba(15, 122, 108, 0.35);
   border-radius: 8px;
   color: #333;
   font-size: 0.9rem;
@@ -279,15 +293,15 @@
 }
 
 .pro-feature-tab:hover {
-  border-color: rgba(255, 107, 53, 0.4);
+  border-color: rgba(15, 122, 108, 0.4);
   background: #fff;
 }
 
 .pro-feature-tab.is-active {
-  border-color: #B33A00;
+  border-color: #0F7A6C;
   background: #fff;
   color: #1a1a1a;
-  box-shadow: 0 4px 16px rgba(255, 107, 53, 0.12);
+  box-shadow: 0 4px 16px rgba(15, 122, 108, 0.12);
   transform: translateX(4px);
 }
 
@@ -299,14 +313,14 @@
   height: 36px;
   flex-shrink: 0;
   border-radius: 10px;
-  background: rgba(255, 107, 53, 0.1);
-  color: #B33A00;
+  background: rgba(15, 122, 108, 0.1);
+  color: #0F7A6C;
   font-size: 0.95rem;
   transition: transform 0.25s ease;
 }
 
 .pro-feature-tab.is-active .pro-feature-tab-icon {
-  background: #B33A00;
+  background: #0F7A6C;
   color: #fff;
 }
 
@@ -351,15 +365,15 @@
   width: 88px;
   height: 88px;
   border-radius: 50%;
-  background: #B33A00;
+  background: #0F7A6C;
   color: #fff;
   font-size: 2rem;
-  box-shadow: 0 12px 28px rgba(179, 58, 0, 0.28);
+  box-shadow: 0 12px 28px rgba(15, 122, 108, 0.28);
 }
 
 @keyframes pro-visual-pulse {
-  0%, 100% { transform: scale(1); box-shadow: 0 12px 28px rgba(255, 107, 53, 0.35); }
-  50% { transform: scale(1.04); box-shadow: 0 16px 36px rgba(255, 107, 53, 0.45); }
+  0%, 100% { transform: scale(1); box-shadow: 0 12px 28px rgba(15, 122, 108, 0.35); }
+  50% { transform: scale(1.04); box-shadow: 0 16px 36px rgba(15, 122, 108, 0.45); }
 }
 
 .pro-orbit-dot {
@@ -367,7 +381,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: rgba(255, 107, 53, 0.5);
+  background: rgba(15, 122, 108, 0.5);
 }
 
 .pro-orbit-dot-1 {
@@ -450,7 +464,7 @@
 }
 
 .pro-feature-highlights li i {
-  color: #B33A00;
+  color: #0F7A6C;
   font-size: 0.8rem;
 }
 
@@ -503,7 +517,7 @@
 /* ---- Footer CTA ---- */
 .pro-footer-cta {
   padding: 3rem 1.5rem 4rem;
-  background: #B33A00;
+  background: #0F7A6C;
   text-align: center;
 }
 
@@ -521,14 +535,14 @@
 
 .pricing-page .pro-footer-cta-btn {
   background: #fff;
-  color: #B33A00;
+  color: #0F7A6C;
   border-color: #fff;
   min-width: 240px;
 }
 
 .pricing-page .pro-footer-cta-btn:hover {
   background: rgba(255, 255, 255, 0.95);
-  color: #8F2E00;
+  color: #0B6156;
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
 }
@@ -550,8 +564,8 @@
 }
 
 .pricing-page .pro-footer-cta-btn .btn-spinner {
-  border-color: rgba(179, 58, 0, 0.25);
-  border-top-color: #B33A00;
+  border-color: rgba(15, 122, 108, 0.25);
+  border-top-color: #0F7A6C;
 }
 
 @keyframes spin {
@@ -694,7 +708,7 @@
 }
 
 .plan-compare-table thead th {
-  background: #9A3412;
+  background: #0F7A6C;
   color: #fff;
   font-weight: 650;
 }
@@ -717,7 +731,7 @@
   }
 
   .plan-compare-table thead th:first-child {
-    background: #9A3412;
+    background: #0F7A6C;
   }
 
   .plan-compare-table tbody th {

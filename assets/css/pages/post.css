@@ -15,7 +15,7 @@
   left: 0;
   width: 0%;
   height: 4px;
-  background: linear-gradient(90deg, var(--primary-color, #FF6B35), var(--primary-hover, #FF8551));
+  background: linear-gradient(90deg, var(--primary-color, #0F7A6C), var(--primary-hover, #0B6156));
   z-index: var(--z-header, 99999);
   transition: width 0.1s ease-out;
 }
@@ -39,7 +39,7 @@
 }
 
 .breadcrumbs a:hover {
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
   text-decoration: none;
 }
 
@@ -80,7 +80,7 @@
   line-height: var(--line-height-tight, 1.2);
   color: var(--text-color, #333);
   margin: 0 0 var(--spacing-lg, 1.5rem) 0;
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
   letter-spacing: -0.02em;
 }
 
@@ -105,7 +105,7 @@
 
 .meta-item i {
   font-size: var(--font-size-base, 1rem);
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
   width: 18px;
   text-align: center;
 }
@@ -131,8 +131,8 @@
   display: inline-flex;
   align-items: center;
   padding: var(--spacing-xs, 0.25rem) var(--spacing-sm, 0.5rem);
-  background: var(--primary-light, #FFF4F0);
-  color: var(--primary-color, #FF6B35);
+  background: var(--primary-light, #ECFDF5);
+  color: var(--primary-color, #0F7A6C);
   border-radius: var(--border-radius-sm, 0.25rem);
   font-size: var(--font-size-xs, 0.75rem);
   font-weight: var(--font-weight-semibold, 600);
@@ -148,8 +148,8 @@
   position: relative;
   padding: var(--spacing-lg, 1.5rem);
   padding-left: var(--spacing-2xl, 3rem);
-  background: var(--primary-light, #FFF4F0);
-  border-left: 4px solid var(--primary-color, #FF6B35);
+  background: var(--primary-light, #ECFDF5);
+  border-left: 4px solid var(--primary-color, #0F7A6C);
   border-radius: var(--border-radius-md, 0.5rem);
   margin-bottom: var(--spacing-lg, 1.5rem);
 }
@@ -159,7 +159,7 @@
   top: var(--spacing-lg, 1.5rem);
   left: var(--spacing-lg, 1.5rem);
   font-size: var(--font-size-2xl, 1.5rem);
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
   opacity: 0.3;
 }
 
@@ -188,7 +188,7 @@
   font-weight: var(--font-weight-bold, 700);
   color: var(--text-color, #333);
   margin: 0 0 var(--spacing-md, 1rem) 0;
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
 }
 
 .table-of-contents nav {
@@ -210,7 +210,7 @@
 }
 
 .table-of-contents nav a:hover {
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
   text-decoration: none;
 }
 
@@ -232,7 +232,7 @@
 .post-body h4,
 .post-body h5,
 .post-body h6 {
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
   font-weight: var(--font-weight-bold, 700);
   color: var(--text-color, #333);
   margin-top: var(--spacing-2xl, 3rem);
@@ -272,13 +272,13 @@
 }
 
 .post-body a {
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
   text-decoration: underline;
   transition: color var(--transition-normal, 0.3s ease);
 }
 
 .post-body a:hover {
-  color: var(--primary-hover, #FF8551);
+  color: var(--primary-hover, #0B6156);
   text-decoration: none;
 }
 
@@ -294,8 +294,8 @@
 .post-body blockquote {
   margin: var(--spacing-xl, 2rem) 0;
   padding: var(--spacing-lg, 1.5rem) var(--spacing-xl, 2rem);
-  border-left: 4px solid var(--primary-color, #FF6B35);
-  background: var(--primary-light, #FFF4F0);
+  border-left: 4px solid var(--primary-color, #0F7A6C);
+  background: var(--primary-light, #ECFDF5);
   border-radius: var(--border-radius-md, 0.5rem);
   font-style: italic;
   color: var(--text-secondary, #666);
@@ -307,7 +307,7 @@
   border-radius: var(--border-radius-sm, 0.25rem);
   font-family: 'Courier New', monospace;
   font-size: 0.9em;
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
 }
 
 .post-body pre {
@@ -347,14 +347,14 @@
 .product-cta {
   margin: var(--spacing-2xl, 3rem) 0;
   padding: var(--spacing-xl, 2rem) var(--spacing-lg, 1.5rem);
-  background: var(--primary-light, #FFF4F0);
-  border: 1px solid rgba(255, 107, 53, 0.25);
+  background: var(--primary-light, #ECFDF5);
+  border: 1px solid rgba(15, 122, 108, 0.25);
   border-radius: var(--border-radius-lg, 1rem);
   text-align: center;
 }
 
 .product-cta-lead {
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
   font-size: clamp(1.15rem, 2.5vw, 1.4rem);
   font-weight: 700;
   color: var(--text-color, #333);
@@ -377,7 +377,7 @@
 }
 
 .product-cta-btn {
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
   font-weight: 600;
   font-size: 0.95rem;
   padding: 0.7rem 1.25rem;
@@ -387,27 +387,27 @@
 }
 
 .product-cta-btn--primary {
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   color: #fff;
-  border: 1px solid var(--primary-color, #FF6B35);
+  border: 1px solid var(--primary-color, #0F7A6C);
 }
 
 .product-cta-btn--primary:hover {
-  background: var(--primary-hover, #FF8551);
-  border-color: var(--primary-hover, #FF8551);
+  background: var(--primary-hover, #0B6156);
+  border-color: var(--primary-hover, #0B6156);
   color: #fff;
   text-decoration: none;
 }
 
 .product-cta-btn--secondary {
   background: #fff;
-  color: var(--primary-color, #FF6B35);
-  border: 1px solid rgba(255, 107, 53, 0.45);
+  color: var(--primary-color, #0F7A6C);
+  border: 1px solid rgba(15, 122, 108, 0.45);
 }
 
 .product-cta-btn--secondary:hover {
   background: #fff;
-  color: var(--primary-hover, #FF8551);
+  color: var(--primary-hover, #0B6156);
   text-decoration: none;
 }
 
@@ -439,7 +439,7 @@
   font-weight: var(--font-weight-semibold, 600);
   color: var(--text-color, #333);
   margin-bottom: var(--spacing-md, 1rem);
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
 }
 
 .share-buttons {
@@ -482,11 +482,11 @@
 }
 
 .share-btn.copy {
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
 }
 
 .share-btn.copy:hover {
-  background: var(--primary-hover, #FF8551);
+  background: var(--primary-hover, #0B6156);
 }
 
 /* Post Tags Footer */
@@ -499,7 +499,7 @@
   font-weight: var(--font-weight-semibold, 600);
   color: var(--text-color, #333);
   margin-bottom: var(--spacing-md, 1rem);
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
 }
 
 .post-tags {
@@ -528,8 +528,8 @@
 }
 
 .post-nav-link:hover {
-  background: var(--primary-light, #FFF4F0);
-  border-color: var(--primary-color, #FF6B35);
+  background: var(--primary-light, #ECFDF5);
+  border-color: var(--primary-color, #0F7A6C);
   text-decoration: none;
   transform: translateY(-2px);
   box-shadow: var(--shadow-sm, 0 2px 4px rgba(0, 0, 0, 0.1));
@@ -558,7 +558,7 @@
 }
 
 .post-nav-link:hover .nav-title {
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
 }
 
 /* Back to Blog */
@@ -571,7 +571,7 @@
   align-items: center;
   gap: var(--spacing-sm, 0.5rem);
   padding: var(--spacing-md, 1rem) var(--spacing-xl, 2rem);
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   color: var(--text-white, #ffffff);
   text-decoration: none;
   border-radius: var(--border-radius-md, 0.5rem);
@@ -582,7 +582,7 @@
 }
 
 .back-to-blog-btn:hover {
-  background: var(--primary-hover, #FF8551);
+  background: var(--primary-hover, #0B6156);
   color: var(--text-white, #ffffff);
   text-decoration: none;
   transform: translateY(-2px);
@@ -599,7 +599,7 @@
   right: var(--spacing-xl, 2rem);
   width: 48px;
   height: 48px;
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   color: var(--text-white, #ffffff);
   border: none;
   border-radius: var(--border-radius-full, 50%);
@@ -618,13 +618,13 @@
 }
 
 .back-to-top:hover {
-  background: var(--primary-hover, #FF8551);
+  background: var(--primary-hover, #0B6156);
   transform: translateY(-4px);
   box-shadow: var(--shadow-lg, 0 6px 16px rgba(0, 0, 0, 0.15));
 }
 
 .back-to-top:focus {
-  outline: 2px solid var(--primary-color, #FF6B35);
+  outline: 2px solid var(--primary-color, #0F7A6C);
   outline-offset: 2px;
 }
 
@@ -711,11 +711,11 @@
 .post-body a:focus,
 .share-btn:focus,
 .back-to-blog-btn:focus {
-  outline: 2px solid var(--primary-color, #FF6B35);
+  outline: 2px solid var(--primary-color, #0F7A6C);
   outline-offset: 2px;
 }
 
 .post-nav-link:focus {
-  outline: 2px solid var(--primary-color, #FF6B35);
+  outline: 2px solid var(--primary-color, #0F7A6C);
   outline-offset: 2px;
 }

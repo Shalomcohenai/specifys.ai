@@ -35,15 +35,15 @@ keywords: MCP, Model Context Protocol, Cursor MCP, Claude Desktop, specifys inte
     <div class="container">
       <h2 class="section-title fade-in">What is MCP and how does it connect to Specifys?</h2>
       <p class="section-intro fade-in">
-        <strong>Model Context Protocol (MCP)</strong> is an open protocol that lets AI applications talk to external tools and data. 
-        Specifys provides an MCP server that exposes your specifications as <strong>tools</strong> and <strong>resources</strong>. 
-        When you connect Cursor or Claude Desktop to our MCP server with your API key, the AI can list your specs, read any section (overview, technical, design, market), and update content so you can say “use my existing spec” and the assistant has full context.
+        <strong>Model Context Protocol (MCP)</strong> is an open protocol that lets AI applications talk to external tools and data.
+        Specifys provides an MCP server that exposes Spec 2.0 and Workspace v2 as <strong>tools</strong> and <strong>resources</strong>.
+        When you connect Cursor, Claude Code, or Claude Desktop with your API key, the AI can list specs, read the visual brief, screen map, REQ-linked wireframes, and Control Plane state, then update living context so agents stay pinned to the current source of truth.
       </p>
       <div class="mcp-explained__box">
         <ul class="mcp-explained__points" role="list">
           <li class="mcp-point fade-in">One API key per user. Create it in <a href="{{ '/pages/profile.html' | relative_url }}">Profile</a> and add it to your MCP config.</li>
-          <li class="mcp-point fade-in">Works with Cursor and Claude Desktop. Your specs stay in Specifys; the AI accesses them in real time.</li>
-          <li class="mcp-point fade-in">Read and update overview, technical, design, and market sections so the AI and your spec stay in sync.</li>
+          <li class="mcp-point fade-in">Works with Cursor, Claude Code, and Claude Desktop. Spec 2.0 and Workspace stay in Specifys; the AI reads them in real time.</li>
+          <li class="mcp-point fade-in">Read and update Spec 2.0 screens, REQ-### items, and Workspace Control Plane context so the IDE and your spec stay in sync.</li>
         </ul>
       </div>
     </div>
@@ -69,18 +69,18 @@ keywords: MCP, Model Context Protocol, Cursor MCP, Claude Desktop, specifys inte
       <h2 class="section-title fade-in">All MCP commands</h2>
       <p class="section-intro fade-in">Click or hover a command to see what it does. If you don’t interact, explanations rotate automatically.</p>
       <div class="mcp-commands__buttons" role="tablist" aria-label="MCP commands">
-        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="list_my_specs" data-desc="List the current user's specifications (metadata: id, title, createdAt, status)." aria-selected="true">list_my_specs</button>
-        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="get_spec" data-desc="Get full spec document by specId (overview, technical, market, design, architecture when present).">get_spec</button>
-        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="get_spec_overview" data-desc="Get only the overview section of a spec by specId.">get_spec_overview</button>
-        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="get_spec_technical" data-desc="Get only the technical specification section of a spec by specId.">get_spec_technical</button>
-        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="get_spec_design" data-desc="Get only the design specification section of a spec by specId.">get_spec_design</button>
-        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="get_spec_architecture" data-desc="Get the architecture section of a spec by specId (Markdown + Mermaid).">get_spec_architecture</button>
-        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="get_spec_prompts" data-desc="Get prompt templates reference (overview, technical, market, design) used by Specifys.ai for generation.">get_spec_prompts</button>
-        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="update_spec_overview" data-desc="Update the overview section of a spec (by specId) with new content.">update_spec_overview</button>
-        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="update_spec_technical" data-desc="Update the technical specification section of a spec (by specId) with new content.">update_spec_technical</button>
-        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="update_spec_design" data-desc="Update the design specification section of a spec (by specId) with new content.">update_spec_design</button>
-        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="update_spec_market" data-desc="Update the market specification section of a spec (by specId) with new content.">update_spec_market</button>
-        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="update_spec_architecture" data-desc="Update the architecture section of a spec (by specId) with new content.">update_spec_architecture</button>
+        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="list_my_specs" data-desc="List the current user's Spec 2.0 specifications (metadata: id, title, createdAt, status)." aria-selected="true">list_my_specs</button>
+        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="get_spec" data-desc="Get the full Spec 2.0 document by specId, including brief, screens, requirements, and Workspace context when present.">get_spec</button>
+        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="get_spec_overview" data-desc="Get the Spec 2.0 visual brief / overview for a spec by specId.">get_spec_overview</button>
+        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="get_spec_technical" data-desc="Get technical and architecture context for a Spec 2.0 document by specId.">get_spec_technical</button>
+        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="get_spec_design" data-desc="Get screen, wireframe, and design context for a Spec 2.0 document by specId.">get_spec_design</button>
+        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="get_spec_architecture" data-desc="Get architecture context for a spec by specId (Markdown + Mermaid) for Workspace and IDE agents.">get_spec_architecture</button>
+        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="get_spec_prompts" data-desc="Get agent prompt templates used to keep Cursor, Claude Code, and Codex aligned to Spec 2.0 + Workspace.">get_spec_prompts</button>
+        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="update_spec_overview" data-desc="Update the Spec 2.0 brief / overview of a spec (by specId) with new content.">update_spec_overview</button>
+        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="update_spec_technical" data-desc="Update technical context of a spec (by specId) so Workspace and IDE agents stay current.">update_spec_technical</button>
+        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="update_spec_design" data-desc="Update Spec 2.0 screen and design context of a spec (by specId) with new content.">update_spec_design</button>
+        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="update_spec_market" data-desc="Update market and audience context of a spec (by specId) with new content.">update_spec_market</button>
+        <button type="button" class="mcp-cmd-btn" role="tab" data-cmd="update_spec_architecture" data-desc="Update architecture context of a spec (by specId) with new content.">update_spec_architecture</button>
       </div>
       <div class="mcp-commands__explanation" aria-live="polite">
         <span class="mcp-commands__explanation-label">What it does</span>
@@ -99,7 +99,7 @@ keywords: MCP, Model Context Protocol, Cursor MCP, Claude Desktop, specifys inte
             How does this save me time and make work more efficient? <i class="fa fa-chevron-down" aria-hidden="true"></i>
           </div>
           <div class="faq-answer">
-            You stop switching between the Specifys site and your editor. The AI has your spec in context instantly, so you can say "build the auth flow from my technical spec" or "update the overview with this change" without copying, pasting, or re-explaining. One source of truth stays in sync whether you edit in the browser or via the AI.
+            You stop switching between Specifys and your editor. The AI has Spec 2.0 and Workspace Control Plane context instantly, so you can say "implement REQ-003 on SCR-002" or "update the brief with this change" without copying, pasting, or re-explaining. One living source of truth stays in sync whether you edit in the browser or via the AI.
           </div>
         </div>
         <div class="faq-item fade-in">
@@ -115,7 +115,7 @@ keywords: MCP, Model Context Protocol, Cursor MCP, Claude Desktop, specifys inte
             Is the system bidirectional? Can I edit the spec on the site through Cursor or Claude? <i class="fa fa-chevron-down" aria-hidden="true"></i>
           </div>
           <div class="faq-answer">
-            Yes. MCP supports both read and update. The AI can change the overview, technical, design, market, or architecture sections of a spec via the update tools. Edits made in Cursor or Claude are saved to your spec on Specifys and appear in the <a href="{{ '/pages/spec-v2.html' | relative_url }}">Spec 2.0</a> and everywhere else you use that spec.
+            Yes. MCP supports both read and update. The AI can change the Spec 2.0 brief, screens, requirements, and related context via the update tools. Edits made in Cursor or Claude are saved on Specifys and appear in <a href="{{ '/pages/spec-v2.html' | relative_url }}">Spec 2.0</a> and <a href="{{ '/pages/workspace.html' | relative_url }}">Workspace v2</a>.
           </div>
         </div>
         <div class="faq-item fade-in">
@@ -185,7 +185,7 @@ keywords: MCP, Model Context Protocol, Cursor MCP, Claude Desktop, specifys inte
         "name": "Is the system bidirectional? Can I edit the spec on the site through Cursor or Claude?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. MCP supports both read and update. The AI can change the overview, technical, design, or market sections of a spec via the update tools. Edits made in Cursor or Claude are saved to your spec on Specifys and appear in the Spec Viewer and everywhere else you use that spec."
+          "text": "Yes. MCP supports both read and update. The AI can change the Spec 2.0 brief, screens, requirements, and related context via the update tools. Edits made in Cursor or Claude are saved on Specifys and appear in Spec 2.0 and Workspace v2."
         }
       },
       {

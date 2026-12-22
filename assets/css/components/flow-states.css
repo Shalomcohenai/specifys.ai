@@ -12,7 +12,7 @@
   border-radius: 14px;
   background: #fff;
   color: #171717;
-  font-family: "Montserrat", "Segoe UI", sans-serif;
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
   text-align: start;
 }
 
@@ -67,15 +67,15 @@
 }
 
 .flow-state__btn--primary {
-  background: #b33a00;
-  border-color: #b33a00;
+  background: #0F7A6C;
+  border-color: #0F7A6C;
   color: #fff;
 }
 
 .flow-state__btn--primary:hover,
 .flow-state__btn--secondary:hover {
-  background: #9a3412;
-  border-color: #9a3412;
+  background: #0F7A6C;
+  border-color: #0F7A6C;
   color: #fff;
 }
 
@@ -94,7 +94,7 @@
   background: #fff7f3;
   border: 1px solid #f0d2c4;
   color: #171717;
-  font-family: "Montserrat", "Segoe UI", sans-serif;
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
 }
 
 .flow-progress__title {
@@ -144,7 +144,7 @@
 .flow-loading__fill {
   display: block;
   height: 100%;
-  background: #b33a00;
+  background: #0F7A6C;
 }
 
 .flow-loading__fill {
@@ -166,7 +166,7 @@
 
 .flow-loading__label {
   margin: 0;
-  font-family: "Montserrat", "Segoe UI", sans-serif;
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
   font-size: 0.95rem;
   color: #333;
 }

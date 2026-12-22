@@ -179,8 +179,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{{ '/assets/images/favicon-32.png' | relative_url }}">
     <link rel="icon" type="image/png" sizes="16x16" href="{{ '/assets/images/favicon-16.png' | relative_url }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ '/assets/images/apple-touch-icon.png' | relative_url }}">
-    <link rel="mask-icon" href="{{ '/favicon.svg' | relative_url }}" color="#FF6B35">
-    <meta name="theme-color" content="#FF6B35">
+    <link rel="mask-icon" href="{{ '/favicon.svg' | relative_url }}" color="#0F7A6C">
+    <meta name="theme-color" content="#0F7A6C">
     <link rel="manifest" href="{{ '/site.webmanifest' | relative_url }}">
     
     {% assign perf_shell = page.perf_shell | default: layout.perf_shell %}
@@ -295,7 +295,7 @@
     
     <!-- Fonts - fewer weights; async stylesheet to unblock LCP text paint with system fallback -->
     <link rel="dns-prefetch" href="https://fonts.googleapis.com">
-    {% assign font_css_href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Montserrat:wght@400;600;700&display=swap' %}
+    {% assign font_css_href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap' %}
     <link rel="preload" as="style" href="{{ font_css_href }}">
     <link href="{{ font_css_href }}" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="{{ font_css_href }}" rel="stylesheet"></noscript>

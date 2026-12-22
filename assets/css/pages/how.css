@@ -1,35 +1,71 @@
-/* ============================================
-   How Page Specific Styles - Specifys.ai
-   ============================================
-   Styles specific to the how.html page
-   Extracted from main-compiled.css.backup.old
-*/
+/* How page — Emerald-Teal + IBM Plex (Sprint 7A) */
+
+.how-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #0F172A;
+  background: #FFFFFF;
+  box-sizing: border-box;
+}
+
+.how-page.page-top-spacer,
+.page-top-spacer.pt-8 {
+  padding-top: 2rem;
+}
+
+.how-page *,
+.how-page *::before,
+.how-page *::after {
+  box-sizing: border-box;
+}
+
+.how-page h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-align: left;
+  color: #0F172A;
+}
 
 .how-page h2 {
-  color: var(--orange-text, #9A3412);
+  color: #0F172A;
+  font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+  font-weight: 650;
+  margin: 2.5rem 0 0.85rem;
+  text-align: left;
 }
 
 .how-intro {
-  font-size: 1.2rem;
-  color: #666;
-  text-align: center;
-  max-width: 800px;
-  margin: 0 auto 50px;
-  line-height: 1.7;
-  font-family: "Inter", sans-serif;
+  font-size: 1.1rem;
+  color: #475569;
+  text-align: left;
+  max-width: 62ch;
+  margin: 0 0 2.5rem;
+  line-height: 1.65;
+}
+
+.how-overview p {
+  color: #475569;
+  line-height: 1.6;
+  max-width: 65ch;
 }
 
 .process-flow {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  gap: 24px;
-  margin: 0 auto 50px;
-  padding: 32px 40px;
-  background: linear-gradient(135deg, rgba(248, 248, 248, 0.95), rgba(233, 233, 233, 0.95));
-  border-radius: 20px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  max-width: 1100px;
+  gap: 1rem;
+  margin: 0 0 2.5rem;
+  padding: 1.75rem 1.5rem;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .process-step {
@@ -37,323 +73,253 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
-  max-width: 240px;
+  gap: 0.65rem;
+  max-width: 200px;
+  min-width: 140px;
+  flex: 1;
 }
 
 .process-step h3 {
-  font-size: 1.2rem;
+  font-size: 1.05rem;
   font-weight: 600;
-  color: #2f2f2f;
+  color: #0F172A;
   margin: 0;
-  font-family: "Montserrat", sans-serif;
 }
 
 .process-step p {
-  font-size: 0.98rem;
-  color: #555;
-  line-height: 1.6;
+  font-size: 0.9rem;
+  color: #475569;
+  line-height: 1.55;
   margin: 0;
-  font-family: "Inter", sans-serif;
+}
+
+.process-step code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.85em;
+  background: #ECFDF5;
+  color: #0B6156;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
 }
 
 .step-icon {
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  color: #9A3412;
-  font-size: 1.75rem;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  color: #0F7A6C;
+  font-size: 1.5rem;
 }
 
 .process-connector {
   display: flex;
   align-items: center;
-  gap: 10px;
-  color: #4d4d4d;
-  font-size: 1.4rem;
+  gap: 0.4rem;
+  color: #94a3b8;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  align-self: center;
 }
 
 .process-connector .connector-line {
   display: block;
-  width: 40px;
+  width: 28px;
   height: 2px;
-  background: linear-gradient(to right, rgba(153, 153, 153, 0.2), rgba(153, 153, 153, 0.6));
+  background: linear-gradient(to right, #E2E8F0, #94a3b8);
 }
 
-/* Track cards specific styles */
 .tracks-container {
   display: flex;
   flex-direction: row;
-  gap: 20px;
+  gap: 1.25rem;
   overflow-x: auto;
-  padding-bottom: 10px;
-  margin-bottom: 20px;
-  max-width: 1100px;
-  margin-left: auto;
-  margin-right: auto;
+  padding-bottom: 0.5rem;
+  margin-bottom: 1.5rem;
 }
 
 .track-card {
-  background: #fff;
-  border-radius: 10px;
-  padding: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  transition: transform 0.3s ease;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 1.25rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
   flex: 1;
-  min-width: 280px;
+  min-width: 260px;
   display: flex;
   flex-direction: column;
 }
 
 .track-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 
 .track-card h2 {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 700;
-  color: #9A3412;
-  margin-bottom: 15px;
-  font-family: "Montserrat", sans-serif;
+  color: #0F7A6C;
+  margin: 0 0 0.75rem;
 }
 
 .track-card p {
-  font-size: 1rem;
-  color: #666;
-  margin-bottom: 20px;
-  line-height: 1.6;
-  font-family: "Inter", sans-serif;
+  font-size: 0.95rem;
+  color: #475569;
+  margin: 0 0 1rem;
+  line-height: 1.55;
 }
 
 .track-card ul {
   list-style: none;
   padding: 0;
-  margin-bottom: 20px;
+  margin: 0 0 1rem;
   flex-grow: 1;
 }
 
 .track-card li {
-  font-size: 0.95rem;
-  color: #333;
-  margin-bottom: 10px;
+  font-size: 0.9rem;
+  color: #0F172A;
+  margin-bottom: 0.5rem;
   position: relative;
-  padding-left: 20px;
-  font-family: "Inter", sans-serif;
+  padding-left: 1.35rem;
 }
 
 .track-card li::before {
   content: "\f058";
   font-family: "Font Awesome 6 Free";
   font-weight: 900;
-  color: #9A3412;
+  color: #0F7A6C;
   position: absolute;
   left: 0;
   top: 2px;
 }
 
-/* Tools Section */
 .tools-section {
-  margin-top: 50px;
-  padding-top: 40px;
-  border-top: 2px solid #e9ecef;
-  max-width: 1200px;
-  margin-left: auto;
-  margin-right: auto;
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid #E2E8F0;
 }
 
 .tools-section h2 {
-  text-align: center;
-  color: #333;
-  margin-bottom: 20px;
-  font-size: 2rem;
-  font-family: "Montserrat", sans-serif;
-  font-weight: 700;
+  text-align: left;
+  color: #0F172A;
+  margin-bottom: 0.75rem;
 }
 
 .tools-section > p {
-  text-align: center;
-  color: #666;
-  margin-bottom: 40px;
-  font-size: 1.1rem;
-  max-width: 800px;
-  margin-left: auto;
-  margin-right: auto;
-  font-family: "Inter", sans-serif;
+  text-align: left;
+  color: #475569;
+  margin-bottom: 1.75rem;
+  font-size: 1.05rem;
+  max-width: 65ch;
   line-height: 1.6;
 }
 
 .tools-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-  gap: 30px;
-  margin-top: 30px;
-  max-width: 1100px;
-  margin-left: auto;
-  margin-right: auto;
-  padding: 0;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
   list-style: none;
+  padding: 0;
 }
 
 .tool-card {
-  background: #fff;
-  padding: 30px;
-  border-radius: 15px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.tool-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-}
-
-.tool-card.tools-map {
-  border-left: 5px solid #FF6B35;
-}
-
-.tool-card.tool-finder {
-  border-left: 5px solid #28a745;
-}
-
-.tool-card.spec-generator {
-  border-left: 5px solid #ffc107;
-}
-
-.tool-card.market-research {
-  border-left: 5px solid #dc3545;
-}
-
-.tool-icon {
-  font-size: 2.5rem;
-  margin-bottom: 20px;
-}
-
-.tool-icon.tools-map-icon {
-  color: #9A3412;
-}
-
-.tool-icon.tool-finder-icon {
-  color: #28a745;
-}
-
-.tool-icon.spec-generator-icon {
-  color: #7A5B00;
-}
-
-.tool-icon.market-research-icon {
-  color: #dc3545;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 1.25rem;
 }
 
 .tool-card h3 {
-  color: #333;
-  margin-bottom: 15px;
-  font-size: 1.4rem;
-  font-family: "Montserrat", sans-serif;
-  font-weight: 700;
+  margin: 0 0 0.5rem;
+  color: #0F172A;
+  font-size: 1.1rem;
 }
 
-.tool-card > p {
-  color: #666;
-  line-height: 1.6;
-  margin-bottom: 20px;
-  font-family: "Inter", sans-serif;
+.tool-card p {
+  margin: 0;
+  color: #475569;
+  font-size: 0.95rem;
+  line-height: 1.55;
 }
 
-.tool-card ul {
-  list-style: none;
-  padding: 0;
-  margin-bottom: 25px;
+.how-cta {
+  margin-top: 3rem;
+  padding: 1.75rem;
+  background: #ECFDF5;
+  border: 1px solid rgba(15, 122, 108, 0.25);
+  border-radius: 14px;
+  text-align: left;
 }
 
-.tool-card li {
-  margin-bottom: 8px;
-  color: #333;
-  position: relative;
-  padding-left: 20px;
-  font-family: "Inter", sans-serif;
+.how-cta h2 {
+  margin-top: 0;
 }
 
-.tool-card li i.fa-check {
-  position: absolute;
-  left: 0;
-  top: 2px;
-  color: #9A3412;
+.how-cta .hv-btn,
+.how-cta a.btn,
+.how-cta .cta-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.75rem;
+  padding: 0.7rem 1.25rem;
+  background: #0F7A6C;
+  color: #FFFFFF;
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+  border: none;
 }
 
-.tool-card.tools-map li i.fa-check {
-  color: #9A3412;
+.how-cta .hv-btn:hover,
+.how-cta a.btn:hover,
+.how-cta .cta-button:hover {
+  background: #0B6156;
+  color: #FFFFFF;
+  text-decoration: none;
 }
 
-.tool-card.tool-finder li i.fa-check {
-  color: #146c2e;
-}
-
-.tool-card.spec-generator li i.fa-check {
-  color: #7A5B00;
-}
-
-.tool-card.market-research li i.fa-check {
-  color: #dc3545;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .how-intro {
-    font-size: 1.1rem;
-    padding: 0 20px;
-  }
-  
+@media (max-width: 900px) {
   .process-flow {
-    flex-direction: column;
-    padding: 28px 24px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
   }
-  
+
   .process-connector {
-    flex-direction: column;
-    gap: 6px;
+    display: none;
   }
-  
-  .process-connector .connector-line {
-    width: 2px;
-    height: 32px;
-    background: linear-gradient(to bottom, rgba(153, 153, 153, 0.2), rgba(153, 153, 153, 0.6));
+
+  .process-step {
+    max-width: none;
+    flex: 1 1 40%;
   }
-  
+}
+
+@media (max-width: 768px) {
+  .how-page {
+    padding: 1.5rem 1rem 3rem;
+  }
+
   .tracks-container {
     flex-direction: column;
   }
-  
+
   .track-card {
-    min-width: 100%;
-  }
-  
-  .tools-grid {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-  
-  .tool-card {
-    padding: 20px;
+    min-width: 0;
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 390px) {
+  .how-page {
+    padding: 1.25rem 0.85rem 2.5rem;
+  }
+
   .process-step {
-    max-width: 100%;
-  }
-  
-  .tools-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .tool-card h3 {
-    font-size: 1.2rem;
+    flex: 1 1 100%;
   }
 }
-

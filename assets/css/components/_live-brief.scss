@@ -57,7 +57,7 @@
 
 /* Question detail in Live Brief - same style as typing mode */
 .live-brief-header .question-detail {
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   font-size: 16px;
   font-weight: 400;
   color: #cccccc;
@@ -82,7 +82,7 @@
 }
 
 .mode-label {
-  color: #FF6B35; /* Orange color for both sides */
+  color: #0F7A6C; /* Orange color for both sides */
   font-size: 0.9rem;
   font-weight: 500;
   transition: color 0.3s ease, background 0.3s ease;
@@ -93,12 +93,12 @@
 }
 
 .mode-label:hover {
-  color: #FF8551; /* Lighter orange on hover */
-  background: rgba(255, 107, 53, 0.1);
+  color: #0B6156; /* Lighter orange on hover */
+  background: rgba(15, 122, 108, 0.1);
 }
 
 .mode-label.active {
-  color: #FF6B35; /* Keep orange for active */
+  color: #0F7A6C; /* Keep orange for active */
   font-weight: 600;
 }
 
@@ -123,7 +123,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #FF6B35; /* Orange background always */
+  background-color: #0F7A6C; /* Orange background always */
   transition: 0.3s;
   border-radius: 26px;
 }
@@ -142,7 +142,7 @@
 }
 
 .mode-toggle-switch input:checked + .toggle-slider {
-  background-color: #FF6B35; /* Keep orange when checked */
+  background-color: #0F7A6C; /* Keep orange when checked */
 }
 
 .mode-toggle-switch input:checked + .toggle-slider:before {
@@ -150,11 +150,11 @@
 }
 
 .mode-toggle-switch:hover .toggle-slider {
-  background-color: #FF8551; /* Lighter orange on hover */
+  background-color: #0B6156; /* Lighter orange on hover */
 }
 
 .mode-toggle-switch input:checked:hover + .toggle-slider {
-  background-color: #FF8551;
+  background-color: #0B6156;
 }
 
 .live-brief-body {
@@ -194,19 +194,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #FF6B35; /* Orange color */
+  background: #0F7A6C; /* Orange color */
   border-radius: 50%;
   color: white;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.3);
   cursor: pointer;
   user-select: none;
 }
 
 .live-brief-microphone-icon:hover {
-  background: #FF8551; /* Lighter orange on hover */
+  background: #0B6156; /* Lighter orange on hover */
   transform: scale(1.05);
-  box-shadow: 0 4px 16px rgba(255, 107, 53, 0.4);
+  box-shadow: 0 4px 16px rgba(15, 122, 108, 0.4);
 }
 
 .live-brief-microphone-icon:active {
@@ -214,8 +214,8 @@
 }
 
 .live-brief-microphone-wrapper.recording .live-brief-microphone-icon {
-  background: #FF6B35; /* Keep orange when recording */
-  box-shadow: 0 4px 20px rgba(255, 107, 53, 0.6);
+  background: #0F7A6C; /* Keep orange when recording */
+  box-shadow: 0 4px 20px rgba(15, 122, 108, 0.6);
   transform: scale(1.1);
 }
 
@@ -233,7 +233,7 @@
   transform: translate(-50%, -50%);
   width: 80px;
   height: 80px;
-  border: 2px solid #FF6B35; /* Orange color */
+  border: 2px solid #0F7A6C; /* Orange color */
   border-radius: 50%;
   opacity: 0;
   pointer-events: none;
@@ -258,7 +258,7 @@
 }
 /* Adjust ripple intensity based on amplitude */
 .live-brief-microphone-wrapper.recording .live-brief-ripple-ring {
-  border-color: #FF6B35; /* Orange color */
+  border-color: #0F7A6C; /* Orange color */
   animation: ripple 2s ease-out infinite;
   animation-duration: calc(2s / (1 + var(--amplitude, 0.5)));
 }
@@ -328,14 +328,14 @@
 }
 
 .live-brief-btn-primary {
-  background: #FF6B35;
+  background: #0F7A6C;
   color: #ffffff;
 }
 
 .live-brief-btn-primary:hover:not(:disabled) {
-  background: #FF8551;
+  background: #0B6156;
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.4);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.4);
 }
 
 .live-brief-btn-primary:disabled {
@@ -356,14 +356,14 @@
 }
 
 .live-brief-btn-stop {
-  background: #FF6B35; /* Changed from red to orange */
+  background: #0F7A6C; /* Changed from red to orange */
   color: #ffffff;
 }
 
 .live-brief-btn-stop:hover:not(:disabled) {
-  background: #FF8551; /* Lighter orange on hover */
+  background: #0B6156; /* Lighter orange on hover */
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.4);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.4);
 }
 
 .live-brief-error {

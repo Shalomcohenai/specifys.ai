@@ -4,8 +4,8 @@
   --sv-tour-z-overlay: 10040;
   --sv-tour-z-spotlight: 10041;
   --sv-tour-z-card: 10050;
-  --sv-tour-accent: #ff6b35;
-  --sv-tour-accent-soft: #ff8551;
+  --sv-tour-accent: #0F7A6C;
+  --sv-tour-accent-soft: #0B6156;
   --sv-tour-ink: #0f172a;
   --sv-tour-muted: #64748b;
   --sv-tour-surface: #ffffff;
@@ -106,7 +106,7 @@
 .sv-tour-skip:hover,
 .sv-tour-skip:focus-visible {
   color: var(--sv-tour-ink);
-  outline: 2px solid rgba(255, 107, 53, 0.35);
+  outline: 2px solid rgba(15, 122, 108, 0.35);
   outline-offset: 2px;
 }
 
@@ -169,7 +169,7 @@
 .sv-tour-btn:hover,
 .sv-tour-btn:focus-visible {
   background: #f1f5f9;
-  outline: 2px solid rgba(255, 107, 53, 0.35);
+  outline: 2px solid rgba(15, 122, 108, 0.35);
   outline-offset: 2px;
 }
 

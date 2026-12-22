@@ -7,7 +7,7 @@
   --ide-surface: #ffffff;
   --ide-soft: #f8fafc;
   --ide-code: #0b1220;
-  --ide-accent: #ff6b35;
+  --ide-accent: #0F7A6C;
   --ide-accent-soft: #fff4ef;
   max-width: 920px;
   margin: 0 auto;
@@ -124,7 +124,7 @@
   height: 1.65rem;
   border-radius: 999px;
   background: var(--ide-accent-soft);
-  color: #9a3412;
+  color: #0F7A6C;
   font-weight: 700;
   font-size: 0.9rem;
   display: inline-flex;
