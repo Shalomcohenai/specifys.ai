@@ -2,6 +2,8 @@
  * Cross-navigation helpers between Spec 2.0 and Workspace v2.
  */
 
+import { isKnownSpecExample, templateIdForSpec } from './handoff-map.js';
+
 /**
  * @param {URLSearchParams|string|object|null|undefined} search
  * @returns {URLSearchParams}
@@ -36,14 +38,34 @@ export function preserveDemoFlags(target, source) {
 }
 
 /**
+ * Ensure demo mode for catalog examples so Workspace never fires unauthenticated 401s.
+ * @param {URLSearchParams} params
+ * @param {string|null|undefined} specId
+ * @param {URLSearchParams} source
+ */
+function ensureDemoHandoff(params, specId, source) {
+  preserveDemoFlags(params, source);
+  if (params.get('e2e') !== '1' && (isDemoMode(source) || isKnownSpecExample(specId))) {
+    params.set('demo', '1');
+  }
+  const templateId = templateIdForSpec(specId);
+  if (templateId && isKnownSpecExample(specId) && !params.get('template')) {
+    // Optional hint for Workspace boot; id remains the Spec example id.
+    params.set('template', templateId);
+  }
+  return params;
+}
+
+/**
  * @param {string} [specId]
  * @param {URLSearchParams|string|object} [currentSearch]
  * @returns {string}
  */
 export function buildWorkspaceUrl(specId, currentSearch) {
+  const source = asSearchParams(currentSearch);
   const params = new URLSearchParams();
   if (specId) params.set('id', String(specId));
-  preserveDemoFlags(params, asSearchParams(currentSearch));
+  ensureDemoHandoff(params, specId, source);
   const qs = params.toString();
   return qs ? `/pages/workspace.html?${qs}` : '/pages/workspace.html';
 }
@@ -54,9 +76,10 @@ export function buildWorkspaceUrl(specId, currentSearch) {
  * @returns {string}
  */
 export function buildSpecV2Url(specId, currentSearch) {
+  const source = asSearchParams(currentSearch);
   const params = new URLSearchParams();
   if (specId) params.set('id', String(specId));
-  preserveDemoFlags(params, asSearchParams(currentSearch));
+  ensureDemoHandoff(params, specId, source);
   const qs = params.toString();
   return qs ? `/pages/spec-v2.html?${qs}` : '/pages/spec-v2.html';
 }

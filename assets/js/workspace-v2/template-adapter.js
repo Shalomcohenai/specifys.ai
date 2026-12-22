@@ -96,6 +96,23 @@ export function adaptTemplateToWorkspace(templateId, overrides = {}) {
               ? proposed.acceptanceCriteria
               : [],
             status: 'Approved'
+          },
+          impactAnalysis: proposed.impactAnalysis || {
+            risk: proposed.risk || 'medium',
+            affectedRequirements: [proposed.requirementId || proposed.reqId].filter(Boolean),
+            affectedTasks: (cloned.tasks || [])
+              .filter((t) =>
+                (t.reqIds || t.requirementIds || []).includes(
+                  proposed.requirementId || proposed.reqId
+                )
+              )
+              .map((t) => t.id),
+            summary:
+              proposed.impactSummary ||
+              proposed.summary ||
+              'Review before merging into the living board.',
+            recommendedAction:
+              proposed.recommendedAction || 'Approve to apply and snapshot a version, or Reject.'
           }
         }
       ]

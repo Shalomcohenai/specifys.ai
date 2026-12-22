@@ -7,10 +7,11 @@ test.describe('Workspace v2 control plane', () => {
     context
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
-    await page.goto(`${baseURL}/pages/workspace.html?id=demo-relaydesk&e2e=1&view=mission-control`);
+    await page.goto(`${baseURL}/pages/workspace.html?id=template-saas-mvp&e2e=1&view=mission-control`);
 
     await expect(page.getByTestId('workspace-root')).toBeVisible();
-    await expect(page.getByTestId('workspace-title')).toContainText('RelayDesk');
+    await expect(page.getByTestId('workspace-title')).toContainText(/LaunchPad|SaaS/i);
+    await expect(page.locator('body')).not.toContainText(/relaydesk/i);
     await expect(page.getByTestId('mission-control')).toBeVisible();
     await expect(page.getByTestId('traceability-matrix')).toBeVisible();
     await expect(page.getByTestId('coverage-stat')).toContainText('%');
@@ -54,13 +55,13 @@ test.describe('Workspace v2 control plane', () => {
       /cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?.*config=/
     );
 
-    await page.getByRole('button', { name: 'claude' }).click();
+    await page.getByRole('button', { name: 'Claude Code' }).click();
     await expect(page.getByTestId('claude-command')).toContainText('claude mcp add --transport http');
 
-    await page.getByRole('button', { name: 'vscode' }).click();
+    await page.getByRole('button', { name: 'VS Code' }).click();
     await expect(page.getByTestId('vscode-mcp')).toContainText('mcpServers');
 
-    await page.getByRole('button', { name: 'windsurf' }).click();
+    await page.getByRole('button', { name: 'Windsurf' }).click();
     await expect(page.getByTestId('windsurf-mcp')).toContainText('mcpServers');
   });
 

@@ -27,7 +27,7 @@ function isFallbackStatus(status) {
 export function createApiClient(options = {}) {
   const state = {
     baseUrl: resolveBaseUrl(options.baseUrl),
-    getToken: options.getToken || null,
+    getToken: options.getAuthToken || options.getToken || null,
     forceDemo: Boolean(options.forceDemo),
     fetchImpl: options.fetchImpl || (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null),
     storage: options.storage || (typeof localStorage !== 'undefined' ? localStorage : null),
@@ -104,7 +104,7 @@ export function createApiClient(options = {}) {
   }
 
   async function getWorkspace(specId) {
-    const id = specId || 'demo-relaydesk';
+    const id = specId || 'template-saas-mvp';
     const local = readLocal(id);
     const result = await request(paths.workspace(id), { method: 'GET' });
     if (result.ok && result.data) {
@@ -112,9 +112,10 @@ export function createApiClient(options = {}) {
       writeLocal(id, workspace);
       return { workspace, source: 'api', fallback: false };
     }
-    if (local) {
+    if (local && !state.forceDemo) {
       return { workspace: local, source: 'local', fallback: true, reason: result.reason };
     }
+    // Demo / known examples: always prefer clean template mapping over stale RelayDesk local cache.
     const workspace = createDemoWorkspace(id);
     writeLocal(id, workspace);
     return { workspace, source: 'demo', fallback: true, reason: result.reason || 'demo' };
@@ -420,10 +421,31 @@ export function createApiClient(options = {}) {
       `Compiled locally because /api/v2/workspace/${specId}/tasks/${taskId}/compile-prompt was unavailable.`
     ].join('\n');
 
+    const rulesFile =
+      ide === 'cursor'
+        ? {
+            path: '.cursor/rules/specifys.mdc',
+            content: [
+              '---',
+              `description: Specifys rules for ${local.title || specId}`,
+              'globs:',
+              'alwaysApply: true',
+              '---',
+              '',
+              `# ${local.title || 'Spec'}`,
+              '',
+              executionBrief,
+              ''
+            ].join('\n')
+          }
+        : null;
+
+    const estimatedTokens = Math.max(1, Math.round(executionBrief.length / 4));
+
     return {
       executionBrief,
-      rulesFile: null,
-      meta: { ide, mode: 'demo-fallback' },
+      rulesFile,
+      meta: { ide, mode: 'demo-fallback', estimatedTokens },
       source: 'demo',
       fallback: true,
       reason: result.reason || 'demo'

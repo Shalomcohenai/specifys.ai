@@ -14,11 +14,19 @@ import { renderApiExplorerHtml } from './api-explorer.js';
 import { renderRequirementsHtml } from './requirements-view.js';
 import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js';
 import { renderGtmAddonHtml } from './gtm-addon.js';
-import { renderUpgradeBannerHtml } from './upgrade-banner.js';
 import { buildWorkspaceUrl, isDemoMode } from './nav-links.js';
 import { adaptSpecV2Example } from './example-adapter.js';
 import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js';
 import { createSpecV2Telemetry } from '../telemetry/spec-v2-telemetry.js';
+import {
+  ensureAuthSession,
+  getAuthToken,
+  getCurrentUser,
+  onAuthChange,
+  renderAuthControlsHtml,
+  signOut,
+  startSignIn
+} from './auth-session.js';
 
 export const TABS = [
   { id: 'overview', label: 'Brief + Map' },
@@ -75,7 +83,8 @@ export function createSpecV2App(root, options = {}) {
     options.api ||
     createSpecV2Api({
       ...(options.apiOptions || {}),
-      forceDemo: options.forceDemo === true || boot.demo
+      forceDemo: options.forceDemo === true || boot.demo,
+      getAuthToken: options.getAuthToken || getAuthToken
     });
   const telemetry = options.telemetry || createSpecV2Telemetry(options.telemetryOptions || {});
   const examples = listSpecV2Examples();
@@ -85,20 +94,28 @@ export function createSpecV2App(root, options = {}) {
   let activeTab = TABS.some((t) => t.id === boot.tab) ? boot.tab : 'overview';
   /** @type {{type: string, id: string}|null} */
   let selection = null;
+  /** @type {string|null} */
+  let activeScreenId = null;
   let wireframeState = 'default';
   let apiQuery = '';
   let apiMethod = '';
   let reqQuery = '';
   let reqStatus = '';
   let sourceLabel = 'demo';
-  let upgradeBusy = false;
   let gtmBusy = false;
   let generateBusy = false;
   let wireframeBusy = false;
-  let upgradeMessage = null;
   let modalOpen = false;
+  /** @type {'form'|'signin'} */
+  let modalMode = 'form';
+  /** @type {{idea: string, title: string}|null} */
+  let pendingNewSpec = null;
+  /** @type {object|null} */
+  let authUser = getCurrentUser();
   /** @type {(() => void)|null} */
   let detachPan = null;
+  /** @type {(() => void)|null} */
+  let detachAuth = null;
 
   function trackSafe(fn) {
     try {
@@ -115,7 +132,10 @@ export function createSpecV2App(root, options = {}) {
 
   function selectedScreen() {
     if (!spec) return null;
-    const id = selection?.type === 'screen' ? selection.id : spec.screens?.[0]?.id;
+    const id =
+      activeScreenId ||
+      (selection?.type === 'screen' ? selection.id : null) ||
+      spec.screens?.[0]?.id;
     return (spec.screens || []).find((s) => s.id === id) || null;
   }
 
@@ -141,6 +161,28 @@ export function createSpecV2App(root, options = {}) {
 
   function modalHtml() {
     if (!modalOpen) return '';
+    if (modalMode === 'signin') {
+      return `
+      <div class="s2-modal" data-testid="new-spec-modal" role="dialog" aria-modal="true" aria-labelledby="s2-new-spec-title">
+        <div class="s2-modal__dialog">
+          <header class="s2-modal__header">
+            <h2 id="s2-new-spec-title">Sign in to generate</h2>
+            <button type="button" class="s2-icon-btn" data-action="close-modal" aria-label="Close">×</button>
+          </header>
+          <div class="s2-modal__body" data-testid="new-spec-signin-banner">
+            <p class="s2-signin-banner__lead">Sign in to generate your live AI Spec 2.0</p>
+            <p class="s2-muted">Live generation needs your Specifys account. Or try an honest interactive preview tailored to your idea — never a silent Pipeflow CRM clone.</p>
+            <footer class="s2-modal__footer s2-modal__footer--stack">
+              <button type="button" class="s2-btn s2-btn-primary" data-action="sign-in" data-testid="new-spec-sign-in">Sign In</button>
+              <button type="button" class="s2-btn s2-btn-ghost" data-action="try-preview" data-testid="try-interactive-preview">
+                Try Interactive Preview
+              </button>
+              <button type="button" class="s2-btn s2-btn-ghost" data-action="close-modal">Cancel</button>
+            </footer>
+          </div>
+        </div>
+      </div>`;
+    }
     return `
       <div class="s2-modal" data-testid="new-spec-modal" role="dialog" aria-modal="true" aria-labelledby="s2-new-spec-title">
         <div class="s2-modal__dialog">
@@ -151,11 +193,11 @@ export function createSpecV2App(root, options = {}) {
           <form class="s2-modal__body" data-action="submit-new-spec">
             <label class="s2-field">
               <span>Product idea</span>
-              <textarea name="idea" rows="4" required placeholder="Describe the product you want to specify…" data-testid="new-spec-idea"></textarea>
+              <textarea name="idea" rows="4" required placeholder="Describe the product you want to specify…" data-testid="new-spec-idea">${escapeHtml(pendingNewSpec?.idea || '')}</textarea>
             </label>
             <label class="s2-field">
               <span>Title (optional)</span>
-              <input type="text" name="title" placeholder="e.g. Pipeflow CRM" data-testid="new-spec-title-input" />
+              <input type="text" name="title" placeholder="e.g. LaunchPad CRM" data-testid="new-spec-title-input" value="${escapeHtml(pendingNewSpec?.title || '')}" />
             </label>
             <footer class="s2-modal__footer">
               <button type="button" class="s2-btn s2-btn-ghost" data-action="close-modal">Cancel</button>
@@ -185,12 +227,13 @@ export function createSpecV2App(root, options = {}) {
           <div class="s2-topbar-meta">
             <span class="s2-pill" data-role="source-pill" data-testid="spec-source">source</span>
             <span class="s2-pill s2-pill-muted" data-role="spec-id" data-testid="spec-id"></span>
+            <div class="s2-auth-slot" data-role="auth-slot">${renderAuthControlsHtml(authUser)}</div>
             <button type="button" class="s2-btn s2-btn-ghost" data-action="open-new-spec" data-testid="new-spec-btn">New Spec 2.0</button>
             <a class="s2-btn s2-btn-primary" data-action="open-control-plane" data-testid="top-open-workspace" href="${escapeHtml(workspaceHref())}">Open in Control Plane Workspace</a>
           </div>
         </header>
         ${exampleSwitcherHtml()}
-        <div data-role="upgrade-slot"></div>
+        <div data-role="preview-slot"></div>
         <nav class="s2-tabs" role="tablist" aria-label="Spec 2.0 views">${tabs}</nav>
         <div class="s2-main" data-role="main" role="tabpanel" data-testid="spec-v2-main"></div>
         <div class="s2-toast" data-role="toast" data-testid="spec-v2-toast" hidden></div>
@@ -226,7 +269,8 @@ export function createSpecV2App(root, options = {}) {
     switch (activeTab) {
       case 'wireframes':
         return renderWireframeHtml(selectedScreen(), wireframeState, selectedRequirement(), {
-          regenerating: wireframeBusy
+          regenerating: wireframeBusy,
+          screens: spec.screens || []
         });
       case 'architecture':
         return renderArchitectureHtml(spec.architecture, spec.dataModels);
@@ -256,25 +300,34 @@ export function createSpecV2App(root, options = {}) {
     }
   }
 
+  function previewBannerHtml() {
+    if (!spec?.preview && !spec?.meta?.previewNotice) return '';
+    return `
+      <div class="s2-preview-banner" data-testid="preview-banner" role="status">
+        <p>${escapeHtml(spec.meta?.previewNotice || 'Interactive preview — sign in to generate your live AI Spec 2.0')}</p>
+        <button type="button" class="s2-btn s2-btn-primary" data-action="sign-in" data-testid="preview-sign-in">Sign In</button>
+      </div>`;
+  }
+
   function paint() {
     const title = qs(root, '[data-role="spec-title"]');
     const sourcePill = qs(root, '[data-role="source-pill"]');
     const specIdEl = qs(root, '[data-role="spec-id"]');
-    const upgradeSlot = qs(root, '[data-role="upgrade-slot"]');
+    const previewSlot = qs(root, '[data-role="preview-slot"]');
+    const authSlot = qs(root, '[data-role="auth-slot"]');
     const main = qs(root, '[data-role="main"]');
     const modalSlot = qs(root, '[data-role="modal-slot"]');
     const topWorkspace = qs(root, '[data-testid="top-open-workspace"]');
 
     if (title) title.textContent = spec?.title || 'Untitled Spec 2.0';
-    if (sourcePill) sourcePill.textContent = sourceLabel === 'api' ? 'Live API' : 'Demo mode';
+    if (sourcePill) {
+      sourcePill.textContent =
+        sourceLabel === 'api' ? 'Live API' : spec?.preview ? 'Interactive preview' : 'Demo mode';
+    }
     if (specIdEl) specIdEl.textContent = spec?.id || '';
     if (topWorkspace) topWorkspace.setAttribute('href', workspaceHref());
-    if (upgradeSlot) {
-      setHtml(
-        upgradeSlot,
-        renderUpgradeBannerHtml(spec || {}, { busy: upgradeBusy, message: upgradeMessage })
-      );
-    }
+    if (authSlot) setHtml(authSlot, renderAuthControlsHtml(authUser));
+    if (previewSlot) setHtml(previewSlot, previewBannerHtml());
     if (modalSlot) setHtml(modalSlot, modalHtml());
 
     const switcher = qs(root, '[data-testid="example-switcher"]');
@@ -329,29 +382,6 @@ export function createSpecV2App(root, options = {}) {
     }
   }
 
-  async function onUpgrade() {
-    if (!spec || upgradeBusy) return;
-    trackSafe(() =>
-      telemetry.trackSpecV2LegacyUpgradeClicked({ spec_id: spec.id, source: sourceLabel })
-    );
-    upgradeBusy = true;
-    upgradeMessage = null;
-    paint();
-    const result = await api.upgradeLegacySpec(spec.id);
-    spec = result.spec;
-    sourceLabel = result.source;
-    upgradeBusy = false;
-    upgradeMessage = result.source === 'demo' ? 'Upgraded in demo mode (API offline).' : 'Upgrade complete.';
-    trackSafe(() =>
-      telemetry.trackSpecV2LegacyUpgradeCompleted({
-        spec_id: spec.id,
-        source: result.source
-      })
-    );
-    paint();
-    showToast(upgradeMessage);
-  }
-
   async function onGenerateGtm() {
     if (!spec || gtmBusy) return;
     trackSafe(() =>
@@ -386,24 +416,45 @@ export function createSpecV2App(root, options = {}) {
     showToast(result.source === 'demo' ? 'Wireframe refreshed (demo)' : 'Wireframe regenerated');
   }
 
+  async function runGenerateSpec({ idea, title }, { previewOnly = false } = {}) {
+    if (generateBusy || !idea) return;
+    generateBusy = true;
+    paint();
+    const result = previewOnly
+      ? await api.generateSpec({ idea, title: title || undefined })
+      : await api.generateSpec({ idea, title: title || undefined });
+    // When signed out we only reach here via Try Interactive Preview (forceDemo or offline).
+    spec = result.spec;
+    sourceLabel = result.source;
+    api.seedCache(spec);
+    generateBusy = false;
+    modalOpen = false;
+    modalMode = 'form';
+    pendingNewSpec = null;
+    activeTab = 'overview';
+    selection = null;
+    paint();
+    showToast(
+      result.preview || result.source === 'demo'
+        ? 'Interactive preview ready — sign in for live AI'
+        : 'Spec generated'
+    );
+  }
+
   async function onGenerateSpec(form) {
     if (generateBusy) return;
     const data = new FormData(form);
     const idea = String(data.get('idea') || '').trim();
     const title = String(data.get('title') || '').trim();
     if (!idea) return;
-    generateBusy = true;
-    paint();
-    const result = await api.generateSpec({ idea, title: title || undefined });
-    spec = result.spec;
-    sourceLabel = result.source;
-    api.seedCache(spec);
-    generateBusy = false;
-    modalOpen = false;
-    activeTab = 'overview';
-    selection = null;
-    paint();
-    showToast(result.source === 'demo' ? 'Spec generated (demo fallback)' : 'Spec generated');
+    pendingNewSpec = { idea, title };
+    if (!authUser) {
+      // Never silently clone Pipeflow — show Sign-In + optional Interactive Preview.
+      modalMode = 'signin';
+      paint();
+      return;
+    }
+    await runGenerateSpec(pendingNewSpec);
   }
 
   function loadExample(exampleId) {
@@ -443,6 +494,9 @@ export function createSpecV2App(root, options = {}) {
     switch (action) {
       case 'set-tab': {
         activeTab = target.getAttribute('data-tab') || 'overview';
+        if (activeTab === 'wireframes') {
+          ensureWireframeSelection();
+        }
         paint();
         trackSafe(() =>
           telemetry.trackSpecV2ViewSwitched(TAB_TO_TELEMETRY_VIEW[activeTab] || 'brief_map', {
@@ -454,8 +508,10 @@ export function createSpecV2App(root, options = {}) {
       }
       case 'select-screen': {
         const id = target.getAttribute('data-entity-id');
+        activeScreenId = id;
         selection = { type: 'screen', id };
         activeTab = 'wireframes';
+        ensureWireframeSelection();
         paint();
         trackSafe(() =>
           telemetry.trackSpecV2ScreenSelected({ spec_id: spec?.id, screen_id: id })
@@ -516,9 +572,6 @@ export function createSpecV2App(root, options = {}) {
         reqStatus = target.value || '';
         paint();
         break;
-      case 'upgrade-legacy':
-        onUpgrade();
-        break;
       case 'generate-gtm':
         onGenerateGtm();
         break;
@@ -530,11 +583,28 @@ export function createSpecV2App(root, options = {}) {
         break;
       case 'open-new-spec':
         modalOpen = true;
+        modalMode = 'form';
+        pendingNewSpec = null;
         paint();
         break;
       case 'close-modal':
         modalOpen = false;
+        modalMode = 'form';
         paint();
+        break;
+      case 'sign-in':
+        startSignIn();
+        break;
+      case 'sign-out':
+        signOut().then(() => {
+          authUser = null;
+          paint();
+        });
+        break;
+      case 'try-preview':
+        if (pendingNewSpec?.idea) {
+          runGenerateSpec(pendingNewSpec, { previewOnly: true });
+        }
         break;
       case 'load-example':
         loadExample(target.getAttribute('data-example-id'));
@@ -552,6 +622,28 @@ export function createSpecV2App(root, options = {}) {
         break;
     }
     event?.preventDefault?.();
+  }
+
+  function ensureWireframeSelection() {
+    const screen = selectedScreen() || spec?.screens?.[0];
+    if (!screen) return;
+    activeScreenId = screen.id;
+    if (selection?.type === 'requirement') {
+      const stillLinked =
+        (screen.requirementIds || []).includes(selection.id) ||
+        (screen.wireframe?.components || []).some((c) =>
+          (c.requirementIds || []).includes(selection.id)
+        );
+      if (stillLinked) return;
+    }
+    const firstReq =
+      screen.requirementIds?.[0] ||
+      screen.wireframe?.components?.find((c) => c.requirementIds?.length)?.requirementIds?.[0];
+    if (firstReq) {
+      selection = { type: 'requirement', id: firstReq };
+    } else if (selection?.type !== 'screen') {
+      selection = { type: 'screen', id: screen.id };
+    }
   }
 
   function bindEvents() {
@@ -604,18 +696,39 @@ export function createSpecV2App(root, options = {}) {
       event.preventDefault();
       onGenerateSpec(form);
     });
+
+    if (typeof globalThis.document !== 'undefined') {
+      globalThis.document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        if (!modalOpen) return;
+        modalOpen = false;
+        modalMode = 'form';
+        paint();
+      });
+    }
   }
 
   async function bootApp() {
     renderShell();
     bindEvents();
+    // Auth is best-effort and must not block demo/E2E boot when Firebase CDN is slow.
+    ensureAuthSession()
+      .then(() =>
+        onAuthChange((user) => {
+          authUser = user;
+          paint();
+        })
+      )
+      .then((unsub) => {
+        detachAuth = unsub;
+        authUser = getCurrentUser();
+        paint();
+      })
+      .catch(() => {});
     const result = await api.getSpec(boot.specId);
     spec = result.spec;
     sourceLabel = result.source;
-    if (boot.legacyDemo) {
-      spec = { ...spec, legacyAvailable: true, upgraded: false };
-      api.seedCache(spec);
-    }
+    // legacy=1 no longer surfaces upgrade UI (founder directive).
     paint();
     trackSafe(() =>
       telemetry.trackSpecV2Opened({
@@ -634,13 +747,16 @@ export function createSpecV2App(root, options = {}) {
       spec,
       activeTab,
       selection,
+      activeScreenId,
       wireframeState,
       sourceLabel,
       apiQuery,
       apiMethod,
       reqQuery,
       reqStatus,
-      modalOpen
+      modalOpen,
+      modalMode,
+      authUser
     }),
     setTab: (tabId) => {
       activeTab = tabId;

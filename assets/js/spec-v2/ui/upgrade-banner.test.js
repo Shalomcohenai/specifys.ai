@@ -3,15 +3,13 @@ import assert from 'node:assert/strict';
 
 import { shouldShowUpgradeBanner, renderUpgradeBannerHtml } from './upgrade-banner.js';
 
-test('upgrade banner shows only when legacyAvailable and not upgraded', () => {
-  assert.equal(shouldShowUpgradeBanner({ legacyAvailable: true, upgraded: false }), true);
+test('legacy upgrade banner stays retired (never shown)', () => {
+  assert.equal(shouldShowUpgradeBanner({ legacyAvailable: true, upgraded: false }), false);
   assert.equal(shouldShowUpgradeBanner({ legacyAvailable: true, upgraded: true }), false);
   assert.equal(shouldShowUpgradeBanner({ legacyAvailable: false, upgraded: false }), false);
 });
 
-test('renderUpgradeBannerHtml includes 1-click CTA when needed', () => {
-  const html = renderUpgradeBannerHtml({ legacyAvailable: true, upgraded: false });
-  assert.match(html, /Upgrade Legacy Spec to Spec 2\.0 \(1 Click\)/);
-  assert.match(html, /data-action="upgrade-legacy"/);
+test('renderUpgradeBannerHtml always returns empty', () => {
+  assert.equal(renderUpgradeBannerHtml({ legacyAvailable: true, upgraded: false }), '');
   assert.equal(renderUpgradeBannerHtml({ legacyAvailable: true, upgraded: true }), '');
 });

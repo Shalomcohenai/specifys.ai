@@ -4,25 +4,33 @@ import assert from 'node:assert/strict';
 import { createSpecV2Api } from './spec-v2-api.js';
 import { createDemoSpecV2 } from './demo-data.js';
 
-test('getSpec falls back to embedded demo when API is offline', async () => {
+test('resolveSpecV2BaseUrl defaults to Render backend', async () => {
+  const { resolveSpecV2BaseUrl } = await import('./spec-v2-api.js');
+  assert.equal(resolveSpecV2BaseUrl(''), 'https://specifys-ai-backend.onrender.com');
+  assert.equal(resolveSpecV2BaseUrl('https://example.test/'), 'https://example.test');
+});
+
+test('getSpec falls back to clean catalog demo when API is offline', async () => {
   const api = createSpecV2Api({
     fetchImpl: async () => {
       throw new Error('network down');
     }
   });
-  const result = await api.getSpec('demo-relaydesk-v2');
+  const result = await api.getSpec('saas-crm');
   assert.equal(result.source, 'demo');
   assert.equal(result.usedFallback, true);
   assert.equal(result.spec.version, '2.0');
   assert.ok(result.spec.screens.length >= 3);
   assert.ok(result.spec.requirements.some((r) => r.id.startsWith('REQ-')));
+  assert.doesNotMatch(JSON.stringify(result.spec), /relaydesk/i);
 });
 
 test('getSpec uses live API payload when available', async () => {
   const live = { ...createDemoSpecV2(), id: 'live-1', title: 'Live Spec' };
   const api = createSpecV2Api({
+    baseUrl: 'https://example.test',
     fetchImpl: async (url) => {
-      assert.match(url, /\/api\/v2\/specs\/live-1$/);
+      assert.match(url, /^https:\/\/example\.test\/api\/v2\/specs\/live-1$/);
       return {
         ok: true,
         async json() {
@@ -46,38 +54,45 @@ test('upgradeLegacySpec demo fallback marks upgraded true', async () => {
     }
   });
   api.seedCache({ ...createDemoSpecV2(), legacyAvailable: true, upgraded: false });
-  const result = await api.upgradeLegacySpec('demo-relaydesk-v2');
+  const result = await api.upgradeLegacySpec('saas-crm');
   assert.equal(result.source, 'demo');
   assert.equal(result.spec.upgraded, true);
-  assert.equal(result.spec.legacyAvailable, true);
 });
 
-test('generateGoToMarket demo fallback returns channels and geoSeo', async () => {
+test('generateGoToMarket demo fallback returns distinct pillars and tactics', async () => {
   const offline = createSpecV2Api({
     fetchImpl: async () => {
       throw new Error('offline');
     }
   });
   offline.seedCache(createDemoSpecV2());
-  const result = await offline.generateGoToMarket('demo-relaydesk-v2');
+  const result = await offline.generateGoToMarket('saas-crm');
   assert.equal(result.source, 'demo');
   assert.ok(result.goToMarket.channels.length);
   assert.ok(result.goToMarket.geoSeo.primaryQueries.length);
+  assert.ok(result.goToMarket.geoSeo.contentPillars.length);
+  const queries = new Set(result.goToMarket.geoSeo.primaryQueries.map((q) => q.toLowerCase()));
+  for (const pillar of result.goToMarket.geoSeo.contentPillars) {
+    assert.equal(queries.has(String(pillar).toLowerCase()), false);
+  }
+  assert.ok(result.goToMarket.launchPlan.every((p) => (p.tactics || []).length > 0));
 });
 
-test('generateSpec demo fallback returns a Spec 2.0 document', async () => {
+test('generateSpec demo fallback returns honest preview (never Pipeflow clone)', async () => {
   const api = createSpecV2Api({ forceDemo: true });
   const result = await api.generateSpec({ idea: 'Habit tracker for remote teams', title: 'Pulse Habit' });
   assert.equal(result.source, 'demo');
   assert.match(result.spec.title, /Pulse Habit/);
+  assert.equal(result.spec.preview, true);
   assert.ok(result.spec.screens?.length);
   assert.ok(result.spec.requirements?.length);
+  assert.doesNotMatch(JSON.stringify(result.spec), /Pipeflow|RelayDesk/i);
 });
 
 test('regenerateWireframe demo fallback refreshes screen wireframe', async () => {
   const api = createSpecV2Api({ forceDemo: true });
   api.seedCache(createDemoSpecV2());
-  const result = await api.regenerateWireframe('demo-relaydesk-v2', 'SCR-001');
+  const result = await api.regenerateWireframe('saas-crm', 'SCR-001');
   assert.equal(result.source, 'demo');
   assert.ok(result.wireframe.states.default);
   assert.ok(result.wireframe.components.length);

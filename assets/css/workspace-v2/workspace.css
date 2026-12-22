@@ -283,7 +283,12 @@ body.ws-page {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
   transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.ws-btn--link {
+  text-decoration: none;
 }
 
 .ws-btn:hover {
@@ -372,10 +377,11 @@ body.ws-page {
 
 .ws-lifecycle {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.2rem;
   font-size: 0.72rem;
+  white-space: nowrap;
 }
 
 .ws-lifecycle__step {
@@ -383,6 +389,12 @@ body.ws-page {
   border-radius: 999px;
   background: var(--ws-paper-2);
   color: var(--ws-ink-soft);
+  white-space: nowrap;
+}
+
+.ws-table td:first-child,
+.ws-linkish[data-jump-req] {
+  white-space: nowrap;
 }
 
 .ws-lifecycle__step.is-on {
@@ -676,7 +688,35 @@ body.ws-page {
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;
-  text-transform: capitalize;
+}
+
+.ws-tab--filename,
+.ws-filename {
+  text-transform: none;
+  font-family: var(--ws-mono);
+  font-size: 0.8rem;
+}
+
+.ws-auth-slot,
+.ws-auth-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ws-ide-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.ws-ide-select select {
+  border: 1px solid var(--ws-line);
+  border-radius: 8px;
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  background: var(--ws-surface);
 }
 
 .ws-tab.is-active {

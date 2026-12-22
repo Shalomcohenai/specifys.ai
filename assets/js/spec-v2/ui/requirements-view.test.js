@@ -6,8 +6,8 @@ import { filterRequirements, renderRequirementsHtml } from './requirements-view.
 
 test('filterRequirements supports status lifecycle and query', () => {
   const reqs = createDemoSpecV2().requirements;
-  assert.ok(filterRequirements(reqs, { status: 'verified' }).every((r) => r.status === 'verified'));
-  assert.ok(filterRequirements(reqs, { query: 'mailbox' }).some((r) => r.id === 'REQ-003'));
+  assert.ok(filterRequirements(reqs, { status: 'approved' }).every((r) => r.status === 'approved'));
+  assert.ok(filterRequirements(reqs, { query: 'workspace' }).some((r) => r.id === 'REQ-001'));
 });
 
 test('renderRequirementsHtml includes acceptance checklist and jump links', () => {

@@ -1,0 +1,202 @@
+/**
+ * Lightweight Firebase Auth session for Spec 2.0 + Workspace v2 pages.
+ * Uses the same Firebase project as the rest of Specifys.ai.
+ */
+
+const FIREBASE_CONFIG = Object.freeze({
+  apiKey: 'AIzaSyB9hr0IWM4EREzkKDxBxYoYinV6LJXWXV4',
+  authDomain: 'specify-ai.firebaseapp.com',
+  projectId: 'specify-ai',
+  storageBucket: 'specify-ai.firebasestorage.app',
+  messagingSenderId: '734278787482',
+  appId: '1:734278787482:web:0e312fb6f197e849695a23',
+  measurementId: 'G-4YR9LK63MR'
+});
+
+const AUTH_CDN = Object.freeze({
+  app: 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
+  auth: 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'
+});
+
+/** @type {Promise<object|null>|null} */
+let initPromise = null;
+
+/**
+ * @param {string} src
+ * @param {number} [timeoutMs]
+ * @returns {Promise<void>}
+ */
+function loadScript(src, timeoutMs = 4000) {
+  return new Promise((resolve, reject) => {
+    if (typeof document === 'undefined') {
+      reject(new Error('document unavailable'));
+      return;
+    }
+    let settled = false;
+    const done = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn(value);
+    };
+    const timer = setTimeout(() => done(reject, new Error(`Timed out loading ${src}`)), timeoutMs);
+
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing) {
+      if (
+        existing.dataset.loaded === '1' ||
+        existing.getAttribute('data-loaded') === '1' ||
+        window.firebase
+      ) {
+        done(resolve);
+        return;
+      }
+      existing.addEventListener('load', () => done(resolve), { once: true });
+      existing.addEventListener(
+        'error',
+        () => done(reject, new Error(`Failed to load ${src}`)),
+        { once: true }
+      );
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.onload = () => {
+      script.dataset.loaded = '1';
+      done(resolve);
+    };
+    script.onerror = () => done(reject, new Error(`Failed to load ${src}`));
+    document.head.appendChild(script);
+  });
+}
+
+/**
+ * Ensure Firebase Auth is initialized and exposed on window.auth.
+ * Never blocks the page for long — returns null on timeout/offline CDN.
+ * @returns {Promise<{auth: object, user: object|null}|null>}
+ */
+export async function ensureAuthSession() {
+  if (typeof window === 'undefined') return null;
+  if (window.auth?.onAuthStateChanged) {
+    return { auth: window.auth, user: window.auth.currentUser || null };
+  }
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    try {
+      if (!window.firebase?.apps?.length) {
+        await loadScript(AUTH_CDN.app);
+        await loadScript(AUTH_CDN.auth);
+        if (!window.firebase?.initializeApp) return null;
+        window.firebase.initializeApp(FIREBASE_CONFIG);
+      } else if (!window.firebase?.auth) {
+        await loadScript(AUTH_CDN.auth);
+      }
+      const auth = window.firebase.auth();
+      window.auth = auth;
+      return { auth, user: auth.currentUser || null };
+    } catch {
+      return null;
+    }
+  })();
+
+  return initPromise;
+}
+
+/**
+ * @returns {Promise<string|null>}
+ */
+export async function getAuthToken() {
+  try {
+    const session = await ensureAuthSession();
+    const user = session?.auth?.currentUser || window.auth?.currentUser || null;
+    if (!user?.getIdToken) return null;
+    return user.getIdToken();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @returns {object|null}
+ */
+export function getCurrentUser() {
+  try {
+    return window.auth?.currentUser || window.firebase?.auth?.()?.currentUser || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {(user: object|null) => void} callback
+ * @returns {Promise<(() => void)|null>}
+ */
+export async function onAuthChange(callback) {
+  const session = await ensureAuthSession();
+  if (!session?.auth?.onAuthStateChanged) {
+    callback(null);
+    return null;
+  }
+  return session.auth.onAuthStateChanged((user) => {
+    callback(user || null);
+  });
+}
+
+/**
+ * Navigate to the site auth page, returning here after sign-in.
+ */
+export function startSignIn() {
+  if (typeof window === 'undefined') return;
+  const returnTo = encodeURIComponent(
+    `${window.location.pathname}${window.location.search}${window.location.hash}`
+  );
+  window.location.href = `/pages/auth.html?return=${returnTo}`;
+}
+
+/**
+ * @returns {Promise<void>}
+ */
+export async function signOut() {
+  const session = await ensureAuthSession();
+  if (session?.auth?.signOut) {
+    await session.auth.signOut();
+  }
+}
+
+/**
+ * Compact auth control HTML for Spec 2.0 / Workspace top bars.
+ * @param {object|null} user
+ * @param {{ signInTestId?: string, signOutTestId?: string, badgeTestId?: string }} [opts]
+ */
+export function renderAuthControlsHtml(user, opts = {}) {
+  const signInTestId = opts.signInTestId || 'auth-sign-in';
+  const signOutTestId = opts.signOutTestId || 'auth-sign-out';
+  const badgeTestId = opts.badgeTestId || 'auth-user-badge';
+
+  if (!user) {
+    return `<button type="button" class="s2-btn s2-btn-ghost ws-btn" data-action="sign-in" data-testid="${signInTestId}">Sign In</button>`;
+  }
+
+  const label = escapeAttr(user.displayName || user.email || 'Signed in');
+  const initial = escapeAttr(String(label).trim().charAt(0).toUpperCase() || 'U');
+  return `
+    <span class="s2-auth-badge ws-auth-badge" data-testid="${badgeTestId}" title="${label}">
+      <span class="s2-auth-avatar" aria-hidden="true">${initial}</span>
+      <span class="s2-auth-name">${label}</span>
+    </span>
+    <button type="button" class="s2-btn s2-btn-ghost ws-btn" data-action="sign-out" data-testid="${signOutTestId}">Sign Out</button>
+  `;
+}
+
+/**
+ * @param {string} value
+ */
+function escapeAttr(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}

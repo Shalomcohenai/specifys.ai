@@ -16,6 +16,82 @@ export function resolveWireframeState(screen, state = 'default') {
 }
 
 /**
+ * @param {string} type
+ */
+function visualClassForType(type) {
+  const t = String(type || '').toLowerCase();
+  if (/app-?bar|topbar|header/.test(t)) return 's2-wf-visual--appbar';
+  if (/side|nav/.test(t)) return 's2-wf-visual--sidebar';
+  if (/metric|stat|kpi/.test(t)) return 's2-wf-visual--metrics';
+  if (/table|grid|list/.test(t)) return 's2-wf-visual--table';
+  if (/form|input|email|text-input|field/.test(t)) return 's2-wf-visual--form';
+  if (/button|cta|primary/.test(t)) return 's2-wf-visual--cta';
+  if (/card/.test(t)) return 's2-wf-visual--card';
+  return 's2-wf-visual--block';
+}
+
+/**
+ * Structural preview blocks so wireframes look like real UI chrome.
+ * @param {object} component
+ */
+function renderVisualMock(component) {
+  const kind = visualClassForType(component.type);
+  if (kind === 's2-wf-visual--appbar') {
+    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
+      el('span', { class: 's2-wf-dot' }, ''),
+      el('span', { class: 's2-wf-dot' }, ''),
+      el('span', { class: 's2-wf-bar s2-wf-bar--wide' }, ''),
+      el('span', { class: 's2-wf-pill-mock' }, '')
+    ]);
+  }
+  if (kind === 's2-wf-visual--sidebar') {
+    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
+      el('span', { class: 's2-wf-bar' }, ''),
+      el('span', { class: 's2-wf-bar' }, ''),
+      el('span', { class: 's2-wf-bar s2-wf-bar--short' }, ''),
+      el('span', { class: 's2-wf-bar' }, '')
+    ]);
+  }
+  if (kind === 's2-wf-visual--metrics') {
+    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
+      el('span', { class: 's2-wf-metric' }, ''),
+      el('span', { class: 's2-wf-metric' }, ''),
+      el('span', { class: 's2-wf-metric' }, '')
+    ]);
+  }
+  if (kind === 's2-wf-visual--table') {
+    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
+      el('span', { class: 's2-wf-bar s2-wf-bar--wide' }, ''),
+      el('span', { class: 's2-wf-bar s2-wf-bar--wide' }, ''),
+      el('span', { class: 's2-wf-bar s2-wf-bar--wide' }, '')
+    ]);
+  }
+  if (kind === 's2-wf-visual--form') {
+    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
+      el('span', { class: 's2-wf-field' }, ''),
+      el('span', { class: 's2-wf-field' }, ''),
+      el('span', { class: 's2-wf-field s2-wf-field--half' }, '')
+    ]);
+  }
+  if (kind === 's2-wf-visual--cta') {
+    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
+      el('span', { class: 's2-wf-cta-block' }, '')
+    ]);
+  }
+  if (kind === 's2-wf-visual--card') {
+    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
+      el('span', { class: 's2-wf-bar s2-wf-bar--short' }, ''),
+      el('span', { class: 's2-wf-bar' }, ''),
+      el('span', { class: 's2-wf-bar s2-wf-bar--wide' }, '')
+    ]);
+  }
+  return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
+    el('span', { class: 's2-wf-bar' }, ''),
+    el('span', { class: 's2-wf-bar s2-wf-bar--wide' }, '')
+  ]);
+}
+
+/**
  * @param {object} component
  */
 function renderComponent(component) {
@@ -38,7 +114,7 @@ function renderComponent(component) {
   return el(
     'div',
     {
-      class: `s2-wf-component s2-wf-type-${escapeHtml(component.type || 'card')}`,
+      class: `s2-wf-component s2-wf-type-${escapeHtml(String(component.type || 'card').replace(/\s+/g, '-'))}`,
       'data-component-id': component.id
     },
     [
@@ -46,8 +122,43 @@ function renderComponent(component) {
         el('span', { class: 's2-wf-type' }, escapeHtml(component.type || 'block')),
         el('span', { class: 's2-wf-label' }, escapeHtml(component.label || ''))
       ]),
+      renderVisualMock(component),
       el('div', { class: 's2-wf-chips' }, chips || el('span', { class: 's2-muted' }, 'No REQ links'))
     ]
+  );
+}
+
+/**
+ * @param {object[]} screens
+ * @param {string|null|undefined} activeId
+ */
+function renderScreenSwitcher(screens, activeId) {
+  if (!Array.isArray(screens) || screens.length < 2) return '';
+  const buttons = screens
+    .map((s) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          class: `s2-screen-switch${s.id === activeId ? ' is-active' : ''}`,
+          'data-action': 'select-screen',
+          'data-entity-id': s.id,
+          'data-testid': `wireframe-screen-${escapeHtml(s.id)}`,
+          'aria-pressed': s.id === activeId ? 'true' : 'false'
+        },
+        escapeHtml(s.id)
+      )
+    )
+    .join('');
+  return el(
+    'div',
+    {
+      class: 's2-screen-switcher',
+      role: 'group',
+      'aria-label': 'Wireframe screens',
+      'data-testid': 'wireframe-screen-switcher'
+    },
+    buttons
   );
 }
 
@@ -55,7 +166,7 @@ function renderComponent(component) {
  * @param {object|null} screen
  * @param {'default'|'loading'|'empty'|'error'} [state]
  * @param {object|null} [inspectorRequirement]
- * @param {{ regenerating?: boolean }} [opts]
+ * @param {{ regenerating?: boolean, screens?: object[] }} [opts]
  */
 export function renderWireframeHtml(screen, state = 'default', inspectorRequirement = null, opts = {}) {
   if (!screen) {
@@ -79,15 +190,6 @@ export function renderWireframeHtml(screen, state = 'default', inspectorRequirem
     )
   ).join('');
 
-  const skeletonRows =
-    payload.rows > 0
-      ? el(
-          'div',
-          { class: 's2-wf-rows', 'aria-hidden': 'true' },
-          Array.from({ length: Math.min(payload.rows, 8) }, () => el('div', { class: 's2-wf-row' }, ''))
-        )
-      : '';
-
   const banner = payload.banner
     ? el('div', { class: `s2-wf-banner s2-wf-banner-${key}` }, escapeHtml(payload.banner))
     : '';
@@ -95,6 +197,7 @@ export function renderWireframeHtml(screen, state = 'default', inspectorRequirem
   const cta = payload.cta ? el('div', { class: 's2-wf-cta-preview' }, escapeHtml(payload.cta)) : '';
 
   const components = (screen.wireframe?.components || []).map(renderComponent).join('');
+  const switcher = renderScreenSwitcher(opts.screens || [], screen.id);
 
   const inspector = inspectorRequirement
     ? el('aside', { class: 's2-wf-inspector', 'aria-live': 'polite' }, [
@@ -120,6 +223,7 @@ export function renderWireframeHtml(screen, state = 'default', inspectorRequirem
         el('p', { class: 's2-section-sub' }, escapeHtml(screen.description || ''))
       ]),
       el('div', { class: 's2-wf-header-actions' }, [
+        switcher,
         el('div', { class: 's2-state-switcher', role: 'group', 'aria-label': 'Wireframe state' }, stateSwitcher),
         el(
           'button',
@@ -139,7 +243,6 @@ export function renderWireframeHtml(screen, state = 'default', inspectorRequirem
       el('div', { class: `s2-wf-canvas layout-${escapeHtml(screen.wireframe?.layout || 'stack')}` }, [
         banner,
         components,
-        skeletonRows,
         cta
       ]),
       inspector

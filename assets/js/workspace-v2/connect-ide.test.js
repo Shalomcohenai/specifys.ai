@@ -51,6 +51,8 @@ test('Cursor rules mdc and install bundle expose downloadable artifacts', () => 
   assert.ok(bundle.codex.configToml);
   assert.ok(bundle.vscode.mcpJson);
   assert.ok(bundle.windsurf.mcpConfig);
+  assert.match(bundle['github-action'].yaml, /Specifys Spec Sync/);
+  assert.equal(bundle['github-action'].path, '.github/workflows/specifys-sync.yml');
 });
 
 test('toBase64UrlJson and demo token helpers work in Node', () => {
