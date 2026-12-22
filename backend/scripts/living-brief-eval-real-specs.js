@@ -273,7 +273,7 @@ async function main() {
         fidelity: r.report?.judgment?.score,
         title: r.report?.title,
         error: r.error || null,
-        viewerHint: r.specId ? `/pages/spec-viewer.html?id=${r.specId}` : null
+        viewerHint: r.specId ? `/pages/spec-v2.html?id=${r.specId}` : null
       })),
       null,
       2
@@ -287,7 +287,7 @@ async function main() {
         r.error || r.report?.title || ''
       }`
     );
-    if (r.specId) console.log(`       open: /pages/spec-viewer.html?id=${r.specId}`);
+    if (r.specId) console.log(`       open: /pages/spec-v2.html?id=${r.specId}`);
   });
   console.log(`summary → ${summaryPath}`);
 

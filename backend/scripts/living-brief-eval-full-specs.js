@@ -1140,7 +1140,7 @@ async function runCase(caseDef) {
     uxJudge,
     conclusion,
     checks: { ok },
-    viewerHint: `/pages/spec-viewer.html?id=${specId}`,
+    viewerHint: `/pages/spec-v2.html?id=${specId}`,
     overviewSnippet: {
       shortTitle: overviewObj?.shortTitle,
       ideaSummary: overviewObj?.ideaSummary,
@@ -1233,7 +1233,7 @@ async function main() {
     uxJudge: r.report?.uxJudge || null,
     metrics: r.report?.overviewEval?.metrics || null,
     error: r.error || null,
-    viewerHint: r.specId ? `/pages/spec-viewer.html?id=${r.specId}` : null
+    viewerHint: r.specId ? `/pages/spec-v2.html?id=${r.specId}` : null
   }));
   fs.writeFileSync(summaryPath, JSON.stringify(summary, null, 2));
 

@@ -36,26 +36,6 @@
       "statusCode": 301
     },
     {
-      "source": "/Demo.html",
-      "destination": "/pages/demo-spec.html",
-      "statusCode": 301
-    },
-    {
-      "source": "/ToolPicker",
-      "destination": "/pages/ToolPicker.html",
-      "statusCode": 301
-    },
-    {
-      "source": "/ToolPicker.html",
-      "destination": "/pages/ToolPicker.html",
-      "statusCode": 301
-    },
-    {
-      "source": "/ToolPicker/",
-      "destination": "/pages/ToolPicker.html",
-      "statusCode": 301
-    },
-    {
       "source": "/about",
       "destination": "/pages/about.html",
       "statusCode": 301
@@ -811,6 +791,11 @@
       "statusCode": 301
     },
     {
+      "source": "/Demo.html",
+      "destination": "/pages/demo-spec.html",
+      "statusCode": 301
+    },
+    {
       "source": "/how",
       "destination": "/pages/how.html",
       "statusCode": 301
@@ -861,13 +846,28 @@
       "statusCode": 301
     },
     {
+      "source": "/pages/legacy-viewer.html",
+      "destination": "/pages/spec-v2.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/pages/planning.html",
+      "destination": "/pages/spec-v2.html",
+      "statusCode": 301
+    },
+    {
       "source": "/pages/research.html",
-      "destination": "/pages/legacy-viewer.html",
+      "destination": "/pages/spec-v2.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/pages/spec-viewer.html",
+      "destination": "/pages/spec-v2.html",
       "statusCode": 301
     },
     {
       "source": "/pages/spec.html",
-      "destination": "/pages/legacy-viewer.html",
+      "destination": "/pages/spec-v2.html",
       "statusCode": 301
     },
     {
@@ -928,6 +928,21 @@
     {
       "source": "/terms/",
       "destination": "/pages/terms.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/ToolPicker",
+      "destination": "/pages/ToolPicker.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/ToolPicker.html",
+      "destination": "/pages/ToolPicker.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/ToolPicker/",
+      "destination": "/pages/ToolPicker.html",
       "statusCode": 301
     }
   ],

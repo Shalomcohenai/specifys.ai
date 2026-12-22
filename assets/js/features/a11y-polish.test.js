@@ -5,7 +5,8 @@ import fs from 'fs';
 const skip = fs.readFileSync(new URL('../../css/core/_base.scss', import.meta.url), 'utf8');
 const auth = fs.readFileSync(new URL('../../../pages/auth.html', import.meta.url), 'utf8');
 const pricing = fs.readFileSync(new URL('../../../pages/pricing.html', import.meta.url), 'utf8');
-const viewer = fs.readFileSync(new URL('../../../pages/spec-viewer.html', import.meta.url), 'utf8');
+const specFlow = fs.readFileSync(new URL('./spec-flow-feedback.js', import.meta.url), 'utf8');
+const specV2Page = fs.readFileSync(new URL('../../../pages/spec-v2.html', import.meta.url), 'utf8');
 
 test('the skip link uses a dark orange that clears 4.5:1 with white', () => {
   const rule = skip.slice(skip.indexOf('.skip-to-main {'), skip.indexOf('.skip-to-main:focus'));
@@ -32,8 +33,11 @@ test('pricing compares Free and Pro at the existing price', () => {
   assert.equal((pricing.match(/\$\d+\.\d+/g) || []).every((price) => price === '$1.99'), true);
 });
 
-test('the two-step spec copy says what the credit pays for', () => {
-  assert.match(viewer, /Step 1 of 2 complete\. Overview is ready\./);
-  assert.match(viewer, /One credit is used when the spec is created/);
-  assert.match(viewer, /Generating the full spec does not use a second credit/);
+test('spec flow copy states honest generation time', () => {
+  assert.match(specFlow, /about 3 to 5 minutes/);
+});
+
+test('Spec 2.0 page is the canonical viewer shell', () => {
+  assert.match(specV2Page, /Spec 2\.0/);
+  assert.match(specV2Page, /spec-v2\.html/);
 });
