@@ -2965,7 +2965,7 @@ router.post('/email/draft', requireAdmin, async (req, res, next) => {
     }
 
     const client = new OpenAIClient(apiKey);
-    const model = process.env.OPENAI_EMAIL_DRAFT_MODEL || 'gpt-4o-mini';
+    const model = require('./openai-model-config').resolveEmailDraftModel();
 
     const rawKind = typeof req.body?.emailDraftKind === 'string' ? req.body.emailDraftKind.trim().toLowerCase() : '';
     const marketingLegacy = Boolean(req.body?.marketing);

@@ -207,7 +207,7 @@ Example shape (NOT actual tools — do not return these):
       // Build prompt
       const prompt = this.buildPrompt(categories);
       
-      // Call OpenAI (search-preview model is web-enabled; falls back to plain gpt-4o-mini via env override)
+      // Call OpenAI (search-preview model is web-enabled; override via TOOLS_OPENAI_MODEL)
       logger.info({ requestId }, '[tools-automation] Calling OpenAI API');
       const response = await openaiClient.chatCompletion({
         model: process.env.TOOLS_OPENAI_MODEL || 'gpt-4o-mini-search-preview',

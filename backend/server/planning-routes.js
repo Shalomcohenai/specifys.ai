@@ -99,7 +99,7 @@ router.post(
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: require('./openai-model-config').resolveAuxModel(),
         max_tokens: 1200,
         temperature: 0.4,
         messages: [

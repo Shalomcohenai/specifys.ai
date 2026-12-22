@@ -834,7 +834,7 @@ router.post('/:id/clarify', verifyFirebaseToken, async (req, res, next) => {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                model: 'gpt-4o-mini',
+                model: require('./openai-model-config').resolveAuxModel(),
                 temperature: 0.3,
                 max_tokens: 700,
                 messages: [
