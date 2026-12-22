@@ -36,58 +36,87 @@ function visualClassForType(type) {
  */
 function renderVisualMock(component) {
   const kind = visualClassForType(component.type);
+  const label = String(component.label || component.type || 'Block').trim();
   if (kind === 's2-wf-visual--appbar') {
     return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
       el('span', { class: 's2-wf-dot' }, ''),
       el('span', { class: 's2-wf-dot' }, ''),
-      el('span', { class: 's2-wf-bar s2-wf-bar--wide' }, ''),
-      el('span', { class: 's2-wf-pill-mock' }, '')
+      el('span', { class: 's2-wf-label-chip' }, escapeHtml(label)),
+      el('span', { class: 's2-wf-pill-mock s2-wf-pill-mock--labeled' }, 'Account')
     ]);
   }
   if (kind === 's2-wf-visual--sidebar') {
     return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-      el('span', { class: 's2-wf-bar' }, ''),
-      el('span', { class: 's2-wf-bar' }, ''),
-      el('span', { class: 's2-wf-bar s2-wf-bar--short' }, ''),
-      el('span', { class: 's2-wf-bar' }, '')
+      el('span', { class: 's2-wf-nav-item is-active' }, escapeHtml(label)),
+      el('span', { class: 's2-wf-nav-item' }, 'Overview'),
+      el('span', { class: 's2-wf-nav-item' }, 'Settings'),
+      el('span', { class: 's2-wf-nav-item' }, 'Reports')
     ]);
   }
   if (kind === 's2-wf-visual--metrics') {
-    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-      el('span', { class: 's2-wf-metric' }, ''),
-      el('span', { class: 's2-wf-metric' }, ''),
-      el('span', { class: 's2-wf-metric' }, '')
-    ]);
+    const parts = label.split(/[·|/,&]+/).map((s) => s.trim()).filter(Boolean);
+    const metrics = (parts.length ? parts : [label, 'Active', 'Revenue']).slice(0, 3);
+    return el(
+      'div',
+      { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' },
+      metrics.map((m, i) =>
+        el('span', { class: 's2-wf-metric s2-wf-metric--labeled' }, [
+          el('span', { class: 's2-wf-metric-label' }, escapeHtml(m)),
+          el('span', { class: 's2-wf-metric-value' }, i === 0 ? '128' : i === 1 ? '64%' : '$12k')
+        ])
+      )
+    );
   }
   if (kind === 's2-wf-visual--table') {
     return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-      el('span', { class: 's2-wf-bar s2-wf-bar--wide' }, ''),
-      el('span', { class: 's2-wf-bar s2-wf-bar--wide' }, ''),
-      el('span', { class: 's2-wf-bar s2-wf-bar--wide' }, '')
+      el('div', { class: 's2-wf-table-head' }, escapeHtml(label)),
+      el('div', { class: 's2-wf-table-row' }, [
+        el('span', {}, 'Name'),
+        el('span', {}, 'Owner'),
+        el('span', {}, 'Status')
+      ]),
+      el('div', { class: 's2-wf-table-row' }, [
+        el('span', {}, 'Acme deal'),
+        el('span', {}, 'Alex'),
+        el('span', { class: 's2-wf-chip' }, 'Open')
+      ]),
+      el('div', { class: 's2-wf-table-row' }, [
+        el('span', {}, 'Beta lead'),
+        el('span', {}, 'Sam'),
+        el('span', { class: 's2-wf-chip' }, 'New')
+      ])
     ]);
   }
   if (kind === 's2-wf-visual--form') {
     return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-      el('span', { class: 's2-wf-field' }, ''),
-      el('span', { class: 's2-wf-field' }, ''),
-      el('span', { class: 's2-wf-field s2-wf-field--half' }, '')
+      el('label', { class: 's2-wf-field-labeled' }, [
+        el('span', {}, escapeHtml(label)),
+        el('span', { class: 's2-wf-input-mock' }, 'Type here…')
+      ]),
+      el('label', { class: 's2-wf-field-labeled' }, [
+        el('span', {}, 'Email'),
+        el('span', { class: 's2-wf-input-mock' }, 'name@company.com')
+      ]),
+      el('span', { class: 's2-wf-chip' }, 'Optional'),
+      el('span', { class: 's2-wf-chip' }, 'Required')
     ]);
   }
   if (kind === 's2-wf-visual--cta') {
     return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-      el('span', { class: 's2-wf-cta-block' }, '')
+      el('span', { class: 's2-wf-cta-block s2-wf-cta-block--labeled' }, escapeHtml(label || 'Continue'))
     ]);
   }
   if (kind === 's2-wf-visual--card') {
     return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-      el('span', { class: 's2-wf-bar s2-wf-bar--short' }, ''),
-      el('span', { class: 's2-wf-bar' }, ''),
-      el('span', { class: 's2-wf-bar s2-wf-bar--wide' }, '')
+      el('span', { class: 's2-wf-label-chip' }, escapeHtml(label)),
+      el('span', { class: 's2-wf-card-line' }, 'Primary detail'),
+      el('span', { class: 's2-wf-chip' }, 'Linked'),
+      el('span', { class: 's2-wf-chip' }, 'Ready')
     ]);
   }
   return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-    el('span', { class: 's2-wf-bar' }, ''),
-    el('span', { class: 's2-wf-bar s2-wf-bar--wide' }, '')
+    el('span', { class: 's2-wf-label-chip' }, escapeHtml(label)),
+    el('span', { class: 's2-wf-card-line' }, 'Preview content')
   ]);
 }
 

@@ -66,17 +66,27 @@ export function adaptTemplateToWorkspace(templateId, overrides = {}) {
     updatedAt: task.updatedAt || now
   }));
 
-  const driftAlerts = (cloned.driftAlerts || []).map((drift) => ({
-    id: drift.id,
-    requirementId: drift.requirementId || drift.reqId || null,
-    title: drift.title || drift.summary || drift.id,
-    reason: drift.reason || drift.summary || 'Template drift alert',
-    source: drift.source || 'template',
-    severity: drift.severity || 'medium',
-    filePath: drift.filePath || null,
-    suggestedFix: drift.suggestedFix || null,
-    detectedAt: drift.detectedAt || now
-  }));
+  const driftAlerts = (cloned.driftAlerts || []).map((drift) => {
+    const reqId = drift.requirementId || drift.reqId || null;
+    const reason = drift.reason || drift.summary || 'Template drift alert';
+    const title =
+      drift.title && String(drift.title).trim().toLowerCase() !== String(reason).trim().toLowerCase()
+        ? drift.title
+        : reqId
+          ? `Drift on ${reqId}`
+          : drift.id || 'Spec drift alert';
+    return {
+      id: drift.id,
+      requirementId: reqId,
+      title,
+      reason,
+      source: drift.source || 'template',
+      severity: drift.severity || 'medium',
+      filePath: drift.filePath || null,
+      suggestedFix: drift.suggestedFix || null,
+      detectedAt: drift.detectedAt || now
+    };
+  });
 
   const proposed = cloned.proposedChange;
   const proposals = proposed
@@ -87,7 +97,11 @@ export function adaptTemplateToWorkspace(templateId, overrides = {}) {
           createdAt: proposed.createdAt || now,
           status: proposed.status || 'pending',
           requirementId: proposed.requirementId || proposed.reqId || null,
-          title: proposed.title || proposed.summary || proposed.id,
+          title:
+            proposed.title ||
+            (proposed.requirementId || proposed.reqId
+              ? `Proposal for ${proposed.requirementId || proposed.reqId}`
+              : proposed.id),
           summary: proposed.summary || '',
           proposedChange: {
             title: proposed.title || proposed.summary || '',
@@ -107,10 +121,15 @@ export function adaptTemplateToWorkspace(templateId, overrides = {}) {
                 )
               )
               .map((t) => t.id),
+            affectedFiles: proposed.filePath ? [proposed.filePath] : [],
+            affectedScreens: [],
             summary:
               proposed.impactSummary ||
               proposed.summary ||
               'Review before merging into the living board.',
+            riskSummary:
+              proposed.riskSummary ||
+              `${proposed.risk || 'medium'} risk — verify acceptance criteria and linked tasks.`,
             recommendedAction:
               proposed.recommendedAction || 'Approve to apply and snapshot a version, or Reject.'
           }

@@ -48,9 +48,9 @@ function ensureDemoHandoff(params, specId, source) {
   if (params.get('e2e') !== '1' && (isDemoMode(source) || isKnownSpecExample(specId))) {
     params.set('demo', '1');
   }
+  // Preserve exact project identity — do not remap Spec examples onto unrelated templates.
   const templateId = templateIdForSpec(specId);
-  if (templateId && isKnownSpecExample(specId) && !params.get('template')) {
-    // Optional hint for Workspace boot; id remains the Spec example id.
+  if (templateId && String(templateId) === String(specId) && !params.get('template')) {
     params.set('template', templateId);
   }
   return params;

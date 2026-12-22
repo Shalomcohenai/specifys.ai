@@ -5,6 +5,12 @@
 import { createDemoGoToMarket, createDemoSpecV2, DEMO_SPEC_ID, buildHonestPreviewSpec } from './demo-data.js';
 import { adaptSpecV2Example } from './example-adapter.js';
 import { getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js';
+import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js';
+import {
+  canonicalizeProjectId,
+  isUnifiedTemplateId,
+  DEFAULT_SPEC_EXAMPLE_ID
+} from './handoff-map.js';
 
 const RENDER_API_DEFAULT = 'https://specifys-ai-backend.onrender.com';
 
@@ -94,13 +100,24 @@ export function createSpecV2Api(options = {}) {
   }
 
   function resolveDemoSpec(specId = DEMO_SPEC_ID) {
-    const example = getSpecV2Example(specId);
+    const canonical = canonicalizeProjectId(specId) || specId;
+    const example = getSpecV2Example(canonical) || getSpecV2Example(specId);
     if (example) {
       return adaptSpecV2Example(example);
     }
-    const spec = cached && cached.id === specId ? cached : demoFactory();
-    if (specId && specId !== DEMO_SPEC_ID && !getSpecV2Example(specId)) {
-      spec.id = specId;
+    const fromWorkspace = getWorkspaceTemplateAsSpec(canonical) || getWorkspaceTemplateAsSpec(specId);
+    if (fromWorkspace) {
+      return fromWorkspace;
+    }
+    const spec = cached && cached.id === specId ? { ...cached } : demoFactory();
+    // Unknown ids fall back to default demo content but keep a marker for the banner.
+    if (specId && !isUnifiedTemplateId(specId) && !getSpecV2Example(specId)) {
+      return {
+        ...spec,
+        id: spec.id || DEFAULT_SPEC_EXAMPLE_ID,
+        requestedId: specId,
+        notFoundFallback: true
+      };
     }
     return spec;
   }
@@ -146,17 +163,38 @@ export function createSpecV2Api(options = {}) {
    * @returns {Promise<{spec: object, source: 'api'|'demo', usedFallback: boolean}>}
    */
   async function getSpec(specId = DEMO_SPEC_ID) {
+    const knownLocal =
+      Boolean(getSpecV2Example(specId)) ||
+      Boolean(getWorkspaceTemplateAsSpec(canonicalizeProjectId(specId) || specId));
+    // Known catalog/template ids always resolve locally in demo/offline — avoid noisy 401s.
+    if (forceDemo || knownLocal) {
+      const spec = resolveDemoSpec(specId);
+      cached = spec;
+      usedFallback = !knownLocal || Boolean(spec.notFoundFallback);
+      return {
+        spec,
+        source: 'demo',
+        usedFallback: usedFallback,
+        notFoundFallback: Boolean(spec.notFoundFallback)
+      };
+    }
     try {
       const data = await request(`/api/v2/specs/${encodeURIComponent(specId)}`);
       const spec = data?.spec || data?.specV2 || data;
       cached = spec;
       usedFallback = false;
       return { spec, source: 'api', usedFallback: false };
-    } catch {
+    } catch (err) {
       const spec = resolveDemoSpec(specId);
       cached = spec;
       usedFallback = true;
-      return { spec, source: 'demo', usedFallback: true };
+      return {
+        spec,
+        source: 'demo',
+        usedFallback: true,
+        notFoundFallback: Boolean(spec.notFoundFallback),
+        errorStatus: err?.status || null
+      };
     }
   }
 

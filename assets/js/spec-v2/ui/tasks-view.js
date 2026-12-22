@@ -68,6 +68,9 @@ export function renderTasksHtml(tasks = [], opts = {}) {
             [
               el('div', { class: 's2-task-card-head' }, [
                 el('span', { class: 's2-task-id' }, escapeHtml(task.id)),
+                task.estimate
+                  ? el('span', { class: 's2-pill s2-pill-muted', 'data-testid': 'task-estimate' }, escapeHtml(task.estimate))
+                  : '',
                 el('span', { class: `s2-status s2-status-${escapeHtml(task.status)}` }, escapeHtml(task.status))
               ]),
               el('h3', {}, escapeHtml(task.title)),

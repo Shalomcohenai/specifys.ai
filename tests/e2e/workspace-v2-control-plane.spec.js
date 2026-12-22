@@ -76,12 +76,15 @@ test.describe('Workspace v2 control plane', () => {
     await expect(page.getByTestId('pack-preview')).not.toHaveValue('');
   });
 
-  test('Share modal enables a demo share URL', async ({ page, baseURL }) => {
+  test('Share modal signed-out Enable share shows sign-in prompt', async ({ page, baseURL }) => {
     await page.goto(`${baseURL}/pages/workspace.html?id=e2e-share&e2e=1`);
     await page.getByTestId('share-btn').click();
     await expect(page.getByTestId('share-modal')).toBeVisible();
+    await expect(page.getByTestId('share-modal')).not.toContainText(/\/api\/specs/i);
     await page.getByTestId('enable-share').click();
-    await expect(page.getByTestId('share-url')).not.toHaveValue('');
+    await expect(page.getByTestId('share-modal')).toBeVisible();
+    await expect(page.getByTestId('share-signin-prompt')).toBeVisible();
+    await expect(page.getByTestId('share-signin-prompt')).toContainText(/Sign in/i);
   });
 
   test('Nav switches living views and versions restore works', async ({ page, baseURL }) => {

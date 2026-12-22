@@ -1,11 +1,12 @@
-/* Workspace v2 — greenfield Mission Control shell */
+/* Workspace v2 — greenfield Mission Control shell (single light theme) */
 
 :root {
-  --ws-ink: #14212b;
-  --ws-ink-soft: #3d4f5c;
-  --ws-paper: #f4f7f8;
-  --ws-paper-2: #e8eef1;
-  --ws-line: #c9d5dc;
+  color-scheme: light;
+  --ws-ink: #0f172a;
+  --ws-ink-soft: #475569;
+  --ws-paper: #f8fafc;
+  --ws-paper-2: #f1f5f9;
+  --ws-line: #e2e8f0;
   --ws-accent: #0f7a6c;
   --ws-accent-strong: #0b5f54;
   --ws-accent-soft: #d7f1ec;
@@ -14,7 +15,7 @@
   --ws-danger: #9b2c2c;
   --ws-ok: #1f6b3a;
   --ws-surface: #ffffff;
-  --ws-shadow: 0 18px 40px rgba(20, 33, 43, 0.08);
+  --ws-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
   --ws-radius: 12px;
   --ws-font: "IBM Plex Sans", "Segoe UI", sans-serif;
   --ws-mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
@@ -31,15 +32,11 @@ html,
 body {
   margin: 0;
   min-height: 100%;
+  max-width: 100vw;
+  color-scheme: light;
   background:
-    radial-gradient(circle at 12% -10%, rgba(15, 122, 108, 0.12), transparent 42%),
-    linear-gradient(180deg, #eef3f5 0%, var(--ws-paper) 48%, #e7eef2 100%),
-    repeating-linear-gradient(
-      90deg,
-      transparent,
-      transparent 23px,
-      rgba(20, 33, 43, 0.025) 24px
-    );
+    radial-gradient(circle at 12% -10%, rgba(15, 122, 108, 0.1), transparent 42%),
+    linear-gradient(180deg, #f8fafc 0%, var(--ws-paper) 48%, #f1f5f9 100%);
   color: var(--ws-ink);
   font-family: var(--ws-font);
 }
@@ -50,10 +47,16 @@ body.ws-page {
 
 #workspace-root {
   min-height: 100vh;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .ws-shell {
   min-height: 100vh;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -62,14 +65,115 @@ body.ws-page {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
   padding: 0.9rem 1.25rem;
   border-bottom: 1px solid var(--ws-line);
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(10px);
   position: sticky;
   top: 0;
   z-index: 20;
+  min-width: 0;
+}
+
+.ws-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ws-fallback-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.75rem 1.25rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(154, 91, 18, 0.35);
+  border-radius: var(--ws-radius);
+  background: #fff8eb;
+}
+
+.ws-fallback-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ws-ide-install {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.ws-ide-caption {
+  margin: 0;
+  max-width: 36rem;
+  line-height: 1.45;
+}
+
+.ws-ide-install-btn {
+  display: inline-flex;
+  position: static;
+  margin: 0;
+}
+
+.ws-share-feedback {
+  margin: 0 0 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  background: var(--ws-accent-soft);
+  color: var(--ws-accent-strong);
+}
+
+.ws-impact {
+  margin: 0.55rem 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--ws-line);
+  border-radius: 8px;
+  background: var(--ws-paper);
+}
+
+.ws-impact-list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.ws-template-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.65rem 1.25rem;
+  border-bottom: 1px solid var(--ws-line);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ws-template-btn {
+  appearance: none;
+  border: 1px solid var(--ws-line);
+  background: var(--ws-surface);
+  color: var(--ws-ink-soft);
+  border-radius: 8px;
+  padding: 0.35rem 0.65rem;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  max-width: 100%;
+}
+
+.ws-template-btn.is-active {
+  background: var(--ws-accent);
+  border-color: var(--ws-accent);
+  color: #fff;
 }
 
 .ws-brand {
@@ -111,22 +215,6 @@ body.ws-page {
   border: 1px solid var(--ws-line);
 }
 
-.ws-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.ws-template-switcher {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  padding: 0.65rem 1.25rem;
-  border-bottom: 1px solid var(--ws-line);
-  background: linear-gradient(180deg, rgba(20, 48, 72, 0.05), transparent);
-}
-
 .ws-template-label {
   font-size: 0.72rem;
   letter-spacing: 0.08em;
@@ -135,21 +223,8 @@ body.ws-page {
   margin-right: 0.25rem;
 }
 
-.ws-template-btn {
-  appearance: none;
-  border: 1px solid var(--ws-line);
-  background: var(--ws-paper);
-  color: var(--ws-ink);
-  padding: 0.35rem 0.7rem;
-  border-radius: 6px;
-  font: inherit;
-  cursor: pointer;
-}
-
-.ws-template-btn:hover,
-.ws-template-btn.is-active {
-  border-color: var(--ws-accent, #1f4b6e);
-  background: rgba(31, 75, 110, 0.08);
+.ws-template-btn:hover {
+  border-color: var(--ws-accent);
 }
 
 .ws-panel__header-actions,
@@ -163,9 +238,12 @@ body.ws-page {
 
 .ws-body {
   display: grid;
-  grid-template-columns: var(--ws-nav-w) 1fr;
+  grid-template-columns: var(--ws-nav-w) minmax(0, 1fr);
   flex: 1;
   min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .ws-nav {
@@ -331,22 +409,43 @@ body.ws-page {
 
 .ws-grid-2 {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 1.25rem;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+
+.ws-grid-2 > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ws-stack {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ws-mt {
   margin-top: 1.25rem;
 }
 
+.ws-panel,
+.ws-panel__header {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .ws-table-wrap {
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
   border: 1px solid var(--ws-line);
   border-radius: var(--ws-radius);
   background: var(--ws-surface);
@@ -354,7 +453,8 @@ body.ws-page {
 }
 
 .ws-table {
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   border-collapse: collapse;
   font-size: 0.92rem;
 }
@@ -446,6 +546,10 @@ body.ws-page {
   background: var(--ws-surface);
   padding: 0.9rem 1rem;
   box-shadow: var(--ws-shadow);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ws-alert header,
@@ -786,15 +890,18 @@ body.ws-page {
 
 .ws-toast {
   position: fixed;
-  bottom: 1.1rem;
+  top: 1.1rem;
   right: 1.1rem;
+  bottom: auto;
   z-index: 80;
+  max-width: min(22rem, calc(100vw - 2rem));
   padding: 0.7rem 0.95rem;
   border-radius: 10px;
   background: var(--ws-ink);
   color: #fff;
   box-shadow: var(--ws-shadow);
   animation: ws-fade-up 180ms ease;
+  pointer-events: none;
 }
 
 .ws-toast[hidden] {
@@ -809,14 +916,16 @@ body.ws-page {
   background: var(--ws-danger);
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .ws-body {
     grid-template-columns: 1fr;
   }
 
   .ws-nav {
     flex-direction: row;
+    flex-wrap: wrap;
     overflow-x: auto;
+    max-width: 100%;
     border-right: 0;
     border-bottom: 1px solid var(--ws-line);
   }
@@ -825,8 +934,11 @@ body.ws-page {
     white-space: nowrap;
   }
 
-  .ws-grid-2 {
-    grid-template-columns: 1fr;
+  .ws-grid-2,
+  .ws-req-table-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 100%;
+    min-width: 0;
   }
 
   .ws-next-task {
@@ -837,5 +949,41 @@ body.ws-page {
   .ws-topbar {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .ws-brand__title {
+    white-space: normal;
+  }
+
+  #workspace-root,
+  .ws-shell,
+  .ws-main,
+  .ws-panel,
+  .ws-grid-2,
+  .ws-stack,
+  .ws-table-wrap,
+  .ws-alert,
+  .ws-proposal {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .ws-table-wrap {
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .ws-topbar,
+  .ws-template-switcher,
+  .ws-fallback-banner {
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
+  }
+
+  .ws-actions .ws-btn {
+    flex: 1 1 auto;
   }
 }

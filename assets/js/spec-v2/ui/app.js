@@ -27,6 +27,10 @@ import {
   signOut,
   startSignIn
 } from './auth-session.js';
+import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js';
+import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js';
+
+const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 
 export const TABS = [
   { id: 'overview', label: 'Brief + Map' },
@@ -87,7 +91,15 @@ export function createSpecV2App(root, options = {}) {
       getAuthToken: options.getAuthToken || getAuthToken
     });
   const telemetry = options.telemetry || createSpecV2Telemetry(options.telemetryOptions || {});
-  const examples = listSpecV2Examples();
+  const catalogExamples = listSpecV2Examples();
+  const examples = UNIFIED_TEMPLATE_META.map((meta) => {
+    const fromCatalog = catalogExamples.find((ex) => ex.id === meta.id);
+    return {
+      id: meta.id,
+      title: fromCatalog?.title || meta.title,
+      kind: meta.kind
+    };
+  });
 
   /** @type {object|null} */
   let spec = null;
@@ -110,6 +122,12 @@ export function createSpecV2App(root, options = {}) {
   let modalMode = 'form';
   /** @type {{idea: string, title: string}|null} */
   let pendingNewSpec = null;
+  /** @type {string} */
+  let modalValidationError = '';
+  /** @type {boolean} */
+  let notFoundFallback = false;
+  /** @type {string|null} */
+  let requestedMissingId = null;
   /** @type {object|null} */
   let authUser = getCurrentUser();
   /** @type {(() => void)|null} */
@@ -146,16 +164,32 @@ export function createSpecV2App(root, options = {}) {
 
   function exampleSwitcherHtml() {
     if (!boot.demo || !examples.length) return '';
+    const activeId = canonicalizeProjectId(spec?.exampleId || spec?.templateId || spec?.id) || spec?.id;
     const buttons = examples
       .map((ex) => {
-        const active = (spec?.exampleId || spec?.id) === ex.id ? ' is-active' : '';
+        const active = activeId === ex.id ? ' is-active' : '';
         return `<button type="button" class="s2-example-btn${active}" data-action="load-example" data-example-id="${escapeHtml(ex.id)}" data-testid="example-${escapeHtml(ex.id)}">${escapeHtml(ex.title || ex.id)}</button>`;
       })
       .join('');
     return `
-      <div class="s2-example-switcher" data-testid="example-switcher" role="group" aria-label="Spec 2.0 examples">
-        <span class="s2-example-label">Examples</span>
+      <div class="s2-example-switcher" data-testid="example-switcher" role="group" aria-label="Spec 2.0 templates">
+        <span class="s2-example-label">Templates</span>
         ${buttons}
+      </div>`;
+  }
+
+  function fallbackBannerHtml() {
+    if (!notFoundFallback) return '';
+    return `
+      <div class="s2-fallback-banner" data-testid="spec-not-found-banner" role="status">
+        <div>
+          <strong>Spec not found or requires sign-in — showing demo instead</strong>
+          <p class="s2-muted" style="margin:0.25rem 0 0;">Requested id <code>${escapeHtml(requestedMissingId || '')}</code> is unavailable offline.</p>
+        </div>
+        <div class="s2-fallback-banner__actions">
+          <button type="button" class="s2-btn s2-btn-primary" data-action="sign-in" data-testid="banner-sign-in">Sign In</button>
+          <button type="button" class="s2-btn s2-btn-ghost" data-action="focus-templates" data-testid="banner-templates">Templates</button>
+        </div>
       </div>`;
   }
 
@@ -190,10 +224,15 @@ export function createSpecV2App(root, options = {}) {
             <h2 id="s2-new-spec-title">New Spec 2.0</h2>
             <button type="button" class="s2-icon-btn" data-action="close-modal" aria-label="Close">×</button>
           </header>
-          <form class="s2-modal__body" data-action="submit-new-spec">
+          <form class="s2-modal__body" data-action="submit-new-spec" novalidate>
             <label class="s2-field">
               <span>Product idea</span>
-              <textarea name="idea" rows="4" required placeholder="Describe the product you want to specify…" data-testid="new-spec-idea">${escapeHtml(pendingNewSpec?.idea || '')}</textarea>
+              <textarea name="idea" rows="4" required minlength="${MIN_NEW_SPEC_IDEA_LENGTH}" placeholder="Describe the product you want to specify…" data-testid="new-spec-idea">${escapeHtml(pendingNewSpec?.idea || '')}</textarea>
+              ${
+                modalValidationError
+                  ? `<p class="s2-field-error" data-testid="new-spec-validation">${escapeHtml(modalValidationError)}</p>`
+                  : ''
+              }
             </label>
             <label class="s2-field">
               <span>Title (optional)</span>
@@ -232,6 +271,7 @@ export function createSpecV2App(root, options = {}) {
             <a class="s2-btn s2-btn-primary" data-action="open-control-plane" data-testid="top-open-workspace" href="${escapeHtml(workspaceHref())}">Open in Control Plane Workspace</a>
           </div>
         </header>
+        <div data-role="fallback-slot">${fallbackBannerHtml()}</div>
         ${exampleSwitcherHtml()}
         <div data-role="preview-slot"></div>
         <nav class="s2-tabs" role="tablist" aria-label="Spec 2.0 views">${tabs}</nav>
@@ -314,6 +354,7 @@ export function createSpecV2App(root, options = {}) {
     const sourcePill = qs(root, '[data-role="source-pill"]');
     const specIdEl = qs(root, '[data-role="spec-id"]');
     const previewSlot = qs(root, '[data-role="preview-slot"]');
+    const fallbackSlot = qs(root, '[data-role="fallback-slot"]');
     const authSlot = qs(root, '[data-role="auth-slot"]');
     const main = qs(root, '[data-role="main"]');
     const modalSlot = qs(root, '[data-role="modal-slot"]');
@@ -327,6 +368,7 @@ export function createSpecV2App(root, options = {}) {
     if (specIdEl) specIdEl.textContent = spec?.id || '';
     if (topWorkspace) topWorkspace.setAttribute('href', workspaceHref());
     if (authSlot) setHtml(authSlot, renderAuthControlsHtml(authUser));
+    if (fallbackSlot) setHtml(fallbackSlot, fallbackBannerHtml());
     if (previewSlot) setHtml(previewSlot, previewBannerHtml());
     if (modalSlot) setHtml(modalSlot, modalHtml());
 
@@ -446,8 +488,15 @@ export function createSpecV2App(root, options = {}) {
     const data = new FormData(form);
     const idea = String(data.get('idea') || '').trim();
     const title = String(data.get('title') || '').trim();
-    if (!idea) return;
     pendingNewSpec = { idea, title };
+    if (!idea || idea.length < MIN_NEW_SPEC_IDEA_LENGTH) {
+      modalOpen = true;
+      modalMode = 'form';
+      modalValidationError = `Describe your product in at least ${MIN_NEW_SPEC_IDEA_LENGTH} characters so we can generate a useful Spec.`;
+      paint();
+      return;
+    }
+    modalValidationError = '';
     if (!authUser) {
       // Never silently clone Pipeflow — show Sign-In + optional Interactive Preview.
       modalMode = 'signin';
@@ -458,19 +507,25 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function loadExample(exampleId) {
-    const example = getSpecV2Example(exampleId);
-    if (!example) {
-      showToast('Example not found');
+    const canonical = canonicalizeProjectId(exampleId) || exampleId;
+    const example = getSpecV2Example(canonical) || getSpecV2Example(exampleId);
+    const adapted = example
+      ? adaptSpecV2Example(example)
+      : getWorkspaceTemplateAsSpec(canonical) || getWorkspaceTemplateAsSpec(exampleId);
+    if (!adapted) {
+      showToast('Template not found');
       return;
     }
-    spec = adaptSpecV2Example(example);
+    spec = adapted;
+    notFoundFallback = false;
+    requestedMissingId = null;
     sourceLabel = 'demo';
     api.seedCache(spec);
     selection = null;
     wireframeState = 'default';
     activeTab = 'overview';
-    const url = new URL(globalThis.location?.href || `http://local/pages/spec-v2.html?id=${exampleId}`);
-    url.searchParams.set('id', exampleId);
+    const url = new URL(globalThis.location?.href || `http://local/pages/spec-v2.html?id=${canonical}`);
+    url.searchParams.set('id', canonical);
     if (boot.demo && !url.searchParams.get('e2e') && !url.searchParams.get('demo')) {
       url.searchParams.set('demo', '1');
     }
@@ -483,11 +538,11 @@ export function createSpecV2App(root, options = {}) {
     trackSafe(() =>
       telemetry.trackSpecV2Opened({
         spec_id: spec.id,
-        example_id: exampleId,
+        example_id: canonical,
         source: 'example'
       })
     );
-    showToast(`Loaded ${example.title}`);
+    showToast(`Loaded ${spec.title}`);
   }
 
   function onAction(action, target, event) {
@@ -585,13 +640,21 @@ export function createSpecV2App(root, options = {}) {
         modalOpen = true;
         modalMode = 'form';
         pendingNewSpec = null;
+        modalValidationError = '';
         paint();
         break;
       case 'close-modal':
         modalOpen = false;
         modalMode = 'form';
+        modalValidationError = '';
         paint();
         break;
+      case 'focus-templates': {
+        const switcher = qs(root, '[data-testid="example-switcher"]');
+        switcher?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+        showToast('Pick a template below');
+        break;
+      }
       case 'sign-in':
         startSignIn();
         break;
@@ -728,6 +791,8 @@ export function createSpecV2App(root, options = {}) {
     const result = await api.getSpec(boot.specId);
     spec = result.spec;
     sourceLabel = result.source;
+    notFoundFallback = Boolean(result.notFoundFallback || result.spec?.notFoundFallback);
+    requestedMissingId = notFoundFallback ? boot.specId : null;
     // legacy=1 no longer surfaces upgrade UI (founder directive).
     paint();
     trackSafe(() =>

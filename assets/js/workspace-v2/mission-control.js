@@ -65,8 +65,12 @@ export function buildTraceabilityMatrix(workspace) {
     };
   });
 
-  const covered = rows.filter((r) => r.linkedTaskCount > 0).length;
-  const coveragePercent = rows.length === 0 ? 0 : Math.round((covered / rows.length) * 100);
+  const withTasks = rows.filter((r) => r.linkedTaskCount > 0).length;
+  // Header KPI matches row math: average of per-requirement coverage percents.
+  const coveragePercent =
+    rows.length === 0
+      ? 0
+      : Math.round(rows.reduce((sum, r) => sum + r.coveragePercent, 0) / rows.length);
 
   const byStatus = Object.fromEntries(REQ_STATUSES.map((s) => [s, 0]));
   for (const row of rows) byStatus[row.status] = (byStatus[row.status] || 0) + 1;
@@ -76,7 +80,7 @@ export function buildTraceabilityMatrix(workspace) {
     coveragePercent,
     totals: {
       requirements: rows.length,
-      withTasks: covered,
+      withTasks,
       byStatus
     }
   };
