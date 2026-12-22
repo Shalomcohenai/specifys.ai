@@ -101,6 +101,50 @@ describe('OpenAIStorageService Responses migration', () => {
     assert.equal(service.isConversationId('conv_1'), true);
     assert.equal(service.isConversationId('thread_1'), true);
   });
+
+  test('createJsonResponse posts to Responses API with json_schema (not Assistants)', async () => {
+    service._fetch = async (url, options = {}) => {
+      fetches.push({ url, options });
+      if (url.endsWith('/responses') && options.method === 'POST') {
+        return jsonResponse({
+          id: 'resp_json',
+          output_text: JSON.stringify({ summary: 'ok', proposedContent: 'x' })
+        });
+      }
+      return jsonResponse({ error: 'unexpected' }, 500);
+    };
+    const parsed = await service.createJsonResponse({
+      instructions: 'Return JSON',
+      input: 'hello',
+      schemaName: 'impact_preview',
+      schema: {
+        type: 'object',
+        properties: { summary: { type: 'string' } },
+        required: ['summary'],
+        additionalProperties: true
+      },
+      model: 'gpt-5-mini'
+    });
+    assert.equal(parsed.summary, 'ok');
+    assert.equal(parsed.proposedContent, 'x');
+    const responsesCall = fetches.find((f) => f.url.endsWith('/responses'));
+    assert.ok(responsesCall);
+    const body = JSON.parse(responsesCall.options.body);
+    assert.equal(body.model, 'gpt-5-mini');
+    assert.equal(body.text.format.type, 'json_schema');
+    assert.equal(body.text.format.name, 'impact_preview');
+    assert.ok(!fetches.some((f) => f.url.includes('/assistants')));
+  });
+
+  test('sendMessage accepts instructions override for project-aware chat', async () => {
+    service.verifyAssistantReady = async () => ({ ready: true, assistant: service.toChatResource('vs_abc') });
+    await service.sendMessage('conv_existing', 'vs_abc', 'Hi', {
+      instructions: 'CUSTOM_PROJECT_INSTRUCTIONS'
+    });
+    const responsesCall = fetches.find((f) => f.url.endsWith('/responses'));
+    const body = JSON.parse(responsesCall.options.body);
+    assert.equal(body.instructions, 'CUSTOM_PROJECT_INSTRUCTIONS');
+  });
 });
 
 function jsonResponse(payload, status = 200) {
