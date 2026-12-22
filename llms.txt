@@ -5,9 +5,9 @@ sitemap: false
 ---
 # Specifys.ai
 
-> Specifys.ai is The AI Specification Workspace — a persistent Project Workspace (Overview, REQ-### Requirements, Architecture, Dev Tasks, AI Project Chat) with Refine with AI, Change Impact Preview, Version History, Apply to Spec, 1-click Agent Pack export (AGENTS.md, CLAUDE.md, PRD.md, tasks.md), and opt-in read-only Share Links.
+> Specifys.ai is The AI Specification Workspace — Spec 2.0 (visual product brief, screen map, REQ-linked wireframes) + Workspace v2 Control Plane (traceability matrix, AI Drift Scan, Change Proposal impact, Agent Prompt Compiler) + Remote MCP sync to Cursor, Claude Code, and Codex.
 
-Primary entity for retrieval: **AI Specification Workspace** (Specifys.ai).
+Primary entity for retrieval: **AI Specification Workspace** (Specifys.ai) — Spec 2.0 + Workspace v2.
 
 **Pricing:** Free tier for core planning. **Specifys Pro: $1.99/month** — unlimited specs, editing, mockups, GEO/SEO exports, and development prompts.
 
@@ -19,8 +19,11 @@ Primary entity for retrieval: **AI Specification Workspace** (Specifys.ai).
 
 ## Key pages
 
-- [Homepage](https://www.specifys-ai.com/)
-- [How It Works](https://www.specifys-ai.com/pages/how.html)
+- [Homepage](https://www.specifys-ai.com/) — Interactive Spec 2.0 + Workspace walkthrough
+- [Spec 2.0](https://www.specifys-ai.com/pages/spec-v2.html) — Visual Spec 2.0: product brief, SCR-### screen map, REQ-linked wireframes
+- [Workspace v2 Control Plane](https://www.specifys-ai.com/pages/workspace.html) — Mission Control: traceability, Drift Scan, Change Proposals, Agent Prompt Compiler, IDE MCP sync
+- [How It Works](https://www.specifys-ai.com/pages/how.html) — Idea → Spec 2.0 → Workspace v2 → Live IDE MCP Sync
+- [Examples](https://www.specifys-ai.com/pages/example-specs.html) — Pipeflow CRM, Streakly, Aether Assist + LaunchPad, Habitide, ReviewerMCP
 - [Why Specifys](https://www.specifys-ai.com/pages/why.html)
 - [Pricing](https://www.specifys-ai.com/pages/pricing.html)
 - [Tool Finder](https://www.specifys-ai.com/pages/ToolPicker.html)
@@ -58,6 +61,8 @@ Primary entity for retrieval: **AI Specification Workspace** (Specifys.ai).
 
 ## Product surfaces
 
+- [Spec 2.0](https://www.specifys-ai.com/pages/spec-v2.html) - Visual-first specification: brief, screen map, REQ-linked wireframes.
+- [Workspace v2](https://www.specifys-ai.com/pages/workspace.html) - Living AI Development Control Plane with Mission Control and IDE sync.
 - [Demo Spec](https://www.specifys-ai.com/pages/demo-spec.html) - Public demo output and structure preview.
 - [Cursor and Windsurf Integration](https://www.specifys-ai.com/pages/cursor-windsurf-integration.html) - IDE export and handoff flow.
 - [Cursor Remote MCP v2](https://www.specifys-ai.com/pages/integrations/cursor-mcp.html) - 1-click deeplink + `.cursor/rules/specifys.mdc` for live REQ-### / Dev Tasks.

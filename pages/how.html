@@ -1,220 +1,141 @@
 ---
 layout: default
 title: "How the AI Specification Workspace Works"
-description: "See how Specifys.ai — The AI Specification Workspace — turns an idea into a persistent Project Workspace with REQ-### Requirements, Architecture, Dev Tasks, AI Chat, Agent Packs, and Share Links."
+description: "Idea → Visual Spec 2.0 → Workspace v2 Control Plane → Live IDE MCP Sync. See how Specifys.ai keeps Cursor, Claude Code, and Codex aligned to a living source of truth."
 permalink: /pages/how.html
 extra_css:
   - /assets/css/pages/how.css
+  - /assets/css/home-v2/home-v2.css
 ---
 
-<main class="how-page" id="main-content" role="main">
+<main class="how-page home-v2" id="main-content" role="main">
   <article>
     <h1>How the AI Specification Workspace Works</h1>
-    <p class="how-intro">Specifys.ai is not a one-shot static spec generator. It is The AI Specification Workspace — a persistent place to keep Overview, requirements, architecture, and agent context in sync as the product moves.</p>
+    <p class="how-intro">
+      Specifys.ai is the AI Specification Workspace — Spec 2.0 for visual product briefs, screen maps, and REQ-linked wireframes;
+      Workspace v2 Control Plane for traceability, drift, and agent prompts; Remote MCP so Cursor, Claude Code, and Codex stay in sync.
+    </p>
 
     <section class="how-overview" aria-labelledby="how-what-you-get">
-      <h2 id="how-what-you-get">What you get from Specifys.ai</h2>
+      <h2 id="how-what-you-get">The 4-step workflow</h2>
       <p>
-        After a short brief, you land in a persistent Project Workspace: Overview, structured
-        <code>REQ-###</code> Requirements, Architecture, Dev Tasks, and AI Project Chat. From there you can
-        Refine with AI, preview change impact, restore from Version History, Apply to Spec from chat,
-        export a 1-click Agent Pack (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>PRD.md</code>,
-        <code>tasks.md</code>) for Cursor, Claude Code, or Codex, and share opt-in read-only Share Links.
+        Move from a raw idea to IDE-ready agent context without freezing a markdown PRD that ages out after the first sprint.
+        Spec 2.0 captures the visual product shape; Workspace v2 keeps it living; MCP syncs it into your coding tools.
       </p>
+    </section>
+
+    <section class="process-flow" aria-label="Four-step Specifys workflow" role="region">
+      <div class="process-step">
+        <div class="step-icon" aria-hidden="true"><i class="fas fa-lightbulb"></i></div>
+        <h3>1. Idea</h3>
+        <p>Capture problem, users, goals, and non-goals in a structured brief — the seed for Spec 2.0.</p>
+      </div>
+      <div class="process-connector" aria-hidden="true">
+        <span class="connector-line"></span>
+        <i class="fas fa-angle-right"></i>
+        <span class="connector-line"></span>
+      </div>
+      <div class="process-step">
+        <div class="step-icon" aria-hidden="true"><i class="fas fa-map"></i></div>
+        <h3>2. Visual Spec 2.0</h3>
+        <p>Screen map (<code>SCR-###</code>), REQ-linked wireframes, and acceptance criteria you can click and review.</p>
+      </div>
+      <div class="process-connector" aria-hidden="true">
+        <span class="connector-line"></span>
+        <i class="fas fa-angle-right"></i>
+        <span class="connector-line"></span>
+      </div>
+      <div class="process-step">
+        <div class="step-icon" aria-hidden="true"><i class="fas fa-satellite-dish"></i></div>
+        <h3>3. Workspace v2 Control Plane</h3>
+        <p>Traceability matrix, AI Drift Scan, Change Proposal impact, and Agent Prompt Compiler in Mission Control.</p>
+      </div>
+      <div class="process-connector" aria-hidden="true">
+        <span class="connector-line"></span>
+        <i class="fas fa-angle-right"></i>
+        <span class="connector-line"></span>
+      </div>
+      <div class="process-step">
+        <div class="step-icon" aria-hidden="true"><i class="fas fa-plug"></i></div>
+        <h3>4. Live IDE MCP Sync</h3>
+        <p>Export <code>AGENTS.md</code>, Cursor rules, and Claude MCP — agents implement against the current approved spec.</p>
+      </div>
+    </section>
+
+    <section class="how-outcomes" aria-labelledby="how-outcomes-title" style="margin-top:2rem;">
+      <h2 id="how-outcomes-title">Why this beats static markdown PRDs</h2>
       <p>
-        The workspace is built for builders who already use vibe coding tools. Humans set intent and quality bars;
-        Specifys keeps the living source of truth reviewable so agents do not invent scope from stale chat history.
+        Static PRDs fork the moment coding starts. Spec 2.0 + Workspace v2 keep a single living source of truth:
+        visual-first screens, bidirectional IDE sync, and drift detection so agents do not invent scope from stale chat history.
       </p>
+      <div class="hv-cta-row" style="margin-top:1.25rem;">
+        <a class="hv-btn hv-btn--primary" href="/pages/spec-v2.html">Try Spec 2.0 Live</a>
+        <a class="hv-btn hv-btn--secondary" href="/pages/workspace.html?demo=1">Explore Workspace Control Plane</a>
+      </div>
     </section>
 
     <section class="how-audience" aria-labelledby="how-who-its-for">
       <h2 id="how-who-its-for">Who it is for</h2>
       <p>
-        Founders use Specifys to keep MVP scope explicit while agents implement. Product managers use it to
-        align Overview, requirements, and Dev Tasks without spreadsheet drift. Developers use Agent Packs and MCP
-        so Cursor or Claude Code always read the current workspace. Non-technical builders use the guided brief
-        to produce a developer-ready living spec without learning framework syntax first.
-      </p>
-      <p>
-        If your goal is only to generate code inside an IDE, a coding assistant may be enough. If your goal is to
-        keep requirements, architecture, and AI coding tasks in sync — The AI Specification Workspace is the
-        upstream system of record.
+        Founders keep MVP scope explicit while agents implement. Product managers align screens, requirements, and tasks without spreadsheet drift.
+        Developers connect Cursor or Claude Code via MCP so coding always reads the current Control Plane.
       </p>
     </section>
-
-    <section class="how-outcomes" aria-labelledby="how-outcomes-title">
-      <h2 id="how-outcomes-title">Outcomes you can expect</h2>
-      <p>
-        Stakeholders review the same living package — not a PDF that ages out after the first sprint.
-        You can edit an unapproved Overview for free before committing, then keep refining with Change Impact
-        Preview and 1-click restore. Export Agent Packs when you open a coding session; share read-only links
-        when someone only needs to review.
-      </p>
-    </section>
-
-    <section class="process-flow" aria-label="Specification process overview" role="region">
-  <div class="process-step">
-    <div class="step-icon" aria-hidden="true">
-      <i class="fas fa-clipboard-list"></i>
-    </div>
-    <h3>1. Fill the Brief</h3>
-    <p>Capture product goals, users, and must-haves. Review the automatically generated overview, edit it before you commit, and align on scope before deep dives.</p>
-  </div>
-  <div class="process-connector" aria-hidden="true">
-    <span class="connector-line"></span>
-    <i class="fas fa-angle-right"></i>
-    <span class="connector-line"></span>
-  </div>
-  <div class="process-step">
-    <div class="step-icon" aria-hidden="true">
-      <i class="fas fa-layer-group"></i>
-    </div>
-    <h3>2. Open the Workspace</h3>
-    <p>Work in Overview, <code>REQ-###</code> Requirements, Architecture, Dev Tasks, and AI Project Chat — with Refine with AI and Version History.</p>
-  </div>
-  <div class="process-connector" aria-hidden="true">
-    <span class="connector-line"></span>
-    <i class="fas fa-angle-right"></i>
-    <span class="connector-line"></span>
-  </div>
-  <div class="process-step">
-    <div class="step-icon" aria-hidden="true">
-      <i class="fas fa-box-open"></i>
-    </div>
-    <h3>3. Export &amp; Share</h3>
-      <p>1-click Agent Pack for Cursor / Claude Code / Codex, Apply to Spec from chat, and opt-in read-only Share Links.</p>
-    </div>
-  </section>
   </article>
 </main>
 
-  <section class="tracks-container" aria-label="User tracks">
-    <article class="track-card" role="article" aria-labelledby="non-programmers-title">
-      <h2 id="non-programmers-title">Non-Programmers</h2>
-      <p>Perfect when you need a living, developer-ready workspace without touching code. Capture intent in plain English and keep agents aligned.</p>
-      <ul role="list">
-        <li>Answer a guided brief that becomes Overview + structured requirements.</li>
-        <li>Use AI Project Chat and Refine with AI without rewriting the whole doc.</li>
-        <li>Preview change impact before you accept edits; restore versions in one click.</li>
-        <li>Share opt-in read-only links with builders who will implement.</li>
-      </ul>
-      <a href="/" class="btn" aria-label="Start Non-Programmers Track" onclick="trackButtonClick('Start Non-Programmers Track', 'How It Works', 'track_card')">Start Non-Programmers Track</a>
-    </article>
-    <article class="track-card" role="article" aria-labelledby="entrepreneurs-title">
-      <h2 id="entrepreneurs-title">Entrepreneurs</h2>
-      <p>Ideal for validating scope with investors, partners, or contractors through a workspace that stays current.</p>
-      <ul role="list">
-        <li>Map audience, positioning, and MVP boundaries in Overview.</li>
-        <li>Keep Architecture and Dev Tasks tied to the same <code>REQ-###</code> list.</li>
-        <li>Export Agent Packs so contractors open Cursor with the same source of truth.</li>
-        <li>Use Share Links for review without handing over edit access.</li>
-      </ul>
-      <a href="/" class="btn" aria-label="Start Entrepreneurs Track" onclick="trackButtonClick('Start Entrepreneurs Track', 'How It Works', 'track_card')">Start Entrepreneurs Track</a>
-    </article>
-  </section>
-
-  <!-- Available Tools Section -->
-  <section class="tools-section" aria-label="Available tools">
-    <h2>Available Tools</h2>
-    <p>Explore Specifys surfaces that support planning, discovery, and handoff into AI coding tools.</p>
-    
-    <ul class="tools-grid">
-      
-      <!-- Vibe Coding Tools Map -->
-      <li class="tool-card tools-map">
-        <div class="tool-icon tools-map-icon" aria-hidden="true">
-          <i class="fas fa-map-marked-alt"></i>
-        </div>
-        <h3>Vibe Coding Tools Map</h3>
-        <p>Navigate through our comprehensive map of AI-powered development tools.</p>
-        <ul role="list">
-          <li>
-            <i class="fas fa-check" aria-hidden="true"></i>
-            Curated collection of 100+ AI development tools
-          </li>
-          <li>
-            <i class="fas fa-check" aria-hidden="true"></i>
-            Interactive filtering by category and features
-          </li>
-          <li>
-            <i class="fas fa-check" aria-hidden="true"></i>
-            Detailed tool comparisons and recommendations
-          </li>
-        </ul>
-        <a href="/tools/map/vibe-coding-tools-map.html" class="btn" aria-label="Explore Tools Map" onclick="trackToolUsage('Vibe Coding Tools Map', 'explore_from_how')">Explore Tools Map</a>
-      </li>
-
-      <!-- AI Tool Finder -->
-      <li class="tool-card tool-finder">
-        <div class="tool-icon tool-finder-icon" aria-hidden="true">
-          <i class="fas fa-search-plus"></i>
-        </div>
-        <h3>AI Tool Finder</h3>
-        <p>Our intelligent tool recommendation system analyzes your project requirements.</p>
-        <ul role="list">
-          <li>
-            <i class="fas fa-check" aria-hidden="true"></i>
-            Personalized tool recommendations
-          </li>
-          <li>
-            <i class="fas fa-check" aria-hidden="true"></i>
-            Skill level and project type matching
-          </li>
-          <li>
-            <i class="fas fa-check" aria-hidden="true"></i>
-            Direct integration with recommended tools
-          </li>
-        </ul>
-        <a href="/pages/ToolPicker.html" class="btn" aria-label="Find Your Tools" onclick="trackToolUsage('Tool Finder', 'find_from_how')">Find Your Tools</a>
-      </li>
-
-      <!-- Specification Workspace -->
-      <li class="tool-card spec-generator">
-        <div class="tool-icon spec-generator-icon" aria-hidden="true">
-          <i class="fas fa-dollar-sign"></i>
-        </div>
-        <h3>AI Specification Workspace</h3>
-        <p>Open a persistent Project Workspace — Overview, Requirements, Architecture, Dev Tasks, and Agent Packs.</p>
-        <ul role="list">
-          <li>
-            <i class="fas fa-check" aria-hidden="true"></i>
-            Guided brief into a living workspace
-          </li>
-          <li>
-            <i class="fas fa-check" aria-hidden="true"></i>
-            Refine with AI + Change Impact Preview
-          </li>
-          <li>
-            <i class="fas fa-check" aria-hidden="true"></i>
-            1-click Agent Pack export for AI IDEs
-          </li>
-        </ul>
-        <a href="/" class="btn" aria-label="Open Workspace" onclick="trackButtonClick('Open Workspace', 'Tools', 'how_page')">Open Workspace</a>
-      </li>
-
-      <!-- Market Research Analyzer -->
-      <li class="tool-card market-research">
-        <div class="tool-icon market-research-icon" aria-hidden="true">
-          <i class="fas fa-chart-line"></i>
-        </div>
-        <h3>Market Research Analyzer</h3>
-        <p>Conduct comprehensive market research and competitive analysis.</p>
-        <ul role="list">
-          <li>
-            <i class="fas fa-check" aria-hidden="true"></i>
-            Competitive landscape analysis
-          </li>
-          <li>
-            <i class="fas fa-check" aria-hidden="true"></i>
-            Target audience identification
-          </li>
-          <li>
-            <i class="fas fa-check" aria-hidden="true"></i>
-            Investment-ready market reports
-          </li>
-        </ul>
-        <a href="/pages/spec-viewer.html" class="btn" aria-label="Create Your Spec" onclick="trackButtonClick('Create Spec', 'Tools', 'how_page')">Create Your Spec</a>
-      </li>
-
+<section class="tracks-container" aria-label="Primary product entry points">
+  <article class="track-card" role="article" aria-labelledby="spec-track-title">
+    <h2 id="spec-track-title">Start in Spec 2.0</h2>
+    <p>Open the visual specification experience — brief, screen map, and REQ-linked wireframes.</p>
+    <ul role="list">
+      <li>Structured product brief instead of freeform chat.</li>
+      <li>SCR-### screen map with linked requirements.</li>
+      <li>Clickable REQ chips mapped to acceptance criteria.</li>
+      <li>One-click jump into Workspace Control Plane.</li>
     </ul>
-  </section>
+    <a href="/pages/spec-v2.html" class="btn" aria-label="Try Spec 2.0 Live">Try Spec 2.0 Live</a>
+  </article>
+  <article class="track-card" role="article" aria-labelledby="workspace-track-title">
+    <h2 id="workspace-track-title">Run Workspace Control Plane</h2>
+    <p>Mission Control for traceability, drift, change proposals, and IDE agent prompts.</p>
+    <ul role="list">
+      <li>REQ ↔ Screen ↔ Task matrix that stays current.</li>
+      <li>AI Drift Scan and Change Proposal impact analysis.</li>
+      <li>Agent Prompt Compiler for Cursor, Claude Code, Codex.</li>
+      <li>1-click Remote MCP sync into your IDE.</li>
+    </ul>
+    <a href="/pages/workspace.html?demo=1" class="btn" aria-label="Explore Workspace Control Plane">Explore Workspace Control Plane</a>
+  </article>
+</section>
+
+<section class="tools-section" aria-label="Related surfaces">
+  <h2>Related surfaces</h2>
+  <p>Explore examples, MCP setup, and supporting tools that feed the Spec 2.0 + Workspace workflow.</p>
+  <ul class="tools-grid">
+    <li class="tool-card tools-map">
+      <div class="tool-icon tools-map-icon" aria-hidden="true"><i class="fas fa-layer-group"></i></div>
+      <h3>Flagship examples</h3>
+      <p>Pipeflow CRM, Streakly, Aether Assist Specs plus LaunchPad, Habitide, ReviewerMCP Control Plane templates.</p>
+      <a href="/pages/example-specs.html" class="btn" aria-label="Browse examples">Browse examples</a>
+    </li>
+    <li class="tool-card tool-finder">
+      <div class="tool-icon tool-finder-icon" aria-hidden="true"><i class="fas fa-plug"></i></div>
+      <h3>MCP for Cursor &amp; Claude</h3>
+      <p>Connect Remote MCP so IDEs read and update the living Control Plane.</p>
+      <a href="/pages/mcp.html" class="btn" aria-label="Open MCP docs">Open MCP docs</a>
+    </li>
+    <li class="tool-card spec-generator">
+      <div class="tool-icon spec-generator-icon" aria-hidden="true"><i class="fas fa-map-marked-alt"></i></div>
+      <h3>Vibe Coding Tools Map</h3>
+      <p>Curated landscape of AI development tools that pair with Specifys.</p>
+      <a href="/tools/map/vibe-coding-tools-map.html" class="btn" aria-label="Explore Tools Map">Explore Tools Map</a>
+    </li>
+    <li class="tool-card market-research">
+      <div class="tool-icon market-research-icon" aria-hidden="true"><i class="fas fa-search-plus"></i></div>
+      <h3>AI Tool Finder</h3>
+      <p>Match project needs to vibe-coding tools after you lock the Spec 2.0 brief.</p>
+      <a href="/pages/ToolPicker.html" class="btn" aria-label="Find Your Tools">Find Your Tools</a>
+    </li>
+  </ul>
+</section>

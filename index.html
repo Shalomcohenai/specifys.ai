@@ -1,997 +1,177 @@
 ---
 layout: default
 title: "The AI Specification Workspace"
-description: "Specifys.ai is the AI Specification Workspace — persistent Overview, REQ-### Requirements, Architecture, Dev Tasks, AI Chat, Agent Pack export (AGENTS.md, CLAUDE.md, PRD.md, tasks.md), and Share Links."
+description: "Specifys.ai turns an idea into a visual Spec 2.0 and a living AI Workspace synced directly to Cursor, Claude Code & Codex — Spec 2.0 + Workspace v2 Control Plane + IDE MCP Sync."
 permalink: /
 optimize_lcp: true
 extra_css:
-  - /assets/css/pages/index.css
-  - /assets/css/pages/index-value.css
-  - /assets/css/pages/planning.css
-  - /assets/css/pages/living-brief.css
-  - /assets/css/pages/paywall.css
-  - /assets/css/components/flow-states.css
-extra_js:
-  # Critical homepage behavior only - planning/mermaid/paywall load idle or on Start
-  - /assets/js/features/spec-flow-feedback.js
-  - /assets/js/features/index/audience-picker.js
-  - /assets/js/features/tools-count-url.js
-  - /assets/js/features/index/index.js
-  - /assets/js/features/index/index-vanta.js
-  - /assets/js/features/index/index-mermaid.js
-idle_js:
-  - /assets/js/services/prompts.js
-  - /assets/js/paywall.js
-  - /assets/js/features/planning/planning.js
-  - /assets/js/features/planning/living-brief.js
-  - /assets/js/features/index/example-templates.js
-defer_vanta: true
+  - /assets/css/home-v2/home-v2.css
+custom_js_modules:
+  - /assets/js/home-v2/home-v2.js
 ---
 
-<!-- Skip to main content for accessibility -->
 <a href="#main-content" class="skip-to-main" aria-label="Skip to main content">Skip to main content</a>
 
-<!-- Hero Section -->
-<section class="hero-section" aria-label="Hero section">
-    <div id="vanta-net" aria-hidden="true"></div>
-    
-    <!-- Hero Content - audience (drives H1) + H1 + supporting line + CTA + preview -->
-    <div class="hero-content" id="heroContent">
-            <div class="audience-picker audience-picker--hero" id="audiencePicker" role="group" aria-label="I am">
-                <p class="audience-picker-label">I am</p>
-                <div class="audience-picker-options" role="presentation">
-                    <button type="button" class="audience-picker-btn" data-audience="founder" aria-pressed="false">Founder</button>
-                    <button type="button" class="audience-picker-btn" data-audience="developer" aria-pressed="false">Developer</button>
-                    <button type="button" class="audience-picker-btn" data-audience="pm" aria-pressed="false">
-                        <span class="audience-picker-btn-long">Product Manager</span>
-                        <span class="audience-picker-btn-short">PM</span>
-                    </button>
-                    <button type="button" class="audience-picker-btn" data-audience="agency" aria-pressed="false">Agency</button>
-                </div>
-            </div>
-            <div class="hero-description">
-                <h1 class="hero-description-text">The AI Specification Workspace for builders who ship with agents</h1>
-                <p class="hero-tagline">Living specs, REQ-### requirements, and 1-click Agent Packs — not a one-shot generator.</p>
-            </div>
-        
-        <div class="hero-button-container">
-            <button class="hero-cta-button-new" id="startButton" aria-label="Start free">
-                <svg class="svgIcon" viewBox="0 0 512 512" height="1em" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <path class="bell" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zm50.7-186.9L162.4 380.6c-19.4 7.5-38.5-11.6-31-31l55.5-144.3c3.3-8.5 9.9-15.1 18.4-18.4l144.3-55.5c19.4-7.5 38.5 11.6 31 31L325.1 306.7c-3.2 8.5-9.9 15.1-18.4 18.4zM288 256a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z" fill="white"/>
-                </svg>
-                <span class="hero-cta-label">Start free</span>
-            </button>
-            <a href="#example-specs" class="hero-cta-button-secondary hero-cta-see-example" aria-label="See example">
-                See example
-            </a>
-        </div>
-        
-        <!-- Browser Window Preview - dominant hero visual plane -->
-        <div class="browser-window-preview" id="browserWindowPreview">
-            <div class="browser-window-frame">
-                <div class="browser-window-header">
-                    <div class="browser-window-controls">
-                        <span class="browser-control-dot browser-control-dot--close"></span>
-                        <span class="browser-control-dot browser-control-dot--minimize"></span>
-                        <span class="browser-control-dot browser-control-dot--maximize"></span>
-                </div>
-                    <div class="browser-window-tabbar">
-                    <div class="browser-window-tabs" id="browserWindowTabs" role="tablist" aria-label="Specification sections">
-                        <button class="browser-window-tab" id="browser-tab-overview" data-tab="overview" role="tab" aria-selected="false" aria-controls="browser-overview" tabindex="-1">Overview</button>
-                        <button class="browser-window-tab" id="browser-tab-technical" data-tab="technical" role="tab" aria-selected="false" aria-controls="browser-technical" tabindex="-1">Technical</button>
-                        <button class="browser-window-tab" id="browser-tab-market" data-tab="market" role="tab" aria-selected="false" aria-controls="browser-market" tabindex="-1">Market Research</button>
-                        <button class="browser-window-tab" id="browser-tab-design" data-tab="design" role="tab" aria-selected="false" aria-controls="browser-design" tabindex="-1">Design</button>
-                        <button class="browser-window-tab active" id="browser-tab-diagrams" data-tab="diagrams" role="tab" aria-selected="true" aria-controls="browser-diagrams" tabindex="0">Diagrams</button>
-                        <button class="browser-window-tab" id="browser-tab-prompts" data-tab="prompts" role="tab" aria-selected="false" aria-controls="browser-prompts" tabindex="-1">Prompts</button>
-                    </div>
-                    <a href="/pages/demo-spec.html?example=relaydesk" class="browser-window-tab browser-window-tab-see-more">See the RelayDesk spec</a>
-                    </div>
-            </div>
-                <div class="browser-window-content">
-                    <!-- Overview Tab Content -->
-                    <div class="browser-tab-content" id="browser-overview" role="tabpanel" aria-labelledby="browser-tab-overview" data-tab-content="overview" hidden>
-                        <div class="spec-wrapper">
-                            <div class="spec-container">
-                                <div class="spec-label">Project Specifications</div>
-                                <h2 class="spec-title">Application Overview</h2>
-                                
-                                <!-- Idea summary (enriched overview) -->
-                                <div class="overview-section-container">
-                                    <h3 class="overview-section-title">
-                                        <i class="fa fa-clipboard" aria-hidden="true"></i> Idea Summary
-                                    </h3>
-                                    <div class="overview-summary-text">
-                                        <p>RelayDesk is a lightweight shared customer support inbox for indie SaaS founders. It unifies email threads, macros, and light SLA timers so a tiny team can answer customers without enterprise helpdesk complexity or seat-tax pricing.</p>
-                                        <p>Indie SaaS teams drown in a mix of personal Gmail, Notion docs, and Slack forwards. Important tickets get lost, replies collide, and founders cannot see response time. RelayDesk closes the gap with a focused shared inbox, reusable macros, and simple SLA lite timers.</p>
-                                        <p>Personas, epics, acceptance criteria, and screen states are part of the enriched Overview - the same shape Spec Viewer renders after generation.</p>
-                </div>
-                </div>
-                                
-                                <!-- Core Features -->
-                                <div class="overview-section-container">
-                                    <h3 class="overview-section-title">
-                                        <i class="fa fa-star" aria-hidden="true"></i> Core Features
-                                    </h3>
-                                    <ul class="overview-features-list">
-                                        <li>Shared inbox: team mailbox with assignable threads</li>
-                                        <li>Macros: reusable reply snippets with variables</li>
-                                        <li>SLA lite: first-response timers and breach badges</li>
-                                        <li>Email sync: IMAP/SMTP or provider OAuth for a support address</li>
-                                        <li>Thread status: open, pending, resolved - plus full-text search</li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Technical Tab Content -->
-                    <div class="browser-tab-content" id="browser-technical" role="tabpanel" aria-labelledby="browser-tab-technical" data-tab-content="technical" hidden>
-                        <div class="spec-wrapper">
-                            <div class="spec-container">
-                                <div class="spec-label">Project Specifications</div>
-                                <h2 class="spec-title">Technical Specification</h2>
-                                
-                                <!-- Architecture Overview -->
-                                <div class="technical-section-container">
-                                    <h3 class="technical-section-title">
-                                        <i class="fa fa-building" aria-hidden="true"></i> Architecture Overview
-                                    </h3>
-                                    <p class="technical-section-text">Browser SPA talks to RelayDesk API. API owns threads, macros, and SLA state in Postgres. An email worker syncs IMAP/OAuth mail and enqueues inbound messages. Object storage holds attachments. Stack: React 18 + Vite + TypeScript, Node.js 20 + Express, PostgreSQL 16, S3-compatible storage, email magic-link auth.</p>
-                                </div>
-                                
-                                <!-- Database Schema -->
-                                <div class="technical-section-container">
-                                    <h3 class="technical-section-title">
-                                        <i class="fa fa-database" aria-hidden="true"></i> Database Schema
-                                    </h3>
-                                    <p class="technical-section-text">PostgreSQL relational model for workspaces, users, mailboxes, threads, messages, and macros - with an ER Mermaid diagram embedded in the enriched Technical stage (same shape Spec Viewer validates).</p>
-                                </div>
-                                
-                                <!-- API Endpoints -->
-                                <div class="technical-section-container">
-                                    <h3 class="technical-section-title">
-                                        <i class="fa fa-plug" aria-hidden="true"></i> API Endpoints
-                                    </h3>
-                                    <ul class="technical-endpoints-list">
-                                        <li><strong>GET</strong> <code>/api/threads</code> - List threads for workspace with filters</li>
-                                        <li><strong>POST</strong> <code>/api/threads/{id}/replies</code> - Send a reply on a thread</li>
-                                        <li><strong>POST</strong> <code>/api/macros</code> - Create macro</li>
-                                        <li><strong>GET</strong> <code>/api/macros</code> - List macros for workspace</li>
-                                        <li><strong>PATCH</strong> <code>/api/threads/{id}</code> - Update status or assignee</li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Market Research Tab Content -->
-                    <div class="browser-tab-content" id="browser-market" role="tabpanel" aria-labelledby="browser-tab-market" data-tab-content="market" hidden>
-                        <div class="spec-wrapper">
-                            <div class="spec-container">
-                                <div class="spec-label">Project Specifications</div>
-                                <h2 class="spec-title">Market Research</h2>
-                                
-                                <!-- Market Opportunity -->
-                                <div class="market-section-container">
-                                    <h3 class="market-section-title">
-                                        <i class="fa fa-line-chart" aria-hidden="true"></i> Market Opportunity
-                                    </h3>
-                                    <p class="market-section-text">Indie SaaS teams favor lightweight support tools over enterprise suites; flat pricing and shared inboxes are rising themes. Enriched Market includes SWOT, ICP scorecard, GTM 30/60/90, and competitor gaps - qualitative insights, not fabricated market-size cards.</p>
-                                    
-                                    <div class="market-stats-grid">
-                                        <div class="market-stat-card market-stat-card--purple">
-                                            <h4 class="market-stat-title">Focus</h4>
-                                            <div class="market-stat-value" style="font-size:1.1rem;">Indie SaaS</div>
-                                        </div>
-                                        <div class="market-stat-card market-stat-card--pink">
-                                            <h4 class="market-stat-title">GTM</h4>
-                                            <div class="market-stat-value" style="font-size:1.1rem;">30 / 60 / 90</div>
-                                        </div>
-                                        <div class="market-stat-card market-stat-card--blue">
-                                            <h4 class="market-stat-title">Edge</h4>
-                                            <div class="market-stat-value" style="font-size:1.1rem;">Flat pricing</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- Market Trends -->
-                                <div class="market-section-container">
-                                    <h3 class="market-section-title">
-                                        <i class="fa fa-trending-up" aria-hidden="true"></i> Market Trends
-                                    </h3>
-                                    <ul class="market-trends-list">
-                                        <li>Founder-led support before hiring a full CX team</li>
-                                        <li>Rejection of per-agent seat taxes for very small teams</li>
-                                        <li>Demand for shared inbox + macros without full helpdesk complexity</li>
-                                        <li>Email remains the primary support channel for early B2B SaaS</li>
-                                        <li>Buyers compare against Zendesk/Intercom on price and simplicity</li>
-                                    </ul>
-                                </div>
-                                
-                                <!-- Target Market -->
-                                <div class="market-section-container">
-                                    <h3 class="market-section-title">
-                                        <i class="fa fa-bullseye" aria-hidden="true"></i> Target Market
-                                    </h3>
-                                    <p class="market-section-text">Primary ICP: indie SaaS founders and tiny support pods (1-5 people) who currently juggle Gmail, Notion, and Slack for customer email. Disqualify: enterprises needing omnichannel WFM or on-prem helpdesks.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Design Tab Content (generic placeholder; real spec uses design from API) -->
-                    <div class="browser-tab-content" id="browser-design" role="tabpanel" aria-labelledby="browser-tab-design" data-tab-content="design" hidden>
-                        <div class="spec-wrapper">
-                            <div class="spec-container">
-                                <div class="spec-label">Project Specifications</div>
-                                <h2 class="spec-title">Design & Branding</h2>
-                                
-                                <div class="design-section-container">
-                                    <h3 class="design-section-title">
-                                        <i class="fa fa-paint-brush" aria-hidden="true"></i> Design Philosophy
-                                    </h3>
-                                    <p class="design-section-text">RelayDesk follows a calm ops aesthetic: warm paper background, high-contrast text, and orange primary actions for reply/assign. Design stage includes live palette, theme preview, component inventory, and style notes - one visual system, no duplicate style guides.</p>
-                                </div>
-                                
-                                <div class="design-section-container">
-                                    <h3 class="design-section-title">
-                                        <i class="fa fa-palette" aria-hidden="true"></i> Color Palette
-                                    </h3>
-                                    <p class="design-section-text" style="margin-bottom: 16px;">Enriched tokens - primary, secondary, accent, background, text.</p>
-                                    <div class="color-palette-grid">
-                                        <div class="color-item">
-                                            <div class="color-swatch" style="background: #E85D04;"></div>
-                                            <div class="color-name">Primary</div>
-                                            <div class="color-code">#E85D04</div>
-                                            <div class="color-description">Actions</div>
-                                        </div>
-                                        <div class="color-item">
-                                            <div class="color-swatch" style="background: #1B1B1E;"></div>
-                                            <div class="color-name">Secondary</div>
-                                            <div class="color-code">#1B1B1E</div>
-                                            <div class="color-description">Ink</div>
-                                        </div>
-                                        <div class="color-item">
-                                            <div class="color-swatch" style="background: #F48C06;"></div>
-                                            <div class="color-name">Accent</div>
-                                            <div class="color-code">#F48C06</div>
-                                            <div class="color-description">Highlights</div>
-                                        </div>
-                                        <div class="color-item">
-                                            <div class="color-swatch" style="background: #FFF8F0;"></div>
-                                            <div class="color-name">Background</div>
-                                            <div class="color-code">#FFF8F0</div>
-                                            <div class="color-description">Paper</div>
-                                        </div>
-                                        <div class="color-item">
-                                            <div class="color-swatch" style="background: #1B1B1E;"></div>
-                                            <div class="color-name">Text</div>
-                                            <div class="color-code">#1B1B1E</div>
-                                            <div class="color-description">Body</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div class="design-section-container">
-                                    <h3 class="design-section-title">
-                                        <i class="fa fa-mobile" aria-hidden="true"></i> App Icon Design
-                                    </h3>
-                                    <p class="design-section-text">Orange rounded square with RD letters in white.</p>
-                                    <div style="display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin-top: 16px;">
-                                        <div style="text-align: center;">
-                                            <div style="width: 80px; height: 80px; border-radius: 18px; background: #E85D04; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: bold; color: white;">RD</div>
-                                            <p style="margin-top: 8px; font-size: 13px; color: #64748B;">RelayDesk</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Diagrams Tab Content -->
-                    <div class="browser-tab-content active" id="browser-diagrams" role="tabpanel" aria-labelledby="browser-tab-diagrams" data-tab-content="diagrams">
-                        <div class="spec-wrapper">
-                            <div class="spec-container">
-                                <div class="spec-label">Project Specifications</div>
-                                <h2 class="spec-title">Diagrams</h2>
-                                
-                                <div class="diagram-section-container">
-                                    <h3 class="diagram-section-title">
-                                        <i class="fa fa-project-diagram" aria-hidden="true"></i> System Context - RelayDesk
-                                    </h3>
-                                    <p class="diagram-section-description">Enriched Technical + Architecture stages embed validated Mermaid diagrams (context, ER, auth, deploy).</p>
-                                    <div class="diagram-container">
-                                        {% include hero-relaydesk-diagram.html %}
-                                    </div>
-            </div>
-                </div>
-                </div>
-            </div>
-                    
-                    <!-- Prompts Tab Content -->
-                    <div class="browser-tab-content" id="browser-prompts" role="tabpanel" aria-labelledby="browser-tab-prompts" data-tab-content="prompts" hidden>
-                        <div class="spec-wrapper">
-                            <div class="spec-container">
-                                <div class="spec-label">Project Specifications</div>
-                                <h2 class="spec-title">Prompts</h2>
-                                
-                                <div class="prompt-section-container">
-                                    <h3 class="prompt-section-title">
-                                        <i class="fa fa-code" aria-hidden="true"></i> Full Development Prompt
-                                    </h3>
-                                    <div class="prompt-code-container">
-                                        <pre class="prompt-code"><code>You are building RelayDesk Support Inbox - RelayDesk is a lightweight shared customer support inbox for indie SaaS founders. It unifies email threads, macros, and light SLA timers so a tiny team can answer customers without enterprise helpdesk complexity or seat-tax pricing.
-
-PROJECT OVERVIEW:
-RelayDesk gives indie SaaS teams a shared inbox with macros and SLA lite at a flat price. No bloated CRM, no agent seat tax - just email threads, ownership, and fast replies.
-
-TECHNICAL STACK:
-- Frontend: React 18 + Vite + TypeScript
-- Backend: Node.js 20 + Express
-- Database: PostgreSQL 16
-- Authentication: Email magic link + session cookies (HttpOnly)
-
-DEVELOPMENT STAGES - BUILD IN THIS EXACT ORDER:
-Each stage is an Agent Ticket with Goal, Non-goals, Files, AC, Commands, DoD, Pitfalls, and Build/Review/Tests variants.
-
-═══════════════════════════════════════════════════════════════
-STAGE 1: PROJECT SETUP & BASIC STRUCTURE
-═══════════════════════════════════════════════════════════════
-
-## Goal
-Scaffold RelayDesk monorepo with web, API, and worker packages so agents can implement inbox features next.
-
-## Variant: Build
-1.1 Create workspaces
-1.2 Add Express health route
-1.3 Add Vite React shell
-1.4 Add shared ThreadStatus type
-
-## Variant: Review
-- Check no secrets committed
-- Verify workspace filters
-
-## Variant: Tests
-- Unit: health handler returns ok
-- Smoke: web index route mounts
-
-═══════════════════════════════════════════════════════════════
-STAGE 2: FRONTEND CORE FUNCTIONALITY
-═══════════════════════════════════════════════════════════════
-
-## Goal
-Implement Inbox list UI against mocked thread API matching Overview screens and SLA badges.
-
-## Variant: Build
-2.1 Seed threads
-2.2 API list + filters
-2.3 ThreadRow + InboxPage
-2.4 Empty/error skeletons</code></pre>
-                                    </div>
-                </div>
-                </div>
-            </div>
-                </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Planning Interface — Living Brief -->
-    <div class="planning-container planning-container--living hidden" id="planningContainer">
-        <header class="planning-header">
-            <div id="export-area" class="export-area hidden">
-                <button onclick="generateSpecFromPlanning()" class="export-btn">Generate Final Spec</button>
-            </div>
-            <div class="pitch-input-wrapper living-brief-bridge" aria-hidden="true">
-                <textarea 
-                    id="main-pitch" 
-                    oninput="showInitialNav(); updateCharacterCount()" 
-                    rows="2" 
-                    class="planning-pitch-input" 
-                    maxlength="2000"
-                    tabindex="-1"
-                    placeholder="Describe your app here..."></textarea>
-                <div class="character-count-wrapper">
-                    <span class="character-count" id="characterCount">0 / 2000</span>
-                </div>
-            </div>
-        </header>
-
-        <div class="living-brief" id="livingBrief">
-            <div class="living-brief-shell">
-                <div class="lb-confetti" id="lbConfetti" aria-hidden="true"></div>
-                <div class="lb-layout" id="lbLayout">
-                    <div class="lb-main">
-                        <div id="flow-generation-host" class="flow-generation-host" hidden></div>
-                        <div class="lb-topbar">
-                            <div class="lb-brand">
-                                <p class="lb-brand-title">Living Brief</p>
-                            </div>
-                            <div class="lb-progress is-idle" id="lbProgress" aria-label="Brief progress" aria-hidden="true">
-                                <div class="lb-progress-row">
-                                    <div class="lb-ring" id="lbRing" aria-hidden="true">
-                                        <span class="lb-ring-energy" aria-hidden="true"></span>
-                                        <svg class="lb-ring-svg" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
-                                            <circle class="lb-ring-track" cx="18" cy="18" r="15.5" fill="none"></circle>
-                                            <circle class="lb-ring-meter" id="lbRingMeter" cx="18" cy="18" r="15.5" fill="none" pathLength="100"></circle>
-                                        </svg>
-                                        <span class="lb-ring-waves" aria-hidden="true">
-                                            <span class="lb-ring-wave"></span>
-                                            <span class="lb-ring-wave"></span>
-                                            <span class="lb-ring-wave"></span>
-                                        </span>
-                                        <span class="lb-score"><strong id="lbRingScore">0%</strong></span>
-                                    </div>
-                                    <div class="lb-dots" id="lbDots" aria-label="Brief coverage" hidden></div>
-                                </div>
-                                <p class="lb-ready-msg" id="lbReadyMsg" hidden>You're ready to create a spec!</p>
-                            </div>
-                            <div class="lb-top-actions is-idle" id="lbTopActions" aria-hidden="true">
-                                <button type="button" class="lb-generate" id="lbGenerate" tabindex="-1">Generate</button>
-                            </div>
-                        </div>
-
-                        <p class="lb-deliverable-hint" id="lbDeliverableHint">
-                            A spec is a PRD: the plan for what you are building. You get an Overview first, then Technical, Market research, Design, Architecture, GEO &amp; SEO, and Prompts.
-                        </p>
-
-                        <div class="lb-chat-scroll" id="lbChatScroll" role="log" aria-live="polite" aria-relevant="additions">
-                            <div id="lbMessages"></div>
-                            <div class="lb-ideas-inline" id="lbIdeasInline" hidden>
-                                <div class="lb-ideas-head">
-                                    <p class="lb-ideas-label">
-                                        <span class="lb-ideas-label-icon" aria-hidden="true">
-                                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
-                                        </span>
-                                        Ideas
-                                    </p>
-                                    <button type="button" class="lb-ideas-off" id="lbIdeasOff" aria-label="Turn off ideas">Turn off</button>
-                                </div>
-                                <div class="lb-ideas-inline-list" id="lbSuggestList"></div>
-                            </div>
-                        </div>
-                        <div class="lb-capture-strip" id="lbChips" hidden aria-hidden="true"></div>
-
-                        <div class="lb-composer" id="lbComposer">
-                            <div class="lb-refs" id="lbRefs" hidden aria-label="Attached references"></div>
-                            <div class="lb-ref-panel" id="lbRefPanel" hidden>
-                                <div class="lb-ref-panel-head">
-                                    <span class="lb-ref-panel-title" id="lbRefPanelTitle">Add reference</span>
-                                    <button type="button" class="lb-ref-panel-close" id="lbRefPanelClose" aria-label="Close">×</button>
-                                </div>
-                                <div class="lb-ref-panel-preview" id="lbRefPanelPreview" hidden>
-                                    <img id="lbRefPanelImg" class="lb-ref-panel-img" alt="Reference preview" />
-                                </div>
-                                <label class="lb-ref-panel-label" id="lbRefPanelNoteLabel" for="lbRefPanelNote">How should we use this?</label>
-                                <textarea id="lbRefPanelNote" class="lb-ref-panel-input" rows="2" maxlength="500" placeholder='e.g. "Match this dashboard layout and colors"'></textarea>
-                                <label class="lb-ref-panel-label" id="lbRefPanelTextLabel" for="lbRefPanelText" hidden>Reference text</label>
-                                <textarea id="lbRefPanelText" class="lb-ref-panel-input" rows="5" maxlength="4000" placeholder="Paste notes, competitor copy, or requirements…" hidden></textarea>
-                                <p class="lb-ref-panel-hint" id="lbRefPanelHint" hidden></p>
-                                <button type="button" class="lb-ref-panel-add" id="lbRefPanelAdd">Add reference</button>
-                            </div>
-                            <form class="lb-composer-form" id="lbComposerForm" action="javascript:void(0)" method="post" onsubmit="return window.LivingBrief ? (window.LivingBrief.sendFromForm(event), false) : false;">
-                                <div class="lb-field">
-                                    <div class="lb-attach-wrap">
-                                        <button type="button" class="lb-attach" id="lbAttach" aria-label="Add image or text reference" aria-haspopup="menu" aria-expanded="false">
-                                            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M21.44 11.05l-8.49 8.49a5.5 5.5 0 01-7.78-7.78l8.49-8.49a3.5 3.5 0 014.95 4.95l-8.5 8.49a1.5 1.5 0 01-2.12-2.12l7.78-7.78"/>
-                                            </svg>
-                                        </button>
-                                        <div class="lb-attach-menu" id="lbAttachMenu" role="menu" hidden>
-                                            <button type="button" class="lb-attach-option" role="menuitem" data-attach-kind="image">Image</button>
-                                            <button type="button" class="lb-attach-option" role="menuitem" data-attach-kind="text">Text</button>
-                                        </div>
-                                    </div>
-                                    <input type="file" id="lbRefFile" class="lb-ref-file" accept="image/jpeg,image/png,image/gif,image/webp" tabindex="-1" />
-                                    <textarea
-                                        id="lbInput"
-                                        class="lb-input"
-                                        rows="1"
-                                        maxlength="6000"
-                                        autocomplete="off"
-                                        enterkeyhint="send"
-                                        placeholder="A CRM for freelance designers…"
-                                        aria-label="Message Living Brief"></textarea>
-                                    <button type="submit" class="lb-send" id="lbSend" aria-label="Send" aria-disabled="true">
-                                        <svg class="lb-send-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-                                            <path d="M12 19V5M12 5l-6 6M12 5l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                                        </svg>
-                                    </button>
-                                </div>
-                            </form>
-                            <div class="lb-tags" id="lbTags" role="group" aria-label="Topic tags">
-                                <button type="button" class="lb-tag" data-tag="pages"><span class="lb-tag-plus">+</span>pages</button>
-                                <button type="button" class="lb-tag" data-tag="workflows"><span class="lb-tag-plus">+</span>workflow</button>
-                                <button type="button" class="lb-tag" data-tag="features"><span class="lb-tag-plus">+</span>feature</button>
-                                <button type="button" class="lb-tag" data-tag="design"><span class="lb-tag-plus">+</span>design</button>
-                                <button type="button" class="lb-tag" data-tag="integrations"><span class="lb-tag-plus">+</span>integration</button>
-                                <button type="button" class="lb-tag" data-tag="audience"><span class="lb-tag-plus">+</span>audience</button>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-
-            <!-- Hidden legacy nav anchors kept for planning.js compatibility -->
-            <div id="home-nav" class="home-nav hidden" hidden aria-hidden="true"></div>
-            <span class="lb-listening" id="lbListening" hidden aria-hidden="true"></span>
-        </div>
-
-        <div id="workspace-container" class="workspace-container">
-            <div id="section-panel" class="section-panel hidden-el">
-                <div class="section-header">
-                    <div class="section-title-group">
-                        <h2 id="sec-title" class="section-title">Section</h2>
-                        <p id="sec-description" class="section-description">Description text goes here.</p>
-                    </div>
-                </div>
-
-                <div id="view-pages" class="section-view hidden-el">
-                    <div class="pages-grid" id="pages-list">
-                        <div class="page-card add-page-card" onclick="addCustomPage()">
-                            <div class="add-page-icon">+</div>
-                            <div class="add-page-text">Add Page</div>
-                        </div>
-                    </div>
-                    <div class="pages-actions">
-                        <div class="predefined-pages">
-                            <h4 class="predefined-title">Quick Add Common Pages:</h4>
-                            <div class="predefined-buttons" id="predefined-pages-buttons"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="view-workflow" class="section-view hidden-el">
-                    <div id="workflow-area" class="workflow-area"></div>
-                    <div class="workflow-actions">
-                        <button onclick="createNewFlow()" class="create-flow-btn">
-                            <span class="create-flow-icon">+</span>
-                            <span>Create New Workflow</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div id="view-design" class="section-view hidden-el">
-                    <div class="design-grid" id="design-grid"></div>
-                </div>
-
-                <div id="view-integrations" class="section-view hidden-el">
-                    <div class="integrations-container">
-                        <section class="integration-section">
-                            <h3 class="integration-category">Popular & Easy</h3>
-                            <div class="integration-grid" id="int-popular"></div>
-                        </section>
-                        <section class="integration-section">
-                            <h3 class="integration-category">Backend & Data</h3>
-                            <div class="integration-grid" id="int-backend"></div>
-                        </section>
-                        <section class="integration-section">
-                            <h3 class="integration-category">Growth & Social</h3>
-                            <div class="integration-grid" id="int-growth"></div>
-                        </section>
-                    </div>
-                </div>
-
-                <div id="view-features" class="section-view hidden-el">
-                    <div class="features-container">
-                        <div class="features-grid" id="features-grid"></div>
-                        <div class="features-actions">
-                            <button onclick="addCustomFeature()" class="add-feature-btn">
-                                <span class="add-icon">+</span>
-                                <span>Add Custom Feature</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="view-audience" class="section-view hidden-el">
-                    <div class="audience-container">
-                        <div class="audience-section-row">
-                            <div class="audience-section audience-section-compact">
-                                <h3 class="audience-section-title">Platform</h3>
-                                <div class="platform-selector">
-                                    <button class="platform-btn" data-platform="mobile" onclick="selectPlatform('mobile')">
-                                        <span class="platform-icon">
-                                            <i class="fa fa-mobile-alt"></i>
-                                        </span>
-                                        <span class="platform-label">Mobile</span>
-                                        <span class="selected-check-icon">
-                                            <i class="fa fa-check"></i>
-                                        </span>
-                                    </button>
-                                    <button class="platform-btn" data-platform="web" onclick="selectPlatform('web')">
-                                        <span class="platform-icon">
-                                            <i class="fa fa-desktop"></i>
-                                        </span>
-                                        <span class="platform-label">Web</span>
-                                        <span class="selected-check-icon">
-                                            <i class="fa fa-check"></i>
-                                        </span>
-                                    </button>
-                                    <button class="platform-btn" data-platform="both" onclick="selectPlatform('both')">
-                                        <span class="platform-icon">
-                                            <i class="fa fa-mobile-alt"></i>
-                                            <i class="fa fa-desktop"></i>
-                                        </span>
-                                        <span class="platform-label">Both</span>
-                                        <span class="selected-check-icon">
-                                            <i class="fa fa-check"></i>
-                                        </span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="audience-section audience-section-compact">
-                                <h3 class="audience-section-title">Age Range</h3>
-                                <div class="age-range-container">
-                                    <div class="age-range-wrapper">
-                                        <div class="age-slider-container">
-                                            <div class="age-slider-labels">
-                                                <span class="age-slider-label-min">13</span>
-                                                <span class="age-slider-label-max">80</span>
-                                            </div>
-                                            <div class="age-slider-track">
-                                                <div class="age-slider-fill" id="age-slider-fill-1"></div>
-                                                <input type="range" id="age-range-1-min" min="13" max="80" value="18" class="age-slider age-slider-min" oninput="updateAgeRange('1')">
-                                                <input type="range" id="age-range-1-max" min="13" max="80" value="35" class="age-slider age-slider-max" oninput="updateAgeRange('1')">
-                                            </div>
-                                            <div class="age-display" id="age-display-1">18 - 35</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="audience-section">
-                            <h3 class="audience-section-title">Interests & Topics</h3>
-                            <div class="interests-grid" id="interests-grid"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="view-screenshot" class="section-view hidden-el">
-                    <div class="screenshot-section">
-                        <p class="screenshot-lead">Optional UI references - prefer <strong>Features</strong> presets when they cover what you need. Upload screenshots only for unique layouts (up to <strong>10</strong>). Add a short note, run analysis, edit, then confirm.</p>
-                        <p id="screenshot-at-limit-notice" class="screenshot-at-limit-notice hidden-el" role="status">You’ve reached the maximum of 10 screenshot references for this spec. Remove one to add another.</p>
-                        <div id="screenshot-confirmed-list" class="screenshot-confirmed-list" aria-live="polite"></div>
-                        <div class="screenshot-composer">
-                            <input type="file" id="screenshot-file-input" class="screenshot-file-input-hidden" accept="image/jpeg,image/png,image/gif,image/webp" />
-                            <button type="button" class="screenshot-upload-trigger" id="screenshot-upload-trigger" aria-label="Upload image">+</button>
-                            <div id="screenshot-preview-wrap" class="screenshot-preview-wrap hidden-el">
-                                <img id="screenshot-preview-img" class="screenshot-preview-img" alt="Selected screenshot preview" />
-                            </div>
-                            <textarea id="screenshot-user-instruction" class="screenshot-user-instruction hidden-el" rows="2" placeholder='What should we match? (e.g. "Add a dashboard like this with the same colors")'></textarea>
-                            <div id="screenshot-analyze-row" class="screenshot-analyze-row hidden-el">
-                                <button type="button" class="screenshot-analyze-btn" id="screenshot-analyze-btn">Add</button>
-                                <span id="screenshot-analyze-spinner" class="screenshot-analyze-spinner hidden-el" aria-hidden="true"></span>
-                            </div>
-                            <label id="screenshot-generated-label" class="screenshot-generated-label hidden-el" for="screenshot-generated-text">AI description (edit if needed)</label>
-                            <textarea id="screenshot-generated-text" class="screenshot-generated-text hidden-el" rows="6"></textarea>
-                            <button type="button" class="screenshot-confirm-btn hidden-el" id="screenshot-confirm-btn">Confirm</button>
-                            <p id="screenshot-error" class="screenshot-error hidden-el" role="alert"></p>
-                            <p id="screenshot-auth-hint" class="screenshot-auth-hint hidden-el">Sign in to analyze screenshots.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- 1. Value / Before-After + merged numbers -->
-<section class="value-section" id="value" aria-labelledby="before-after-title">
-    <div class="value-section-inner">
-        <h2 id="before-after-title" class="value-section-title">Static prompts vs a living workspace</h2>
-        <p class="value-section-subtitle">Same idea. One drifts in chat history. The other stays the source of truth for agents.</p>
-        <div class="before-after-grid">
-            <div class="before-after-card before-after-card--before">
-                <p class="before-after-eyebrow">Without Specifys</p>
-                <h3 class="before-after-heading">One-shot prompts that drift</h3>
-                <ul class="before-after-list">
-                    <li>Static docs and chat threads that go stale mid-build</li>
-                    <li>Requirements, architecture, and tasks fall out of sync</li>
-                    <li>Agents invent scope because AGENTS.md never updates</li>
-                    <li>No change impact preview or version restore</li>
-                </ul>
-            </div>
-            <div class="before-after-card before-after-card--after">
-                <p class="before-after-eyebrow">With Specifys</p>
-                <h3 class="before-after-heading">The AI Specification Workspace</h3>
-                <ul class="before-after-list">
-                    <li>Persistent Project Workspace: Overview, REQ-###, Architecture, Dev Tasks, AI Chat</li>
-                    <li>Inline Refine with AI + Change Impact Preview + 1-click restore</li>
-                    <li>1-click Apply to Spec from AI Chat</li>
-                    <li>1-click Agent Pack: AGENTS.md, CLAUDE.md, PRD.md, tasks.md</li>
-                </ul>
-            </div>
-        </div>
-        <div class="value-numbers" aria-label="What you get from one workspace">
-            <div class="value-number">
-                <p class="value-number-value">1 workspace</p>
-                <p class="value-number-label">Overview through Dev Tasks stay linked</p>
-            </div>
-            <div class="value-number">
-                <p class="value-number-value">REQ-###</p>
-                <p class="value-number-label">Structured requirements agents can cite</p>
-            </div>
-            <div class="value-number">
-                <p class="value-number-value">Agent Pack</p>
-                <p class="value-number-label">AGENTS.md, CLAUDE.md, PRD.md, tasks.md</p>
-            </div>
-            <div class="value-number">
-                <p class="value-number-value">Version history</p>
-                <p class="value-number-label">Preview impact, restore in one click</p>
-            </div>
-            <div class="value-number">
-                <p class="value-number-value">Share Links</p>
-                <p class="value-number-label">Opt-in read-only review for stakeholders</p>
-            </div>
-            <div class="value-number">
-                <p class="value-number-value">about 3 to 5 min</p>
-                <p class="value-number-label">Usual generation time</p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<section class="deliverable-section" id="what-you-get" aria-labelledby="deliverable-title">
-    <div class="deliverable-inner">
-        <h2 id="deliverable-title" class="value-section-title">What the workspace holds</h2>
-        <p class="value-section-subtitle">One persistent Project Workspace — not a disposable PDF.</p>
-        <ol class="deliverable-stepper" aria-label="How the workspace stays current">
-            <li class="deliverable-step">
-                <span class="deliverable-step-index" aria-hidden="true">1</span>
-                <div class="deliverable-step-copy">
-                    <h3 class="deliverable-step-title">Brief</h3>
-                    <p class="deliverable-step-note">Capture the idea</p>
-                </div>
-            </li>
-            <li class="deliverable-step">
-                <span class="deliverable-step-index" aria-hidden="true">2</span>
-                <div class="deliverable-step-copy">
-                    <h3 class="deliverable-step-title">Workspace</h3>
-                    <p class="deliverable-step-note">Overview → Requirements → Architecture → Tasks</p>
-                </div>
-            </li>
-            <li class="deliverable-step">
-                <span class="deliverable-step-index" aria-hidden="true">3</span>
-                <div class="deliverable-step-copy">
-                    <h3 class="deliverable-step-title">Ship context</h3>
-                    <p class="deliverable-step-note">Agent Pack + Share Links</p>
-                </div>
-            </li>
-        </ol>
-        <ul class="deliverable-grid" aria-label="Surfaces in the AI Specification Workspace">
-            <li class="deliverable-card">
-                <span class="deliverable-card-icon" aria-hidden="true"><i class="fa-solid fa-clipboard"></i></span>
-                <h3 class="deliverable-card-title">Overview</h3>
-                <p class="deliverable-card-text">Problem, personas, and success metrics</p>
-            </li>
-            <li class="deliverable-card">
-                <span class="deliverable-card-icon" aria-hidden="true"><i class="fa-solid fa-list-check"></i></span>
-                <h3 class="deliverable-card-title">Requirements</h3>
-                <p class="deliverable-card-text">Structured REQ-### items agents can cite</p>
-            </li>
-            <li class="deliverable-card">
-                <span class="deliverable-card-icon" aria-hidden="true"><i class="fa-solid fa-sitemap"></i></span>
-                <h3 class="deliverable-card-title">Architecture</h3>
-                <p class="deliverable-card-text">Stack, data model, and system shape</p>
-            </li>
-            <li class="deliverable-card">
-                <span class="deliverable-card-icon" aria-hidden="true"><i class="fa-solid fa-terminal"></i></span>
-                <h3 class="deliverable-card-title">Dev Tasks</h3>
-                <p class="deliverable-card-text">Buildable work mapped to the living spec</p>
-            </li>
-            <li class="deliverable-card">
-                <span class="deliverable-card-icon" aria-hidden="true"><i class="fa-solid fa-comments"></i></span>
-                <h3 class="deliverable-card-title">AI Project Chat</h3>
-                <p class="deliverable-card-text">Ask, refine, then Apply to Spec in one click</p>
-            </li>
-            <li class="deliverable-card">
-                <span class="deliverable-card-icon" aria-hidden="true"><i class="fa-solid fa-box-archive"></i></span>
-                <h3 class="deliverable-card-title">Agent Pack</h3>
-                <p class="deliverable-card-text">AGENTS.md, CLAUDE.md, PRD.md, tasks.md</p>
-            </li>
-        </ul>
-        <p class="deliverable-sample">
-            <a href="/pages/demo-spec.html">See a sample workspace spec</a>
+<div class="home-v2">
+  <section class="hv-hero" aria-label="Hero">
+    <div class="home-v2-shell hv-hero__grid">
+      <div>
+        <p class="hv-brand" aria-label="Specifys.ai">Specifys<span>.ai</span></p>
+        <h1>Turn an idea into a visual Spec 2.0 and a living AI Workspace synced directly to Cursor, Claude Code &amp; Codex.</h1>
+        <p class="hv-hero__lede">
+          The AI Specification Workspace — Spec 2.0 for visual briefs, screens, and REQ-linked wireframes;
+          Workspace v2 Control Plane for traceability, drift, and agent prompts; Remote MCP to keep IDEs in sync.
         </p>
-    </div>
-</section>
-
-<!-- 2. How it works - 3 steps (replaces why-sections) -->
-<section class="how-works-section" id="how-it-works" aria-labelledby="how-works-title">
-    <div class="how-works-inner">
-        <h2 id="how-works-title" class="value-section-title">How the workspace works</h2>
-        <p class="value-section-subtitle">Three steps from idea to Agent Pack — then keep refining as the product moves.</p>
-        <ol class="how-works-steps">
-            <li class="how-works-step">
-                <span class="how-works-step-num" aria-hidden="true">1</span>
-                <h3 class="how-works-step-title">Brief</h3>
-                <p class="how-works-step-text">Answer a short brief. Edit the unapproved Overview for free before you commit to a full workspace.</p>
-            </li>
-            <li class="how-works-step">
-                <span class="how-works-step-num" aria-hidden="true">2</span>
-                <h3 class="how-works-step-title">Workspace</h3>
-                <p class="how-works-step-text">Work in Overview, structured REQ-### Requirements, Architecture, Dev Tasks, and AI Project Chat — with Refine with AI, Change Impact Preview, and Version History.</p>
-            </li>
-            <li class="how-works-step">
-                <span class="how-works-step-num" aria-hidden="true">3</span>
-                <h3 class="how-works-step-title">Export &amp; share</h3>
-                <p class="how-works-step-text">Export a 1-click Agent Pack for Cursor, Claude Code, or Codex. Share opt-in read-only links when you need review.</p>
-            </li>
-        </ol>
-    </div>
-</section>
-
-<!-- 3. Example Specs library -->
-<section class="value-section value-section--alt" id="example-specs" aria-labelledby="example-specs-title">
-    <div class="value-section-inner">
-        <h2 id="example-specs-title" class="value-section-title">Example Specs</h2>
-        <p class="value-section-subtitle">Browse workspace-shaped examples, then open your own AI Specification Workspace.</p>
-        <div class="example-specs-grid">
-            <article class="example-spec-card">
-                <div class="example-spec-icon" aria-hidden="true"><i class="fa fa-address-book"></i></div>
-                <h3 class="example-spec-title">CRM - Pipeboard</h3>
-                <p class="example-spec-desc">Pipeline, leads, and follow-ups for small sales teams.</p>
-                <div class="example-spec-actions">
-                    <a class="example-spec-btn-secondary" href="/pages/demo-spec.html?example=crm">See example</a>
-                </div>
-            </article>
-            <article class="example-spec-card">
-                <div class="example-spec-icon" aria-hidden="true"><i class="fa fa-store"></i></div>
-                <h3 class="example-spec-title">Marketplace - Stallio</h3>
-                <p class="example-spec-desc">Two-sided marketplace with listings, search, and checkout.</p>
-                <div class="example-spec-actions">
-                    <a class="example-spec-btn-secondary" href="/pages/demo-spec.html?example=marketplace#technical">See example</a>
-                </div>
-            </article>
-            <article class="example-spec-card">
-                <div class="example-spec-icon" aria-hidden="true"><i class="fa fa-calendar-check"></i></div>
-                <h3 class="example-spec-title">Booking - Slotly</h3>
-                <p class="example-spec-desc">Appointments with availability, reminders, and payments.</p>
-                <div class="example-spec-actions">
-                    <a class="example-spec-btn-secondary" href="/pages/demo-spec.html?example=booking#diagrams">See example</a>
-                </div>
-            </article>
-            <article class="example-spec-card">
-                <div class="example-spec-icon" aria-hidden="true"><i class="fa fa-robot"></i></div>
-                <h3 class="example-spec-title">AI SaaS - PromptForge</h3>
-                <p class="example-spec-desc">AI workspace with prompts, history, and team seats.</p>
-                <div class="example-spec-actions">
-                    <a class="example-spec-btn-secondary" href="/pages/demo-spec.html?example=ai-saas#prompts">See example</a>
-                </div>
-            </article>
-            <article class="example-spec-card">
-                <div class="example-spec-icon" aria-hidden="true"><i class="fa fa-users"></i></div>
-                <h3 class="example-spec-title">Social - Trailfeed</h3>
-                <p class="example-spec-desc">Feed, profiles, follows, and notifications for a niche community.</p>
-                <div class="example-spec-actions">
-                    <a class="example-spec-btn-secondary" href="/pages/demo-spec.html?example=social#market">See example</a>
-                </div>
-            </article>
-            <article class="example-spec-card">
-                <div class="example-spec-icon" aria-hidden="true"><i class="fa fa-inbox"></i></div>
-                <h3 class="example-spec-title">Support - RelayDesk</h3>
-                <p class="example-spec-desc">Shared inbox with macros and SLA lite for indie SaaS.</p>
-                <div class="example-spec-actions">
-                    <a class="example-spec-btn-secondary" href="/pages/demo-spec.html?example=relaydesk">See example</a>
-                </div>
-            </article>
-        </div>
-        <p class="example-specs-footer">
-            <a href="/pages/example-specs.html">View full Example Specs library →</a>
-        </p>
-    </div>
-</section>
-
-<!-- 4. MCP / IDE bridge -->
-<section class="mcp-bridge" id="mcp-bridge" aria-labelledby="mcp-bridge-title">
-    <div class="mcp-bridge-inner">
-        <h2 id="mcp-bridge-title" class="visually-hidden">MCP and IDE bridge</h2>
-        <p class="mcp-bridge-text">Already coding in Cursor or your IDE? <a href="{{ '/pages/mcp.html' | relative_url }}">Connect your spec with MCP</a>.</p>
-    </div>
-</section>
-
-<!-- Quiet SEO intro (one sentence) -->
-<section class="home-seo-intro" aria-label="About Specifys.ai">
-    <p>Specifys.ai is <strong>The AI Specification Workspace</strong> — keep Overview, REQ-### Requirements, Architecture, Dev Tasks, and Agent Packs in sync while you build with Cursor, Claude Code, or Codex.</p>
-</section>
-
-<!-- Buried SEO copy (screen-reader / crawlers only) -->
-<section class="visually-hidden" id="seo-home-content" aria-hidden="true">
-    <h2>The AI Specification Workspace</h2>
-    <p>Specifys.ai is a persistent AI Specification Workspace with Overview, structured REQ-### Requirements, Architecture, Dev Tasks, AI Project Chat, Refine with AI, Change Impact Preview, Version History, 1-click Apply to Spec, 1-click Agent Pack export (AGENTS.md, CLAUDE.md, PRD.md, tasks.md), and opt-in read-only Share Links.</p>
-</section>
-
-<!-- 5. FAQ -->
-<div class="extra-sections" id="faq">
-  <div class="section" style="--section-index: 0;">
-    <h2>Got Questions? We Got You!</h2>
-    <p>Everything you need to know about Specifys.ai.</p>
-    <div class="faq-list">
-      <div class="faq-item">
-        <div class="faq-question">
-          What's Specifys.ai all about? <i class="fa fa-chevron-down"></i>
-        </div>
-        <div class="faq-answer">
-          Specifys.ai is The AI Specification Workspace — a persistent Project Workspace with Overview, structured REQ-### Requirements, Architecture, Dev Tasks, and AI Project Chat. Refine with AI, preview change impact, restore versions, Apply to Spec from chat, export a 1-click Agent Pack, and share opt-in read-only links.
+        <div class="hv-cta-row">
+          <a class="hv-btn hv-btn--primary" href="/pages/spec-v2.html">Try Spec 2.0 Live</a>
+          <a class="hv-btn hv-btn--secondary" href="/pages/workspace.html?demo=1">Explore Workspace Control Plane</a>
         </div>
       </div>
-      <div class="faq-item">
-        <div class="faq-question">
-          Is there a free plan? <i class="fa fa-chevron-down"></i>
-        </div>
-        <div class="faq-answer">
-          Yes. Your first complete app spec is free - no credit card required. Upgrade anytime for more specs and advanced features. Specifys Pro is $1.99/mo.
-        </div>
-      </div>
-      <div class="faq-item">
-        <div class="faq-question">
-          Can I edit my specifications? <i class="fa fa-chevron-down"></i>
-        </div>
-        <div class="faq-answer">
-          Yes. You can edit an unapproved Overview for free before generating the full spec. After the full spec is generated, editing is included with Specifys Pro ($1.99/mo).
-        </div>
-      </div>
-      <div class="faq-item">
-        <div class="faq-question">
-          Can I use my spec in Cursor or other IDEs? <i class="fa fa-chevron-down"></i>
-        </div>
-        <div class="faq-answer">
-          Yes. Export a 1-click Agent Pack (AGENTS.md, CLAUDE.md, PRD.md, tasks.md) for Cursor, Claude Code, or Codex, or <a href="{{ '/pages/mcp.html' | relative_url }}">connect via MCP</a> so your IDE pulls context from the live workspace.
+      <div class="hv-hero__visual" aria-hidden="true">
+        <div class="hv-hero__visual-inner">
+          <div class="hv-hero-chip-row">
+            <span class="hv-chip hv-chip--accent">Spec 2.0</span>
+            <span class="hv-chip">Workspace v2</span>
+            <span class="hv-chip">IDE MCP Sync</span>
+          </div>
+          <div class="hv-hero-flow">
+            <div class="hv-hero-flow__step"><strong>01</strong>Idea → visual brief</div>
+            <div class="hv-hero-flow__step"><strong>02</strong>Screens + REQ wireframes</div>
+            <div class="hv-hero-flow__step"><strong>03</strong>Mission Control plane</div>
+            <div class="hv-hero-flow__step"><strong>04</strong>Cursor / Claude / Codex</div>
+          </div>
+          <div class="hv-hero-panel">
+            <div class="hv-hero-panel__label">Living source of truth</div>
+            <code>REQ-003 → SCR-002 → TASK-003 → AGENTS.md</code>
+          </div>
         </div>
       </div>
     </div>
-  </div>
-</div>
+  </section>
 
-<!-- 6. Final CTA -->
-<section class="final-cta" aria-labelledby="final-cta-title">
-    <div class="final-cta-inner">
-        <h2 id="final-cta-title" class="final-cta-title">Ready to open your AI Specification Workspace?</h2>
-        <p class="final-cta-subtitle">Your first living spec is on us.</p>
-        <button type="button" class="hero-cta-button-new final-cta-button" id="finalStartButton" aria-label="Start free">
-            <span class="hero-cta-label">Start free</span>
-        </button>
+  <section class="hv-demo" aria-label="Interactive product demo">
+    <div class="home-v2-shell">
+      <div id="home-v2-demo"></div>
     </div>
-</section>
+  </section>
 
-<!-- Modals -->
-<!-- Registration Required Modal -->
-<div id="registrationModal" class="welcome-modal hidden">
-  <div class="welcome-content">
-    <div class="welcome-header">
-      <h3>Your idea is saved</h3>
-      <button class="welcome-close" onclick="closeRegistrationModal()" aria-label="Close registration message">×</button>
-    </div>
-    <div class="welcome-body">
-      <p><strong>Your brief stays on this device.</strong> Create a free account to generate the spec. No card.</p>
-      <p>A free account lets you:</p>
-      <div class="welcome-features">
-        <div class="feature-highlight">
-          <i class="fa fa-save"></i>
-          <span>Save your specifications</span>
-        </div>
-        <div class="feature-highlight">
-          <i class="fa fa-cogs"></i>
-          <span>Manage your projects</span>
-        </div>
-        <div class="feature-highlight">
-          <i class="fa fa-line-chart"></i>
-          <span>Track your progress</span>
-        </div>
-        <div class="feature-highlight">
-          <i class="fa fa-gift"></i>
-          <span>Access all features for free</span>
+  <section class="hv-how" id="how-it-works" aria-labelledby="hv-how-title">
+    <div class="home-v2-shell">
+      <div class="hv-section-head">
+        <h2 id="hv-how-title">How the new system works</h2>
+        <p>Four steps from idea to IDE — a single living source of truth instead of static markdown PRDs that drift the moment coding starts.</p>
+      </div>
+      <div class="hv-how-grid">
+        <article class="hv-how-card">
+          <span class="hv-how-card__num">1</span>
+          <h3>Idea</h3>
+          <p>Capture the problem, users, and outcomes in a structured product brief — not a chat dump.</p>
+        </article>
+        <article class="hv-how-card">
+          <span class="hv-how-card__num">2</span>
+          <h3>Visual Spec 2.0</h3>
+          <p>Screen map (SCR-###), REQ-linked wireframes, and acceptance criteria you can click and review.</p>
+        </article>
+        <article class="hv-how-card">
+          <span class="hv-how-card__num">3</span>
+          <h3>Workspace v2 Control Plane</h3>
+          <p>Traceability matrix, AI Drift Scan, Change Proposal impact, and Agent Prompt Compiler in one Mission Control.</p>
+        </article>
+        <article class="hv-how-card">
+          <span class="hv-how-card__num">4</span>
+          <h3>Live IDE MCP Sync</h3>
+          <p>Push <code>AGENTS.md</code>, Cursor rules, and Claude MCP so agents implement against the current approved spec.</p>
+        </article>
+      </div>
+
+      <div class="hv-why">
+        <h3>Why Spec 2.0 + Workspace v2 beats static markdown PRDs</h3>
+        <div class="hv-why-grid">
+          <div class="hv-why-item">
+            <strong>Single living source of truth</strong>
+            <p>Requirements, screens, and tasks stay linked — no forked Notion docs or stale paste into the IDE.</p>
+          </div>
+          <div class="hv-why-item">
+            <strong>Visual-first screens &amp; wireframes</strong>
+            <p>Builders see SCR-### layouts with REQ chips instead of walls of unstructured prose.</p>
+          </div>
+          <div class="hv-why-item">
+            <strong>Bidirectional IDE sync</strong>
+            <p>Remote MCP keeps Cursor, Claude Code, and Codex reading and updating the Control Plane.</p>
+          </div>
+          <div class="hv-why-item">
+            <strong>Zero drift by design</strong>
+            <p>Drift Scan and Change Proposal impact analysis catch gaps before agents invent scope.</p>
+          </div>
         </div>
       </div>
     </div>
-    <div class="welcome-actions">
-      <button type="button" onclick="closeRegistrationModal()" class="btn-continue">Maybe Later</button>
-      <a href="/pages/auth.html?next=%2F%3FresumeBrief%3D1&amp;redirect=profile" class="btn-register" onclick="trackCTA('Create Free Account', 'registration_modal')">Create free account</a>
+  </section>
+
+  <section class="hv-showcase" id="example-specs" aria-labelledby="hv-showcase-title">
+    <div class="home-v2-shell">
+      <div class="hv-section-head">
+        <h2 id="hv-showcase-title">Flagship Spec 2.0 &amp; Control Plane templates</h2>
+        <p>Open a full Spec 2.0 example or launch a Workspace Control Plane template in one click.</p>
+      </div>
+      <div class="hv-showcase-grid">
+        <article class="hv-showcase-card">
+          <h3>Pipeflow CRM</h3>
+          <p>B2B pipeline Spec 2.0 with SCR-001–SCR-005 and REQ-linked wireframes.</p>
+          <a class="hv-btn hv-btn--secondary" href="/pages/spec-v2.html?id=saas-crm&demo=1">Open Spec 2.0</a>
+        </article>
+        <article class="hv-showcase-card">
+          <h3>Streakly</h3>
+          <p>Mobile habit product brief, screens, and acceptance-mapped wireframes.</p>
+          <a class="hv-btn hv-btn--secondary" href="/pages/spec-v2.html?id=habit-tracker-mobile&demo=1">Open Spec 2.0</a>
+        </article>
+        <article class="hv-showcase-card">
+          <h3>Aether Assist</h3>
+          <p>AI support agent Spec 2.0 with knowledge-base flows and escalation screens.</p>
+          <a class="hv-btn hv-btn--secondary" href="/pages/spec-v2.html?id=ai-support-agent&demo=1">Open Spec 2.0</a>
+        </article>
+        <article class="hv-showcase-card">
+          <h3>LaunchPad</h3>
+          <p>B2B SaaS MVP Control Plane — auth, billing, analytics, IDE-synced REQ/TASK state.</p>
+          <a class="hv-btn hv-btn--secondary" href="/pages/workspace.html?demo=1&template=saas-mvp">Launch Workspace</a>
+        </article>
+        <article class="hv-showcase-card">
+          <h3>Habitide</h3>
+          <p>Habit &amp; health companion Control Plane with offline-first requirements.</p>
+          <a class="hv-btn hv-btn--secondary" href="/pages/workspace.html?demo=1&template=mobile-app">Launch Workspace</a>
+        </article>
+        <article class="hv-showcase-card">
+          <h3>ReviewerMCP</h3>
+          <p>AI code-review MCP agent tool template with drift detection and task launcher.</p>
+          <a class="hv-btn hv-btn--secondary" href="/pages/workspace.html?demo=1&template=ai-agent-tool">Launch Workspace</a>
+        </article>
+      </div>
+      <p style="margin-top:1rem;">
+        <a class="hv-btn hv-btn--ghost" href="/pages/example-specs.html">Browse all examples</a>
+        <a class="hv-btn hv-btn--ghost" href="/pages/mcp.html">MCP overview</a>
+      </p>
     </div>
-  </div>
+  </section>
+
+  <section class="hv-final" aria-label="Final call to action">
+    <div class="home-v2-shell">
+      <div class="hv-final__box">
+        <div>
+          <h2>Ship with agents against a living spec</h2>
+          <p>Start in Spec 2.0, run Mission Control in Workspace v2, and sync Cursor or Claude Code in one flow.</p>
+        </div>
+        <div class="hv-cta-row">
+          <a class="hv-btn hv-btn--primary" href="/pages/spec-v2.html">Try Spec 2.0 Live</a>
+          <a class="hv-btn hv-btn--secondary" href="/pages/workspace.html?demo=1">Explore Workspace</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="hv-seo home-v2-shell home-seo-intro" aria-label="About Specifys.ai">
+    <p>
+      Specifys.ai is the AI Specification Workspace: visual Spec 2.0, Workspace v2 Control Plane, and Remote MCP sync for Cursor, Claude Code, and Codex.
+      Explore <a href="/pages/how.html">how it works</a>, <a href="/pages/example-specs.html">examples</a>, <a href="/pages/mcp.html">MCP</a>, and <a href="/pages/pricing.html">pricing</a>.
+    </p>
+  </section>
 </div>
