@@ -16,7 +16,7 @@ test('filled controls with white text use the accessible orange token', async ()
     headerScss,
     /\.credits-container\s*\{[^}]*background:\s*var\(--orange-control,\s*#B33A00\)/s
   );
-  assert.match(header, /\.credits-container\{[^}]*background:var\(--orange-control,\s*#B33A00\)/);
+  assert.match(header, /\.credits-container\s*\{[^}]*background:\s*var\(--orange-control,\s*#B33A00\)/s);
   assert.match(buttons, /\.btn\s*\{[^}]*background:\s*var\(--orange-control,\s*#B33A00\)/s);
 });
 
