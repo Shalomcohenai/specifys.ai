@@ -5,9 +5,9 @@
 
 /* Variables matching site design */
 :root {
-  --primary: #ff6b35;
+  --primary: #0F7A6C;
   --primary-hover: #e85a26;
-  --primary-light: rgba(255, 107, 53, 0.1);
+  --primary-light: rgba(15, 122, 108, 0.1);
   --text: #1a1a1a;
   --text-muted: #666;
   --text-light: #999;
@@ -2615,7 +2615,7 @@
 .modal-body .form-group select:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(255, 107, 53, 0.2);
+  box-shadow: 0 0 0 2px rgba(15, 122, 108, 0.2);
 }
 
 .modal-body .form-group input:disabled {
@@ -3042,12 +3042,12 @@
 }
 
 .newsletter-list-item:hover {
-  background: rgba(255, 107, 53, 0.06);
+  background: rgba(15, 122, 108, 0.06);
 }
 
 .newsletter-list-item.is-active {
-  background: rgba(255, 107, 53, 0.12);
-  box-shadow: inset 3px 0 0 #FF6B35;
+  background: rgba(15, 122, 108, 0.12);
+  box-shadow: inset 3px 0 0 #0F7A6C;
 }
 
 .newsletter-list-item-top {
@@ -3170,7 +3170,7 @@
 .search-input-modern:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(255, 107, 53, 0.2);
+  box-shadow: 0 0 0 2px rgba(15, 122, 108, 0.2);
 }
 
 /* Contact View Styles */

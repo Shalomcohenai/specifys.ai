@@ -56,7 +56,7 @@
 .admin-form .form-group select:focus {
   outline: none;
   border-color: var(--admin-accent);
-  box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+  box-shadow: 0 0 0 3px rgba(15, 122, 108, 0.1);
 }
 /* Form Elements */
 .form-group {
@@ -203,7 +203,7 @@
   margin-bottom: 0.5rem;
   font-weight: 500;
   color: #333;
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .form-input {
@@ -213,20 +213,20 @@
   border-radius: 10px;
   font-size: 1rem;
   transition: all 0.3s ease;
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .form-input:focus {
   outline: none;
-  border-color: #FF6B35;
-  box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+  border-color: #0F7A6C;
+  box-shadow: 0 0 0 3px rgba(15, 122, 108, 0.1);
   transform: translateY(-2px);
 }
 
 .auth-button {
   width: 100%;
   padding: 0.8rem 2rem;
-  background: #FF6B35;
+  background: #0F7A6C;
   color: white;
   border: none;
   border-radius: 10px;
@@ -234,12 +234,12 @@
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   margin-bottom: 1rem;
 }
 
 .auth-button:hover {
-  background: #FF8551;
+  background: #0B6156;
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.3);
 }

@@ -146,7 +146,7 @@ body.dark-mode .btn i {
   border: 2px solid var(--border-color, #dee2e6);
   border-radius: var(--border-radius-lg, 1rem);
   font-size: 0.95rem;
-  font-family: var(--font-ui, "Inter", sans-serif);
+  font-family: var(--font-ui, "IBM Plex Sans", sans-serif);
   background: white;
   color: var(--text-color, #333);
   transition: all 0.3s ease;
@@ -167,9 +167,9 @@ body.dark-mode .btn i {
 .search-wrapper:hover .search-input:focus,
 .search-wrapper:focus-within .search-input:focus {
   background: white;
-  border-color: var(--primary-color, #FF6B35);
+  border-color: var(--primary-color, #0F7A6C);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+  box-shadow: 0 0 0 3px rgba(15, 122, 108, 0.1);
 }
 .mermaid-error-icon {
   font-size: var(--font-size-3xl);
@@ -228,19 +228,19 @@ body.dark-mode .btn i {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #FF6B35; /* Orange color */
+  background: #0F7A6C; /* Orange color */
   border-radius: 50%;
   color: white;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.3);
   cursor: pointer;
   user-select: none;
 }
 
 .live-brief-microphone-icon:hover {
-  background: #FF8551; /* Lighter orange on hover */
+  background: #0B6156; /* Lighter orange on hover */
   transform: scale(1.05);
-  box-shadow: 0 4px 16px rgba(255, 107, 53, 0.4);
+  box-shadow: 0 4px 16px rgba(15, 122, 108, 0.4);
 }
 
 .live-brief-microphone-icon:active {
@@ -248,8 +248,8 @@ body.dark-mode .btn i {
 }
 
 .live-brief-microphone-wrapper.recording .live-brief-microphone-icon {
-  background: #FF6B35; /* Keep orange when recording */
-  box-shadow: 0 4px 20px rgba(255, 107, 53, 0.6);
+  background: #0F7A6C; /* Keep orange when recording */
+  box-shadow: 0 4px 20px rgba(15, 122, 108, 0.6);
   transform: scale(1.1);
 }
 

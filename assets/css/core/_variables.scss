@@ -1,49 +1,57 @@
 // ============================================
 // CSS Variables - Specifys.ai Design System
+// Sprint 7A: Emerald-Teal + light slate (single cohesive system)
 // ============================================
-// Based on about.html page
 
 :root {
-  /* ===== Primary Colors ===== */
-  --primary-color: #FF6B35;
-  --primary-hover: #FF8551;
-  /* Text and links. #9A3412 on white is about 7.3:1. #FF6B35 stays a decorative accent. */
-  --orange-text: #9A3412;
-  --orange-text-hover: #7C2D12;
-  /* Filled controls with white text. #FF6B35 on white is about 2.8:1 and fails WCAG. */
-  --orange-control: #B33A00;
-  --orange-control-hover: #8F2E00;
-  --primary-light: #FFF4F0;
-  --secondary-color: #6c757d;
-  --secondary-hover: #5a6268;
-  --success-color: #28a745;
-  --warning-color: #ffc107;
-  --danger-color: #dc3545;
-  --info-color: #17a2b8;
-  /* ===== Background Colors ===== */
-  --bg-color: #f5f5f5;
-  --bg-primary: #ffffff;
-  --bg-secondary: #f5f5f5;
-  --light-gray: #e9ecef;
-  /* ===== Text Colors ===== */
-  --text-color: #333;
-  --text-secondary: #666;
-  --text-muted: #999;
+  /* ===== Primary Accent (Emerald-Teal) ===== */
+  --primary-color: #0F7A6C;
+  --primary-hover: #0B6156;
+  --primary-light: #ECFDF5;
+  --accent: #0F7A6C;
+  --accent-hover: #0B6156;
+  --accent-soft: #ECFDF5;
+
+  /* Legacy orange aliases → teal (backward compatible for page CSS) */
+  --orange-text: #0F7A6C;
+  --orange-text-hover: #0B6156;
+  --orange-control: #0F7A6C;
+  --orange-control-hover: #0B6156;
+
+  /* ===== Semantic ===== */
+  --secondary-color: #475569;
+  --secondary-hover: #334155;
+  --success-color: #15803d;
+  --warning-color: #a16207;
+  --danger-color: #dc2626;
+  --info-color: #0369a1;
+
+  /* ===== Backgrounds ===== */
+  --bg-color: #F8FAFC;
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F8FAFC;
+  --light-gray: #E2E8F0;
+
+  /* ===== Text (slate ink) ===== */
+  --text-color: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
   --text-white: #ffffff;
-  /* ===== Border Colors ===== */
-  --border-color: #dee2e6;
-  --border-light: #e9ecef;
+
+  /* ===== Borders ===== */
+  --border-color: #E2E8F0;
+  --border-light: #F1F5F9;
+
   /* ===== Spacing ===== */
-  --spacing-xs: 0.25rem; /* 4px */
-  --spacing-sm: 0.5rem; /* 8px */
-  --spacing-md: 1rem; /* 16px */
-  --spacing-lg: 1.5rem; /* 24px */
-  --spacing-xl: 2rem; /* 32px */
-  --spacing-2xl: 3rem; /* 48px */
-  /* ===== Fonts ===== */
-  /* Font families are now defined in fonts.css */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --spacing-2xl: 3rem;
+
+  /* ===== Fonts (see _fonts.scss) ===== */
   --font-family-primary: var(--font-primary);
-  /* Font sizes are now defined in fonts.css */
   --font-size-xs: var(--font-size-xs);
   --font-size-sm: var(--font-size-sm);
   --font-size-base: var(--font-size-base);
@@ -52,62 +60,66 @@
   --font-size-2xl: var(--font-size-2xl);
   --font-size-3xl: var(--font-size-3xl);
   --font-size-4xl: var(--font-size-4xl);
-  /* Font weights are now defined in fonts.css */
   --font-weight-normal: var(--font-weight-normal);
   --font-weight-medium: var(--font-weight-medium);
   --font-weight-semibold: var(--font-weight-semibold);
   --font-weight-bold: var(--font-weight-bold);
-  /* Line heights are now defined in fonts.css */
   --line-height-normal: var(--line-height-normal);
   --line-height-tight: var(--line-height-tight);
+
   /* ===== Border Radius ===== */
-  --border-radius-sm: 0.25rem; /* 4px */
-  --border-radius-md: 0.5rem; /* 8px */
-  --border-radius-lg: 1rem; /* 16px */
-  --border-radius-xl: 1.5rem; /* 24px */
+  --border-radius-sm: 0.25rem;
+  --border-radius-md: 0.5rem;
+  --border-radius-lg: 0.75rem;
+  --border-radius-xl: 1rem;
   --border-radius-full: 50%;
+
   /* ===== Shadows ===== */
-  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
-  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.2);
-  --shadow-lg: 0 6px 16px rgba(0, 0, 0, 0.15);
-  --shadow-xl: 0 8px 32px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.1);
+  --shadow-xl: 0 20px 40px rgba(15, 23, 42, 0.12);
+
   /* ===== Transitions ===== */
   --transition-fast: 0.15s ease;
   --transition-normal: 0.3s ease;
   --transition-slow: 0.5s ease;
+
   /* ===== Z-Index ===== */
   --z-header: 99999;
   --z-dropdown: 1000;
   --z-modal: 10000;
+
   /* ===== Sizes ===== */
-  --header-height: 80px;
+  --header-height: 64px;
   --footer-height: 60px;
-  /* ===== Page-Specific Variables ===== */
+  --site-max-width: 1280px;
+
+  /* ===== Page-Specific ===== */
   --chat-bg: #fff;
-  --system-msg-bg: #f8f9fa;
-  --user-msg-bg: #FF6B35;
+  --system-msg-bg: #F8FAFC;
+  --user-msg-bg: #0F7A6C;
   --user-msg-text: #fff;
   --input-bg: #fff;
-  --input-border: #dee2e6;
-  --button-hover: #FF8551;
-  --progress-bg: #e9ecef;
-  --progress-fill: #FF6B35;
-  --chat-header-bg: #FF6B35;
+  --input-border: #E2E8F0;
+  --button-hover: #0B6156;
+  --progress-bg: #E2E8F0;
+  --progress-fill: #0F7A6C;
+  --chat-header-bg: #0F7A6C;
   --chat-header-text: #fff;
 }
 
-/* Dark Theme (for future) */
 :root[data-theme=dark] {
-  --bg-color: #1a1a1a;
-  --bg-primary: #2d2d2d;
-  --bg-secondary: #333333;
-  --text-color: #ffffff;
-  --text-secondary: #cccccc;
-  --text-muted: #999999;
-  --border-color: #404040;
-  --border-light: #333333;
-  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 6px 16px rgba(0, 0, 0, 0.3);
-  --shadow-xl: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --bg-color: #0F172A;
+  --bg-primary: #1e293b;
+  --bg-secondary: #334155;
+  --text-color: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-color: #334155;
+  --border-light: #1e293b;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.35);
+  --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.4);
 }

@@ -42,7 +42,7 @@
     });
 
     window.addEventListener('resize', function () {
-      if (!window.matchMedia('(max-width: 768px)').matches) {
+      if (!window.matchMedia('(max-width: 900px)').matches) {
         header.classList.remove('nav-open');
         button.setAttribute('aria-expanded', 'false');
         button.setAttribute('aria-label', 'Open menu');

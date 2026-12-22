@@ -26,8 +26,8 @@
 
 .pagination-btn:hover:not(:disabled) {
     background: #f8f9fa;
-    border-color: #FF6B35;
-    color: #FF6B35;
+    border-color: #0F7A6C;
+    color: #0F7A6C;
 }
 
 .pagination-btn:disabled {
@@ -53,8 +53,8 @@
 
 .search-input:focus {
     outline: none;
-    border-color: #FF6B35;
-    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+    border-color: #0F7A6C;
+    box-shadow: 0 0 0 3px rgba(15, 122, 108, 0.1);
 }
 
 .sort-select {
@@ -63,8 +63,8 @@
 
 .sort-select:focus {
     outline: none;
-    border-color: #FF6B35;
-    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+    border-color: #0F7A6C;
+    box-shadow: 0 0 0 3px rgba(15, 122, 108, 0.1);
 }
 
 /* Workspace Delete Button */
@@ -145,18 +145,18 @@
   width: 64px;
   height: 64px;
   border-radius: var(--border-radius-full, 50%);
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   display: flex;
   align-items: center;
   justify-content: center;
   border: 3px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.3);
   transition: all var(--transition-normal, 0.3s ease);
 }
 
 .profile-dashboard__avatar-placeholder:hover {
   transform: scale(1.05);
-  box-shadow: 0 6px 20px rgba(255, 107, 53, 0.4);
+  box-shadow: 0 6px 20px rgba(15, 122, 108, 0.4);
 }
 
 .profile-dashboard__avatar-initial {
@@ -446,7 +446,7 @@ body #upgrade-row .panel-action-btn:hover {
 /* Progress Item Icons - Using higher specificity */
 body .progress-item.ready i,
 body .progress-item.ready i.fa {
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 body .progress-item.in-progress i,
@@ -571,7 +571,7 @@ body .panel-action-btn:hover {
 
 .workspace-view-btn {
   padding: 0.5rem 1rem;
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   color: white;
   border: none;
   border-radius: 6px;
@@ -581,9 +581,9 @@ body .panel-action-btn:hover {
 }
 
 .workspace-view-btn:hover {
-  background: var(--primary-hover, #FF8551);
+  background: var(--primary-hover, #0B6156);
   transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 2px 8px rgba(15, 122, 108, 0.3);
 }
 
 .workspace-view-btn--unavailable {
@@ -922,7 +922,7 @@ body .panel-action-btn:hover {
 }
 
 .toggle-switch input:checked + .toggle-slider {
-  background-color: #FF6B35;
+  background-color: #0F7A6C;
 }
 
 .toggle-switch input:checked + .toggle-slider:before {
@@ -986,7 +986,7 @@ body .panel-action-btn:hover {
 .edit-btn {
   background: none !important;
   border: none !important;
-  color: #FF6B35 !important;
+  color: #0F7A6C !important;
   cursor: pointer !important;
   padding: 4px 8px !important;
   border-radius: 6px !important;
@@ -994,11 +994,11 @@ body .panel-action-btn:hover {
 }
 
 .edit-btn:hover {
-  background: rgba(255, 107, 53, 0.1) !important;
+  background: rgba(15, 122, 108, 0.1) !important;
 }
 
 .plan-badge {
-  background: #FF6B35 !important;
+  background: #0F7A6C !important;
   color: white !important;
   padding: 4px 12px !important;
   border-radius: 20px !important;
@@ -1035,7 +1035,7 @@ body .panel-action-btn:hover {
 
 .panel-action-btn {
   width: 100% !important;
-  background: #FF6B35 !important;
+  background: #0F7A6C !important;
   border: none !important;
   color: white !important;
   padding: 12px 20px !important;
@@ -1053,9 +1053,9 @@ body .panel-action-btn:hover {
 }
 
 .panel-action-btn:hover {
-  background: #FF8551 !important;
+  background: #0B6156 !important;
   transform: translateY(-1px) !important;
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3) !important;
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.3) !important;
   color: white !important;
 }
 
@@ -1112,7 +1112,7 @@ body .panel-action-btn:hover {
 .link-button {
   background: transparent !important;
   border: none !important;
-  color: #FF6B35 !important;
+  color: #0F7A6C !important;
   font-weight: 600 !important;
   cursor: pointer !important;
   text-decoration: underline !important;
@@ -1120,7 +1120,7 @@ body .panel-action-btn:hover {
 }
 
 .link-button:hover {
-  color: #FF8551 !important;
+  color: #0B6156 !important;
 }
 
 .subscription-message {
@@ -1265,7 +1265,7 @@ body .panel-action-btn:hover {
 .saved-tool-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-  border-color: #FF6B35;
+  border-color: #0F7A6C;
 }
 
 /* Date at the top */
@@ -1298,7 +1298,7 @@ body .panel-action-btn:hover {
   font-size: 0.9rem;
   font-weight: bold;
   color: white;
-  background: #FF6B35;
+  background: #0F7A6C;
   text-decoration: none;
   padding: 0.5rem 0.75rem;
   border: none;
@@ -1309,10 +1309,10 @@ body .panel-action-btn:hover {
 }
 
 .saved-tool-link:hover {
-  background: #FF8551;
+  background: #0B6156;
   color: white;
   transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 2px 6px rgba(15, 122, 108, 0.3);
 }
 
 .saved-tool-link.disabled {

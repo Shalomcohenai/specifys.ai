@@ -944,6 +944,21 @@
       "source": "/ToolPicker/",
       "destination": "/pages/ToolPicker.html",
       "statusCode": 301
+    },
+    {
+      "source": "/academy/",
+      "destination": "/academy.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/academy",
+      "destination": "/academy.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/pages/workspace-v2.html",
+      "destination": "/pages/workspace.html",
+      "statusCode": 301
     }
   ],
   "headers": [

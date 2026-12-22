@@ -3,28 +3,27 @@
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap");
 
 .home-v2 {
-  --hv-ink: #14212b;
-  --hv-ink-soft: #4a5b6a;
-  --hv-paper: #f4f7f8;
-  --hv-paper-2: #e8eef1;
-  --hv-line: #c9d5dc;
-  --hv-accent: #0f7a6c;
-  --hv-accent-strong: #0b5f54;
-  --hv-accent-soft: #d7f1ec;
-  --hv-warn: #9a6b00;
-  --hv-danger: #a33b32;
-  --hv-ok: #1f7a4c;
-  --hv-info: #1f4e79;
+  --hv-ink: #0F172A;
+  --hv-ink-soft: #475569;
+  --hv-paper: #F8FAFC;
+  --hv-paper-2: #FFFFFF;
+  --hv-line: #E2E8F0;
+  --hv-accent: #0F7A6C;
+  --hv-accent-strong: #0B6156;
+  --hv-accent-soft: #ECFDF5;
+  --hv-warn: #a16207;
+  --hv-danger: #dc2626;
+  --hv-ok: #15803d;
+  --hv-info: #0369a1;
   --hv-radius: 14px;
-  --hv-shadow: 0 18px 48px rgba(20, 33, 43, 0.08);
+  --hv-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
   --hv-font: "IBM Plex Sans", "Segoe UI", sans-serif;
   --hv-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
   color: var(--hv-ink);
   font-family: var(--hv-font);
-  background:
-    radial-gradient(1100px 520px at 8% -8%, rgba(15, 122, 108, 0.14), transparent 58%),
-    radial-gradient(900px 480px at 92% 0%, rgba(31, 78, 121, 0.1), transparent 55%),
-    linear-gradient(180deg, #f7fafb 0%, var(--hv-paper) 42%, #eef3f5 100%);
+  background: var(--hv-paper-2);
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 .home-v2 * {
@@ -73,6 +72,8 @@
   line-height: 1.25;
   letter-spacing: -0.02em;
   max-width: 34ch;
+  text-align: left;
+  color: var(--hv-ink);
 }
 
 .hv-hero__lede {
@@ -837,5 +838,90 @@
 
   .hv-btn:hover {
     transform: none;
+  }
+}
+
+/* ——— Responsive ——— */
+@media (max-width: 1024px) {
+  .home-v2-shell {
+    width: min(100%, calc(100% - 32px));
+  }
+
+  .hv-hero__grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .hv-hero h1 {
+    max-width: none;
+  }
+
+  .hv-showcase-grid,
+  .hv-why-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .home-v2-shell {
+    width: calc(100% - 24px);
+  }
+
+  .hv-hero {
+    padding: 5.5rem 0 2.5rem;
+  }
+
+  .hv-hero__visual {
+    min-height: 280px;
+  }
+
+  .hv-cta-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hv-btn {
+    width: 100%;
+  }
+
+  .hv-showcase-grid,
+  .hv-why-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hv-final__box {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.5rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .home-v2-shell {
+    width: calc(100% - 16px);
+  }
+
+  .hv-hero {
+    padding: 4.75rem 0 2rem;
+  }
+
+  .hv-brand {
+    font-size: 2rem;
+  }
+
+  .hv-hero h1 {
+    font-size: 1.35rem;
+  }
+
+  .hv-hero__lede {
+    font-size: 0.95rem;
+  }
+
+  .hv-hero-chip-row {
+    flex-wrap: wrap;
+  }
+
+  .hv-final__box h2 {
+    font-size: 1.25rem;
   }
 }

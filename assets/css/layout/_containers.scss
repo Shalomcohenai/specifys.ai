@@ -18,33 +18,35 @@
 /* Content Box - based on about.html */
 .content-box {
   max-width: 900px;
-  margin: 80px auto 40px;
+  margin: 1.5rem auto 2.5rem;
   padding: 30px;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 15px;
-  box-shadow: var(--shadow-lg);
+  background: #FFFFFF;
+  border: 1px solid var(--border-color, #E2E8F0);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
   flex-grow: 1;
+  font-family: var(--font-primary, "IBM Plex Sans", sans-serif);
 }
 
 /* Content Box Variants */
 .content-box h1 {
   font-size: clamp(1.8rem, 4vw, 2.5rem);
   font-weight: 700;
-  color: #333;
+  color: var(--text-color, #0F172A);
   margin-bottom: 20px;
-  text-align: center;
+  text-align: left;
 }
 
 .content-box h2 {
   font-size: 1.8rem;
   font-weight: 700;
-  color: var(--orange-text, #9A3412);
+  color: var(--text-color, #0F172A);
   margin: 30px 0 15px;
 }
 
 .content-box p {
   font-size: 1rem;
-  color: #666;
+  color: var(--text-secondary, #475569);
   line-height: 1.6;
   margin-bottom: 15px;
 }

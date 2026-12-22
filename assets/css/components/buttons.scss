@@ -10,7 +10,7 @@
 .btn {
   display: inline-block;
   padding: 10px 20px;
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: var(--text-white);
   text-decoration: none;
   border-radius: 5px;
@@ -23,7 +23,7 @@
 }
 
 .btn:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
   color: var(--text-white);
   transform: translateY(-2px);
   box-shadow: var(--shadow-md);
@@ -31,7 +31,7 @@
 }
 
 .btn:focus {
-  outline: 2px solid var(--orange-control, #B33A00);
+  outline: 2px solid var(--orange-control, #0F7A6C);
   outline-offset: 2px;
 }
 
@@ -61,12 +61,12 @@
 /* ===== VARIANTS ===== */
 
 .btn-primary {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: var(--text-white);
 }
 
 .btn-primary:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
   color: var(--text-white);
   text-decoration: none;
 }
@@ -115,13 +115,13 @@
 
 .btn-outline-primary {
   background: transparent;
-  border: 2px solid var(--orange-control, #B33A00);
-  color: var(--orange-control, #B33A00);
+  border: 2px solid var(--orange-control, #0F7A6C);
+  color: var(--orange-control, #0F7A6C);
 }
 
 .btn-outline-primary:hover {
-  background: var(--orange-control, #B33A00);
-  border-color: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
+  border-color: var(--orange-control, #0F7A6C);
   color: var(--text-white);
   text-decoration: none;
 }
@@ -143,12 +143,12 @@
 .btn-ghost {
   background: transparent;
   border: none;
-  color: var(--orange-control, #B33A00);
+  color: var(--orange-control, #0F7A6C);
 }
 
 .btn-ghost:hover {
   background: var(--primary-light);
-  color: var(--orange-control, #B33A00);
+  color: var(--orange-control, #0F7A6C);
 }
 
 /* ===== MODIFIERS ===== */
@@ -208,33 +208,33 @@
 
 /* Highlight modifier for pricing page */
 .btn-primary.highlight {
-  background: var(--orange-control, #B33A00);
-  border-color: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
+  border-color: var(--orange-control, #0F7A6C);
   color: white;
 }
 
 .btn-primary.highlight:hover {
-  background: var(--orange-control-hover, #8F2E00);
-  border-color: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
+  border-color: var(--orange-control-hover, #0B6156);
   color: white;
 }
 
 /* Special highlight for pack cards */
 .pricing-card.pack .btn-primary.highlight {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   border-color: transparent;
   color: white;
 }
 
 .pricing-card.pack .btn-primary.highlight:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 6px 20px rgba(15, 122, 108, 0.3);
 }
 
 /* Home button for 404 page */
 .btn-home {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: white;
   padding: 1rem 2rem;
   border-radius: 8px;
@@ -245,9 +245,9 @@
 }
 
 .btn-home:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
   transform: translateY(-2px);
-  box-shadow: 0 10px 20px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 10px 20px rgba(15, 122, 108, 0.3);
 }
 
 /* ===== ICON BUTTONS ===== */
@@ -279,23 +279,23 @@
 
 /* Linked icon button */
 .btn-icon.linked {
-  color: var(--orange-control, #B33A00);
-  background: rgba(255, 107, 53, 0.1);
+  color: var(--orange-control, #0F7A6C);
+  background: rgba(15, 122, 108, 0.1);
 }
 
 .btn-icon.linked:hover {
-  background: rgba(255, 107, 53, 0.2);
-  color: #FF6B35;
+  background: rgba(15, 122, 108, 0.2);
+  color: #0F7A6C;
 }
 
 /* Edit icon button */
 .btn-icon i.fa.fa-edit {
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 /* Special icon button variant (alternative style) */
 .btn-icon {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: white;
   border: none;
   border-radius: 6px;
@@ -313,7 +313,7 @@
 }
 
 .btn-icon:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
   transform: translateY(-1px);
 }
 
@@ -322,7 +322,7 @@
 }
 
 .btn-icon:focus {
-  outline: 2px solid var(--orange-control, #B33A00);
+  outline: 2px solid var(--orange-control, #0F7A6C);
   outline-offset: 2px;
 }
 
@@ -341,7 +341,7 @@ body .btn-icon i {
 
 /* Fullscreen controls icon button */
 .fullscreen-controls .btn-icon {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: white;
   border: none;
   border-radius: 6px;
@@ -354,9 +354,9 @@ body .btn-icon i {
 }
 
 .fullscreen-controls .btn-icon:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 4px 8px rgba(15, 122, 108, 0.3);
 }
 
 .fullscreen-controls .btn-icon:active {
@@ -390,7 +390,7 @@ body .fullscreen-controls .btn-icon i {
 .content-box .btn {
   display: inline-block;
   padding: 10px 20px;
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: #fff;
   text-decoration: none;
   border-radius: 5px;
@@ -403,7 +403,7 @@ body .fullscreen-controls .btn-icon i {
 }
 
 .content-box .btn:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
@@ -464,14 +464,14 @@ body .fullscreen-controls .btn-icon i {
 
 /* Pricing page specific button styles */
 .pricing-page .btn-primary {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: white;
-  border-color: var(--orange-control, #B33A00);
+  border-color: var(--orange-control, #0F7A6C);
 }
 
 .pricing-page .btn-primary:hover {
-  background: var(--orange-control-hover, #8F2E00);
-  border-color: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
+  border-color: var(--orange-control-hover, #0B6156);
 }
 
 .pricing-page .btn-secondary {
@@ -542,14 +542,14 @@ body .fullscreen-controls .btn-icon i {
 
 /* Table action button variants */
 .table-action-btn.btn-primary {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: var(--text-white);
-  border-color: var(--orange-control, #B33A00);
+  border-color: var(--orange-control, #0F7A6C);
 }
 
 .table-action-btn.btn-primary:hover {
-  background: var(--orange-control-hover, #8F2E00);
-  border-color: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
+  border-color: var(--orange-control-hover, #0B6156);
   color: var(--text-white);
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
@@ -626,16 +626,16 @@ body .fullscreen-controls .btn-icon i {
 }
 
 .table-action-btn.btn-outline:hover {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: var(--text-white);
-  border-color: var(--orange-control, #B33A00);
+  border-color: var(--orange-control, #0F7A6C);
   opacity: 0.9;
 }
 
 .table-action-btn.btn-outline:active {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: var(--text-white);
-  border-color: var(--orange-control, #B33A00);
+  border-color: var(--orange-control, #0F7A6C);
   opacity: 0.8;
   transform: none;
   box-shadow: none;
@@ -709,12 +709,12 @@ body .fullscreen-controls .btn-icon i {
 }
 
 .error-actions .btn-primary {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: var(--text-white);
 }
 
 .error-actions .btn-primary:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
   transform: translateY(-2px);
   box-shadow: var(--shadow-md);
 }
@@ -745,25 +745,25 @@ body .fullscreen-controls .btn-icon i {
 }
 
 .approval-actions .btn-secondary {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: white;
 }
 
 .approval-actions .btn-secondary:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.4);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.4);
 }
 
 .approval-actions .btn-success {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: white;
 }
 
 .approval-actions .btn-success:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.4);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.4);
 }
 
 .approval-actions .btn:disabled {
@@ -806,24 +806,24 @@ body.dark-mode .btn-secondary:hover {
 
 /* Dark mode milestone controls */
 body.dark-mode .milestone-count-controls .btn-outline-primary {
-  border-color: var(--orange-control, #B33A00);
-  color: var(--orange-control, #B33A00);
+  border-color: var(--orange-control, #0F7A6C);
+  color: var(--orange-control, #0F7A6C);
   background: transparent;
 }
 
 body.dark-mode .milestone-count-controls .btn-outline-primary:hover {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: white;
 }
 
 /* Modal button overrides */
 .btn-primary {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: white;
 }
 
 .btn-primary:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
 }
 
 .btn-secondary {
@@ -869,12 +869,12 @@ body.dark-mode .btn-secondary:hover {
 }
 
 .form-actions .btn-primary {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: white;
 }
 
 .form-actions .btn-primary:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
 }
 
 .form-actions .btn:disabled {
@@ -890,12 +890,12 @@ body.dark-mode .btn-secondary:hover {
 }
 
 .table-action-btn.btn-primary {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: white;
 }
 
 .table-action-btn.btn-primary:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
   color: white;
 }
 
@@ -906,14 +906,14 @@ body.dark-mode .btn-secondary:hover {
 }
 
 .table-action-btn.btn-primary {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: white;
-  border-color: var(--orange-control, #B33A00);
+  border-color: var(--orange-control, #0F7A6C);
 }
 
 .table-action-btn.btn-primary:hover {
-  background: var(--orange-control-hover, #8F2E00);
-  border-color: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
+  border-color: var(--orange-control-hover, #0B6156);
   color: var(--text-white);
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
@@ -990,16 +990,16 @@ body.dark-mode .btn-secondary:hover {
 }
 
 .table-action-btn.btn-outline:hover {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: var(--text-white);
-  border-color: var(--orange-control, #B33A00);
+  border-color: var(--orange-control, #0F7A6C);
   opacity: 0.9;
 }
 
 .table-action-btn.btn-outline:active {
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: var(--text-white);
-  border-color: var(--orange-control, #B33A00);
+  border-color: var(--orange-control, #0F7A6C);
   opacity: 0.8;
   transform: none;
   box-shadow: none;
@@ -1013,5 +1013,5 @@ body.dark-mode .btn-secondary:hover {
 
 .table-action-btn.btn-ghost:hover {
   background: var(--primary-light);
-  color: var(--orange-control, #B33A00);
+  color: var(--orange-control, #0F7A6C);
 }

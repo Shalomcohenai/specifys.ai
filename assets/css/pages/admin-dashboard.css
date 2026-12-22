@@ -15,16 +15,16 @@
   --admin-border-light: #f0f2f8;
   --admin-text: #1f2937;
   --admin-text-muted: #6b7280;
-  --admin-accent: #ff6b35;
+  --admin-accent: #0F7A6C;
   --admin-accent-strong: #e85a26;
   --admin-critical: #dc3545;
   --admin-success: #18b47d;
   --admin-warning: #f39c3d;
   --admin-muted-bg: rgba(31, 41, 55, 0.05);
-  --admin-hover-bg: rgba(255, 107, 53, 0.12);
+  --admin-hover-bg: rgba(15, 122, 108, 0.12);
   --admin-card-radius: 18px;
   --admin-spacing: clamp(16px, 1.6vw, 24px);
-  --admin-font: 'Inter', 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --admin-font: 'IBM Plex Sans', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --admin-scrollbar: #c7ccd6;
   --admin-scrollbar-track: #eef2f8;
 }
@@ -228,9 +228,9 @@ aside#admin-shell .admin-sidebar.grid,
 
 .admin-shell .sidebar-nav .nav-link:hover,
 .admin-shell .sidebar-nav .nav-link:focus-visible {
-  background: rgba(255, 107, 53, 0.12);
+  background: rgba(15, 122, 108, 0.12);
   color: var(--admin-accent-strong);
-  border-color: rgba(255, 107, 53, 0.25);
+  border-color: rgba(15, 122, 108, 0.25);
   outline: none;
 }
 
@@ -240,9 +240,9 @@ aside#admin-shell .admin-sidebar.grid,
 }
 
 .admin-shell .sidebar-nav .nav-link.active {
-  background: rgba(255, 107, 53, 0.18);
+  background: rgba(15, 122, 108, 0.18);
   color: var(--admin-accent-strong);
-  border-color: rgba(255, 107, 53, 0.35);
+  border-color: rgba(15, 122, 108, 0.35);
 }
 
 .admin-shell .sidebar-nav .nav-link.active .icon {
@@ -282,9 +282,9 @@ aside#admin-shell .admin-sidebar.grid,
   padding: 10px 12px;
   margin-top: 12px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 107, 53, 0.3);
+  border: 1px solid rgba(15, 122, 108, 0.3);
   color: var(--primary-color);
-  background: rgba(255, 107, 53, 0.08);
+  background: rgba(15, 122, 108, 0.08);
   text-decoration: none;
   font-weight: 600;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -297,7 +297,7 @@ aside#admin-shell .admin-sidebar.grid,
 .admin-shell .sidebar-footer .home-link:hover,
 .admin-shell .sidebar-footer .home-link:focus-visible {
   transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(255, 107, 53, 0.18);
+  box-shadow: 0 8px 18px rgba(15, 122, 108, 0.18);
 }
 
 .admin-shell .connection-indicator,
@@ -570,14 +570,14 @@ button.admin-shell .action-btn.grid,
 }
 
 .admin-shell .admin-topbar .topbar-actions .action-btn.home-btn {
-  border-color: rgba(255, 107, 53, 0.3);
-  background: rgba(255, 107, 53, 0.1);
+  border-color: rgba(15, 122, 108, 0.3);
+  background: rgba(15, 122, 108, 0.1);
   color: var(--admin-accent-strong);
 }
 
 .admin-shell .admin-topbar .topbar-actions .action-btn.home-btn:hover {
   border-color: var(--admin-accent);
-  background: rgba(255, 107, 53, 0.15);
+  background: rgba(15, 122, 108, 0.15);
   color: var(--admin-accent-strong);
 }
 
@@ -588,9 +588,9 @@ button.admin-shell .action-btn.grid,
 
 .admin-shell .admin-topbar .topbar-actions .action-btn:hover,
 .admin-shell .admin-topbar .topbar-actions .action-btn:focus-visible {
-  border-color: rgba(255, 107, 53, 0.5);
+  border-color: rgba(15, 122, 108, 0.5);
   transform: translateY(-1px);
-  background: rgba(255, 107, 53, 0.08);
+  background: rgba(15, 122, 108, 0.08);
   outline: none;
 }
 
@@ -1512,8 +1512,8 @@ button.admin-shell .action-btn.grid,
 
 .admin-shell .badge.pro {
   color: var(--admin-accent);
-  border-color: rgba(255, 107, 53, 0.4);
-  background: rgba(255, 107, 53, 0.12);
+  border-color: rgba(15, 122, 108, 0.4);
+  background: rgba(15, 122, 108, 0.12);
 }
 
 .admin-shell .badge.free {
@@ -1661,7 +1661,7 @@ button.admin-shell .action-btn.grid,
 
 .admin-shell .pagination-btn:hover:not(:disabled) {
   border-color: var(--admin-accent);
-  background: rgba(255, 107, 53, 0.08);
+  background: rgba(15, 122, 108, 0.08);
   color: var(--admin-accent-strong);
 }
 
@@ -1745,7 +1745,7 @@ button.admin-shell .action-btn.grid,
 
 .admin-shell .quick-action-btn:hover {
   border-color: var(--admin-accent);
-  background: rgba(255, 107, 53, 0.08);
+  background: rgba(15, 122, 108, 0.08);
   transform: translateY(-2px);
 }
 
@@ -2216,7 +2216,7 @@ button.admin-shell .action-btn.grid,
 
 .admin-shell .alert-item:hover {
   border-color: var(--admin-accent);
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.1);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.1);
 }
 
 .admin-shell .alert-item.critical {
@@ -3978,7 +3978,7 @@ button.admin-shell .action-btn.grid,
 .admin-shell .admin-form .form-group textarea:focus {
   outline: none;
   border-color: var(--admin-accent);
-  box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+  box-shadow: 0 0 0 3px rgba(15, 122, 108, 0.1);
 }
 
 .admin-shell .admin-form .form-group textarea {

@@ -36,9 +36,27 @@ extra_css:
       <div class="article-date">
         {{ post.date | date: "%B %d, %Y" }}
       </div>
-      {% if post.excerpt %}
+      {% assign intro = post.description | default: '' | strip_html | strip %}
+      {% if intro == blank or intro == 'Introduction' or intro == 'Introduction.' %}
+        {% assign intro = post.excerpt | strip_html | strip %}
+      {% endif %}
+      {% if intro == 'Introduction' or intro == 'Introduction.' %}
+        {% assign intro = '' %}
+      {% endif %}
+      {% if intro != blank %}
+        {% assign intro_lower = intro | downcase %}
+        {% if intro_lower == 'introduction' or intro_lower == 'introduction.' %}
+          {% assign intro = '' %}
+        {% elsif intro_lower contains 'introduction' %}
+          {% assign intro_parts = intro | split: 'Introduction' %}
+          {% if intro_parts.size > 1 %}
+            {% assign intro = intro_parts[1] | remove_first: ':' | remove_first: '.' | remove_first: '-' | strip %}
+          {% endif %}
+        {% endif %}
+      {% endif %}
+      {% if intro != blank %}
       <div class="article-intro">
-        {{ post.excerpt | strip_html | truncatewords: 30 }}
+        {{ intro | truncatewords: 30 }}
       </div>
       {% endif %}
       <a href="{{ post.url | relative_url }}" class="read-more-btn" onclick="trackButtonClick('Read Article', 'Blog', 'article_preview', {'article_title': '{{ post.title }}'})">Read More</a>

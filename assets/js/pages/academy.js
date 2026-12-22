@@ -620,12 +620,22 @@ class AcademyApp {
         const grid = document.getElementById('categories-grid');
         if (!grid) return;
 
-        if (categories.length === 0) {
+        // Dedupe Firebase categories that share the same title (e.g. duplicate "App Structure")
+        const seenTitles = new Set();
+        const uniqueCategories = [];
+        for (const category of categories) {
+            const key = String(category.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            if (!key || seenTitles.has(key)) continue;
+            seenTitles.add(key);
+            uniqueCategories.push(category);
+        }
+
+        if (uniqueCategories.length === 0) {
             grid.innerHTML = '<div class="loading-placeholder">No categories found.</div>';
             return;
         }
 
-        grid.innerHTML = categories.map(category => {
+        grid.innerHTML = uniqueCategories.map(category => {
             return `
                 <a href="/academy/category.html?category=${category.id}" class="category-card" role="listitem" aria-label="Browse ${this.escapeHTML(category.title)} guides">
                     <div class="icon" aria-hidden="true">

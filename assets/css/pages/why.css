@@ -42,9 +42,9 @@
 .section-title {
   font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 700;
-  color: var(--orange-text, #9A3412);
+  color: var(--orange-text, #0F7A6C);
   margin-bottom: 15px;
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   text-align: center;
   opacity: 0;
   transform: translateY(30px);
@@ -59,9 +59,9 @@
 .section-subtitle {
   font-size: clamp(1.1rem, 2vw, 1.3rem);
   font-weight: 500;
-  color: var(--orange-text, #9A3412);
+  color: var(--orange-text, #0F7A6C);
   margin-bottom: 40px;
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   text-align: center;
   opacity: 0;
   transform: translateY(30px);
@@ -209,7 +209,7 @@
   font-size: 0.95rem;
   line-height: 1.6;
   color: #333;
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   margin-bottom: 10px;
   text-align: center;
 }
@@ -236,7 +236,7 @@
   font-size: 1.2rem;
   font-weight: 600;
   color: #333;
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   text-align: center;
   width: 100%;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
@@ -270,14 +270,14 @@
   font-weight: 700;
   color: #333;
   margin-bottom: 20px;
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .section-text {
   font-size: 0.95rem;
   line-height: 1.6;
   color: #333;
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   margin-bottom: 10px;
   text-align: center;
 }
@@ -463,16 +463,16 @@
 }
 
 .variables-table th {
-  background: rgba(255, 107, 53, 0.1);
-  color: #FF6B35;
+  background: rgba(15, 122, 108, 0.1);
+  color: #0F7A6C;
   font-weight: 600;
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   font-size: 0.85rem;
 }
 
 .variables-table td {
   color: #333;
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .variables-table tbody tr:last-child td {
@@ -480,7 +480,7 @@
 }
 
 .variables-table tbody tr:hover {
-  background: rgba(255, 107, 53, 0.05);
+  background: rgba(15, 122, 108, 0.05);
 }
 
 /* ============================================
@@ -512,7 +512,7 @@
   font-weight: 600;
   color: #333;
   text-align: center;
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .mode-toggle-preview {
@@ -521,7 +521,7 @@
   gap: 10px;
   font-size: 0.85rem;
   color: #666;
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .mode-label-preview {
@@ -529,14 +529,14 @@
 }
 
 .mode-label-preview.active {
-  color: var(--orange-text, #9A3412);
+  color: var(--orange-text, #0F7A6C);
   font-weight: 600;
 }
 
 .toggle-switch-preview {
   width: 40px;
   height: 20px;
-  background: #FF6B35;
+  background: #0F7A6C;
   border-radius: 20px;
   position: relative;
   cursor: pointer;
@@ -560,20 +560,20 @@
   text-align: center;
   margin-bottom: 20px;
   line-height: 1.5;
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .input-container-preview {
-  background: rgba(255, 107, 53, 0.05);
+  background: rgba(15, 122, 108, 0.05);
   border-radius: 10px;
   padding: 15px;
 }
 
 .input-instruction-preview {
   font-size: 0.75rem;
-  color: rgba(255, 107, 53, 0.7);
+  color: rgba(15, 122, 108, 0.7);
   margin-bottom: 8px;
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .input-area-preview {
@@ -584,9 +584,9 @@
   width: 100%;
   min-height: 60px;
   padding: 10px;
-  border: 1px solid rgba(255, 107, 53, 0.3);
+  border: 1px solid rgba(15, 122, 108, 0.3);
   border-radius: 8px;
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   font-size: 0.9rem;
   resize: none;
   background: white;
@@ -600,21 +600,21 @@
 
 .send-btn-preview {
   padding: 8px 20px;
-  background: var(--orange-control, #B33A00);
+  background: var(--orange-control, #0F7A6C);
   color: white;
   border: none;
   border-radius: 20px;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   transition: all 0.3s ease;
 }
 
 .send-btn-preview:hover {
-  background: var(--orange-control-hover, #8F2E00);
+  background: var(--orange-control-hover, #0B6156);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.3);
 }
 
 /* ============================================
@@ -644,21 +644,21 @@
 .process-icon {
   width: 50px;
   height: 50px;
-  background: linear-gradient(135deg, #FF6B35, #FF8551);
+  background: linear-gradient(135deg, #0F7A6C, #0B6156);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
   font-size: 1.3rem;
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.3);
   transition: all 0.3s ease;
   flex-shrink: 0;
 }
 
 .process-step:hover .process-icon {
   transform: scale(1.1);
-  box-shadow: 0 6px 20px rgba(255, 107, 53, 0.4);
+  box-shadow: 0 6px 20px rgba(15, 122, 108, 0.4);
 }
 
 .process-step h3 {
@@ -666,14 +666,14 @@
   font-weight: 600;
   color: #333;
   margin: 0;
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
   text-align: center;
   line-height: 1.2;
 }
 
 .process-arrow {
   font-size: 1.2rem;
-  color: #FF6B35;
+  color: #0F7A6C;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -795,7 +795,7 @@
   color: white;
   margin-bottom: 0.6rem;
   text-align: center;
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .spec-content-orange p {
@@ -803,7 +803,7 @@
   color: rgba(255, 255, 255, 0.95);
   text-align: center;
   line-height: 1.4;
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 /* ============================================
@@ -825,7 +825,7 @@
   padding: 0;
   margin: 0;
   cursor: pointer;
-  color: var(--orange-text, #9A3412);
+  color: var(--orange-text, #0F7A6C);
   font-size: 1.6rem;
   line-height: 1;
   opacity: 0;
@@ -833,7 +833,7 @@
   transition: opacity 0.6s ease 1.8s, color 0.2s ease;
   pointer-events: none;
   z-index: 3;
-  text-shadow: 0 2px 8px rgba(255, 107, 53, 0.25);
+  text-shadow: 0 2px 8px rgba(15, 122, 108, 0.25);
   -webkit-appearance: none;
   appearance: none;
 }
@@ -856,11 +856,11 @@
 .why-section.section-revealed .scroll-down-indicator:hover,
 .why-section.section-revealed .scroll-down-indicator:focus-visible {
   opacity: 1;
-  color: #FF8551;
+  color: #0B6156;
 }
 
 .why-section.section-revealed .scroll-down-indicator:focus-visible {
-  outline: 2px solid rgba(255, 107, 53, 0.45);
+  outline: 2px solid rgba(15, 122, 108, 0.45);
   outline-offset: 4px;
   border-radius: 50%;
 }

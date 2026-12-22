@@ -306,7 +306,7 @@
 
 .progress-item.ready {
   color: var(--text-color);
-  background: rgba(255, 107, 53, 0.1);
+  background: rgba(15, 122, 108, 0.1);
 }
 
 /* Progress item styles moved to assets/css/pages/profile.css */
@@ -385,9 +385,9 @@
 }
 
 .workspace-view-btn:hover {
-  background: #FF6B35;
+  background: #0F7A6C;
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 4px 12px rgba(15, 122, 108, 0.3);
   color: white;
   text-decoration: none;
 }
@@ -643,7 +643,7 @@ body.dark-mode .card-type {
 
 .spec-card-square-orange:hover .spec-icon-orange i,
 .spec-card-square-orange.active .spec-icon-orange i {
-  color: #FF6B35;
+  color: #0F7A6C;
 }
 
 .spec-content-orange {
@@ -680,7 +680,7 @@ body.dark-mode .card-type {
   color: white;
   margin-bottom: 0.6rem;
   text-align: center;
-  font-family: "Montserrat", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .spec-content-orange p {
@@ -688,13 +688,13 @@ body.dark-mode .card-type {
   color: rgba(255, 255, 255, 0.95);
   text-align: center;
   line-height: 1.4;
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .story-title {
   font-size: 1.5rem;
-  color: #FF6B35;
-  font-family: "Montserrat", sans-serif;
+  color: #0F7A6C;
+  font-family: "IBM Plex Sans", sans-serif;
   margin-bottom: 20px;
 }
 

@@ -20,7 +20,14 @@
       });
       
       if (!data) return;
-      const posts = data.posts || [];
+      const posts = (data.posts || []).filter((post) => {
+        const title = String(post.title || '').trim().toLowerCase();
+        const slug = String(post.slug || '').trim().toLowerCase();
+        // Drop Firebase dev/test posts (e.g. check2)
+        if (title === 'check2' || slug === 'check2') return false;
+        if (/^check\d*$/i.test(title) || /^check\d*$/i.test(slug)) return false;
+        return true;
+      });
 
       if (posts.length === 0) {
         // No new posts from Firebase, but legacy posts are already displayed
@@ -35,8 +42,8 @@
           month: 'long',
           day: 'numeric'
         }) : 'No date';
-        
-        const description = post.description || '';
+
+        const description = resolvePostSummary(post);
         const url = post.url || `/${post.date.split('-')[0]}/${post.date.split('-')[1]}/${post.date.split('-')[2]}/${post.slug}/`;
 
         return `
@@ -74,6 +81,36 @@
     const div = document.createElement('div');
     div.textContent = str;
     return div.innerHTML;
+  }
+
+  function stripHtml(value) {
+    return String(value || '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function resolvePostSummary(post) {
+    const candidates = [
+      post.description,
+      post.excerpt,
+      post.summary,
+      stripHtml(post.content || post.body || '')
+    ];
+    for (const raw of candidates) {
+      const text = stripHtml(raw);
+      if (!text) continue;
+      const normalized = text.replace(/^#+\s*/, '').trim();
+      if (!normalized) continue;
+      if (/^introduction\.?$/i.test(normalized)) continue;
+      if (/^introduction\b/i.test(normalized)) {
+        const rest = normalized.replace(/^introduction[:.\s-]*/i, '').trim();
+        if (rest.length >= 40) return rest;
+        continue;
+      }
+      return normalized;
+    }
+    return '';
   }
 
   // Load posts when DOM is ready

@@ -26,7 +26,7 @@
   font-size: 0.75rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #9a3412;
+  color: #0F7A6C;
   font-weight: 600;
 }
 
@@ -40,7 +40,7 @@
 
 .workspace-hub-progress__value {
   font-weight: 700;
-  color: #9a3412;
+  color: #0F7A6C;
 }
 
 .workspace-hub-header__actions {
@@ -108,7 +108,7 @@
 .workspace-sidebar__item.is-active {
   background: rgba(154, 52, 18, 0.1);
   border-color: rgba(154, 52, 18, 0.22);
-  color: #9a3412;
+  color: #0F7A6C;
   font-weight: 600;
 }
 
@@ -164,7 +164,7 @@
 .dev-task-card__id {
   margin: 0;
   font-size: 0.75rem;
-  color: #9a3412;
+  color: #0F7A6C;
   font-weight: 700;
   letter-spacing: 0.03em;
 }
@@ -234,7 +234,7 @@
 .dev-task-filter.is-active {
   background: rgba(154, 52, 18, 0.1);
   border-color: rgba(154, 52, 18, 0.28);
-  color: #9a3412;
+  color: #0F7A6C;
   font-weight: 600;
 }
 
@@ -293,7 +293,7 @@
   padding: 0.65rem 0.75rem;
   border-radius: 8px;
   background: rgba(154, 52, 18, 0.08);
-  color: #9a3412;
+  color: #0F7A6C;
 }
 
 .impact-preview-list {
@@ -321,7 +321,7 @@
 
 .workspace-item-living-progress__value {
   font-weight: 700;
-  color: #9a3412;
+  color: #0F7A6C;
   font-size: 0.92rem;
 }
 
@@ -336,7 +336,7 @@
 .workspace-item-living-progress__bar > span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #c2410c, #9a3412);
+  background: linear-gradient(90deg, #c2410c, #0F7A6C);
   border-radius: 999px;
 }
 
@@ -352,7 +352,7 @@
   margin-top: 0.15rem;
   padding: 0.45rem 0.85rem;
   border-radius: 8px;
-  background: #9a3412;
+  background: #0F7A6C;
   color: #fff;
   text-decoration: none;
   font-weight: 600;

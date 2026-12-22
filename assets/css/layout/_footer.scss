@@ -61,7 +61,7 @@ footer.site-footer {
 
 .footer-sitemap-group a:hover,
 .footer-sitemap-group .footer-link-btn:hover {
-  color: var(--orange-text);
+  color: var(--primary-color, #0F7A6C);
 }
 
 .contact-us-link {
@@ -100,7 +100,7 @@ footer.site-footer {
 }
 
 .footer-social a:hover {
-  color: var(--orange-text);
+  color: var(--primary-color, #0F7A6C);
 }
 
 .footer-social a i {
@@ -140,7 +140,7 @@ footer.site-footer {
 }
 
 .footer-attribution a:hover {
-  color: var(--primary-color);
+  color: var(--primary-color, #0F7A6C);
 }
 
 // ============================================

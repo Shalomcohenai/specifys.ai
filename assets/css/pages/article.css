@@ -91,7 +91,7 @@
 }
 
 .back-to-articles-btn:hover {
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
   text-decoration: none;
 }
 
@@ -196,13 +196,13 @@
 }
 
 .article-body a {
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
   text-decoration: underline;
   transition: color var(--transition-normal, 0.3s ease);
 }
 
 .article-body a:hover {
-  color: var(--primary-hover, #FF8551);
+  color: var(--primary-hover, #0B6156);
 }
 
 .article-body code {
@@ -229,7 +229,7 @@
 }
 
 .article-body blockquote {
-  border-left: 4px solid var(--primary-color, #FF6B35);
+  border-left: 4px solid var(--primary-color, #0F7A6C);
   padding-left: var(--spacing-lg, 1.5rem);
   margin: var(--spacing-lg, 1.5rem) 0;
   color: var(--text-secondary, #666);
@@ -327,7 +327,7 @@
 }
 
 .related-article-title a:hover {
-  color: var(--primary-color, #FF6B35);
+  color: var(--primary-color, #0F7A6C);
 }
 
 .related-article-teaser {
@@ -435,14 +435,14 @@
 .product-cta {
   margin: var(--spacing-2xl, 3rem) 0;
   padding: var(--spacing-xl, 2rem) var(--spacing-lg, 1.5rem);
-  background: var(--primary-light, #FFF4F0);
-  border: 1px solid rgba(255, 107, 53, 0.25);
+  background: var(--primary-light, #ECFDF5);
+  border: 1px solid rgba(15, 122, 108, 0.25);
   border-radius: var(--border-radius-lg, 1rem);
   text-align: center;
 }
 
 .product-cta-lead {
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
   font-size: clamp(1.15rem, 2.5vw, 1.4rem);
   font-weight: 700;
   color: var(--text-color, #333);
@@ -465,7 +465,7 @@
 }
 
 .product-cta-btn {
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
   font-weight: 600;
   font-size: 0.95rem;
   padding: 0.7rem 1.25rem;
@@ -475,27 +475,27 @@
 }
 
 .product-cta-btn--primary {
-  background: var(--primary-color, #FF6B35);
+  background: var(--primary-color, #0F7A6C);
   color: #fff;
-  border: 1px solid var(--primary-color, #FF6B35);
+  border: 1px solid var(--primary-color, #0F7A6C);
 }
 
 .product-cta-btn--primary:hover {
-  background: var(--primary-hover, #FF8551);
-  border-color: var(--primary-hover, #FF8551);
+  background: var(--primary-hover, #0B6156);
+  border-color: var(--primary-hover, #0B6156);
   color: #fff;
   text-decoration: none;
 }
 
 .product-cta-btn--secondary {
   background: #fff;
-  color: var(--primary-color, #FF6B35);
-  border: 1px solid rgba(255, 107, 53, 0.45);
+  color: var(--primary-color, #0F7A6C);
+  border: 1px solid rgba(15, 122, 108, 0.45);
 }
 
 .product-cta-btn--secondary:hover {
   background: #fff;
-  color: var(--primary-hover, #FF8551);
+  color: var(--primary-hover, #0B6156);
   text-decoration: none;
 }
 
