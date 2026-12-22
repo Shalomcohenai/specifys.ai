@@ -1,0 +1,80 @@
+/* Public read-only shared spec viewer (S2-WP4) */
+.shared-spec-page .shared-shell {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.shared-spec-page .shared-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #e6d5c4;
+  border-radius: 999px;
+  background: #fff6ee;
+  color: #7a4a22;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.shared-spec-page .shared-title {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #2a2118;
+}
+
+.shared-spec-page .shared-lede {
+  margin: 0 0 1.75rem;
+  color: #5c4c3c;
+  line-height: 1.55;
+}
+
+.shared-spec-page .shared-section {
+  margin: 0 0 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #efdfd0;
+}
+
+.shared-spec-page .shared-section h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+.shared-spec-page .shared-section h3 {
+  margin: 1rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.shared-spec-page .shared-section p,
+.shared-spec-page .shared-section li {
+  color: #3a2f24;
+  line-height: 1.55;
+}
+
+.shared-spec-page .shared-muted {
+  color: #7a6552;
+}
+
+.shared-spec-page .shared-block {
+  margin: 0.6rem 0;
+  padding: 0.75rem 0.85rem;
+  background: #fff;
+  border: 1px solid #efdfd0;
+  border-radius: 10px;
+}
+
+.shared-spec-page .shared-loading,
+.shared-spec-page .shared-empty {
+  padding: 2rem 0;
+  text-align: center;
+  color: #5c4c3c;
+}
+
+.shared-spec-page .shared-empty h2 {
+  margin: 0 0 0.5rem;
+  color: #2a2118;
+}
