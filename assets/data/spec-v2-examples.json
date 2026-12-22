@@ -1,0 +1,1834 @@
+{
+  "schemaVersion": "2.0",
+  "generatedFor": "sprint4-wave1-s4-c",
+  "description": "Clean Spec 2.0 greenfield example specs — zero legacy leakage",
+  "examples": [
+    {
+      "id": "saas-crm",
+      "schemaVersion": "2.0",
+      "title": "Pipeflow CRM",
+      "tagline": "B2B pipeline & deal CRM for founder-led sales teams",
+      "category": "B2B SaaS / CRM",
+      "defaultView": "brief_map",
+      "brief": {
+        "problem": "Small B2B sales teams lose deals in spreadsheets and shared inboxes. Ownership is unclear, follow-ups slip, and managers cannot see stage conversion without enterprise CRM ceremony.",
+        "targetUsers": "Founder-led B2B SaaS and services teams of 2–15 sellers who need a visual pipeline, clear ownership, and follow-up nudges without Salesforce complexity.",
+        "valueProposition": "Pipeflow gives small sales teams a clean deal board, activity logging, and stage reporting so reps close faster without per-seat bloat.",
+        "coreGoals": [
+          "Visual pipeline with drag-and-drop stage moves",
+          "Lead capture and ownership assignment",
+          "Activity log for calls, notes, and emails",
+          "Follow-up timers for stale deals",
+          "Stage conversion reporting for managers"
+        ],
+        "nonGoals": [
+          "Full marketing automation suite",
+          "Enterprise territory management",
+          "Native telephony / dialer",
+          "Marketplace or partner channel management"
+        ],
+        "successMetrics": [
+          "Time-to-first-deal logged under 10 minutes for new workspaces",
+          "≥70% of open deals have a next activity within 7 days",
+          "Manager weekly stage-conversion report opened by ≥50% of workspaces"
+        ]
+      },
+      "requirements": [
+        {
+          "id": "REQ-001",
+          "title": "Workspace & team onboarding",
+          "description": "Create a sales workspace, invite teammates, and assign roles (owner, manager, rep).",
+          "priority": "must",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Owner can create a workspace with company name and currency",
+            "Invites send magic-link email and land on the pipeline board",
+            "Roles enforce who can edit stages vs. only log activities"
+          ],
+          "screenIds": ["SCR-001", "SCR-002"],
+          "apiIds": ["API-001", "API-002"],
+          "taskIds": ["TASK-001"]
+        },
+        {
+          "id": "REQ-002",
+          "title": "Lead capture",
+          "description": "Capture leads via manual form and public web form token; assign ownership.",
+          "priority": "must",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Manual lead form validates email and company",
+            "Public form token creates a lead in the default stage",
+            "New leads appear on the board under the assigned rep"
+          ],
+          "screenIds": ["SCR-002", "SCR-003"],
+          "apiIds": ["API-003", "API-004"],
+          "taskIds": ["TASK-002"]
+        },
+        {
+          "id": "REQ-003",
+          "title": "Deal pipeline board",
+          "description": "Kanban board of deals by stage with drag-and-drop moves and deal cards.",
+          "priority": "must",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Default stages: Lead, Qualified, Proposal, Negotiation, Won, Lost",
+            "Dragging a card updates stage and writes an activity",
+            "Filters support owner, amount range, and stale-only"
+          ],
+          "screenIds": ["SCR-002", "SCR-004"],
+          "apiIds": ["API-005", "API-006"],
+          "taskIds": ["TASK-003", "TASK-004"]
+        },
+        {
+          "id": "REQ-004",
+          "title": "Deal detail & activity log",
+          "description": "Deal detail view with contacts, amount, stage history, and activity timeline.",
+          "priority": "must",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Reps can log call, note, and email activities",
+            "Stage history shows who moved the deal and when",
+            "Next follow-up date is editable and visible on the card"
+          ],
+          "screenIds": ["SCR-004"],
+          "apiIds": ["API-006", "API-007"],
+          "taskIds": ["TASK-004"]
+        },
+        {
+          "id": "REQ-005",
+          "title": "Follow-up nudges",
+          "description": "Highlight and notify when deals lack a next activity past a configurable threshold.",
+          "priority": "should",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Default stale threshold is 7 days and workspace-configurable",
+            "Stale deals show a badge on the board",
+            "Daily digest lists stale deals for each rep"
+          ],
+          "screenIds": ["SCR-002", "SCR-005"],
+          "apiIds": ["API-008"],
+          "taskIds": ["TASK-005"]
+        },
+        {
+          "id": "REQ-006",
+          "title": "Stage conversion reporting",
+          "description": "Manager dashboard for win rate, stage conversion, and pipeline value.",
+          "priority": "should",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Report covers last 30/90 days with stage funnel chart",
+            "Export CSV of deals by stage",
+            "Managers without edit rights can still view reports"
+          ],
+          "screenIds": ["SCR-005"],
+          "apiIds": ["API-009"],
+          "taskIds": ["TASK-006"]
+        }
+      ],
+      "screens": [
+        {
+          "id": "SCR-001",
+          "name": "Workspace Setup",
+          "route": "/onboarding",
+          "purpose": "Create workspace, set currency, and invite the first teammates.",
+          "requirementIds": ["REQ-001"],
+          "userFlowNextIds": ["SCR-002"],
+          "wireframe": {
+            "layout": "centered-form",
+            "components": [
+              {
+                "id": "cmp-ws-name",
+                "type": "text-input",
+                "label": "Company / workspace name",
+                "requirementIds": ["REQ-001"]
+              },
+              {
+                "id": "cmp-ws-invite",
+                "type": "email-chips",
+                "label": "Invite teammates",
+                "requirementIds": ["REQ-001"]
+              },
+              {
+                "id": "cmp-ws-cta",
+                "type": "primary-button",
+                "label": "Open pipeline",
+                "requirementIds": ["REQ-001"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        },
+        {
+          "id": "SCR-002",
+          "name": "Pipeline Board",
+          "route": "/pipeline",
+          "purpose": "Primary deal board with stages, filters, and stale badges.",
+          "requirementIds": ["REQ-001", "REQ-002", "REQ-003", "REQ-005"],
+          "userFlowNextIds": ["SCR-003", "SCR-004", "SCR-005"],
+          "wireframe": {
+            "layout": "kanban-columns",
+            "components": [
+              {
+                "id": "cmp-board-filters",
+                "type": "filter-bar",
+                "label": "Owner / amount / stale filters",
+                "requirementIds": ["REQ-003", "REQ-005"]
+              },
+              {
+                "id": "cmp-board-columns",
+                "type": "kanban",
+                "label": "Deal stage columns",
+                "requirementIds": ["REQ-003"]
+              },
+              {
+                "id": "cmp-board-new-lead",
+                "type": "secondary-button",
+                "label": "Add lead",
+                "requirementIds": ["REQ-002"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        },
+        {
+          "id": "SCR-003",
+          "name": "Lead Capture Form",
+          "route": "/leads/new",
+          "purpose": "Manual lead entry with ownership assignment.",
+          "requirementIds": ["REQ-002"],
+          "userFlowNextIds": ["SCR-002", "SCR-004"],
+          "wireframe": {
+            "layout": "two-column-form",
+            "components": [
+              {
+                "id": "cmp-lead-fields",
+                "type": "form-group",
+                "label": "Contact, company, amount",
+                "requirementIds": ["REQ-002"]
+              },
+              {
+                "id": "cmp-lead-owner",
+                "type": "select",
+                "label": "Assign owner",
+                "requirementIds": ["REQ-002"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        },
+        {
+          "id": "SCR-004",
+          "name": "Deal Detail",
+          "route": "/deals/:dealId",
+          "purpose": "Deal header, contacts, stage history, and activity timeline.",
+          "requirementIds": ["REQ-003", "REQ-004"],
+          "userFlowNextIds": ["SCR-002"],
+          "wireframe": {
+            "layout": "detail-split",
+            "components": [
+              {
+                "id": "cmp-deal-header",
+                "type": "entity-header",
+                "label": "Deal name, amount, stage",
+                "requirementIds": ["REQ-003", "REQ-004"]
+              },
+              {
+                "id": "cmp-activity-timeline",
+                "type": "timeline",
+                "label": "Activity log",
+                "requirementIds": ["REQ-004"]
+              },
+              {
+                "id": "cmp-follow-up",
+                "type": "date-picker",
+                "label": "Next follow-up",
+                "requirementIds": ["REQ-004", "REQ-005"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        },
+        {
+          "id": "SCR-005",
+          "name": "Manager Reports",
+          "route": "/reports",
+          "purpose": "Stage funnel, win rate, and stale-deal digest for managers.",
+          "requirementIds": ["REQ-005", "REQ-006"],
+          "userFlowNextIds": ["SCR-002"],
+          "wireframe": {
+            "layout": "dashboard-grid",
+            "components": [
+              {
+                "id": "cmp-funnel-chart",
+                "type": "chart",
+                "label": "Stage conversion funnel",
+                "requirementIds": ["REQ-006"]
+              },
+              {
+                "id": "cmp-stale-list",
+                "type": "data-table",
+                "label": "Stale deals digest",
+                "requirementIds": ["REQ-005"]
+              },
+              {
+                "id": "cmp-export-csv",
+                "type": "secondary-button",
+                "label": "Export CSV",
+                "requirementIds": ["REQ-006"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        }
+      ],
+      "architecture": {
+        "nodes": [
+          {
+            "id": "node-web",
+            "label": "Pipeflow Web App",
+            "layer": "client",
+            "tech": "React + Vite",
+            "description": "SPA for pipeline board, deal detail, and reports."
+          },
+          {
+            "id": "node-api",
+            "label": "Pipeflow API",
+            "layer": "backend",
+            "tech": "Node.js + Express",
+            "description": "REST API for workspaces, leads, deals, activities, and reports."
+          },
+          {
+            "id": "node-db",
+            "label": "Primary Database",
+            "layer": "data",
+            "tech": "PostgreSQL",
+            "description": "Relational store for workspaces, users, deals, and activities."
+          },
+          {
+            "id": "node-jobs",
+            "label": "Nudge Worker",
+            "layer": "jobs",
+            "tech": "BullMQ + Redis",
+            "description": "Daily stale-deal digests and follow-up reminders."
+          }
+        ],
+        "edges": [
+          {
+            "from": "node-web",
+            "to": "node-api",
+            "protocol": "HTTPS/JSON",
+            "label": "Authenticated CRM API calls"
+          },
+          {
+            "from": "node-api",
+            "to": "node-db",
+            "protocol": "SQL",
+            "label": "Read/write deals and activities"
+          },
+          {
+            "from": "node-api",
+            "to": "node-jobs",
+            "protocol": "Queue",
+            "label": "Enqueue follow-up digests"
+          },
+          {
+            "from": "node-jobs",
+            "to": "node-db",
+            "protocol": "SQL",
+            "label": "Scan stale deals"
+          }
+        ],
+        "dataModels": [
+          {
+            "name": "Workspace",
+            "fields": ["id", "name", "currency", "staleDays", "createdAt"],
+            "relations": ["has many User", "has many Deal", "has many Stage"]
+          },
+          {
+            "name": "Deal",
+            "fields": ["id", "workspaceId", "ownerId", "stageId", "title", "amount", "nextFollowUpAt"],
+            "relations": ["belongs to Workspace", "belongs to User", "has many Activity"]
+          },
+          {
+            "name": "Activity",
+            "fields": ["id", "dealId", "actorId", "type", "body", "createdAt"],
+            "relations": ["belongs to Deal", "belongs to User"]
+          }
+        ]
+      },
+      "apiContract": {
+        "basePath": "/api/v1/pipeflow",
+        "authScheme": "Bearer JWT",
+        "endpoints": [
+          {
+            "id": "API-001",
+            "method": "POST",
+            "path": "/workspaces",
+            "summary": "Create a sales workspace",
+            "requirementIds": ["REQ-001"],
+            "requestSchema": {
+              "type": "object",
+              "required": ["name", "currency"],
+              "properties": {
+                "name": { "type": "string" },
+                "currency": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-002",
+            "method": "POST",
+            "path": "/workspaces/:workspaceId/invites",
+            "summary": "Invite a teammate by email",
+            "requirementIds": ["REQ-001"],
+            "requestSchema": {
+              "type": "object",
+              "required": ["email", "role"],
+              "properties": {
+                "email": { "type": "string" },
+                "role": { "type": "string", "enum": ["owner", "manager", "rep"] }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "inviteId": { "type": "string" },
+                "status": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-003",
+            "method": "POST",
+            "path": "/workspaces/:workspaceId/leads",
+            "summary": "Create a lead manually",
+            "requirementIds": ["REQ-002"],
+            "requestSchema": {
+              "type": "object",
+              "required": ["email", "company"],
+              "properties": {
+                "email": { "type": "string" },
+                "company": { "type": "string" },
+                "ownerId": { "type": "string" },
+                "amount": { "type": "number" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "dealId": { "type": "string" },
+                "stageId": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-004",
+            "method": "POST",
+            "path": "/public/lead-forms/:formToken",
+            "summary": "Public web-form lead capture",
+            "requirementIds": ["REQ-002"],
+            "requestSchema": {
+              "type": "object",
+              "required": ["email"],
+              "properties": {
+                "email": { "type": "string" },
+                "name": { "type": "string" },
+                "company": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "accepted": { "type": "boolean" }
+              }
+            }
+          },
+          {
+            "id": "API-005",
+            "method": "GET",
+            "path": "/workspaces/:workspaceId/pipeline",
+            "summary": "List deals grouped by stage",
+            "requirementIds": ["REQ-003"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "ownerId": { "type": "string" },
+                "staleOnly": { "type": "boolean" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "stages": { "type": "array" }
+              }
+            }
+          },
+          {
+            "id": "API-006",
+            "method": "PATCH",
+            "path": "/deals/:dealId",
+            "summary": "Update deal stage, amount, or follow-up",
+            "requirementIds": ["REQ-003", "REQ-004"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "stageId": { "type": "string" },
+                "amount": { "type": "number" },
+                "nextFollowUpAt": { "type": "string", "format": "date-time" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "stageId": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-007",
+            "method": "POST",
+            "path": "/deals/:dealId/activities",
+            "summary": "Log a call, note, or email activity",
+            "requirementIds": ["REQ-004"],
+            "requestSchema": {
+              "type": "object",
+              "required": ["type", "body"],
+              "properties": {
+                "type": { "type": "string", "enum": ["call", "note", "email"] },
+                "body": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "activityId": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-008",
+            "method": "GET",
+            "path": "/workspaces/:workspaceId/stale-deals",
+            "summary": "List deals past the follow-up threshold",
+            "requirementIds": ["REQ-005"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "ownerId": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "deals": { "type": "array" }
+              }
+            }
+          },
+          {
+            "id": "API-009",
+            "method": "GET",
+            "path": "/workspaces/:workspaceId/reports/stage-conversion",
+            "summary": "Stage conversion and win-rate report",
+            "requirementIds": ["REQ-006"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "rangeDays": { "type": "integer", "enum": [30, 90] }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "funnel": { "type": "array" },
+                "winRate": { "type": "number" }
+              }
+            }
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": "TASK-001",
+          "title": "Implement workspace onboarding API + UI",
+          "description": "Ship workspace create, invite, and role gates wired to SCR-001.",
+          "requirementIds": ["REQ-001"],
+          "screenIds": ["SCR-001", "SCR-002"],
+          "apiIds": ["API-001", "API-002"],
+          "estimate": "3d",
+          "agentPrompt": "Build Pipeflow workspace onboarding: POST /workspaces and invites, React form on /onboarding, role gates for owner/manager/rep."
+        },
+        {
+          "id": "TASK-002",
+          "title": "Lead capture form + public token endpoint",
+          "description": "Manual lead form and public form token that creates deals in the default stage.",
+          "requirementIds": ["REQ-002"],
+          "screenIds": ["SCR-003"],
+          "apiIds": ["API-003", "API-004"],
+          "estimate": "2d",
+          "agentPrompt": "Implement Pipeflow lead capture UI and API-003/API-004 with ownership assignment and default-stage placement."
+        },
+        {
+          "id": "TASK-003",
+          "title": "Kanban pipeline board",
+          "description": "Drag-and-drop stage board with filters and stale badges.",
+          "requirementIds": ["REQ-003", "REQ-005"],
+          "screenIds": ["SCR-002"],
+          "apiIds": ["API-005", "API-006"],
+          "estimate": "4d",
+          "agentPrompt": "Build the Pipeflow kanban board on /pipeline using API-005 and PATCH deal stage via API-006; include owner/amount/stale filters."
+        },
+        {
+          "id": "TASK-004",
+          "title": "Deal detail + activity timeline",
+          "description": "Deal header, stage history, and activity logging.",
+          "requirementIds": ["REQ-004"],
+          "screenIds": ["SCR-004"],
+          "apiIds": ["API-006", "API-007"],
+          "estimate": "3d",
+          "agentPrompt": "Implement deal detail at /deals/:dealId with activity timeline and next follow-up picker wired to API-006 and API-007."
+        },
+        {
+          "id": "TASK-005",
+          "title": "Stale-deal nudge worker",
+          "description": "Queue worker that marks stale deals and sends daily digests.",
+          "requirementIds": ["REQ-005"],
+          "screenIds": ["SCR-002", "SCR-005"],
+          "apiIds": ["API-008"],
+          "estimate": "2d",
+          "agentPrompt": "Add BullMQ worker scanning deals past workspace.staleDays and expose API-008 for the reports stale list."
+        },
+        {
+          "id": "TASK-006",
+          "title": "Stage conversion reports",
+          "description": "Manager funnel chart, win rate, and CSV export.",
+          "requirementIds": ["REQ-006"],
+          "screenIds": ["SCR-005"],
+          "apiIds": ["API-009"],
+          "estimate": "2d",
+          "agentPrompt": "Build /reports dashboard consuming API-009 with 30/90 day funnel, win rate, and CSV export."
+        }
+      ],
+      "goToMarket": {
+        "positioning": "The no-bloat B2B pipeline CRM for founder-led sales teams who outgrew spreadsheets but refuse Salesforce ceremony.",
+        "icp": {
+          "title": "Founder-led B2B SaaS (2–15 sellers)",
+          "firmographics": ["Seed to Series A", "ACV $2k–$40k", "Outbound + inbound hybrid"],
+          "buyerPersona": "Founder or Head of Sales who still closes deals and owns pipeline hygiene"
+        },
+        "acquisitionChannels": [
+          "Founder LinkedIn content on pipeline hygiene",
+          "Product Hunt launch + indie SaaS communities",
+          "Partnerships with freelance sales coaches",
+          "SEO landing pages for 'simple B2B CRM' and 'pipeline board for startups'"
+        ],
+        "seoGeoKeywordThemes": [
+          "simple B2B CRM for startups",
+          "sales pipeline board software",
+          "deal follow-up reminder CRM",
+          "stage conversion report for small teams",
+          "GEO: founder sales CRM alternatives"
+        ],
+        "launchChecklist": [
+          "Ship public lead-form token docs",
+          "Record 90-second pipeline board demo",
+          "Publish comparison page vs. spreadsheets",
+          "Seed 10 ICP founder interviews for case studies",
+          "Enable waitlist → workspace activation email sequence"
+        ]
+      }
+    },
+    {
+      "id": "habit-tracker-mobile",
+      "schemaVersion": "2.0",
+      "title": "Streakly",
+      "tagline": "iOS/Android daily habit & streak tracker",
+      "category": "Consumer Mobile / Health",
+      "defaultView": "brief_map",
+      "brief": {
+        "problem": "People abandon habits because check-ins are buried in calendars and generic todo apps. Streaks break silently and there is no gentle recovery path after a missed day.",
+        "targetUsers": "Adults 18–45 building 1–8 daily habits (fitness, reading, mindfulness) who want streak motivation without social pressure.",
+        "valueProposition": "Streakly makes daily habits one-tap to complete, protects streaks with smart reminders, and offers a compassion streak-freeze after a miss.",
+        "coreGoals": [
+          "One-tap habit check-in from home and lock-screen widgets",
+          "Streak counters with freeze allowance",
+          "Smart local reminders based on completion history",
+          "Weekly consistency chart",
+          "Offline-first sync across phone and tablet"
+        ],
+        "nonGoals": [
+          "Social feed or public leaderboards",
+          "Coach marketplace",
+          "Medical/clinical compliance tracking",
+          "Wearable raw biometric ingestion beyond optional steps"
+        ],
+        "successMetrics": [
+          "Day-7 retention ≥40% for users who create ≥2 habits",
+          "Median check-in time under 3 seconds",
+          "≥60% of active habits completed ≥4 days/week by week 3"
+        ]
+      },
+      "requirements": [
+        {
+          "id": "REQ-001",
+          "title": "Account & device sync",
+          "description": "Sign in with Apple/Google, create a profile, and sync habits across devices.",
+          "priority": "must",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Apple and Google sign-in create a Streakly account",
+            "Habits sync within 5 seconds when online",
+            "Offline edits queue and reconcile without duplicates"
+          ],
+          "screenIds": ["SCR-001", "SCR-002"],
+          "apiIds": ["API-001", "API-002"],
+          "taskIds": ["TASK-001"]
+        },
+        {
+          "id": "REQ-002",
+          "title": "Habit library",
+          "description": "Create, edit, archive habits with schedule, icon, and color.",
+          "priority": "must",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "User can create habits with daily or custom weekday schedules",
+            "Archive hides habit from today without deleting history",
+            "Icons and colors are choosable from a curated set"
+          ],
+          "screenIds": ["SCR-002", "SCR-003"],
+          "apiIds": ["API-003", "API-004"],
+          "taskIds": ["TASK-002"]
+        },
+        {
+          "id": "REQ-003",
+          "title": "Today check-in",
+          "description": "Home screen lists today's habits with one-tap complete and undo.",
+          "priority": "must",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Completing a habit increments streak immediately",
+            "Undo within 10 seconds reverts completion",
+            "Empty state prompts creating the first habit"
+          ],
+          "screenIds": ["SCR-002"],
+          "apiIds": ["API-005"],
+          "taskIds": ["TASK-003"]
+        },
+        {
+          "id": "REQ-004",
+          "title": "Streaks & freezes",
+          "description": "Track current/longest streak and allow limited streak freezes after a miss.",
+          "priority": "must",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Current and longest streak visible per habit",
+            "One freeze per 30 days preserves streak after a miss",
+            "Freeze usage is logged and shown in history"
+          ],
+          "screenIds": ["SCR-002", "SCR-004"],
+          "apiIds": ["API-005", "API-006"],
+          "taskIds": ["TASK-004"]
+        },
+        {
+          "id": "REQ-005",
+          "title": "Smart reminders",
+          "description": "Local notifications timed from historical completion windows.",
+          "priority": "should",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "User can enable/disable reminders per habit",
+            "Default reminder uses the user's median completion hour",
+            "Quiet hours suppress notifications"
+          ],
+          "screenIds": ["SCR-003", "SCR-005"],
+          "apiIds": ["API-007"],
+          "taskIds": ["TASK-005"]
+        },
+        {
+          "id": "REQ-006",
+          "title": "Weekly consistency",
+          "description": "Week view chart of completions and missed days.",
+          "priority": "should",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Week chart shows completions per habit",
+            "Tapping a day opens that day's check-in history",
+            "Shareable summary image is optional and off by default"
+          ],
+          "screenIds": ["SCR-004"],
+          "apiIds": ["API-008"],
+          "taskIds": ["TASK-006"]
+        }
+      ],
+      "screens": [
+        {
+          "id": "SCR-001",
+          "name": "Welcome & Auth",
+          "route": "/welcome",
+          "purpose": "Brand welcome with Apple/Google sign-in.",
+          "requirementIds": ["REQ-001"],
+          "userFlowNextIds": ["SCR-002"],
+          "wireframe": {
+            "layout": "full-bleed-mobile",
+            "components": [
+              {
+                "id": "cmp-auth-apple",
+                "type": "auth-button",
+                "label": "Continue with Apple",
+                "requirementIds": ["REQ-001"]
+              },
+              {
+                "id": "cmp-auth-google",
+                "type": "auth-button",
+                "label": "Continue with Google",
+                "requirementIds": ["REQ-001"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        },
+        {
+          "id": "SCR-002",
+          "name": "Today",
+          "route": "/today",
+          "purpose": "Primary check-in list with streaks and undo.",
+          "requirementIds": ["REQ-001", "REQ-002", "REQ-003", "REQ-004"],
+          "userFlowNextIds": ["SCR-003", "SCR-004", "SCR-005"],
+          "wireframe": {
+            "layout": "mobile-list",
+            "components": [
+              {
+                "id": "cmp-today-list",
+                "type": "habit-list",
+                "label": "Today's habits",
+                "requirementIds": ["REQ-003"]
+              },
+              {
+                "id": "cmp-streak-badge",
+                "type": "badge",
+                "label": "Current streak",
+                "requirementIds": ["REQ-004"]
+              },
+              {
+                "id": "cmp-add-habit",
+                "type": "fab",
+                "label": "Add habit",
+                "requirementIds": ["REQ-002"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        },
+        {
+          "id": "SCR-003",
+          "name": "Habit Editor",
+          "route": "/habits/:habitId/edit",
+          "purpose": "Create/edit schedule, icon, color, and reminder toggle.",
+          "requirementIds": ["REQ-002", "REQ-005"],
+          "userFlowNextIds": ["SCR-002"],
+          "wireframe": {
+            "layout": "mobile-form",
+            "components": [
+              {
+                "id": "cmp-habit-schedule",
+                "type": "weekday-picker",
+                "label": "Schedule",
+                "requirementIds": ["REQ-002"]
+              },
+              {
+                "id": "cmp-habit-reminder",
+                "type": "toggle",
+                "label": "Smart reminder",
+                "requirementIds": ["REQ-005"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        },
+        {
+          "id": "SCR-004",
+          "name": "Weekly Insights",
+          "route": "/insights",
+          "purpose": "Week chart, longest streaks, and freeze history.",
+          "requirementIds": ["REQ-004", "REQ-006"],
+          "userFlowNextIds": ["SCR-002"],
+          "wireframe": {
+            "layout": "mobile-dashboard",
+            "components": [
+              {
+                "id": "cmp-week-chart",
+                "type": "chart",
+                "label": "Weekly consistency",
+                "requirementIds": ["REQ-006"]
+              },
+              {
+                "id": "cmp-freeze-history",
+                "type": "list",
+                "label": "Freeze usage",
+                "requirementIds": ["REQ-004"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        },
+        {
+          "id": "SCR-005",
+          "name": "Reminder Settings",
+          "route": "/settings/reminders",
+          "purpose": "Quiet hours and per-habit reminder preferences.",
+          "requirementIds": ["REQ-005"],
+          "userFlowNextIds": ["SCR-002"],
+          "wireframe": {
+            "layout": "settings-stack",
+            "components": [
+              {
+                "id": "cmp-quiet-hours",
+                "type": "time-range",
+                "label": "Quiet hours",
+                "requirementIds": ["REQ-005"]
+              },
+              {
+                "id": "cmp-per-habit-reminders",
+                "type": "toggle-list",
+                "label": "Per-habit reminders",
+                "requirementIds": ["REQ-005"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        }
+      ],
+      "architecture": {
+        "nodes": [
+          {
+            "id": "node-ios",
+            "label": "Streakly iOS",
+            "layer": "client",
+            "tech": "SwiftUI",
+            "description": "Native iOS app with widgets and local notifications."
+          },
+          {
+            "id": "node-android",
+            "label": "Streakly Android",
+            "layer": "client",
+            "tech": "Kotlin + Jetpack Compose",
+            "description": "Native Android app with home-screen widgets."
+          },
+          {
+            "id": "node-api",
+            "label": "Streakly Sync API",
+            "layer": "backend",
+            "tech": "Node.js",
+            "description": "Auth, habit CRUD, check-ins, and sync endpoints."
+          },
+          {
+            "id": "node-db",
+            "label": "Sync Database",
+            "layer": "data",
+            "tech": "PostgreSQL",
+            "description": "Users, habits, check-ins, freezes."
+          }
+        ],
+        "edges": [
+          {
+            "from": "node-ios",
+            "to": "node-api",
+            "protocol": "HTTPS/JSON",
+            "label": "Sync & auth"
+          },
+          {
+            "from": "node-android",
+            "to": "node-api",
+            "protocol": "HTTPS/JSON",
+            "label": "Sync & auth"
+          },
+          {
+            "from": "node-api",
+            "to": "node-db",
+            "protocol": "SQL",
+            "label": "Persist habits and check-ins"
+          }
+        ],
+        "dataModels": [
+          {
+            "name": "Habit",
+            "fields": ["id", "userId", "title", "schedule", "color", "icon", "archivedAt"],
+            "relations": ["belongs to User", "has many CheckIn", "has many Freeze"]
+          },
+          {
+            "name": "CheckIn",
+            "fields": ["id", "habitId", "completedAt", "source", "undoneAt"],
+            "relations": ["belongs to Habit"]
+          },
+          {
+            "name": "Freeze",
+            "fields": ["id", "habitId", "usedOn", "reason"],
+            "relations": ["belongs to Habit"]
+          }
+        ]
+      },
+      "apiContract": {
+        "basePath": "/api/v1/streakly",
+        "authScheme": "Bearer JWT (Apple/Google federated)",
+        "endpoints": [
+          {
+            "id": "API-001",
+            "method": "POST",
+            "path": "/auth/federated",
+            "summary": "Exchange Apple/Google token for Streakly session",
+            "requirementIds": ["REQ-001"],
+            "requestSchema": {
+              "type": "object",
+              "required": ["provider", "idToken"],
+              "properties": {
+                "provider": { "type": "string", "enum": ["apple", "google"] },
+                "idToken": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "accessToken": { "type": "string" },
+                "userId": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-002",
+            "method": "GET",
+            "path": "/sync/snapshot",
+            "summary": "Fetch full habit + check-in snapshot for device sync",
+            "requirementIds": ["REQ-001"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "since": { "type": "string", "format": "date-time" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "habits": { "type": "array" },
+                "checkIns": { "type": "array" }
+              }
+            }
+          },
+          {
+            "id": "API-003",
+            "method": "POST",
+            "path": "/habits",
+            "summary": "Create a habit",
+            "requirementIds": ["REQ-002"],
+            "requestSchema": {
+              "type": "object",
+              "required": ["title", "schedule"],
+              "properties": {
+                "title": { "type": "string" },
+                "schedule": { "type": "object" },
+                "color": { "type": "string" },
+                "icon": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-004",
+            "method": "PATCH",
+            "path": "/habits/:habitId",
+            "summary": "Update or archive a habit",
+            "requirementIds": ["REQ-002"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "title": { "type": "string" },
+                "schedule": { "type": "object" },
+                "archived": { "type": "boolean" },
+                "reminderEnabled": { "type": "boolean" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "archivedAt": { "type": ["string", "null"] }
+              }
+            }
+          },
+          {
+            "id": "API-005",
+            "method": "POST",
+            "path": "/habits/:habitId/check-ins",
+            "summary": "Complete or undo today's check-in",
+            "requirementIds": ["REQ-003", "REQ-004"],
+            "requestSchema": {
+              "type": "object",
+              "required": ["action"],
+              "properties": {
+                "action": { "type": "string", "enum": ["complete", "undo"] },
+                "completedAt": { "type": "string", "format": "date-time" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "streakCurrent": { "type": "integer" },
+                "checkInId": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-006",
+            "method": "POST",
+            "path": "/habits/:habitId/freezes",
+            "summary": "Apply a streak freeze for a missed day",
+            "requirementIds": ["REQ-004"],
+            "requestSchema": {
+              "type": "object",
+              "required": ["usedOn"],
+              "properties": {
+                "usedOn": { "type": "string", "format": "date" },
+                "reason": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "freezeId": { "type": "string" },
+                "streakPreserved": { "type": "boolean" }
+              }
+            }
+          },
+          {
+            "id": "API-007",
+            "method": "PUT",
+            "path": "/users/me/reminder-prefs",
+            "summary": "Update quiet hours and reminder preferences",
+            "requirementIds": ["REQ-005"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "quietHoursStart": { "type": "string" },
+                "quietHoursEnd": { "type": "string" },
+                "defaultEnabled": { "type": "boolean" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "updated": { "type": "boolean" }
+              }
+            }
+          },
+          {
+            "id": "API-008",
+            "method": "GET",
+            "path": "/insights/weekly",
+            "summary": "Weekly consistency chart data",
+            "requirementIds": ["REQ-006"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "weekStart": { "type": "string", "format": "date" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "days": { "type": "array" },
+                "habits": { "type": "array" }
+              }
+            }
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": "TASK-001",
+          "title": "Federated auth + sync snapshot",
+          "description": "Apple/Google auth and incremental sync snapshot for both platforms.",
+          "requirementIds": ["REQ-001"],
+          "screenIds": ["SCR-001", "SCR-002"],
+          "apiIds": ["API-001", "API-002"],
+          "estimate": "4d",
+          "agentPrompt": "Implement Streakly federated auth (API-001) and sync snapshot (API-002) with offline queue reconciliation for iOS and Android."
+        },
+        {
+          "id": "TASK-002",
+          "title": "Habit CRUD editor",
+          "description": "Create/edit/archive habits with schedule, icon, color.",
+          "requirementIds": ["REQ-002"],
+          "screenIds": ["SCR-003"],
+          "apiIds": ["API-003", "API-004"],
+          "estimate": "3d",
+          "agentPrompt": "Build Streakly habit editor UI and wire API-003/API-004 including archive without deleting history."
+        },
+        {
+          "id": "TASK-003",
+          "title": "Today check-in list",
+          "description": "One-tap complete/undo with immediate streak update.",
+          "requirementIds": ["REQ-003"],
+          "screenIds": ["SCR-002"],
+          "apiIds": ["API-005"],
+          "estimate": "3d",
+          "agentPrompt": "Ship the Today screen with one-tap check-in/undo calling API-005 and optimistic streak UI."
+        },
+        {
+          "id": "TASK-004",
+          "title": "Streak freeze flow",
+          "description": "Apply and display limited streak freezes.",
+          "requirementIds": ["REQ-004"],
+          "screenIds": ["SCR-002", "SCR-004"],
+          "apiIds": ["API-005", "API-006"],
+          "estimate": "2d",
+          "agentPrompt": "Implement streak freeze eligibility (1/30 days) via API-006 and surface freeze history on Weekly Insights."
+        },
+        {
+          "id": "TASK-005",
+          "title": "Smart local reminders",
+          "description": "Local notifications with quiet hours and median completion timing.",
+          "requirementIds": ["REQ-005"],
+          "screenIds": ["SCR-005"],
+          "apiIds": ["API-007"],
+          "estimate": "2d",
+          "agentPrompt": "Add reminder settings screen and schedule local notifications using API-007 prefs and historical completion hours."
+        },
+        {
+          "id": "TASK-006",
+          "title": "Weekly insights chart",
+          "description": "Week consistency chart and day drill-down.",
+          "requirementIds": ["REQ-006"],
+          "screenIds": ["SCR-004"],
+          "apiIds": ["API-008"],
+          "estimate": "2d",
+          "agentPrompt": "Build Weekly Insights consuming API-008 with per-day drill-down into check-in history."
+        }
+      ]
+    },
+    {
+      "id": "ai-support-agent",
+      "schemaVersion": "2.0",
+      "title": "Aether Assist",
+      "tagline": "Autonomous helpdesk & knowledge-base support agent",
+      "category": "B2B SaaS / AI Support",
+      "defaultView": "brief_map",
+      "brief": {
+        "problem": "Support teams drown in repetitive tickets while their knowledge base drifts out of date. Customers wait, and agents re-answer the same questions without a closed loop into docs.",
+        "targetUsers": "SaaS support leads and ops managers at 10–200 person companies who want AI deflection with human handoff and KB grounding.",
+        "valueProposition": "Aether Assist answers from your knowledge base, drafts replies, escalates with context, and proposes KB updates from resolved threads.",
+        "coreGoals": [
+          "KB-grounded autonomous answers with citations",
+          "Human handoff with full conversation context",
+          "Ticket triage and priority suggestions",
+          "KB draft suggestions from resolved tickets",
+          "Quality review queue for AI replies"
+        ],
+        "nonGoals": [
+          "Full CRM replacement",
+          "Phone/IVR telephony",
+          "Custom model training UI for customers",
+          "Marketplace of third-party agent plugins"
+        ],
+        "successMetrics": [
+          "≥35% ticket deflection within 60 days of KB coverage",
+          "Median first-response time under 2 minutes for AI-handled threads",
+          "≥80% of escalations include citation + conversation summary"
+        ]
+      },
+      "requirements": [
+        {
+          "id": "REQ-001",
+          "title": "Workspace & channel connect",
+          "description": "Connect email and in-app chat channels; configure brand voice.",
+          "priority": "must",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Support email forwarding verified in under 10 minutes",
+            "In-app chat snippet installs with workspace key",
+            "Brand voice tone presets apply to AI drafts"
+          ],
+          "screenIds": ["SCR-001", "SCR-002"],
+          "apiIds": ["API-001", "API-002"],
+          "taskIds": ["TASK-001"]
+        },
+        {
+          "id": "REQ-002",
+          "title": "Knowledge base ingest",
+          "description": "Import docs/URLs into a searchable KB with chunking and embeddings.",
+          "priority": "must",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "URL and Markdown import supported",
+            "Each article shows chunk count and last indexed time",
+            "Re-index job can be triggered per article"
+          ],
+          "screenIds": ["SCR-003"],
+          "apiIds": ["API-003", "API-004"],
+          "taskIds": ["TASK-002"]
+        },
+        {
+          "id": "REQ-003",
+          "title": "Autonomous reply with citations",
+          "description": "AI drafts or auto-sends replies grounded in KB with citations.",
+          "priority": "must",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Every AI reply lists cited article IDs",
+            "Confidence below threshold forces human review",
+            "Auto-send can be enabled per channel"
+          ],
+          "screenIds": ["SCR-002", "SCR-004"],
+          "apiIds": ["API-005", "API-006"],
+          "taskIds": ["TASK-003"]
+        },
+        {
+          "id": "REQ-004",
+          "title": "Human handoff",
+          "description": "Escalate to a human agent with summary, citations, and suggested macros.",
+          "priority": "must",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Handoff creates an assignment in the inbox",
+            "Summary includes customer intent and attempted answer",
+            "Human can edit and send without losing AI draft history"
+          ],
+          "screenIds": ["SCR-002", "SCR-004"],
+          "apiIds": ["API-006", "API-007"],
+          "taskIds": ["TASK-004"]
+        },
+        {
+          "id": "REQ-005",
+          "title": "Quality review queue",
+          "description": "Review low-confidence AI replies before send; thumbs feedback loop.",
+          "priority": "should",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Review queue lists pending AI drafts",
+            "Approve/edit/reject actions are audited",
+            "Thumbs-down captures a reason code"
+          ],
+          "screenIds": ["SCR-005"],
+          "apiIds": ["API-008"],
+          "taskIds": ["TASK-005"]
+        },
+        {
+          "id": "REQ-006",
+          "title": "KB improvement suggestions",
+          "description": "From resolved tickets, propose new or updated KB articles.",
+          "priority": "should",
+          "state": "ready",
+          "acceptanceCriteria": [
+            "Suggestions appear after ticket resolution",
+            "Editor can accept into a draft article",
+            "Rejected suggestions are not resurfaced for 30 days"
+          ],
+          "screenIds": ["SCR-003", "SCR-005"],
+          "apiIds": ["API-009"],
+          "taskIds": ["TASK-006"]
+        }
+      ],
+      "screens": [
+        {
+          "id": "SCR-001",
+          "name": "Channel Setup",
+          "route": "/setup/channels",
+          "purpose": "Connect email + chat and set brand voice.",
+          "requirementIds": ["REQ-001"],
+          "userFlowNextIds": ["SCR-002", "SCR-003"],
+          "wireframe": {
+            "layout": "wizard-steps",
+            "components": [
+              {
+                "id": "cmp-email-forward",
+                "type": "setup-card",
+                "label": "Verify support email",
+                "requirementIds": ["REQ-001"]
+              },
+              {
+                "id": "cmp-chat-snippet",
+                "type": "code-block",
+                "label": "In-app chat snippet",
+                "requirementIds": ["REQ-001"]
+              },
+              {
+                "id": "cmp-brand-voice",
+                "type": "select",
+                "label": "Brand voice preset",
+                "requirementIds": ["REQ-001"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        },
+        {
+          "id": "SCR-002",
+          "name": "Support Inbox",
+          "route": "/inbox",
+          "purpose": "Unified ticket list with AI status, confidence, and assignment.",
+          "requirementIds": ["REQ-001", "REQ-003", "REQ-004"],
+          "userFlowNextIds": ["SCR-004", "SCR-005"],
+          "wireframe": {
+            "layout": "inbox-split",
+            "components": [
+              {
+                "id": "cmp-ticket-list",
+                "type": "data-table",
+                "label": "Tickets",
+                "requirementIds": ["REQ-003", "REQ-004"]
+              },
+              {
+                "id": "cmp-ai-status",
+                "type": "status-chip",
+                "label": "AI confidence",
+                "requirementIds": ["REQ-003"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        },
+        {
+          "id": "SCR-003",
+          "name": "Knowledge Base",
+          "route": "/kb",
+          "purpose": "Import, browse, and re-index KB articles; review suggestions.",
+          "requirementIds": ["REQ-002", "REQ-006"],
+          "userFlowNextIds": ["SCR-005"],
+          "wireframe": {
+            "layout": "library-grid",
+            "components": [
+              {
+                "id": "cmp-kb-import",
+                "type": "upload-panel",
+                "label": "Import URL / Markdown",
+                "requirementIds": ["REQ-002"]
+              },
+              {
+                "id": "cmp-kb-articles",
+                "type": "article-list",
+                "label": "Articles",
+                "requirementIds": ["REQ-002"]
+              },
+              {
+                "id": "cmp-kb-suggestions",
+                "type": "suggestion-list",
+                "label": "Improvement suggestions",
+                "requirementIds": ["REQ-006"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        },
+        {
+          "id": "SCR-004",
+          "name": "Ticket Detail",
+          "route": "/inbox/:ticketId",
+          "purpose": "Conversation, AI draft with citations, and handoff controls.",
+          "requirementIds": ["REQ-003", "REQ-004"],
+          "userFlowNextIds": ["SCR-002", "SCR-005"],
+          "wireframe": {
+            "layout": "conversation-detail",
+            "components": [
+              {
+                "id": "cmp-thread",
+                "type": "message-thread",
+                "label": "Conversation",
+                "requirementIds": ["REQ-003"]
+              },
+              {
+                "id": "cmp-ai-draft",
+                "type": "draft-editor",
+                "label": "AI draft + citations",
+                "requirementIds": ["REQ-003", "REQ-004"]
+              },
+              {
+                "id": "cmp-handoff",
+                "type": "primary-button",
+                "label": "Escalate to human",
+                "requirementIds": ["REQ-004"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        },
+        {
+          "id": "SCR-005",
+          "name": "Quality Review",
+          "route": "/review",
+          "purpose": "Approve/edit/reject low-confidence AI drafts and KB suggestions.",
+          "requirementIds": ["REQ-005", "REQ-006"],
+          "userFlowNextIds": ["SCR-002", "SCR-003"],
+          "wireframe": {
+            "layout": "review-queue",
+            "components": [
+              {
+                "id": "cmp-review-queue",
+                "type": "queue-list",
+                "label": "Pending AI drafts",
+                "requirementIds": ["REQ-005"]
+              },
+              {
+                "id": "cmp-review-actions",
+                "type": "button-group",
+                "label": "Approve / Edit / Reject",
+                "requirementIds": ["REQ-005"]
+              },
+              {
+                "id": "cmp-kb-draft-accept",
+                "type": "secondary-button",
+                "label": "Accept KB suggestion",
+                "requirementIds": ["REQ-006"]
+              }
+            ],
+            "states": ["default", "loading", "empty", "error"]
+          }
+        }
+      ],
+      "architecture": {
+        "nodes": [
+          {
+            "id": "node-console",
+            "label": "Aether Console",
+            "layer": "client",
+            "tech": "React + Vite",
+            "description": "Support inbox, KB library, and review queue UI."
+          },
+          {
+            "id": "node-api",
+            "label": "Aether API",
+            "layer": "backend",
+            "tech": "Node.js",
+            "description": "Channels, tickets, KB, and agent orchestration endpoints."
+          },
+          {
+            "id": "node-agent",
+            "label": "Reply Agent Runtime",
+            "layer": "ai",
+            "tech": "LLM + retrieval",
+            "description": "Grounded answer generation with citation packing."
+          },
+          {
+            "id": "node-vector",
+            "label": "KB Vector Store",
+            "layer": "data",
+            "tech": "pgvector",
+            "description": "Embedded chunks for retrieval."
+          },
+          {
+            "id": "node-db",
+            "label": "Primary Database",
+            "layer": "data",
+            "tech": "PostgreSQL",
+            "description": "Tickets, messages, articles, review audits."
+          }
+        ],
+        "edges": [
+          {
+            "from": "node-console",
+            "to": "node-api",
+            "protocol": "HTTPS/JSON",
+            "label": "Operator actions"
+          },
+          {
+            "from": "node-api",
+            "to": "node-agent",
+            "protocol": "gRPC/internal",
+            "label": "Generate grounded reply"
+          },
+          {
+            "from": "node-agent",
+            "to": "node-vector",
+            "protocol": "SQL/vector",
+            "label": "Retrieve KB chunks"
+          },
+          {
+            "from": "node-api",
+            "to": "node-db",
+            "protocol": "SQL",
+            "label": "Persist tickets and audits"
+          }
+        ],
+        "dataModels": [
+          {
+            "name": "Ticket",
+            "fields": ["id", "channel", "status", "priority", "assigneeId", "confidence"],
+            "relations": ["has many Message", "belongs to Workspace"]
+          },
+          {
+            "name": "KbArticle",
+            "fields": ["id", "title", "sourceUrl", "chunkCount", "indexedAt"],
+            "relations": ["has many KbChunk", "has many Suggestion"]
+          },
+          {
+            "name": "ReviewAction",
+            "fields": ["id", "ticketId", "actorId", "decision", "reasonCode", "createdAt"],
+            "relations": ["belongs to Ticket", "belongs to User"]
+          }
+        ]
+      },
+      "apiContract": {
+        "basePath": "/api/v1/aether",
+        "authScheme": "Bearer JWT",
+        "endpoints": [
+          {
+            "id": "API-001",
+            "method": "POST",
+            "path": "/workspaces/:workspaceId/channels/email",
+            "summary": "Verify support email forwarding",
+            "requirementIds": ["REQ-001"],
+            "requestSchema": {
+              "type": "object",
+              "required": ["forwardingAddress"],
+              "properties": {
+                "forwardingAddress": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "verified": { "type": "boolean" },
+                "channelId": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-002",
+            "method": "POST",
+            "path": "/workspaces/:workspaceId/channels/chat",
+            "summary": "Create in-app chat channel + snippet key",
+            "requirementIds": ["REQ-001"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "brandVoice": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "channelId": { "type": "string" },
+                "snippetKey": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-003",
+            "method": "POST",
+            "path": "/kb/articles/import",
+            "summary": "Import KB article from URL or Markdown",
+            "requirementIds": ["REQ-002"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "url": { "type": "string" },
+                "markdown": { "type": "string" },
+                "title": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "articleId": { "type": "string" },
+                "chunkCount": { "type": "integer" }
+              }
+            }
+          },
+          {
+            "id": "API-004",
+            "method": "POST",
+            "path": "/kb/articles/:articleId/reindex",
+            "summary": "Re-index an article into the vector store",
+            "requirementIds": ["REQ-002"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "indexedAt": { "type": "string", "format": "date-time" },
+                "chunkCount": { "type": "integer" }
+              }
+            }
+          },
+          {
+            "id": "API-005",
+            "method": "POST",
+            "path": "/tickets/:ticketId/ai-reply",
+            "summary": "Generate a KB-grounded AI reply with citations",
+            "requirementIds": ["REQ-003"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "autoSend": { "type": "boolean" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "draftId": { "type": "string" },
+                "confidence": { "type": "number" },
+                "citations": { "type": "array" }
+              }
+            }
+          },
+          {
+            "id": "API-006",
+            "method": "POST",
+            "path": "/tickets/:ticketId/messages",
+            "summary": "Send a message (AI or human) on a ticket",
+            "requirementIds": ["REQ-003", "REQ-004"],
+            "requestSchema": {
+              "type": "object",
+              "required": ["body"],
+              "properties": {
+                "body": { "type": "string" },
+                "draftId": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "messageId": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-007",
+            "method": "POST",
+            "path": "/tickets/:ticketId/handoff",
+            "summary": "Escalate ticket to a human agent with summary",
+            "requirementIds": ["REQ-004"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "assigneeId": { "type": "string" },
+                "summary": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "status": { "type": "string" },
+                "assigneeId": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-008",
+            "method": "POST",
+            "path": "/review/:draftId/decision",
+            "summary": "Approve, edit, or reject an AI draft",
+            "requirementIds": ["REQ-005"],
+            "requestSchema": {
+              "type": "object",
+              "required": ["decision"],
+              "properties": {
+                "decision": { "type": "string", "enum": ["approve", "edit", "reject"] },
+                "editedBody": { "type": "string" },
+                "reasonCode": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "auditId": { "type": "string" }
+              }
+            }
+          },
+          {
+            "id": "API-009",
+            "method": "POST",
+            "path": "/kb/suggestions/:suggestionId/accept",
+            "summary": "Accept a KB improvement suggestion into a draft article",
+            "requirementIds": ["REQ-006"],
+            "requestSchema": {
+              "type": "object",
+              "properties": {
+                "titleOverride": { "type": "string" }
+              }
+            },
+            "responseSchema": {
+              "type": "object",
+              "properties": {
+                "draftArticleId": { "type": "string" }
+              }
+            }
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": "TASK-001",
+          "title": "Channel setup wizard",
+          "description": "Email verify + chat snippet + brand voice presets.",
+          "requirementIds": ["REQ-001"],
+          "screenIds": ["SCR-001"],
+          "apiIds": ["API-001", "API-002"],
+          "estimate": "3d",
+          "agentPrompt": "Build Aether Assist channel setup wizard wired to API-001 and API-002 with brand voice presets."
+        },
+        {
+          "id": "TASK-002",
+          "title": "KB import & reindex",
+          "description": "URL/Markdown import, chunking, and reindex controls.",
+          "requirementIds": ["REQ-002"],
+          "screenIds": ["SCR-003"],
+          "apiIds": ["API-003", "API-004"],
+          "estimate": "4d",
+          "agentPrompt": "Implement KB library import/reindex using API-003/API-004 and show chunk counts + last indexed time."
+        },
+        {
+          "id": "TASK-003",
+          "title": "Grounded AI reply pipeline",
+          "description": "Retrieval + draft generation with citations and confidence gate.",
+          "requirementIds": ["REQ-003"],
+          "screenIds": ["SCR-002", "SCR-004"],
+          "apiIds": ["API-005", "API-006"],
+          "estimate": "5d",
+          "agentPrompt": "Implement AI reply generation (API-005) with citations and confidence threshold routing to review vs auto-send."
+        },
+        {
+          "id": "TASK-004",
+          "title": "Human handoff",
+          "description": "Escalate with summary and preserve AI draft history.",
+          "requirementIds": ["REQ-004"],
+          "screenIds": ["SCR-004"],
+          "apiIds": ["API-006", "API-007"],
+          "estimate": "2d",
+          "agentPrompt": "Add escalate-to-human flow via API-007 including intent summary and citation context on ticket detail."
+        },
+        {
+          "id": "TASK-005",
+          "title": "Quality review queue",
+          "description": "Approve/edit/reject with audit trail and reason codes.",
+          "requirementIds": ["REQ-005"],
+          "screenIds": ["SCR-005"],
+          "apiIds": ["API-008"],
+          "estimate": "3d",
+          "agentPrompt": "Build the Quality Review queue UI calling API-008 with approve/edit/reject and thumbs-down reason codes."
+        },
+        {
+          "id": "TASK-006",
+          "title": "KB suggestion acceptance",
+          "description": "Turn resolved-ticket suggestions into draft articles.",
+          "requirementIds": ["REQ-006"],
+          "screenIds": ["SCR-003", "SCR-005"],
+          "apiIds": ["API-009"],
+          "estimate": "2d",
+          "agentPrompt": "Wire KB improvement suggestions to API-009 accept flow and suppress rejected suggestions for 30 days."
+        }
+      ]
+    }
+  ]
+}
