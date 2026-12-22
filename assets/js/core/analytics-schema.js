@@ -65,6 +65,56 @@
     locked_edit_clicked: {
       required: [],
       optional: ['spec_id', 'anon_id', 'uid', 'feature', 'page_name', 'page_path', 'overviewApproved', 'hasProAccess']
+    },
+
+    // Sprint 2 WP5 — living workspace activation events (dual-write: Firestore + GA4)
+    workspace_tab_viewed: {
+      required: ['tab_name'],
+      optional: ['spec_id', 'workspace_id', 'anon_id', 'uid']
+    },
+    requirement_edited: {
+      required: ['requirement_id'],
+      optional: ['spec_id', 'workspace_id', 'anon_id', 'uid', 'field']
+    },
+    inline_ai_refine_applied: {
+      required: ['target'],
+      optional: ['spec_id', 'workspace_id', 'anon_id', 'uid', 'refine_type']
+    },
+    impact_preview_viewed: {
+      required: [],
+      optional: ['spec_id', 'workspace_id', 'anon_id', 'uid', 'change_id']
+    },
+    version_restored: {
+      required: ['version_id'],
+      optional: ['spec_id', 'workspace_id', 'anon_id', 'uid']
+    },
+    chat_apply_to_spec_clicked: {
+      required: [],
+      optional: ['spec_id', 'workspace_id', 'anon_id', 'uid', 'message_id']
+    },
+    task_checked: {
+      required: ['task_id'],
+      optional: ['spec_id', 'workspace_id', 'anon_id', 'uid', 'checked']
+    },
+    task_prompt_copied: {
+      required: ['task_id'],
+      optional: ['spec_id', 'workspace_id', 'anon_id', 'uid', 'template_id', 'task_title']
+    },
+    agent_pack_exported: {
+      required: ['export_format'],
+      optional: ['spec_id', 'workspace_id', 'anon_id', 'uid', 'task_count']
+    },
+    share_link_created: {
+      required: [],
+      optional: ['spec_id', 'workspace_id', 'anon_id', 'uid', 'share_scope']
+    },
+    template_explored: {
+      required: ['template_id'],
+      optional: ['anon_id', 'uid', 'template_name', 'category']
+    },
+    template_cloned: {
+      required: ['template_id'],
+      optional: ['anon_id', 'uid', 'spec_id', 'template_name', 'category']
     }
   };
 
@@ -86,6 +136,23 @@
     'locked_edit_clicked'
   ]);
 
+  /** Sprint 2 living-workspace activation events (additive; does not alter FUNNEL_EVENTS). */
+  const WORKSPACE_ACTIVATION_EVENTS = Object.freeze([
+    'workspace_tab_viewed',
+    'requirement_edited',
+    'inline_ai_refine_applied',
+    'impact_preview_viewed',
+    'version_restored',
+    'chat_apply_to_spec_clicked',
+    'task_checked',
+    'task_prompt_copied',
+    'agent_pack_exported',
+    'share_link_created',
+    'template_explored',
+    'template_cloned'
+  ]);
+
   window.ANALYTICS_EVENT_MAP = schema;
   window.ANALYTICS_FUNNEL_EVENTS = FUNNEL_EVENTS;
+  window.ANALYTICS_WORKSPACE_ACTIVATION_EVENTS = WORKSPACE_ACTIVATION_EVENTS;
 })(window);
