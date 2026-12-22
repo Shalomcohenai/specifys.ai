@@ -29,6 +29,30 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
     ]);
   }
 
+  const icp = goToMarket.icp && typeof goToMarket.icp === 'object' ? goToMarket.icp : null;
+  const icpCard = icp
+    ? el('article', { class: 's2-gtm-icp', 'data-testid': 'gtm-icp' }, [
+        el('h3', {}, 'Ideal Customer Profile'),
+        icp.title ? el('p', { class: 's2-gtm-icp-title' }, escapeHtml(icp.title)) : '',
+        icp.buyerPersona
+          ? el('p', {}, [
+              el('span', { class: 's2-kicker' }, 'Buyer persona'),
+              el('span', {}, ` ${escapeHtml(icp.buyerPersona)}`)
+            ])
+          : '',
+        Array.isArray(icp.firmographics) && icp.firmographics.length
+          ? el('div', {}, [
+              el('p', { class: 's2-kicker' }, 'Firmographics'),
+              el(
+                'ul',
+                {},
+                icp.firmographics.map((f) => el('li', {}, escapeHtml(f)))
+              )
+            ])
+          : ''
+      ])
+    : '';
+
   const channels = (goToMarket.channels || []).map((c) => el('li', {}, escapeHtml(c))).join('');
   const queries = (goToMarket.geoSeo?.primaryQueries || []).map((q) => el('li', {}, escapeHtml(q))).join('');
   const pillars = (goToMarket.geoSeo?.contentPillars || []).map((p) => el('li', {}, escapeHtml(p))).join('');
@@ -63,10 +87,11 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
       )
     ]),
     el('p', { class: 's2-gtm-positioning' }, escapeHtml(goToMarket.positioning || '')),
+    icpCard,
     el('div', { class: 's2-gtm-grid' }, [
       el('article', {}, [el('h3', {}, 'Channels'), el('ul', {}, channels)]),
       el('article', {}, [el('h3', {}, 'GEO / SEO queries'), el('ul', {}, queries)]),
-      el('article', {}, [el('h3', {}, 'Content pillars'), el('ul', {}, pillars)])
+      el('article', {}, [el('h3', {}, 'Messaging / Content pillars'), el('ul', {}, pillars)])
     ]),
     el('div', { class: 's2-gtm-plan' }, plan)
   ]);

@@ -162,7 +162,9 @@ test('readBootOptions parses legacy demo and tab', () => {
 test('brief and architecture renderers cover Spec 2.0 opening surfaces', () => {
   const spec = createDemoSpecV2();
   const brief = renderBriefHtml(spec.brief);
-  assert.match(brief, /Vision/);
+  assert.match(brief, /Problem/);
+  assert.match(brief, /Core Goals/);
+  assert.match(brief, /Non-Goals/);
   assert.match(brief, /Target Users/);
   assert.match(brief, /Success Metrics/);
   const arch = renderArchitectureHtml(spec.architecture, spec.dataModels);

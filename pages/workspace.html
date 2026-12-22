@@ -24,23 +24,30 @@
     import {
       DEFAULT_WORKSPACE_SPEC_ID,
       isKnownSpecExample,
+      isUnifiedTemplateId,
       templateIdForSpec
     } from '/assets/js/spec-v2/ui/handoff-map.js';
 
     const params = new URLSearchParams(window.location.search);
     const rawId = params.get('id') || params.get('specId') || DEFAULT_WORKSPACE_SPEC_ID;
+    const known = isUnifiedTemplateId(rawId) || isKnownSpecExample(rawId);
+    const explicitId = Boolean(params.get('id') || params.get('specId'));
+    const notFoundFallback = explicitId && !known;
     const templateHint = params.get('template') || templateIdForSpec(rawId);
     const forceDemo =
       params.get('demo') === '1' ||
       params.get('e2e') === '1' ||
-      !params.get('id') ||
-      isKnownSpecExample(rawId);
+      !explicitId ||
+      known ||
+      notFoundFallback;
 
     // Boot immediately — auth token callback resolves lazily when Firebase is available.
     bootWorkspaceApp(document.getElementById('workspace-root'), {
       forceDemo,
-      specId: rawId,
-      templateId: forceDemo ? templateHint : params.get('template') || null,
+      notFoundFallback,
+      specId: notFoundFallback ? DEFAULT_WORKSPACE_SPEC_ID : rawId,
+      requestedId: rawId,
+      templateId: forceDemo && !notFoundFallback ? templateHint : params.get('template') || null,
       view: params.get('view') || 'mission-control',
       getAuthToken,
       getToken: getAuthToken

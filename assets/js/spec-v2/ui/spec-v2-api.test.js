@@ -18,7 +18,8 @@ test('getSpec falls back to clean catalog demo when API is offline', async () =>
   });
   const result = await api.getSpec('saas-crm');
   assert.equal(result.source, 'demo');
-  assert.equal(result.usedFallback, true);
+  // Known catalog examples resolve locally without treating the load as an error fallback.
+  assert.equal(result.usedFallback, false);
   assert.equal(result.spec.version, '2.0');
   assert.ok(result.spec.screens.length >= 3);
   assert.ok(result.spec.requirements.some((r) => r.id.startsWith('REQ-')));
@@ -104,6 +105,7 @@ test('getSpec loads clean Spec 2.0 example by id', async () => {
   assert.equal(result.source, 'demo');
   assert.equal(result.spec.id, 'saas-crm');
   assert.doesNotMatch(JSON.stringify(result.spec), /relaydesk/i);
-  assert.ok(result.spec.brief.vision);
+  assert.ok(result.spec.brief.problem || result.spec.brief.vision);
   assert.ok(result.spec.apis.length);
+  assert.ok(result.spec.dataModels?.[0]?.fields?.[0]?.name);
 });

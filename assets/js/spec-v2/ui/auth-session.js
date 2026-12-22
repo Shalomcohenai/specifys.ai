@@ -145,7 +145,53 @@ export async function onAuthChange(callback) {
 }
 
 /**
+ * COOP-safe popup.closed probe — never throws / never becomes an unhandled rejection.
+ * Cross-Origin-Opener-Policy can block reading `.closed`; treat that as "still open".
+ * @param {Window|null|undefined} popup
+ * @returns {boolean}
+ */
+export function safePopupClosed(popup) {
+  if (!popup) return true;
+  try {
+    return Boolean(popup.closed);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Poll until a popup closes (or times out) without throwing COOP errors.
+ * @param {Window|null|undefined} popup
+ * @param {{ intervalMs?: number, timeoutMs?: number, onClosed?: () => void }} [opts]
+ * @returns {() => void} cancel
+ */
+export function watchPopupClosed(popup, opts = {}) {
+  const intervalMs = opts.intervalMs || 500;
+  const timeoutMs = opts.timeoutMs || 5 * 60 * 1000;
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    clearInterval(timer);
+    clearTimeout(timeout);
+  };
+  const timer = setInterval(() => {
+    if (safePopupClosed(popup)) {
+      finish();
+      try {
+        opts.onClosed?.();
+      } catch {
+        /* ignore consumer errors */
+      }
+    }
+  }, intervalMs);
+  const timeout = setTimeout(finish, timeoutMs);
+  return finish;
+}
+
+/**
  * Navigate to the site auth page, returning here after sign-in.
+ * Uses full-page redirect (not a popup) so Spec/Workspace never poll window.closed under COOP.
  */
 export function startSignIn() {
   if (typeof window === 'undefined') return;

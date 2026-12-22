@@ -44,7 +44,11 @@ import { createDemoWorkspace } from './demo-data.js';
 import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js';
 import {
   DEFAULT_WORKSPACE_SPEC_ID,
+  UNIFIED_TEMPLATE_META,
+  canonicalizeProjectId,
   isKnownSpecExample,
+  isUnifiedTemplateId,
+  isWorkspaceTemplateId,
   templateIdForSpec
 } from '../spec-v2/ui/handoff-map.js';
 import {
@@ -155,7 +159,22 @@ export async function bootWorkspaceApp(root, options = {}) {
     baseUrl: options.baseUrl
   });
 
-  const templates = listControlPlaneTemplates();
+  const controlPlaneTemplates = listControlPlaneTemplates();
+  const templates = UNIFIED_TEMPLATE_META.map((meta) => {
+    const fromCp = controlPlaneTemplates.find((t) => t.id === meta.id);
+    return {
+      id: meta.id,
+      title: fromCp?.title || meta.title,
+      name: fromCp?.name || meta.title,
+      kind: meta.kind
+    };
+  });
+
+  const requestedId = options.requestedId || bootSpecId;
+  const knownBoot = isUnifiedTemplateId(bootSpecId) || isKnownSpecExample(bootSpecId);
+  const notFoundFallback =
+    Boolean(options.notFoundFallback) ||
+    (Boolean(urlParams.get('id')) && !knownBoot && forceDemo);
 
   const ctx = {
     api,
@@ -171,7 +190,10 @@ export async function bootWorkspaceApp(root, options = {}) {
     compileBusy: false,
     driftBusy: false,
     authUser: getCurrentUser(),
-    compileModal: null
+    compileModal: null,
+    notFoundFallback,
+    requestedId,
+    shareFeedback: ''
   };
 
   function toast(message, tone = 'info') {
@@ -245,17 +267,34 @@ export async function bootWorkspaceApp(root, options = {}) {
 
   function templateSwitcherHtml() {
     if (!forceDemo || !templates.length) return '';
+    const activeId =
+      canonicalizeProjectId(ctx.workspace?.templateId || ctx.templateId || ctx.specId) ||
+      ctx.specId;
     const buttons = templates
       .map((t) => {
-        const active =
-          ctx.templateId === t.id || ctx.workspace?.templateId === t.id ? ' is-active' : '';
+        const active = activeId === t.id ? ' is-active' : '';
         return `<button type="button" class="ws-template-btn${active}" data-load-template="${escapeHtml(t.id)}" data-testid="template-${escapeHtml(t.id)}">${escapeHtml(t.title || t.name || t.id)}</button>`;
       })
       .join('');
     return `
-      <div class="ws-template-switcher" data-testid="template-switcher" role="group" aria-label="Control Plane templates">
+      <div class="ws-template-switcher" data-testid="template-switcher" role="group" aria-label="Workspace templates">
         <span class="ws-template-label">Templates</span>
         ${buttons}
+      </div>`;
+  }
+
+  function fallbackBannerHtml() {
+    if (!ctx.notFoundFallback) return '';
+    return `
+      <div class="ws-fallback-banner" data-testid="spec-not-found-banner" role="status">
+        <div>
+          <strong>Spec not found or requires sign-in — showing demo instead</strong>
+          <p class="ws-muted" style="margin:0.25rem 0 0;">Requested id <code>${escapeHtml(ctx.requestedId || '')}</code> could not be loaded.</p>
+        </div>
+        <div class="ws-fallback-banner__actions">
+          <button type="button" class="ws-btn ws-btn--primary" data-action="sign-in" data-testid="banner-sign-in">Sign In</button>
+          <button type="button" class="ws-btn" data-focus-templates data-testid="banner-templates">Templates</button>
+        </div>
       </div>`;
   }
 
@@ -284,6 +323,7 @@ export async function bootWorkspaceApp(root, options = {}) {
             <button type="button" class="ws-btn" data-action="share" data-testid="share-btn">Share</button>
           </div>
         </header>
+        ${fallbackBannerHtml()}
         ${templateSwitcherHtml()}
         <div class="ws-body">
           <nav class="ws-nav" aria-label="Workspace views">${nav}</nav>
@@ -348,7 +388,16 @@ export async function bootWorkspaceApp(root, options = {}) {
           .map((p) => {
             const impact = p.impactAnalysis || {};
             const risk = impact.risk || 'medium';
-            const affected = (impact.affectedRequirements || [p.requirementId]).filter(Boolean);
+            const affectedReqs = (impact.affectedRequirements || [p.requirementId]).filter(Boolean);
+            const affectedTasks = impact.affectedTasks || [];
+            const affectedFiles = impact.affectedFiles || [];
+            const affectedScreens = impact.affectedScreens || [];
+            const body =
+              impact.summary && String(impact.summary).trim().toLowerCase() !== String(p.title || '').trim().toLowerCase()
+                ? impact.summary
+                : p.summary && String(p.summary).trim().toLowerCase() !== String(p.title || '').trim().toLowerCase()
+                  ? p.summary
+                  : '';
             return `
         <article class="ws-proposal" data-proposal-id="${escapeHtml(p.id)}" data-testid="proposal-${escapeHtml(p.id)}">
           <header>
@@ -356,8 +405,17 @@ export async function bootWorkspaceApp(root, options = {}) {
             <span class="ws-pill">${escapeHtml(p.source || 'ide')}</span>
             <span class="ws-pill ws-pill--${escapeHtml(risk)}" data-testid="proposal-risk">${escapeHtml(risk)} risk</span>
           </header>
-          <p>${escapeHtml(impact.summary || p.summary || '')}</p>
-          <p class="ws-muted">Affected: ${escapeHtml(affected.join(', ') || 'new')}</p>
+          ${body ? `<p>${escapeHtml(body)}</p>` : ''}
+          <div class="ws-impact" data-testid="proposal-impact">
+            <p class="ws-kicker">Impact analysis</p>
+            <ul class="ws-impact-list">
+              <li><strong>Requirements:</strong> ${escapeHtml(affectedReqs.join(', ') || '—')}</li>
+              <li><strong>Tasks:</strong> ${escapeHtml(affectedTasks.join(', ') || '—')}</li>
+              <li><strong>Files:</strong> ${escapeHtml(affectedFiles.join(', ') || '—')}</li>
+              <li><strong>Screens:</strong> ${escapeHtml(affectedScreens.join(', ') || '—')}</li>
+              <li><strong>Risk:</strong> ${escapeHtml(impact.riskSummary || `${risk} risk`)}</li>
+            </ul>
+          </div>
           <p class="ws-muted" data-testid="proposal-recommended-action">${escapeHtml(impact.recommendedAction || 'Review, then Approve or Reject.')}</p>
           <div class="ws-alert__actions">
             <button type="button" class="ws-btn ws-btn--sm ws-btn--primary" data-approve-proposal="${escapeHtml(p.id)}" data-testid="approve-proposal">Approve</button>
@@ -664,8 +722,10 @@ export async function bootWorkspaceApp(root, options = {}) {
     let panel = '';
     if (ctx.ideTab === 'cursor') {
       panel = `
-        <p class="ws-muted">1-click Cursor MCP install + project rules.</p>
-        <a class="ws-btn ws-btn--primary" data-testid="cursor-deeplink" href="${escapeHtml(bundle.cursor.deeplink)}">Install in Cursor</a>
+        <div class="ws-ide-install" data-testid="cursor-install-block">
+          <p class="ws-muted ws-ide-caption">1-click Cursor MCP install + project rules.</p>
+          <a class="ws-btn ws-btn--primary ws-ide-install-btn" data-testid="cursor-deeplink" href="${escapeHtml(bundle.cursor.deeplink)}">Install in Cursor</a>
+        </div>
         <label class="ws-field"><span class="ws-filename">${escapeHtml(bundle.cursor.rulesPath)}</span>
           <textarea class="ws-mono" rows="12" readonly data-copy-source>${escapeHtml(bundle.cursor.rulesMdc)}</textarea>
         </label>
@@ -830,6 +890,9 @@ export async function bootWorkspaceApp(root, options = {}) {
     const modal = $('[data-modal="share"]', root);
     if (!modal || modal.hidden) return;
     const share = ctx.workspace.share || {};
+    const feedback = ctx.shareFeedback
+      ? `<p class="ws-share-feedback" data-testid="share-signin-prompt" role="status">${escapeHtml(ctx.shareFeedback)}</p>`
+      : '';
     modal.innerHTML = `
       <div class="ws-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="share-title">
         <header class="ws-modal__header">
@@ -837,7 +900,8 @@ export async function bootWorkspaceApp(root, options = {}) {
           <button type="button" class="ws-icon-btn" data-close-modal aria-label="Close">×</button>
         </header>
         <div class="ws-modal__body">
-          <p class="ws-muted">Opt-in read-only share link via POST/DELETE /api/specs/:id/share.</p>
+          <p class="ws-muted">Create an opt-in read-only link so teammates can view this spec without editing it.</p>
+          ${feedback}
           <div class="ws-share-row">
             <input type="text" readonly data-testid="share-url" value="${escapeHtml(share.url || '')}" placeholder="No active share link" />
             <button type="button" class="ws-btn" data-copy-share ${share.url ? '' : 'disabled'}>Copy</button>
@@ -859,21 +923,33 @@ export async function bootWorkspaceApp(root, options = {}) {
 
   async function loadTemplate(templateId) {
     try {
-      const workspace = adaptTemplateToWorkspace(templateId, {
-        specId: `template-${templateId}`,
-        title: undefined
-      });
+      const canonical = canonicalizeProjectId(templateId) || templateId;
+      let workspace;
+      if (isWorkspaceTemplateId(canonical)) {
+        workspace = adaptTemplateToWorkspace(canonical, {
+          specId: `template-${canonical}`,
+          title: undefined
+        });
+      } else {
+        workspace = createDemoWorkspace(canonical);
+      }
       ctx.specId = workspace.id;
-      ctx.templateId = templateId;
+      ctx.templateId = workspace.templateId || canonical;
       ctx.workspace = workspace;
       ctx.source = 'demo';
+      ctx.notFoundFallback = false;
       await persist();
       const url = new URL(window.location.href);
       url.searchParams.set('id', ctx.specId);
-      url.searchParams.set('template', templateId);
+      url.searchParams.set('demo', '1');
+      if (isWorkspaceTemplateId(canonical)) {
+        url.searchParams.set('template', canonical);
+      } else {
+        url.searchParams.delete('template');
+      }
       window.history.replaceState({}, '', url);
       render();
-      toast(`Loaded template ${templateId}`, 'success');
+      toast(`Loaded ${workspace.title || canonical}`, 'success');
     } catch (err) {
       toast(err?.message || 'Could not load template', 'error');
     }
@@ -1283,19 +1359,31 @@ export async function bootWorkspaceApp(root, options = {}) {
         return;
       }
       if (t.matches('[data-enable-share]')) {
+        if (!ctx.authUser) {
+          ctx.shareFeedback = 'Sign in to enable sharing. Demo mode cannot publish a live share link.';
+          renderShareModal();
+          return;
+        }
+        ctx.shareFeedback = '';
         const result = await api.enableShare(ctx.specId);
         const share = result.share?.share || result.share;
         ctx.workspace = {
           ...ctx.workspace,
           share: {
             enabled: true,
-            token: share.token,
-            url: share.url
+            token: share?.token || null,
+            url: share?.url || null
           }
         };
         await persist();
         renderShareModal();
         toast(result.fallback ? 'Demo share link ready' : 'Share enabled', 'success');
+        return;
+      }
+      if (t.matches('[data-focus-templates]')) {
+        const switcher = root.querySelector('[data-testid="template-switcher"]');
+        switcher?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+        toast('Pick a template below');
         return;
       }
       if (t.matches('[data-revoke-share]')) {
@@ -1376,10 +1464,11 @@ export async function bootWorkspaceApp(root, options = {}) {
 
   if (forceDemo) {
     try {
-      if (ctx.templateId && options.templateId && !isKnownSpecExample(ctx.specId)) {
-        ctx.workspace = adaptTemplateToWorkspace(ctx.templateId, { specId: ctx.specId });
-      } else {
-        ctx.workspace = createDemoWorkspace(ctx.specId);
+      // Always resolve by exact project id so Spec↔Workspace handoff preserves identity.
+      ctx.workspace = createDemoWorkspace(ctx.specId);
+      if (ctx.notFoundFallback) {
+        // Keep demo content but do not advertise the bogus id as the project badge.
+        ctx.specId = ctx.workspace.id;
       }
       ctx.templateId = ctx.workspace.templateId || ctx.templateId;
       ctx.source = 'demo';
@@ -1390,9 +1479,17 @@ export async function bootWorkspaceApp(root, options = {}) {
       ctx.source = loaded.source;
     }
   } else {
-    const loaded = await api.getWorkspace(ctx.specId);
-    ctx.workspace = loaded.workspace;
-    ctx.source = loaded.source;
+    try {
+      const loaded = await api.getWorkspace(ctx.specId);
+      ctx.workspace = loaded.workspace;
+      ctx.source = loaded.source;
+    } catch {
+      ctx.notFoundFallback = true;
+      ctx.workspace = createDemoWorkspace(DEFAULT_WORKSPACE_SPEC_ID);
+      ctx.specId = ctx.workspace.id;
+      ctx.templateId = ctx.workspace.templateId;
+      ctx.source = 'demo';
+    }
   }
 
   document.addEventListener('keydown', (event) => {

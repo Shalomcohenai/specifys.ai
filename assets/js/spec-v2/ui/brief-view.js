@@ -4,15 +4,24 @@ import { el, escapeHtml } from './dom.js';
  * @param {object} brief
  */
 export function renderBriefHtml(brief = {}) {
+  const problem = brief.problem || brief.vision || '';
+  const coreGoals = Array.isArray(brief.coreGoals) ? brief.coreGoals : [];
+  const nonGoals = Array.isArray(brief.nonGoals)
+    ? brief.nonGoals
+    : Array.isArray(brief.constraints)
+      ? brief.constraints
+      : [];
+
   const cards = [
-    { key: 'vision', label: 'Vision', value: brief.vision },
+    { key: 'problem', label: 'Problem', value: problem },
     { key: 'targetUsers', label: 'Target Users', value: brief.targetUsers },
-    { key: 'coreValue', label: 'Core Value', value: brief.coreValue },
     {
-      key: 'constraints',
-      label: 'Constraints',
-      value: Array.isArray(brief.constraints) ? brief.constraints : []
+      key: 'coreValue',
+      label: 'Core Value',
+      value: brief.coreValue || brief.valueProposition || ''
     },
+    { key: 'coreGoals', label: 'Core Goals', value: coreGoals },
+    { key: 'nonGoals', label: 'Non-Goals / Out of Scope', value: nonGoals },
     {
       key: 'successMetrics',
       label: 'Success Metrics',
@@ -27,7 +36,9 @@ export function renderBriefHtml(brief = {}) {
         body = el(
           'ul',
           { class: 's2-brief-list' },
-          card.value.map((item) => el('li', {}, escapeHtml(item)))
+          card.value.length
+            ? card.value.map((item) => el('li', {}, escapeHtml(item)))
+            : [el('li', { class: 's2-muted' }, '—')]
         );
       } else {
         body = el('p', { class: 's2-brief-text' }, escapeHtml(card.value || '—'));

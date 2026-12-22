@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.0",
   "generatedFor": "sprint4-wave1-s4-c",
-  "description": "Clean Spec 2.0 greenfield example specs \u2014 zero legacy leakage",
+  "description": "Clean Spec 2.0 greenfield example specs — zero legacy leakage",
   "examples": [
     {
       "id": "saas-crm",
@@ -12,7 +12,7 @@
       "defaultView": "brief_map",
       "brief": {
         "problem": "Small B2B sales teams lose deals in spreadsheets and shared inboxes. Ownership is unclear, follow-ups slip, and managers cannot see stage conversion without enterprise CRM ceremony.",
-        "targetUsers": "Founder-led B2B SaaS and services teams of 2\u201315 sellers who need a visual pipeline, clear ownership, and follow-up nudges without Salesforce complexity.",
+        "targetUsers": "Founder-led B2B SaaS and services teams of 2–15 sellers who need a visual pipeline, clear ownership, and follow-up nudges without Salesforce complexity.",
         "valueProposition": "Pipeflow gives small sales teams a clean deal board, activity logging, and stage reporting so reps close faster without per-seat bloat.",
         "coreGoals": [
           "Visual pipeline with drag-and-drop stage moves",
@@ -29,8 +29,8 @@
         ],
         "successMetrics": [
           "Time-to-first-deal logged under 10 minutes for new workspaces",
-          "\u226570% of open deals have a next activity within 7 days",
-          "Manager weekly stage-conversion report opened by \u226550% of workspaces"
+          "≥70% of open deals have a next activity within 7 days",
+          "Manager weekly stage-conversion report opened by ≥50% of workspaces"
         ]
       },
       "requirements": [
@@ -848,7 +848,8 @@
             "API-002"
           ],
           "estimate": "3d",
-          "agentPrompt": "Build Pipeflow workspace onboarding: POST /workspaces and invites, React form on /onboarding, role gates for owner/manager/rep."
+          "agentPrompt": "Build Pipeflow workspace onboarding: POST /workspaces and invites, React form on /onboarding, role gates for owner/manager/rep.",
+          "status": "in_progress"
         },
         {
           "id": "TASK-002",
@@ -865,7 +866,8 @@
             "API-004"
           ],
           "estimate": "2d",
-          "agentPrompt": "Implement Pipeflow lead capture UI and API-003/API-004 with ownership assignment and default-stage placement."
+          "agentPrompt": "Implement Pipeflow lead capture UI and API-003/API-004 with ownership assignment and default-stage placement.",
+          "status": "todo"
         },
         {
           "id": "TASK-003",
@@ -883,7 +885,8 @@
             "API-006"
           ],
           "estimate": "4d",
-          "agentPrompt": "Build the Pipeflow kanban board on /pipeline using API-005 and PATCH deal stage via API-006; include owner/amount/stale filters."
+          "agentPrompt": "Build the Pipeflow kanban board on /pipeline using API-005 and PATCH deal stage via API-006; include owner/amount/stale filters.",
+          "status": "todo"
         },
         {
           "id": "TASK-004",
@@ -900,7 +903,8 @@
             "API-007"
           ],
           "estimate": "3d",
-          "agentPrompt": "Implement deal detail at /deals/:dealId with activity timeline and next follow-up picker wired to API-006 and API-007."
+          "agentPrompt": "Implement deal detail at /deals/:dealId with activity timeline and next follow-up picker wired to API-006 and API-007.",
+          "status": "todo"
         },
         {
           "id": "TASK-005",
@@ -917,7 +921,8 @@
             "API-008"
           ],
           "estimate": "2d",
-          "agentPrompt": "Add BullMQ worker scanning deals past workspace.staleDays and expose API-008 for the reports stale list."
+          "agentPrompt": "Add BullMQ worker scanning deals past workspace.staleDays and expose API-008 for the reports stale list.",
+          "status": "done"
         },
         {
           "id": "TASK-006",
@@ -933,16 +938,17 @@
             "API-009"
           ],
           "estimate": "2d",
-          "agentPrompt": "Build /reports dashboard consuming API-009 with 30/90 day funnel, win rate, and CSV export."
+          "agentPrompt": "Build /reports dashboard consuming API-009 with 30/90 day funnel, win rate, and CSV export.",
+          "status": "done"
         }
       ],
       "goToMarket": {
         "positioning": "The no-bloat B2B pipeline CRM for founder-led sales teams who outgrew spreadsheets but refuse Salesforce ceremony.",
         "icp": {
-          "title": "Founder-led B2B SaaS (2\u201315 sellers)",
+          "title": "Founder-led B2B SaaS (2–15 sellers)",
           "firmographics": [
             "Seed to Series A",
-            "ACV $2k\u2013$40k",
+            "ACV $2k–$40k",
             "Outbound + inbound hybrid"
           ],
           "buyerPersona": "Founder or Head of Sales who still closes deals and owns pipeline hygiene"
@@ -962,7 +968,7 @@
         ],
         "launchChecklist": [
           {
-            "phase": "Step 1 \u2014 Launch prep",
+            "phase": "Step 1 — Launch prep",
             "goals": [
               "Ship public lead-form token docs"
             ],
@@ -973,18 +979,18 @@
             ]
           },
           {
-            "phase": "Step 2 \u2014 Demand",
+            "phase": "Step 2 — Demand",
             "goals": [
               "Seed ICP interviews and waitlist"
             ],
             "tactics": [
               "Book 10 ICP founder interviews",
-              "Enable waitlist \u2192 workspace activation email",
+              "Enable waitlist → workspace activation email",
               "Post founder LinkedIn threads on pipeline hygiene"
             ]
           },
           {
-            "phase": "Step 3 \u2014 Convert",
+            "phase": "Step 3 — Convert",
             "goals": [
               "Activate first paid cohort"
             ],
@@ -996,7 +1002,7 @@
           }
         ],
         "contentPillars": [
-          "Founder pipeline hygiene narratives (spreadsheet \u2192 CRM)",
+          "Founder pipeline hygiene narratives (spreadsheet → CRM)",
           "Stage-conversion playbooks for seed sales teams",
           "Indie SaaS case studies: first 10 paying customers"
         ]
@@ -1011,7 +1017,7 @@
       "defaultView": "brief_map",
       "brief": {
         "problem": "People abandon habits because check-ins are buried in calendars and generic todo apps. Streaks break silently and there is no gentle recovery path after a missed day.",
-        "targetUsers": "Adults 18\u201345 building 1\u20138 daily habits (fitness, reading, mindfulness) who want streak motivation without social pressure.",
+        "targetUsers": "Adults 18–45 building 1–8 daily habits (fitness, reading, mindfulness) who want streak motivation without social pressure.",
         "valueProposition": "Streakly makes daily habits one-tap to complete, protects streaks with smart reminders, and offers a compassion streak-freeze after a miss.",
         "coreGoals": [
           "One-tap habit check-in from home and lock-screen widgets",
@@ -1027,9 +1033,9 @@
           "Wearable raw biometric ingestion beyond optional steps"
         ],
         "successMetrics": [
-          "Day-7 retention \u226540% for users who create \u22652 habits",
+          "Day-7 retention ≥40% for users who create ≥2 habits",
           "Median check-in time under 3 seconds",
-          "\u226560% of active habits completed \u22654 days/week by week 3"
+          "≥60% of active habits completed ≥4 days/week by week 3"
         ]
       },
       "requirements": [
@@ -1779,7 +1785,8 @@
             "API-002"
           ],
           "estimate": "4d",
-          "agentPrompt": "Implement Streakly federated auth (API-001) and sync snapshot (API-002) with offline queue reconciliation for iOS and Android."
+          "agentPrompt": "Implement Streakly federated auth (API-001) and sync snapshot (API-002) with offline queue reconciliation for iOS and Android.",
+          "status": "in_progress"
         },
         {
           "id": "TASK-002",
@@ -1796,7 +1803,8 @@
             "API-004"
           ],
           "estimate": "3d",
-          "agentPrompt": "Build Streakly habit editor UI and wire API-003/API-004 including archive without deleting history."
+          "agentPrompt": "Build Streakly habit editor UI and wire API-003/API-004 including archive without deleting history.",
+          "status": "todo"
         },
         {
           "id": "TASK-003",
@@ -1812,7 +1820,8 @@
             "API-005"
           ],
           "estimate": "3d",
-          "agentPrompt": "Ship the Today screen with one-tap check-in/undo calling API-005 and optimistic streak UI."
+          "agentPrompt": "Ship the Today screen with one-tap check-in/undo calling API-005 and optimistic streak UI.",
+          "status": "todo"
         },
         {
           "id": "TASK-004",
@@ -1830,7 +1839,8 @@
             "API-006"
           ],
           "estimate": "2d",
-          "agentPrompt": "Implement streak freeze eligibility (1/30 days) via API-006 and surface freeze history on Weekly Insights."
+          "agentPrompt": "Implement streak freeze eligibility (1/30 days) via API-006 and surface freeze history on Weekly Insights.",
+          "status": "todo"
         },
         {
           "id": "TASK-005",
@@ -1846,7 +1856,8 @@
             "API-007"
           ],
           "estimate": "2d",
-          "agentPrompt": "Add reminder settings screen and schedule local notifications using API-007 prefs and historical completion hours."
+          "agentPrompt": "Add reminder settings screen and schedule local notifications using API-007 prefs and historical completion hours.",
+          "status": "done"
         },
         {
           "id": "TASK-006",
@@ -1862,13 +1873,14 @@
             "API-008"
           ],
           "estimate": "2d",
-          "agentPrompt": "Build Weekly Insights consuming API-008 with per-day drill-down into check-in history."
+          "agentPrompt": "Build Weekly Insights consuming API-008 with per-day drill-down into check-in history.",
+          "status": "done"
         }
       ],
       "goToMarket": {
         "positioning": "Streakly helps busy professionals keep health habits visible without guilt-trip UX.",
         "icp": {
-          "title": "Health-conscious professionals (25\u201345)",
+          "title": "Health-conscious professionals (25–45)",
           "firmographics": [
             "Mobile-first",
             "Uses Apple Health / Google Fit",
@@ -1894,18 +1906,18 @@
         ],
         "launchChecklist": [
           {
-            "phase": "Step 1 \u2014 Soft launch",
+            "phase": "Step 1 — Soft launch",
             "goals": [
-              "Validate onboarding completion \u2265 40%"
+              "Validate onboarding completion ≥ 40%"
             ],
             "tactics": [
               "Ship TestFlight build with streak calendar",
               "Run 5 moderated onboarding sessions",
-              "Publish \u201cwhy streaks fail\u201d essay"
+              "Publish “why streaks fail” essay"
             ]
           },
           {
-            "phase": "Step 2 \u2014 Growth",
+            "phase": "Step 2 — Growth",
             "goals": [
               "Organic installs via content"
             ],
@@ -1916,9 +1928,9 @@
             ]
           },
           {
-            "phase": "Step 3 \u2014 Retention",
+            "phase": "Step 3 — Retention",
             "goals": [
-              "D7 retention \u2265 25%"
+              "D7 retention ≥ 25%"
             ],
             "tactics": [
               "Gentle reminder experiments",
@@ -1938,7 +1950,7 @@
       "defaultView": "brief_map",
       "brief": {
         "problem": "Support teams drown in repetitive tickets while their knowledge base drifts out of date. Customers wait, and agents re-answer the same questions without a closed loop into docs.",
-        "targetUsers": "SaaS support leads and ops managers at 10\u2013200 person companies who want AI deflection with human handoff and KB grounding.",
+        "targetUsers": "SaaS support leads and ops managers at 10–200 person companies who want AI deflection with human handoff and KB grounding.",
         "valueProposition": "Aether Assist answers from your knowledge base, drafts replies, escalates with context, and proposes KB updates from resolved threads.",
         "coreGoals": [
           "KB-grounded autonomous answers with citations",
@@ -1954,9 +1966,9 @@
           "Marketplace of third-party agent plugins"
         ],
         "successMetrics": [
-          "\u226535% ticket deflection within 60 days of KB coverage",
+          "≥35% ticket deflection within 60 days of KB coverage",
           "Median first-response time under 2 minutes for AI-handled threads",
-          "\u226580% of escalations include citation + conversation summary"
+          "≥80% of escalations include citation + conversation summary"
         ]
       },
       "requirements": [
@@ -2744,7 +2756,8 @@
             "API-002"
           ],
           "estimate": "3d",
-          "agentPrompt": "Build Aether Assist channel setup wizard wired to API-001 and API-002 with brand voice presets."
+          "agentPrompt": "Build Aether Assist channel setup wizard wired to API-001 and API-002 with brand voice presets.",
+          "status": "in_progress"
         },
         {
           "id": "TASK-002",
@@ -2761,7 +2774,8 @@
             "API-004"
           ],
           "estimate": "4d",
-          "agentPrompt": "Implement KB library import/reindex using API-003/API-004 and show chunk counts + last indexed time."
+          "agentPrompt": "Implement KB library import/reindex using API-003/API-004 and show chunk counts + last indexed time.",
+          "status": "todo"
         },
         {
           "id": "TASK-003",
@@ -2779,7 +2793,8 @@
             "API-006"
           ],
           "estimate": "5d",
-          "agentPrompt": "Implement AI reply generation (API-005) with citations and confidence threshold routing to review vs auto-send."
+          "agentPrompt": "Implement AI reply generation (API-005) with citations and confidence threshold routing to review vs auto-send.",
+          "status": "todo"
         },
         {
           "id": "TASK-004",
@@ -2796,7 +2811,8 @@
             "API-007"
           ],
           "estimate": "2d",
-          "agentPrompt": "Add escalate-to-human flow via API-007 including intent summary and citation context on ticket detail."
+          "agentPrompt": "Add escalate-to-human flow via API-007 including intent summary and citation context on ticket detail.",
+          "status": "todo"
         },
         {
           "id": "TASK-005",
@@ -2812,7 +2828,8 @@
             "API-008"
           ],
           "estimate": "3d",
-          "agentPrompt": "Build the Quality Review queue UI calling API-008 with approve/edit/reject and thumbs-down reason codes."
+          "agentPrompt": "Build the Quality Review queue UI calling API-008 with approve/edit/reject and thumbs-down reason codes.",
+          "status": "done"
         },
         {
           "id": "TASK-006",
@@ -2829,13 +2846,14 @@
             "API-009"
           ],
           "estimate": "2d",
-          "agentPrompt": "Wire KB improvement suggestions to API-009 accept flow and suppress rejected suggestions for 30 days."
+          "agentPrompt": "Wire KB improvement suggestions to API-009 accept flow and suppress rejected suggestions for 30 days.",
+          "status": "done"
         }
       ],
       "goToMarket": {
         "positioning": "Aether Assist is an AI support agent that drafts replies with citations back to your living Spec and macros.",
         "icp": {
-          "title": "B2B SaaS support teams (3\u201320 agents)",
+          "title": "B2B SaaS support teams (3–20 agents)",
           "firmographics": [
             "Shared inbox already in place",
             "Macro library exists",
@@ -2861,7 +2879,7 @@
         ],
         "launchChecklist": [
           {
-            "phase": "Step 1 \u2014 Proof",
+            "phase": "Step 1 — Proof",
             "goals": [
               "Demo cited drafts on 3 sample macros"
             ],
@@ -2872,7 +2890,7 @@
             ]
           },
           {
-            "phase": "Step 2 \u2014 Design partners",
+            "phase": "Step 2 — Design partners",
             "goals": [
               "3 design partners live in production"
             ],
@@ -2883,9 +2901,9 @@
             ]
           },
           {
-            "phase": "Step 3 \u2014 Launch",
+            "phase": "Step 3 — Launch",
             "goals": [
-              "Public waitlist \u2192 paid conversion"
+              "Public waitlist → paid conversion"
             ],
             "tactics": [
               "Product Hunt + SupportOps syndication",

@@ -1,6 +1,25 @@
 import { el, escapeHtml } from './dom.js';
 
 /**
+ * @param {string|null|undefined} auth
+ */
+export function formatAuthLabel(auth) {
+  const raw = String(auth || 'none').trim();
+  const lower = raw.toLowerCase();
+  if (
+    lower === 'none' ||
+    lower === 'public' ||
+    lower === 'no auth' ||
+    lower === 'public / no auth' ||
+    lower.includes('no auth')
+  ) {
+    return 'Public / No Auth';
+  }
+  if (lower.startsWith('auth:')) return raw;
+  return `Auth: ${raw}`;
+}
+
+/**
  * @param {Array<object>} apis
  * @param {string} [query]
  * @param {string} [method]
@@ -64,6 +83,8 @@ export function renderApiExplorerHtml(apis = [], opts = {}) {
         )
         .join('');
 
+      const authLabel = formatAuthLabel(api.auth);
+      const expanded = api.id === opts.selectedId;
       return el(
         'article',
         {
@@ -72,20 +93,30 @@ export function renderApiExplorerHtml(apis = [], opts = {}) {
           'data-entity-id': api.id,
           'data-action': 'select-api',
           tabindex: '0',
-          role: 'button'
+          role: 'button',
+          'aria-expanded': expanded ? 'true' : 'false'
         },
         [
           el('div', { class: 's2-api-card-head' }, [
             el('span', { class: `s2-method s2-method-${escapeHtml(String(api.method || '').toLowerCase())}` }, escapeHtml(api.method)),
             el('code', { class: 's2-api-path' }, escapeHtml(api.path)),
-            el('span', { class: 's2-api-id' }, escapeHtml(api.id))
+            el('span', { class: 's2-api-id' }, escapeHtml(api.id)),
+            el(
+              'span',
+              {
+                class: `s2-api-chevron${expanded ? ' is-open' : ''}`,
+                'aria-hidden': 'true',
+                'data-testid': 'api-expand-cue'
+              },
+              expanded ? '▾' : '▸'
+            )
           ]),
           el('p', { class: 's2-api-summary' }, escapeHtml(api.summary || '')),
           el('div', { class: 's2-api-meta' }, [
-            el('span', {}, `Auth: ${escapeHtml(api.auth || 'none')}`),
+            el('span', { 'data-testid': 'api-auth' }, authLabel),
             el('div', { class: 's2-wf-chips' }, pills)
           ]),
-          api.id === opts.selectedId
+          expanded
             ? el('div', { class: 's2-api-schemas' }, [
                 el('div', {}, [
                   el('p', { class: 's2-kicker' }, 'Request'),
@@ -96,7 +127,7 @@ export function renderApiExplorerHtml(apis = [], opts = {}) {
                   el('pre', { class: 's2-code' }, escapeHtml(previewSchema(api.responseSchema)))
                 ])
               ])
-            : ''
+            : el('p', { class: 's2-muted s2-api-expand-hint' }, 'Click to expand request/response schemas')
         ]
       );
     })

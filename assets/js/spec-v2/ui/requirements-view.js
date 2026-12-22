@@ -91,6 +91,16 @@ export function renderRequirementsHtml(requirements = [], opts = {}) {
         [
           el('div', { class: 's2-req-card-head' }, [
             el('span', { class: 's2-req-id' }, escapeHtml(req.id)),
+            req.priority
+              ? el(
+                  'span',
+                  {
+                    class: `s2-pill s2-priority s2-priority-${escapeHtml(String(req.priority).toLowerCase())}`,
+                    'data-testid': 'req-priority'
+                  },
+                  escapeHtml(String(req.priority).toLowerCase())
+                )
+              : '',
             el('span', { class: `s2-status s2-status-${escapeHtml(req.status)}` }, escapeHtml(req.status))
           ]),
           el('h3', {}, escapeHtml(req.title)),
