@@ -532,7 +532,7 @@ function upgradeOfferEmail(userName, upgradeUrl) {
         <li><strong>Export to Cursor</strong></li>
         <li><strong>Unlimited Specs</strong></li>
         <li><strong>AI Review</strong></li>
-        <li><strong>Team Collaboration</strong></li>
+        <li><strong>MCP Integration</strong></li>
       </ul>
       <div class="btn-container">
         <a href="${upgradeUrl}" class="btn">Upgrade to Pro — $1.99/mo</a>

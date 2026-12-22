@@ -102,6 +102,11 @@
                 // Action buttons
                 else if (button.id === 'editBtn') {
                     e.preventDefault();
+                    // updateEditButton owns onclick (edit vs locked analytics). Skip if already assigned
+                    // so locked_edit_clicked / toggleEditMode are not double-fired.
+                    if (typeof button.onclick === 'function') {
+                        return;
+                    }
                     if (typeof toggleEditMode === 'function') toggleEditMode();
                 } else if (button.id === 'approveBtn') {
                     e.preventDefault();

@@ -1483,7 +1483,7 @@ async function generateSpecification() {
           
           const paywallPayload = {
             reason: 'insufficient_credits',
-            message: userMessage || 'Your free credit is used up. Upgrade to Pro to unlock Database Design, Export to Cursor, Unlimited Specs, AI Review, and Team Collaboration.'
+            message: userMessage || 'Your free credit is used up. Upgrade to Pro to unlock Database Design, Export to Cursor, Unlimited Specs, AI Review, and MCP Integration.'
           };
           if (typeof window.showPaywall === 'function') {
             window.showPaywall(paywallPayload);

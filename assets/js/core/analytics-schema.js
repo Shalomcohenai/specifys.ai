@@ -57,14 +57,14 @@
       optional: ['project_number', 'anon_id', 'uid']
     },
 
-    // Sprint 1 WP5 — product & UX hooks
+    // Sprint 1 WP5 — product & UX hooks (merged #71 required fields + #73 WP5 context)
     overview_edited: {
       required: ['spec_id'],
-      optional: ['anon_id', 'uid']
+      optional: ['anon_id', 'uid', 'page_name', 'page_path', 'overviewApproved', 'hasProAccess']
     },
     locked_edit_clicked: {
       required: [],
-      optional: ['spec_id', 'anon_id', 'uid', 'feature']
+      optional: ['spec_id', 'anon_id', 'uid', 'feature', 'page_name', 'page_path', 'overviewApproved', 'hasProAccess']
     }
   };
 

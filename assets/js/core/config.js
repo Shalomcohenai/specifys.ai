@@ -115,6 +115,14 @@ var BACKEND_URL = 'https://specifys-ai-backend.onrender.com';
     diagramRenderWaitMs: 2000
   });
 
+  // WP5 feature flag (Sprint 1): allow free users to edit an unapproved Overview
+  // before "Generate full spec". Post-approval / full-spec editing stays Pro-gated.
+  // Flip to false to restore legacy Pro-only Overview edit locking.
+  // Override at runtime: window.SPECIFYS_FREE_UNAPPROVED_OVERVIEW_EDIT = false
+  if (typeof window.SPECIFYS_FREE_UNAPPROVED_OVERVIEW_EDIT === 'undefined') {
+    window.SPECIFYS_FREE_UNAPPROVED_OVERVIEW_EDIT = true;
+  }
+
   // Global helper function to get API base URL
   window.getApiBaseUrl = function() {
       // First try to get from API_CONFIG (which should be loaded from config.js)

@@ -439,7 +439,7 @@ function handleCheckoutRedirect() {
     if (redirectReason || redirectMessage) {
         const alertType = redirectReason === 'insufficient_credits' ? 'error' : 'info';
         const defaultMsg = redirectReason === 'insufficient_credits'
-            ? 'Your free credit is used up. Pro unlocks Database Design, Export to Cursor, Unlimited Specs, AI Review, and Team Collaboration.'
+            ? 'Your free credit is used up. Pro unlocks Database Design, Export to Cursor, Unlimited Specs, AI Review, and MCP Integration.'
             : 'Please choose a plan to continue.';
         showPricingAlert(redirectMessage || defaultMsg, alertType);
     }
@@ -1050,12 +1050,6 @@ var PRO_FEATURES = {
         title: 'AI Review',
         desc: 'Deeper technical, market, design, and architecture coverage — not just an overview draft.',
         highlights: ['Full pipeline after overview', 'Market + design research', 'Architecture & visibility insights']
-    },
-    team: {
-        icon: 'fa-users',
-        title: 'Team Collaboration',
-        desc: 'Share specs, keep stakeholders aligned, and hand off to developers without losing context.',
-        highlights: ['Shareable spec links', 'Export for stakeholders', 'Single source of product truth']
     },
     mcp: {
         icon: 'fa-plug',

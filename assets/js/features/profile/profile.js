@@ -202,6 +202,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 const appsSnapshot = await getDocs(appsQuery);
                 appsSnapshot.forEach((doc) => {
                     const data = doc.data();
+                    const linkedSpecs = Array.isArray(data.linkedSpecs) ? data.linkedSpecs.filter(Boolean) : [];
+                    // Legacy apps have no dedicated dashboard. Prefer a linked spec when present;
+                    // otherwise omit viewUrl so the UI does not render a dead 404.html link.
+                    const firstLinkedSpecId = linkedSpecs.length > 0 ? linkedSpecs[0] : null;
                     workspaceItems.push({
                         id: doc.id,
                         type: 'app',
@@ -210,7 +214,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                         createdAt: data.createdAt,
                         updatedAt: data.updatedAt,
                         status: data.status,
-                        viewUrl: `404.html`
+                        linkedSpecs,
+                        viewUrl: firstLinkedSpecId ? `spec-viewer.html?id=${encodeURIComponent(firstLinkedSpecId)}` : null
                     });
                 });
                 
@@ -639,9 +644,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                             <div class="workspace-item-dates">
                                 <small>Created: ${date}</small>
                             </div>
-                            <a href="${item.viewUrl}" class="workspace-view-btn">
-                                View Project →
-                            </a>
+                            ${item.viewUrl
+                                ? `<a href="${item.viewUrl}" class="workspace-view-btn">View Project →</a>`
+                                : `<span class="workspace-view-btn workspace-view-btn--unavailable" aria-disabled="true" title="No linked specification for this legacy app">No linked spec</span>`
+                            }
                         </div>
                     </div>
                 `;
@@ -1759,7 +1765,22 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
         };
 
         window.openAppDashboard = function(appId) {
-            window.location.href = `404.html`;
+            // Legacy app dashboards were removed. Open a linked spec when available.
+            const fromWorkspace = workspaceItems.find((item) => item.type === 'app' && item.id === appId);
+            const fromApps = userApps.find((app) => app.id === appId);
+            const linkedSpecs = (fromWorkspace && fromWorkspace.linkedSpecs)
+                || (fromApps && Array.isArray(fromApps.linkedSpecs) ? fromApps.linkedSpecs : [])
+                || [];
+            const firstLinkedSpecId = linkedSpecs.find(Boolean);
+            if (firstLinkedSpecId) {
+                window.location.href = `spec-viewer.html?id=${encodeURIComponent(firstLinkedSpecId)}`;
+                return;
+            }
+            if (typeof showError === 'function') {
+                showError('This legacy app has no linked specification to open.');
+            } else {
+                alert('This legacy app has no linked specification to open.');
+            }
         };
 
         // Rename spec modal state

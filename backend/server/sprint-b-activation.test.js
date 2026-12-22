@@ -31,7 +31,8 @@ console.log('\n=== B1 Paywall / Pro messaging ===');
   assert('paywall sells Export to Cursor', paywall.includes('Export to Cursor'));
   assert('paywall sells Unlimited Specs', paywall.includes('Unlimited Specs'));
   assert('paywall sells AI Review', paywall.includes('AI Review'));
-  assert('paywall sells Team Collaboration', paywall.includes('Team Collaboration'));
+  assert('paywall sells MCP Integration', paywall.includes('MCP Integration'));
+  assert('paywall does not claim Team Collaboration', !paywall.includes('Team Collaboration'));
   assert('paywall preview helper exists', paywall.includes('getSpecPreviewFromContext') && paywall.includes('paywall-preview'));
   assert('exhausted credits message is benefit-led', paywall.includes('Your free credit is used up'));
 
