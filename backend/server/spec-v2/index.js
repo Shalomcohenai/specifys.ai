@@ -1,10 +1,10 @@
 'use strict';
 
 /**
- * Sprint 4 Wave 1 — Workstream S4-A
+ * Sprint 4 Wave 1 — Workstream S4-A + Sprint 5 Wave 1 AI route wiring.
  * Greenfield specV2 canonical schema, Firestore storage, legacy upgrade, and router.
  *
- * Wave 2 mount (do not do here — keeps this PR conflict-free with Sprint 3):
+ * Mount (server.js):
  *   const { createSpecV2Router } = require('./spec-v2');
  *   app.use('/api/v2/specs', createSpecV2Router({ db, authMiddleware }));
  */
@@ -17,6 +17,11 @@ const {
   createDefaultVerifySpecOwnership,
   hasLegacyContent
 } = require('./routes');
+const {
+  canonicalizeGeneratedSpecV2,
+  canonicalizeWireframeForScreen,
+  shapeGoToMarketAddon
+} = require('./canonicalize-generated');
 
 module.exports = {
   // Schema
@@ -36,6 +41,11 @@ module.exports = {
   // Legacy upgrade
   upgradeLegacySpecToV2,
   parseSection,
+
+  // AI → canonical adapters
+  canonicalizeGeneratedSpecV2,
+  canonicalizeWireframeForScreen,
+  shapeGoToMarketAddon,
 
   // Routes
   createSpecV2Router,

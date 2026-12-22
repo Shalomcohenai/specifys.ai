@@ -1,27 +1,47 @@
 'use strict';
 
 /**
- * Express router factory for /api/v2/specs (Sprint 4 Wave 1 — S4-A).
+ * Express router factory for /api/v2/specs (Sprint 4 Wave 1 — S4-A + Sprint 5 Wave 1 AI wiring).
  *
- * Mount in Wave 2:
+ * Mount:
  *   app.use('/api/v2/specs', createSpecV2Router({ db, authMiddleware }));
  *
  * Endpoints:
+ *   POST   /generate
  *   GET    /:specId
  *   PUT    /:specId
  *   POST   /:specId/upgrade
  *   PATCH  /:specId/entities/:entityType/:entityId
  *   GET    /:specId/versions
+ *   POST   /:specId/screens/:screenId/wireframe
+ *   POST   /:specId/gtm
  */
 
 const express = require('express');
-const { validateSpecV2, PATCHABLE_ENTITY_TYPES } = require('./schema');
+const { validateSpecV2, PATCHABLE_ENTITY_TYPES, nowIso } = require('./schema');
 const { createSpecV2StorageService } = require('./storage-service');
 const { upgradeLegacySpecToV2 } = require('./legacy-upgrader');
+const {
+  canonicalizeGeneratedSpecV2,
+  canonicalizeWireframeForScreen,
+  shapeGoToMarketAddon
+} = require('./canonicalize-generated');
 
 function defaultAuthMiddleware(req, res, next) {
   const { verifyFirebaseToken } = require('../middleware/auth');
   return verifyFirebaseToken(req, res, next);
+}
+
+function defaultGenerateSpecV2Core(...args) {
+  return require('../spec-v2-ai').generateSpecV2Core(...args);
+}
+
+function defaultGenerateScreenWireframe(...args) {
+  return require('../spec-v2-ai').generateScreenWireframe(...args);
+}
+
+function defaultGenerateGoToMarketAddon(...args) {
+  return require('../spec-v2-ai').generateGoToMarketAddon(...args);
 }
 
 function createHttpError(message, statusCode, code, details) {
@@ -84,6 +104,10 @@ function hasLegacyContent(specData) {
  * @param {Function} [deps.verifySpecOwnership]
  * @param {ReturnType<typeof createSpecV2StorageService>} [deps.storage]
  * @param {Function} [deps.upgradeFn]
+ * @param {Function} [deps.generateSpecV2Core] injectable AI override
+ * @param {Function} [deps.generateScreenWireframe] injectable AI override
+ * @param {Function} [deps.generateGoToMarketAddon] injectable AI override
+ * @param {Function} [deps.createOwnedSpecDoc] (userId, meta) => Promise<string specId>
  */
 function createSpecV2Router(deps = {}) {
   const auth = deps.authMiddleware || defaultAuthMiddleware;
@@ -95,11 +119,45 @@ function createSpecV2Router(deps = {}) {
     deps.verifySpecOwnership ||
     (db ? createDefaultVerifySpecOwnership(db) : null);
   const upgradeFn = deps.upgradeFn || upgradeLegacySpecToV2;
+  const generateSpecV2CoreFn = deps.generateSpecV2Core || defaultGenerateSpecV2Core;
+  const generateScreenWireframeFn =
+    deps.generateScreenWireframe || defaultGenerateScreenWireframe;
+  const generateGoToMarketAddonFn =
+    deps.generateGoToMarketAddon || defaultGenerateGoToMarketAddon;
 
   if (!storage || !verifySpecOwnership) {
     throw new Error(
       'createSpecV2Router requires deps.db or both deps.storage and deps.verifySpecOwnership'
     );
+  }
+
+  async function createOwnedSpecDoc(userId, meta = {}) {
+    if (typeof deps.createOwnedSpecDoc === 'function') {
+      return deps.createOwnedSpecDoc(userId, meta);
+    }
+    if (!db) {
+      throw createHttpError(
+        'createSpecV2Router requires deps.db (or deps.createOwnedSpecDoc) for POST /generate',
+        500,
+        'INTERNAL_ERROR'
+      );
+    }
+    const now = nowIso();
+    const payload = {
+      userId,
+      title: String(meta.title || 'Untitled Spec').slice(0, 500),
+      createdAt: now,
+      updatedAt: now,
+      source: 'spec-v2-generate',
+      schemaVersion: '2.0'
+    };
+    if (typeof db.collection('specs').add === 'function') {
+      const ref = await db.collection('specs').add(payload);
+      return ref.id;
+    }
+    const id = `spec_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    await db.collection('specs').doc(id).set({ ...payload, id });
+    return id;
   }
 
   const router = express.Router({ mergeParams: true });
@@ -136,6 +194,63 @@ function createSpecV2Router(deps = {}) {
       })
     );
   }
+
+  /**
+   * POST /generate — AI Spec 2.0 core generation.
+   * MUST be registered before /:specId so "generate" is never treated as a specId.
+   */
+  router.post('/generate', auth, async (req, res, next) => {
+    try {
+      const userId = req.user?.uid;
+      if (!userId) {
+        return next(createHttpError('Unauthorized', 401, 'UNAUTHORIZED'));
+      }
+
+      const idea = req.body?.idea != null ? String(req.body.idea).trim() : '';
+      if (!idea) {
+        return next(
+          createHttpError('idea is required', 400, 'MISSING_REQUIRED_FIELD', { field: 'idea' })
+        );
+      }
+
+      const generated = await generateSpecV2CoreFn({
+        idea,
+        title: req.body?.title,
+        context: req.body?.context,
+        constraints: req.body?.constraints,
+        targetTools: req.body?.targetTools,
+        model: req.body?.model,
+        offline: req.body?.offline === true
+      });
+
+      const specV2 = canonicalizeGeneratedSpecV2(generated);
+      const title =
+        (generated?.brief && (generated.brief.title || generated.brief.summary)) ||
+        specV2.brief?.vision ||
+        idea.slice(0, 80);
+
+      const specId = await createOwnedSpecDoc(userId, { title: String(title).slice(0, 500) });
+      const result = await storage.saveSpecV2(specId, specV2, {
+        actor: userId,
+        source: 'api-generate',
+        summary: 'AI generate Spec 2.0 core',
+        bumpVersion: false
+      });
+
+      return res.status(201).json({
+        success: true,
+        specId,
+        specV2: result.specV2,
+        snapshot: {
+          id: result.snapshot.id,
+          version: result.snapshot.version,
+          createdAt: result.snapshot.createdAt
+        }
+      });
+    } catch (err) {
+      return mapError(err, next, 'Failed to generate specV2');
+    }
+  });
 
   /**
    * GET /:specId
@@ -376,11 +491,154 @@ function createSpecV2Router(deps = {}) {
     }
   });
 
+  /**
+   * POST /:specId/screens/:screenId/wireframe — on-demand AI wireframe for one screen.
+   */
+  router.post('/:specId/screens/:screenId/wireframe', auth, async (req, res, next) => {
+    try {
+      const { specId, screenId } = req.params;
+      const userId = req.user?.uid;
+      if (!userId) {
+        return next(createHttpError('Unauthorized', 401, 'UNAUTHORIZED'));
+      }
+
+      await verifySpecOwnership(specId, userId);
+      const current = await storage.getSpecV2(specId);
+      if (!current) {
+        return next(createHttpError('specV2 not found', 404, 'RESOURCE_NOT_FOUND'));
+      }
+
+      const screenIndex = (current.screens || []).findIndex((s) => s.id === screenId);
+      if (screenIndex < 0) {
+        return next(
+          createHttpError(`Screen ${screenId} not found`, 404, 'RESOURCE_NOT_FOUND')
+        );
+      }
+
+      const screen = current.screens[screenIndex];
+      const wireframeRaw = await generateScreenWireframeFn({
+        screen: {
+          ...screen,
+          requirementIds: screen.linkedReqIds || screen.requirementIds || []
+        },
+        requirements: (current.requirements || []).map((r) => ({
+          id: r.id,
+          title: r.title,
+          description: r.userStory || r.description || '',
+          priority: r.priority
+        })),
+        brief: current.brief,
+        instructions: req.body?.instructions,
+        existingWireframe: req.body?.existingWireframe || screen.wireframe,
+        offline: req.body?.offline,
+        model: req.body?.model
+      });
+
+      const wireframe = canonicalizeWireframeForScreen(wireframeRaw);
+      const linkedReqIds = Array.isArray(wireframe.linkedRequirementIds)
+        ? wireframe.linkedRequirementIds.filter((id) => typeof id === 'string')
+        : screen.linkedReqIds || [];
+
+      const result = await storage.patchEntity(
+        specId,
+        'screens',
+        screenId,
+        {
+          wireframe,
+          ...(linkedReqIds.length ? { linkedReqIds } : {})
+        },
+        {
+          actor: userId,
+          source: 'api-wireframe',
+          summary: `AI wireframe for ${screenId}`
+        }
+      );
+
+      const updatedScreen = (result.specV2.screens || []).find((s) => s.id === screenId);
+
+      return res.json({
+        success: true,
+        specId,
+        screenId,
+        screen: updatedScreen,
+        wireframe: updatedScreen?.wireframe || wireframe,
+        specV2: result.specV2,
+        snapshot: {
+          id: result.snapshot.id,
+          version: result.snapshot.version,
+          createdAt: result.snapshot.createdAt
+        }
+      });
+    } catch (err) {
+      return mapError(err, next, 'Failed to generate screen wireframe');
+    }
+  });
+
+  /**
+   * POST /:specId/gtm — on-demand Go-To-Market add-on.
+   */
+  router.post('/:specId/gtm', auth, async (req, res, next) => {
+    try {
+      const { specId } = req.params;
+      const userId = req.user?.uid;
+      if (!userId) {
+        return next(createHttpError('Unauthorized', 401, 'UNAUTHORIZED'));
+      }
+
+      await verifySpecOwnership(specId, userId);
+      const current = await storage.getSpecV2(specId);
+      if (!current) {
+        return next(createHttpError('specV2 not found', 404, 'RESOURCE_NOT_FOUND'));
+      }
+
+      const includeMarket = req.body?.includeMarket !== false;
+      const includeSeoGeo = req.body?.includeSeoGeo !== false;
+
+      const gtmRaw = await generateGoToMarketAddonFn({
+        specV2: current,
+        includeMarket,
+        includeSeoGeo,
+        offline: req.body?.offline,
+        model: req.body?.model
+      });
+
+      const goToMarket = shapeGoToMarketAddon(gtmRaw, { includeMarket, includeSeoGeo });
+      const nextDoc = {
+        ...current,
+        goToMarket
+      };
+
+      const result = await storage.saveSpecV2(specId, nextDoc, {
+        actor: userId,
+        source: 'api-gtm',
+        summary: 'AI Go-To-Market add-on',
+        bumpVersion: true
+      });
+
+      return res.json({
+        success: true,
+        specId,
+        goToMarket: result.specV2.goToMarket,
+        specV2: result.specV2,
+        snapshot: {
+          id: result.snapshot.id,
+          version: result.snapshot.version,
+          createdAt: result.snapshot.createdAt
+        }
+      });
+    } catch (err) {
+      return mapError(err, next, 'Failed to generate go-to-market add-on');
+    }
+  });
+
   router._specV2 = {
     storage,
     verifySpecOwnership,
     upgradeFn,
-    PATCHABLE_ENTITY_TYPES
+    PATCHABLE_ENTITY_TYPES,
+    generateSpecV2Core: generateSpecV2CoreFn,
+    generateScreenWireframe: generateScreenWireframeFn,
+    generateGoToMarketAddon: generateGoToMarketAddonFn
   };
 
   return router;
