@@ -1,11 +1,13 @@
 import { el, escapeHtml, escapeAttr } from './dom.js';
 
 const NODE_W = 180;
-const NODE_H = 78;
+const NODE_H = 82;
 const GAP_X = 460;
 const GAP_Y = 300;
 const ORIGIN_X = 120;
 const ORIGIN_Y = 130;
+const LABEL_PAD = 10;
+const NODE_PAD = 12;
 
 /**
  * @param {Array<{id:string,label:string,type:string}>} nodes
@@ -27,7 +29,7 @@ export function layoutArchitectureNodes(nodes = []) {
  * @param {{x:number,y:number,w:number,h:number}} b
  * @param {number} [pad]
  */
-function boxesOverlap(a, b, pad = 8) {
+export function boxesOverlap(a, b, pad = 8) {
   return !(
     a.x + a.w + pad <= b.x ||
     b.x + b.w + pad <= a.x ||
@@ -37,52 +39,137 @@ function boxesOverlap(a, b, pad = 8) {
 }
 
 /**
- * Place an edge label so its backdrop does not intersect any node box.
+ * Estimate edge-label backdrop size from text length.
+ * @param {string} text
+ */
+export function measureEdgeLabelSize(text) {
+  const tw = Math.max(72, Math.min(280, String(text).length * 6.8 + 20));
+  const th = 24;
+  return { tw, th };
+}
+
+/**
+ * Build candidate anchor points along/around an edge corridor.
+ * @param {number} midX
+ * @param {number} midY
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} index
+ * @param {number} tw
+ * @param {number} th
+ */
+function buildLabelCandidates(midX, midY, dx, dy, index, tw, th) {
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const nx = -uy;
+  const ny = ux;
+  const above = NODE_H / 2 + th / 2 + 18;
+  const sideSign = index % 2 === 0 ? -1 : 1;
+  const candidates = [];
+
+  const push = (x, y) => {
+    candidates.push({ x, y });
+  };
+
+  // Prefer opposite sides of the corridor for successive edges (helps reverse pairs).
+  push(midX + nx * above * sideSign, midY + ny * above * sideSign);
+  push(midX - nx * above * sideSign, midY - ny * above * sideSign);
+  push(midX, midY - above);
+  push(midX, midY + above);
+
+  for (const along of [0, 28, -28, 52, -52, 76, -76, 100, -100]) {
+    for (const perp of [above, -above, above + 22, -(above + 22), above + 44, -(above + 44), above + 66, -(above + 66)]) {
+      push(midX + ux * along + nx * perp, midY + uy * along + ny * perp);
+    }
+  }
+
+  // Radial spiral fallback around the midpoint.
+  for (let ring = 1; ring <= 8; ring += 1) {
+    const radius = above + ring * 18;
+    const steps = 8 + ring * 2;
+    for (let s = 0; s < steps; s += 1) {
+      const angle = (Math.PI * 2 * s) / steps + index * 0.35;
+      push(midX + Math.cos(angle) * radius, midY + Math.sin(angle) * radius);
+    }
+  }
+
+  // Keep first preference early; de-dupe near-identical points.
+  const seen = new Set();
+  return candidates.filter((c) => {
+    const key = `${Math.round(c.x)},${Math.round(c.y)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
+ * Place an edge label so its backdrop does not intersect nodes or other labels.
  * @param {number} midX
  * @param {number} midY
  * @param {number} dx
  * @param {number} dy
  * @param {string} text
- * @param {Array<{x:number,y:number,w:number,h:number}>} nodeBoxes
- * @param {number} index
+ * @param {Array<{x:number,y:number,w:number,h:number}>} obstacleBoxes node + already-placed labels
+ * @param {number} [index]
+ * @returns {{x:number,y:number,tw:number,th:number,box:{x:number,y:number,w:number,h:number}}}
  */
-export function placeEdgeLabel(midX, midY, dx, dy, text, nodeBoxes, index = 0) {
-  const tw = Math.max(72, Math.min(260, String(text).length * 6.8 + 20));
-  const th = 24;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len;
-  const ny = dx / len;
-  const along = 36 + (index % 3) * 12;
-  const above = NODE_H / 2 + th / 2 + 16;
-  const candidates = [
-    // Prefer clear vertical offsets above/below the corridor between nodes.
-    { x: midX, y: midY - above },
-    { x: midX, y: midY + above },
-    { x: midX, y: midY - above - 18 - index * 10 },
-    { x: midX, y: midY + above + 18 + index * 10 },
-    { x: midX + nx * 36, y: midY + ny * 36 },
-    { x: midX - nx * 36, y: midY - ny * 36 },
-    { x: midX + nx * 58, y: midY + ny * 58 },
-    { x: midX - nx * 58, y: midY - ny * 58 },
-    { x: midX + (dx / len) * along, y: midY + (dy / len) * along - above },
-    { x: midX - (dx / len) * along, y: midY - (dy / len) * along + above },
-    { x: midX + 72, y: midY - above },
-    { x: midX - 72, y: midY + above }
-  ];
+export function placeEdgeLabel(midX, midY, dx, dy, text, obstacleBoxes = [], index = 0) {
+  const { tw, th } = measureEdgeLabelSize(text);
+  const candidates = buildLabelCandidates(midX, midY, dx, dy, index, tw, th);
 
   for (const c of candidates) {
     const box = { x: c.x - tw / 2, y: c.y - th / 2, w: tw, h: th };
-    if (!nodeBoxes.some((nb) => boxesOverlap(box, nb, 12))) {
-      return { x: c.x, y: c.y, tw, th };
+    const hitsObstacle = obstacleBoxes.some((ob) =>
+      boxesOverlap(box, ob, ob._isLabel ? LABEL_PAD : NODE_PAD)
+    );
+    if (!hitsObstacle) {
+      return { x: c.x, y: c.y, tw, th, box };
     }
   }
 
-  return {
-    x: midX,
-    y: midY - above - 40 - index * 18,
-    tw,
-    th
-  };
+  // Last resort: stack far above the corridor with an index-based offset.
+  const fallbackY = midY - (NODE_H / 2 + th / 2 + 18) - 48 - index * (th + LABEL_PAD + 4);
+  const box = { x: midX - tw / 2, y: fallbackY - th / 2, w: tw, h: th };
+  return { x: midX, y: fallbackY, tw, th, box };
+}
+
+/**
+ * Iteratively nudge overlapping labels until clear (or max passes).
+ * @param {Array<{x:number,y:number,tw:number,th:number,box:object}>} placements
+ * @param {Array<{x:number,y:number,w:number,h:number}>} nodeBoxes
+ */
+export function resolveLabelCollisions(placements, nodeBoxes) {
+  const maxPasses = 24;
+  for (let pass = 0; pass < maxPasses; pass += 1) {
+    let moved = false;
+    for (let i = 0; i < placements.length; i += 1) {
+      for (let j = i + 1; j < placements.length; j += 1) {
+        const a = placements[i];
+        const b = placements[j];
+        if (!boxesOverlap(a.box, b.box, LABEL_PAD)) continue;
+        const shift = (a.th + b.th) / 2 + LABEL_PAD + 2;
+        // Nudge later label away from earlier one (prefer vertical separation).
+        const dy = b.box.y + b.box.h / 2 >= a.box.y + a.box.h / 2 ? shift : -shift;
+        b.y += dy;
+        b.box.y += dy;
+        moved = true;
+
+        // If that lands on a node, try an extra perpendicular push.
+        if (nodeBoxes.some((nb) => boxesOverlap(b.box, nb, NODE_PAD))) {
+          b.x += 18;
+          b.box.x += 18;
+          if (nodeBoxes.some((nb) => boxesOverlap(b.box, nb, NODE_PAD))) {
+            b.x -= 36;
+            b.box.x -= 36;
+          }
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  return placements;
 }
 
 /**
@@ -99,16 +186,11 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
     h: NODE_H
   }));
 
-  const maxX = Math.max(0, ...nodes.map((n) => n.position.x + NODE_W));
-  const maxY = Math.max(0, ...nodes.map((n) => n.position.y + NODE_H));
-  const width = Math.max(1240, maxX + 160);
-  const height = Math.max(620, maxY + 160);
-
-  const edges = (architecture.edges || [])
+  const edgeDefs = (architecture.edges || [])
     .map((edge, index) => {
       const from = byId.get(edge.from);
       const to = byId.get(edge.to);
-      if (!from || !to) return '';
+      if (!from || !to) return null;
 
       const x1 = from.position.x + NODE_W;
       const y1 = from.position.y + NODE_H / 2;
@@ -120,14 +202,67 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
       const midY = (y1 + y2) / 2;
       const label = String(edge.label || edge.protocol || '').trim();
       const path = `<path class="s2-arch-edge" d="M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}" fill="none" marker-end="url(#s2-arch-arrow)" />`;
-      if (!label) return path;
+      return { path, label, midX, midY, dx, dy, index };
+    })
+    .filter(Boolean);
 
-      const placed = placeEdgeLabel(midX, midY, dx, dy, label, nodeBoxes, index);
+  const placements = [];
+  const obstacleBoxes = [...nodeBoxes];
+
+  for (const edge of edgeDefs) {
+    if (!edge.label) continue;
+    const placed = placeEdgeLabel(
+      edge.midX,
+      edge.midY,
+      edge.dx,
+      edge.dy,
+      edge.label,
+      obstacleBoxes,
+      edge.index
+    );
+    placed._isLabel = true;
+    placed.box._isLabel = true;
+    placements.push(placed);
+    obstacleBoxes.push(placed.box);
+  }
+
+  resolveLabelCollisions(placements, nodeBoxes);
+
+  let labelIndex = 0;
+  const edges = edgeDefs
+    .map((edge) => {
+      if (!edge.label) return edge.path;
+      const placed = placements[labelIndex++];
       const bg = `<rect class="s2-arch-edge-label-bg" x="${placed.x - placed.tw / 2}" y="${placed.y - placed.th / 2}" width="${placed.tw}" height="${placed.th}" />`;
-      const text = `<text class="s2-arch-edge-label" text-anchor="middle" dominant-baseline="middle" x="${placed.x}" y="${placed.y}">${escapeHtml(label)}</text>`;
-      return `${path}${bg}${text}`;
+      const text = `<text class="s2-arch-edge-label" text-anchor="middle" dominant-baseline="middle" x="${placed.x}" y="${placed.y}">${escapeHtml(edge.label)}</text>`;
+      return `${edge.path}${bg}${text}`;
     })
     .join('');
+
+  const maxX = Math.max(
+    0,
+    ...nodes.map((n) => n.position.x + NODE_W),
+    ...placements.map((p) => p.box.x + p.box.w)
+  );
+  const maxY = Math.max(
+    0,
+    ...nodes.map((n) => n.position.y + NODE_H),
+    ...placements.map((p) => p.box.y + p.box.h)
+  );
+  const minX = Math.min(0, ...placements.map((p) => p.box.x));
+  const minY = Math.min(0, ...placements.map((p) => p.box.y));
+  const padLeft = minX < 0 ? Math.ceil(-minX) + 24 : 0;
+  const padTop = minY < 0 ? Math.ceil(-minY) + 24 : 0;
+  const width = Math.max(1240, maxX + 160 + padLeft);
+  const height = Math.max(620, maxY + 160 + padTop);
+
+  // If labels spilled into negative space, shift SVG content via a wrapping transform group.
+  const shiftGroupOpen = padLeft || padTop ? `<g transform="translate(${padLeft} ${padTop})">` : '';
+  const shiftGroupClose = padLeft || padTop ? '</g>' : '';
+  const nodeOffsetStyle =
+    padLeft || padTop
+      ? `width:${width}px;height:${height}px;transform:translate(${padLeft}px,${padTop}px)`
+      : `width:${width}px;height:${height}px`;
 
   const nodeHtml = nodes
     .map((node) =>
@@ -186,8 +321,8 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
       'div',
       { class: 's2-arch-canvas', role: 'img', 'aria-label': 'Interactive system architecture graph' },
       [
-        `<svg class="s2-arch-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true"><defs><marker id="s2-arch-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" class="s2-map-arrow"></path></marker></defs>${edges}</svg>`,
-        el('div', { class: 's2-arch-nodes', style: `width:${width}px;height:${height}px` }, nodeHtml)
+        `<svg class="s2-arch-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true"><defs><marker id="s2-arch-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" class="s2-map-arrow"></path></marker></defs>${shiftGroupOpen}${edges}${shiftGroupClose}</svg>`,
+        el('div', { class: 's2-arch-nodes', style: nodeOffsetStyle }, nodeHtml)
       ]
     ),
     el('div', { class: 's2-entity-grid' }, models || el('p', { class: 's2-empty' }, 'No data models yet.'))
