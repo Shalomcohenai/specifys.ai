@@ -4,26 +4,21 @@ import { readFileSync } from 'node:fs';
 
 const home = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
 
-test('homepage names the workspace surfaces and Agent Pack path', () => {
-  assert.match(home, /id="what-you-get"/);
-  assert.match(home, /One persistent Project Workspace/);
-  assert.match(home, /class="deliverable-card-title">Overview</);
-  assert.match(home, /class="deliverable-card-title">Requirements</);
-  assert.match(home, /class="deliverable-card-title">Architecture</);
-  assert.match(home, /class="deliverable-card-title">Dev Tasks</);
-  assert.match(home, /Structured REQ-### items agents can cite/);
-  assert.match(home, /class="deliverable-card-title">AI Project Chat</);
-  assert.match(home, /class="deliverable-card-title">Agent Pack</);
-  assert.match(home, /Agent Pack \+ Share Links/);
-  assert.match(home, /href="\/pages\/demo-spec\.html"/);
+test('homepage names the Spec 2.0 + Workspace cutover surfaces', () => {
+  assert.match(home, /id="home-v2-demo"/);
+  assert.match(home, /Try Spec 2\.0 Live/);
+  assert.match(home, /href="\/pages\/spec-v2\.html"/);
+  assert.match(home, /href="\/pages\/workspace\.html\?demo=1"/);
+  assert.match(home, /REQ-###/);
+  assert.match(home, /Agent Pack|AGENTS\.md/);
   assert.doesNotMatch(home, /each stage is a section/);
   assert.doesNotMatch(home, /You do not fill out a form first/);
 });
 
-test('creation flow introduces the deliverable before the chat', () => {
-  const hintAt = home.indexOf('id="lbDeliverableHint"');
-  const chatAt = home.indexOf('id="lbChatScroll"');
-  assert.ok(hintAt > 0);
-  assert.ok(chatAt > hintAt);
-  assert.match(home, /A spec is a PRD/);
+test('homepage introduces the interactive walkthrough before examples', () => {
+  const demoAt = home.indexOf('id="home-v2-demo"');
+  const examplesAt = home.indexOf('id="example-specs"');
+  assert.ok(demoAt > 0);
+  assert.ok(examplesAt > demoAt);
+  assert.match(home, /Interactive product walkthrough/);
 });

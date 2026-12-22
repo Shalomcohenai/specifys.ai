@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('homepage and spec viewer state an honest generation time', async ({ page, baseURL }) => {
   await page.goto(`${baseURL}/`);
-  await expect(page.locator('.value-number-value', { hasText: 'about 3 to 5 min' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Try Spec 2.0 Live' }).first()).toBeVisible();
   await expect(page.locator('body')).not.toContainText('8 to 10 min');
   await expect(page.locator('body')).not.toContainText('~4 min');
 
