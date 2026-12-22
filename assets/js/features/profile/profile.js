@@ -1,5 +1,6 @@
 // Profile page JavaScript - Firebase v9+ module
 // Import Firebase SDK
+import { getWorkspaceProgress } from '../spec-viewer/modules/workspace/WorkspaceState.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { 
             createUserWithEmailAndPassword, 
@@ -620,6 +621,26 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 
                 const canRename = item.type === 'new-spec' || item.type === 'old-spec';
                 const renameBtnHtml = canRename ? `<button type="button" class="workspace-item-rename-btn" data-spec-id="${item.id}" title="Edit name" aria-label="Edit spec name"><i class="fas fa-pencil-alt"></i></button>` : '';
+                const livingProgress = (item.type === 'new-spec' || item.type === 'app')
+                    ? getWorkspaceProgress(item.type === 'app' ? (item.linkedSpecs && item.linkedSpecs[0]) : item.id)
+                    : { percent: 0, lastUpdatedAt: null };
+                const lastUpdatedSource = livingProgress.lastUpdatedAt || item.updatedAt?.toDate?.() || item.updatedAt || item.createdAt?.toDate?.() || item.createdAt;
+                const lastUpdatedLabel = lastUpdatedSource
+                    ? new Date(lastUpdatedSource).toLocaleString()
+                    : 'Not updated yet';
+                const resumeUrl = item.viewUrl || '';
+                const livingMetaHtml = resumeUrl ? `
+                        <div class="workspace-item-living-meta">
+                            <div class="workspace-item-living-progress" aria-label="Task completion">
+                                <span class="workspace-item-living-progress__value">${Number(livingProgress.percent) || 0}% done</span>
+                                <div class="workspace-item-living-progress__bar" role="progressbar" aria-valuenow="${Number(livingProgress.percent) || 0}" aria-valuemin="0" aria-valuemax="100">
+                                    <span style="width:${Number(livingProgress.percent) || 0}%"></span>
+                                </div>
+                            </div>
+                            <small class="workspace-item-living-updated">Last updated: ${lastUpdatedLabel}</small>
+                            <a href="${resumeUrl}" class="workspace-resume-btn" data-workspace-resume="true">Resume</a>
+                        </div>
+                ` : '';
                 return `
                     <div class="workspace-item ${item.type}" data-item-id="${item.id}" data-item-type="${item.type}" data-tooltip="${getItemTooltip(item)}">
                         <button class="workspace-delete-btn" onclick="deleteWorkspaceItem('${item.id}', '${item.type}')" title="Delete this item">
@@ -639,6 +660,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                                 ${progressHTML}
                             </div>
                         </div>
+                        ${livingMetaHtml}
                         
                         <div class="workspace-item-footer">
                             <div class="workspace-item-dates">

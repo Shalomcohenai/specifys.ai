@@ -69,3 +69,103 @@ The following globals intentionally remain for classic inline handlers in `pages
 - `window.repairDiagram`
 - `window.generateMindMap`
 - `window.retryMindMap`
+- `window.workspaceHub`
+- `window.WORKSPACE_HEADER_HOOKS`
+
+## Workspace Hub Contracts (Sprint 2 Wave 1)
+
+### Header hooks (Workspace Architecture PR plug-in points)
+
+| Hook name | DOM | CustomEvent |
+|---|---|---|
+| `export-agent-pack` | `#workspaceExportAgentPackBtn` / `data-workspace-hook="export-agent-pack"` | `workspace:export-agent-pack` |
+| `share-link` | `#workspaceShareLinkBtn` / `data-workspace-hook="share-link"` | `workspace:share-link` |
+
+Constants: `WORKSPACE_HEADER_HOOKS.EXPORT_AGENT_PACK`, `WORKSPACE_HEADER_HOOKS.SHARE_LINK`,
+`WORKSPACE_HEADER_HOOKS.EXPORT_EVENT`, `WORKSPACE_HEADER_HOOKS.SHARE_EVENT`.
+
+### POST `/api/specs/:id/impact-preview`
+
+Request:
+
+```json
+{
+  "targetType": "requirement|section",
+  "targetId": "REQ-001|overview|architecture",
+  "proposedChange": {
+    "title": "string?",
+    "description": "string?",
+    "acceptanceCriteria": ["string"],
+    "content": "string?",
+    "instruction": "string?"
+  },
+  "context": {
+    "requirements": [],
+    "sectionKey": "string?"
+  }
+}
+```
+
+Success `200`:
+
+```json
+{
+  "ok": true,
+  "preview": {
+    "summary": "string",
+    "impacts": [
+      {
+        "artifact": "requirement|task|architecture|overview|technical|design|prompts",
+        "id": "string?",
+        "changeType": "modify|add|remove|risk",
+        "detail": "string"
+      }
+    ],
+    "riskLevel": "low|medium|high",
+    "suggestedFollowUps": ["string"]
+  }
+}
+```
+
+`404` / unavailable → client shows local heuristic preview (`fallback: true`) and does not block editing.
+
+### POST `/api/specs/:id/refine-section`
+
+Request:
+
+```json
+{
+  "targetType": "requirement|section",
+  "targetId": "string",
+  "instruction": "string",
+  "current": {
+    "title": "string?",
+    "description": "string?",
+    "acceptanceCriteria": ["string"],
+    "content": "string?",
+    "status": "string?",
+    "priority": "string?"
+  },
+  "applyMode": "preview|apply"
+}
+```
+
+Success `200`:
+
+```json
+{
+  "ok": true,
+  "refined": {
+    "title": "string?",
+    "description": "string?",
+    "acceptanceCriteria": ["string"],
+    "content": "string?",
+    "status": "string?",
+    "priority": "string?"
+  },
+  "impactPreview": { "summary": "string", "impacts": [], "riskLevel": "low|medium|high" },
+  "applied": false
+}
+```
+
+`404` / unavailable → client uses local refine fallback and still opens Change Impact Preview.

@@ -4,6 +4,9 @@
  */
 export const SPEC_SCROLL_ORDER = [
   'overview',
+  'requirements',
+  'tasks',
+  'history',
   'technical',
   'mindmap',
   'market',
