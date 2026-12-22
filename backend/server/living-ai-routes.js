@@ -15,7 +15,11 @@ const { createError, ERROR_CODES } = require('./error-handler');
 const { logger } = require('./logger');
 const {
   createLivingAiRefinementService,
-  isSectionKey
+  isSectionKey,
+  normalizeImpactPreviewRequest,
+  normalizeRefineSectionRequest,
+  buildUiImpactPreviewAlias,
+  buildUiRefinedAlias
 } = require('./living-ai-refinement-service');
 
 function defaultAuthMiddleware(req, res, next) {
@@ -70,7 +74,8 @@ function createLivingAiRouter(deps) {
 
 /**
  * POST /api/specs/:id/impact-preview
- * Body: { sectionKey, requirementId?, instruction, currentSpec? }
+ * Accepts legacy shape OR PR #77 UI shape (targetType / proposedChange / context).
+ * Response includes both engine fields and UI aliases (`ok`, `preview`).
  */
 router.post('/:id/impact-preview', auth, async (req, res, next) => {
   const requestId = req.requestId || `impact-preview-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -82,21 +87,21 @@ router.post('/:id/impact-preview', auth, async (req, res, next) => {
       return next(createError('OpenAI not configured', ERROR_CODES.EXTERNAL_SERVICE_ERROR, 503, { requestId }));
     }
 
-    const sectionKey = req.body?.sectionKey;
-    const instruction = req.body?.instruction;
-    const requirementId =
-      typeof req.body?.requirementId === 'string' && req.body.requirementId.trim()
-        ? req.body.requirementId.trim()
-        : undefined;
-    const currentSpec =
-      req.body?.currentSpec && typeof req.body.currentSpec === 'object'
-        ? req.body.currentSpec
-        : undefined;
+    const normalized = normalizeImpactPreviewRequest(req.body || {});
+    const {
+      sectionKey,
+      requirementId,
+      instruction,
+      currentSpec,
+      proposedChange,
+      contextRequirements,
+      sourceShape
+    } = normalized;
 
     if (!sectionKey || !isSectionKey(sectionKey)) {
       return next(
         createError(
-          'sectionKey is required and must be a valid spec section',
+          'sectionKey is required and must be a valid spec section (or provide targetType/targetId)',
           ERROR_CODES.VALIDATION_ERROR,
           400,
           { requestId }
@@ -113,13 +118,28 @@ router.post('/:id/impact-preview', auth, async (req, res, next) => {
       sectionKey,
       requirementId,
       instruction,
-      currentSpec
+      currentSpec,
+      proposedChange,
+      contextRequirements,
+      // Legacy clients still get a hard 400 when requirementId is unknown and no UI context.
+      requireExistingRequirement: sourceShape === 'legacy'
     });
 
-    logger.info({ requestId, specId, userId, sectionKey }, '[living-ai] POST /impact-preview - Success');
+    const uiPreview = buildUiImpactPreviewAlias(preview);
+
+    logger.info(
+      { requestId, specId, userId, sectionKey, sourceShape },
+      '[living-ai] POST /impact-preview - Success'
+    );
     res.json({
       success: true,
-      ...preview,
+      ok: true,
+      summary: preview.summary,
+      proposedContent: preview.proposedContent,
+      affectedSections: preview.affectedSections,
+      affectedTasks: preview.affectedTasks,
+      warnings: preview.warnings,
+      preview: uiPreview,
       requestId
     });
   } catch (error) {
@@ -130,7 +150,8 @@ router.post('/:id/impact-preview', auth, async (req, res, next) => {
 
 /**
  * POST /api/specs/:id/refine-section
- * Body: { sectionKey, requirementId?, instruction?, proposedContent?, label? }
+ * Accepts legacy shape OR PR #77 UI shape (targetType / current / applyMode).
+ * applyMode=preview → AI only, no Firestore mutation / no version snapshot.
  */
 router.post('/:id/refine-section', auth, async (req, res, next) => {
   const requestId = req.requestId || `refine-section-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -138,23 +159,22 @@ router.post('/:id/refine-section', auth, async (req, res, next) => {
   const userId = req.user.uid;
 
   try {
-    const sectionKey = req.body?.sectionKey;
-    const instruction = req.body?.instruction;
-    const proposedContent =
-      req.body?.proposedContent !== undefined ? req.body.proposedContent : undefined;
-    const requirementId =
-      typeof req.body?.requirementId === 'string' && req.body.requirementId.trim()
-        ? req.body.requirementId.trim()
-        : undefined;
-    const label =
-      typeof req.body?.label === 'string' && req.body.label.trim()
-        ? req.body.label.trim()
-        : undefined;
+    const normalized = normalizeRefineSectionRequest(req.body || {});
+    const {
+      sectionKey,
+      requirementId,
+      instruction,
+      proposedContent,
+      label,
+      current,
+      applyMode,
+      sourceShape
+    } = normalized;
 
     if (!sectionKey || !isSectionKey(sectionKey)) {
       return next(
         createError(
-          'sectionKey is required and must be a valid spec section',
+          'sectionKey is required and must be a valid spec section (or provide targetType/targetId)',
           ERROR_CODES.VALIDATION_ERROR,
           400,
           { requestId }
@@ -174,20 +194,46 @@ router.post('/:id/refine-section', auth, async (req, res, next) => {
       requirementId,
       instruction,
       proposedContent,
-      label
+      label,
+      current,
+      applyMode
     });
 
+    const applied = applyMode !== 'preview' && result.applied !== false;
+    const refined = buildUiRefinedAlias(result.appliedContent, current);
+    const impactPreview = result.summary
+      ? {
+          summary: result.summary,
+          impacts: [],
+          riskLevel: 'low',
+          suggestedFollowUps: []
+        }
+      : null;
+
     logger.info(
-      { requestId, specId, userId, sectionKey, versionId: result.version?.id },
+      {
+        requestId,
+        specId,
+        userId,
+        sectionKey,
+        applyMode,
+        applied,
+        sourceShape,
+        versionId: result.version?.id || null
+      },
       '[living-ai] POST /refine-section - Success'
     );
     res.json({
       success: true,
+      ok: true,
+      applied,
       sectionKey: result.sectionKey,
       requirementId: result.requirementId,
       version: result.version,
       summary: result.summary,
       appliedContent: result.appliedContent,
+      refined,
+      impactPreview,
       requestId
     });
   } catch (error) {

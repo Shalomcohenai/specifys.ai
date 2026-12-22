@@ -17,7 +17,11 @@ const {
   buildWorkspaceContext,
   buildProjectAwareInstructions,
   parseChatResponseWithActions,
-  normalizeSuggestedActions
+  normalizeSuggestedActions,
+  normalizeImpactPreviewRequest,
+  normalizeRefineSectionRequest,
+  buildUiImpactPreviewAlias,
+  buildUiRefinedAlias
 } = require('./living-ai-refinement-service');
 
 describe('living-ai helpers', () => {
@@ -123,6 +127,92 @@ describe('living-ai helpers', () => {
     ]);
     assert.equal(actions.length, 1);
     assert.equal(actions[0].type, 'update_section');
+  });
+
+  test('normalizeImpactPreviewRequest maps PR #77 UI payload', () => {
+    const n = normalizeImpactPreviewRequest({
+      targetType: 'requirement',
+      targetId: 'REQ-001',
+      proposedChange: {
+        title: 'SLA lite',
+        description: 'Track first response',
+        acceptanceCriteria: ['Timer starts on open']
+      },
+      context: { sectionKey: 'overview', requirements: [{ id: 'REQ-001', title: 'SLA lite' }] }
+    });
+    assert.equal(n.sourceShape, 'ui');
+    assert.equal(n.sectionKey, 'overview');
+    assert.equal(n.requirementId, 'REQ-001');
+    assert.equal(n.instruction, 'Track first response');
+    assert.equal(n.contextRequirements.length, 1);
+  });
+
+  test('normalizeImpactPreviewRequest uses targetId as sectionKey for section target', () => {
+    const n = normalizeImpactPreviewRequest({
+      targetType: 'section',
+      targetId: 'architecture',
+      proposedChange: { instruction: 'Clarify boundaries' }
+    });
+    assert.equal(n.sectionKey, 'architecture');
+    assert.equal(n.requirementId, undefined);
+    assert.equal(n.instruction, 'Clarify boundaries');
+  });
+
+  test('normalizeImpactPreviewRequest preserves legacy shape', () => {
+    const n = normalizeImpactPreviewRequest({
+      sectionKey: 'technical',
+      requirementId: 'r1',
+      instruction: 'Improve stack clarity'
+    });
+    assert.equal(n.sourceShape, 'legacy');
+    assert.equal(n.sectionKey, 'technical');
+    assert.equal(n.requirementId, 'r1');
+    assert.equal(n.instruction, 'Improve stack clarity');
+  });
+
+  test('normalizeRefineSectionRequest maps UI preview/apply modes', () => {
+    const preview = normalizeRefineSectionRequest({
+      targetType: 'requirement',
+      targetId: 'REQ-002',
+      instruction: 'Tighten wording',
+      current: { title: 'Inbox', description: 'Shared inbox' },
+      applyMode: 'preview'
+    });
+    assert.equal(preview.sourceShape, 'ui');
+    assert.equal(preview.applyMode, 'preview');
+    assert.equal(preview.sectionKey, 'overview');
+    assert.equal(preview.requirementId, 'REQ-002');
+    assert.equal(preview.current.title, 'Inbox');
+
+    const apply = normalizeRefineSectionRequest({
+      targetType: 'section',
+      targetId: 'design',
+      instruction: 'Add tokens',
+      applyMode: 'apply'
+    });
+    assert.equal(apply.applyMode, 'apply');
+    assert.equal(apply.sectionKey, 'design');
+  });
+
+  test('buildUiImpactPreviewAlias maps sections/tasks/warnings', () => {
+    const alias = buildUiImpactPreviewAlias({
+      summary: 'Ripple effects',
+      affectedSections: ['overview', 'architecture'],
+      affectedTasks: [{ title: 'Update README', reason: 'Overview changed' }],
+      warnings: ['Market may drift']
+    });
+    assert.equal(alias.summary, 'Ripple effects');
+    assert.equal(alias.riskLevel, 'medium');
+    assert.deepEqual(alias.suggestedFollowUps, ['Market may drift']);
+    assert.ok(alias.impacts.some((i) => i.artifact === 'overview' && i.changeType === 'modify'));
+    assert.ok(alias.impacts.some((i) => i.artifact === 'task' && i.changeType === 'risk'));
+  });
+
+  test('buildUiRefinedAlias wraps string content and preserves objects', () => {
+    assert.deepEqual(buildUiRefinedAlias('plain text'), { content: 'plain text', title: undefined, description: undefined, acceptanceCriteria: undefined, status: undefined, priority: undefined });
+    const obj = buildUiRefinedAlias({ title: 'T', description: 'D', acceptanceCriteria: ['a'] });
+    assert.equal(obj.title, 'T');
+    assert.deepEqual(obj.acceptanceCriteria, ['a']);
   });
 });
 
@@ -512,6 +602,67 @@ describe('LivingAiRefinementService ownership + versions', () => {
       instruction: 'x'
     });
     assert.equal(preview.summary, 'ok');
+  });
+
+  test('impactPreview accepts UI proposedChange for client-only requirement ids', async () => {
+    const preview = await service.impactPreview({
+      specId: 'spec1',
+      userId: 'user-a',
+      sectionKey: 'overview',
+      requirementId: 'REQ-001',
+      instruction: 'Track first response',
+      proposedChange: {
+        title: 'SLA lite',
+        description: 'Track first response',
+        acceptanceCriteria: ['Timer starts on open']
+      },
+      contextRequirements: [{ id: 'REQ-001', title: 'SLA lite' }]
+    });
+    assert.equal(preview.summary, 'Tighten overview wording');
+    assert.equal(mock.db._specs.get('spec1').overview, 'Old overview');
+  });
+
+  test('refineSection applyMode=preview does not mutate Firestore or write snapshots', async () => {
+    service.openaiStorage.createJsonResponse = async () => ({
+      proposedContent: {
+        title: 'Macros',
+        description: 'Reusable replies',
+        acceptanceCriteria: ['Can insert macro']
+      },
+      summary: 'Refined requirement'
+    });
+    const beforeOverview = mock.db._specs.get('spec1').overview;
+    const beforeVersions = mock.db._versions.size;
+
+    const result = await service.refineSection({
+      specId: 'spec1',
+      userId: 'user-a',
+      sectionKey: 'overview',
+      requirementId: 'REQ-009',
+      instruction: 'Tighten macros wording',
+      current: { title: 'Macros', description: 'Saved replies' },
+      applyMode: 'preview'
+    });
+
+    assert.equal(result.applied, false);
+    assert.equal(result.version, null);
+    assert.equal(result.appliedContent.title, 'Macros');
+    assert.equal(mock.db._specs.get('spec1').overview, beforeOverview);
+    assert.equal(mock.db._versions.size, beforeVersions);
+  });
+
+  test('refineSection applyMode=apply mutates and snapshots', async () => {
+    const result = await service.refineSection({
+      specId: 'spec1',
+      userId: 'user-a',
+      sectionKey: 'overview',
+      proposedContent: 'Applied overview',
+      applyMode: 'apply',
+      label: 'ui-apply'
+    });
+    assert.equal(result.applied, true);
+    assert.ok(result.version.id);
+    assert.equal(mock.db._specs.get('spec1').overview, 'Applied overview');
   });
 });
 

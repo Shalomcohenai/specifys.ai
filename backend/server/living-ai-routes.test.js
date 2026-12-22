@@ -24,7 +24,9 @@ function authStub(req, res, next) {
 }
 
 function createMockService() {
-  return {
+  const calls = { impactPreview: [], refineSection: [] };
+  const service = {
+    _calls: calls,
     async verifySpecOwnership(specId, userId) {
       if (specId === 'missing') {
         const err = new Error('Spec not found');
@@ -39,22 +41,42 @@ function createMockService() {
       return { id: specId, data: { userId, overview: 'O', technical: 'T' } };
     },
     async impactPreview(opts) {
+      calls.impactPreview.push(opts);
       return {
         summary: 'preview',
-        proposedContent: 'new',
+        proposedContent: opts.proposedChange?.content || 'new',
         affectedSections: [opts.sectionKey],
-        affectedTasks: [],
-        warnings: []
+        affectedTasks: [{ title: 'Retarget tasks', reason: 'Requirement changed' }],
+        warnings: opts.instruction?.includes('risk') ? ['Needs review'] : []
       };
     },
     async refineSection(opts) {
+      calls.refineSection.push(opts);
+      const previewOnly = opts.applyMode === 'preview' || opts.dryRun === true;
       return {
         success: true,
         sectionKey: opts.sectionKey,
         requirementId: opts.requirementId || null,
-        version: { id: 'ver_1', timestamp: new Date().toISOString(), actor: opts.userId, label: 'x', sectionKey: opts.sectionKey },
-        summary: null,
-        appliedContent: opts.proposedContent || 'ai'
+        version: previewOnly
+          ? null
+          : {
+              id: 'ver_1',
+              timestamp: new Date().toISOString(),
+              actor: opts.userId,
+              label: 'x',
+              sectionKey: opts.sectionKey
+            },
+        summary: 'Refined',
+        appliedContent:
+          opts.proposedContent ||
+          (opts.current
+            ? {
+                title: opts.current.title || 'Refined',
+                description: `${opts.current.description || ''} (refined)`,
+                acceptanceCriteria: opts.current.acceptanceCriteria || []
+              }
+            : 'ai'),
+        applied: !previewOnly
       };
     },
     async listVersions() {
@@ -82,6 +104,7 @@ function createMockService() {
       };
     }
   };
+  return service;
 }
 
 function startApp(livingAi, openaiConfigured = true) {
@@ -171,7 +194,7 @@ describe('living-ai-routes HTTP contracts', () => {
     }
   });
 
-  test('POST impact-preview 400 without sectionKey/instruction; 200 happy path', async () => {
+  test('POST impact-preview 400 without sectionKey/instruction; 200 happy path (legacy)', async () => {
     try {
       const bad = await request(app.base, 'POST', '/api/specs/spec1/impact-preview', {
         body: { instruction: 'x' }
@@ -181,6 +204,7 @@ describe('living-ai-routes HTTP contracts', () => {
       const bad2 = await request(app.base, 'POST', '/api/specs/spec1/impact-preview', {
         body: { sectionKey: 'overview' }
       });
+      // UI default instruction kicks in only for proposedChange shape; legacy empty instruction → 400
       assert.equal(bad2.status, 400);
 
       const ok = await request(app.base, 'POST', '/api/specs/spec1/impact-preview', {
@@ -188,17 +212,56 @@ describe('living-ai-routes HTTP contracts', () => {
       });
       assert.equal(ok.status, 200);
       assert.equal(ok.json.success, true);
+      assert.equal(ok.json.ok, true);
       assert.equal(ok.json.summary, 'preview');
       assert.equal(ok.json.proposedContent, 'new');
       assert.ok(Array.isArray(ok.json.affectedSections));
       assert.ok(Array.isArray(ok.json.affectedTasks));
       assert.ok(Array.isArray(ok.json.warnings));
+      assert.equal(ok.json.preview.summary, 'preview');
+      assert.equal(ok.json.preview.riskLevel, 'low');
+      assert.ok(Array.isArray(ok.json.preview.impacts));
     } finally {
       await app.close();
     }
   });
 
-  test('POST refine-section applies proposedContent', async () => {
+  test('POST impact-preview accepts PR #77 UI payload and returns preview alias', async () => {
+    try {
+      const ok = await request(app.base, 'POST', '/api/specs/spec1/impact-preview', {
+        body: {
+          targetType: 'requirement',
+          targetId: 'REQ-001',
+          proposedChange: {
+            title: 'SLA lite',
+            description: 'Track first response with risk',
+            acceptanceCriteria: ['Timer starts on open']
+          },
+          context: {
+            sectionKey: 'overview',
+            requirements: [{ id: 'REQ-001', title: 'SLA lite' }]
+          }
+        }
+      });
+      assert.equal(ok.status, 200);
+      assert.equal(ok.json.ok, true);
+      assert.equal(ok.json.success, true);
+      assert.equal(ok.json.preview.riskLevel, 'medium');
+      assert.deepEqual(ok.json.preview.suggestedFollowUps, ['Needs review']);
+      assert.ok(ok.json.preview.impacts.some((i) => i.artifact === 'overview'));
+      assert.ok(ok.json.preview.impacts.some((i) => i.artifact === 'task'));
+
+      const call = livingAi._calls.impactPreview[0];
+      assert.equal(call.sectionKey, 'overview');
+      assert.equal(call.requirementId, 'REQ-001');
+      assert.match(call.instruction, /Track first response/);
+      assert.equal(call.proposedChange.title, 'SLA lite');
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('POST refine-section applies proposedContent (legacy) with aliases', async () => {
     try {
       const ok = await request(app.base, 'POST', '/api/specs/spec1/refine-section', {
         body: {
@@ -209,8 +272,65 @@ describe('living-ai-routes HTTP contracts', () => {
       });
       assert.equal(ok.status, 200);
       assert.equal(ok.json.success, true);
+      assert.equal(ok.json.ok, true);
+      assert.equal(ok.json.applied, true);
       assert.equal(ok.json.version.id, 'ver_1');
       assert.equal(ok.json.appliedContent, 'Updated');
+      assert.equal(ok.json.refined.content, 'Updated');
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('POST refine-section PR #77 applyMode=preview returns applied:false and no version', async () => {
+    try {
+      const ok = await request(app.base, 'POST', '/api/specs/spec1/refine-section', {
+        body: {
+          targetType: 'requirement',
+          targetId: 'REQ-001',
+          instruction: 'Tighten wording',
+          current: {
+            title: 'SLA lite',
+            description: 'Track first response',
+            acceptanceCriteria: ['Timer starts']
+          },
+          applyMode: 'preview'
+        }
+      });
+      assert.equal(ok.status, 200);
+      assert.equal(ok.json.ok, true);
+      assert.equal(ok.json.applied, false);
+      assert.equal(ok.json.version, null);
+      assert.equal(ok.json.refined.title, 'SLA lite');
+      assert.match(ok.json.refined.description, /refined/);
+      assert.ok(ok.json.impactPreview === null || typeof ok.json.impactPreview === 'object');
+
+      const call = livingAi._calls.refineSection[0];
+      assert.equal(call.applyMode, 'preview');
+      assert.equal(call.requirementId, 'REQ-001');
+      assert.equal(call.sectionKey, 'overview');
+    } finally {
+      await app.close();
+    }
+  });
+
+  test('POST refine-section PR #77 applyMode=apply returns applied:true with version', async () => {
+    try {
+      const ok = await request(app.base, 'POST', '/api/specs/spec1/refine-section', {
+        body: {
+          targetType: 'section',
+          targetId: 'architecture',
+          instruction: 'Clarify boundaries',
+          current: { content: 'Old arch' },
+          applyMode: 'apply'
+        }
+      });
+      assert.equal(ok.status, 200);
+      assert.equal(ok.json.ok, true);
+      assert.equal(ok.json.applied, true);
+      assert.equal(ok.json.version.id, 'ver_1');
+      assert.equal(ok.json.sectionKey, 'architecture');
+      assert.ok(ok.json.refined);
     } finally {
       await app.close();
     }

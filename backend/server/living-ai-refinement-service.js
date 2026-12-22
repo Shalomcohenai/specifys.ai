@@ -374,6 +374,241 @@ function findRequirement(specData, requirementId) {
   return reqs.find((r) => r.id === requirementId) || null;
 }
 
+/**
+ * Normalize impact-preview body: accept legacy shape OR PR #77 UI shape.
+ * @param {object} body
+ * @returns {{
+ *   sectionKey: string|null,
+ *   requirementId: string|undefined,
+ *   instruction: string,
+ *   currentSpec: object|undefined,
+ *   proposedChange: object|null,
+ *   contextRequirements: Array|null,
+ *   sourceShape: 'legacy'|'ui'
+ * }}
+ */
+function normalizeImpactPreviewRequest(body = {}) {
+  const hasUiShape =
+    body &&
+    (body.targetType === 'requirement' ||
+      body.targetType === 'section' ||
+      (body.proposedChange && typeof body.proposedChange === 'object'));
+
+  if (hasUiShape) {
+    const targetType = body.targetType === 'section' ? 'section' : 'requirement';
+    const targetId =
+      body.targetId != null && String(body.targetId).trim()
+        ? String(body.targetId).trim()
+        : '';
+    const context = body.context && typeof body.context === 'object' ? body.context : {};
+    const proposedChange =
+      body.proposedChange && typeof body.proposedChange === 'object' ? body.proposedChange : {};
+
+    const contextSection =
+      typeof context.sectionKey === 'string' && context.sectionKey.trim()
+        ? context.sectionKey.trim()
+        : null;
+    const sectionKey =
+      contextSection ||
+      (targetType === 'section' ? targetId || 'overview' : 'overview');
+
+    const requirementId =
+      targetType === 'requirement' && targetId ? targetId : undefined;
+
+    const instruction =
+      (typeof proposedChange.instruction === 'string' && proposedChange.instruction.trim()) ||
+      (typeof proposedChange.description === 'string' && proposedChange.description.trim()) ||
+      (typeof proposedChange.content === 'string' && proposedChange.content.trim()) ||
+      (typeof body.instruction === 'string' && body.instruction.trim()) ||
+      'Evaluate impact of proposed change';
+
+    return {
+      sectionKey,
+      requirementId,
+      instruction,
+      currentSpec:
+        body.currentSpec && typeof body.currentSpec === 'object' ? body.currentSpec : undefined,
+      proposedChange,
+      contextRequirements: Array.isArray(context.requirements) ? context.requirements : null,
+      sourceShape: 'ui'
+    };
+  }
+
+  const requirementId =
+    typeof body.requirementId === 'string' && body.requirementId.trim()
+      ? body.requirementId.trim()
+      : undefined;
+
+  return {
+    sectionKey: typeof body.sectionKey === 'string' ? body.sectionKey.trim() : null,
+    requirementId,
+    instruction: typeof body.instruction === 'string' ? body.instruction : '',
+    currentSpec:
+      body.currentSpec && typeof body.currentSpec === 'object' ? body.currentSpec : undefined,
+    proposedChange: null,
+    contextRequirements: null,
+    sourceShape: 'legacy'
+  };
+}
+
+/**
+ * Normalize refine-section body: accept legacy shape OR PR #77 UI shape.
+ * @param {object} body
+ * @returns {object}
+ */
+function normalizeRefineSectionRequest(body = {}) {
+  const hasUiShape =
+    body &&
+    (body.targetType === 'requirement' ||
+      body.targetType === 'section' ||
+      body.applyMode === 'preview' ||
+      body.applyMode === 'apply' ||
+      (body.current && typeof body.current === 'object' && !body.sectionKey));
+
+  const applyMode = body.applyMode === 'preview' ? 'preview' : 'apply';
+
+  if (hasUiShape && (body.targetType || body.targetId || body.current || body.applyMode)) {
+    const targetType = body.targetType === 'section' ? 'section' : 'requirement';
+    const targetId =
+      body.targetId != null && String(body.targetId).trim()
+        ? String(body.targetId).trim()
+        : '';
+
+    // Prefer explicit sectionKey when also provided (dual-shape clients).
+    let sectionKey =
+      typeof body.sectionKey === 'string' && body.sectionKey.trim()
+        ? body.sectionKey.trim()
+        : null;
+    if (!sectionKey) {
+      sectionKey = targetType === 'section' ? targetId || 'overview' : 'overview';
+    }
+
+    let requirementId =
+      typeof body.requirementId === 'string' && body.requirementId.trim()
+        ? body.requirementId.trim()
+        : undefined;
+    if (!requirementId && targetType === 'requirement' && targetId) {
+      requirementId = targetId;
+    }
+
+    const current = body.current && typeof body.current === 'object' ? body.current : null;
+    let proposedContent =
+      body.proposedContent !== undefined ? body.proposedContent : undefined;
+    // When UI sends `current` without proposedContent, treat current as the live content hint
+    // for the model (not auto-applied unless applyMode=apply with proposedContent).
+
+    return {
+      sectionKey,
+      requirementId,
+      instruction: typeof body.instruction === 'string' ? body.instruction : '',
+      proposedContent,
+      label:
+        typeof body.label === 'string' && body.label.trim() ? body.label.trim() : undefined,
+      current,
+      applyMode,
+      sourceShape: 'ui'
+    };
+  }
+
+  return {
+    sectionKey: typeof body.sectionKey === 'string' ? body.sectionKey.trim() : null,
+    requirementId:
+      typeof body.requirementId === 'string' && body.requirementId.trim()
+        ? body.requirementId.trim()
+        : undefined,
+    instruction: typeof body.instruction === 'string' ? body.instruction : '',
+    proposedContent: body.proposedContent !== undefined ? body.proposedContent : undefined,
+    label: typeof body.label === 'string' && body.label.trim() ? body.label.trim() : undefined,
+    current: null,
+    applyMode,
+    sourceShape: 'legacy'
+  };
+}
+
+/**
+ * Build PR #77 UI-compatible preview alias from engine impact result.
+ * @param {{ summary: string, affectedSections: string[], affectedTasks: Array<{title:string,reason:string}>, warnings: string[] }} preview
+ * @returns {{ summary: string, impacts: Array<object>, riskLevel: string, suggestedFollowUps: string[] }}
+ */
+function buildUiImpactPreviewAlias(preview) {
+  const summary = String(preview?.summary || '').trim();
+  const warnings = Array.isArray(preview?.warnings) ? preview.warnings.map(String) : [];
+  const impacts = [];
+
+  for (const section of Array.isArray(preview?.affectedSections) ? preview.affectedSections : []) {
+    const artifact = String(section);
+    impacts.push({
+      artifact,
+      id: artifact,
+      changeType: 'modify',
+      detail: `Section "${artifact}" is likely affected by this change.`
+    });
+  }
+
+  for (const task of Array.isArray(preview?.affectedTasks) ? preview.affectedTasks : []) {
+    if (!task) continue;
+    impacts.push({
+      artifact: 'task',
+      id: undefined,
+      changeType: 'risk',
+      detail: `${task.title || 'Task'}: ${task.reason || 'May need updates'}`.trim()
+    });
+  }
+
+  for (const warning of warnings) {
+    impacts.push({
+      artifact: 'requirement',
+      changeType: 'risk',
+      detail: warning
+    });
+  }
+
+  return {
+    summary,
+    impacts,
+    riskLevel: warnings.length > 0 ? 'medium' : 'low',
+    suggestedFollowUps: warnings
+  };
+}
+
+/**
+ * Normalize appliedContent into PR #77 `refined` object shape.
+ * @param {*} appliedContent
+ * @param {object|null} [current]
+ * @returns {object}
+ */
+function buildUiRefinedAlias(appliedContent, current = null) {
+  if (appliedContent && typeof appliedContent === 'object' && !Array.isArray(appliedContent)) {
+    return {
+      title: appliedContent.title,
+      description: appliedContent.description,
+      acceptanceCriteria: appliedContent.acceptanceCriteria,
+      content: appliedContent.content,
+      status: appliedContent.status,
+      priority: appliedContent.priority,
+      ...appliedContent
+    };
+  }
+
+  const content =
+    appliedContent == null
+      ? current?.content != null
+        ? current.content
+        : ''
+      : String(appliedContent);
+
+  return {
+    title: current?.title,
+    description: current?.description,
+    acceptanceCriteria: Array.isArray(current?.acceptanceCriteria)
+      ? current.acceptanceCriteria
+      : undefined,
+    content,
+    status: current?.status,
+    priority: current?.priority
+  };
+}
+
 function clampPayload(previousPayload) {
   try {
     const json = JSON.stringify(previousPayload);
@@ -624,6 +859,17 @@ class LivingAiRefinementService {
 
   /**
    * Change impact preview — does NOT mutate Firestore.
+   * @param {{
+   *   specId: string,
+   *   userId: string,
+   *   sectionKey: string,
+   *   requirementId?: string,
+   *   instruction: string,
+   *   currentSpec?: object,
+   *   proposedChange?: object|null,
+   *   contextRequirements?: Array|null,
+   *   requireExistingRequirement?: boolean
+   * }} opts
    */
   async impactPreview({
     specId,
@@ -631,7 +877,10 @@ class LivingAiRefinementService {
     sectionKey,
     requirementId,
     instruction,
-    currentSpec
+    currentSpec,
+    proposedChange = null,
+    contextRequirements = null,
+    requireExistingRequirement = false
   }) {
     this._validateSectionKey(sectionKey);
     this._validateInstruction(instruction);
@@ -641,21 +890,43 @@ class LivingAiRefinementService {
       currentSpec && typeof currentSpec === 'object' ? { ...owned, ...currentSpec } : owned;
 
     const sectionContent = getSectionContent(specData, sectionKey);
-    const requirement = requirementId ? findRequirement(specData, requirementId) : null;
+    let requirement = requirementId ? findRequirement(specData, requirementId) : null;
+
+    // UI Living Requirements may only exist client-side — allow proposedChange / context as fallback.
     if (requirementId && !requirement) {
-      const err = new Error(`requirementId not found: ${requirementId}`);
-      err.statusCode = 400;
-      err.code = 'VALIDATION_ERROR';
-      throw err;
+      if (requireExistingRequirement && !proposedChange && !contextRequirements) {
+        const err = new Error(`requirementId not found: ${requirementId}`);
+        err.statusCode = 400;
+        err.code = 'VALIDATION_ERROR';
+        throw err;
+      }
+      if (proposedChange && typeof proposedChange === 'object') {
+        requirement = normalizeRequirement({
+          id: requirementId,
+          title: proposedChange.title || requirementId,
+          description: proposedChange.description || proposedChange.content || ''
+        });
+      } else if (Array.isArray(contextRequirements)) {
+        const fromCtx = contextRequirements.find(
+          (r) => r && (r.id === requirementId || r.reqId === requirementId)
+        );
+        if (fromCtx) requirement = normalizeRequirement(fromCtx);
+      }
     }
+
+    const relatedFromContext = Array.isArray(contextRequirements)
+      ? contextRequirements.filter(Boolean).map(normalizeRequirement).slice(0, 30)
+      : null;
 
     const input = JSON.stringify({
       sectionKey,
       requirementId: requirementId || null,
       requirement: requirement || null,
+      proposedChange: proposedChange || null,
       instruction: instruction.trim(),
       currentSectionContent: truncateForContext(sectionContent, 12000),
-      relatedRequirements: extractRequirements(specData).slice(0, 30),
+      relatedRequirements:
+        relatedFromContext || extractRequirements(specData).slice(0, 30),
       tasks: extractTasks(specData).slice(0, 30),
       architectureSummary: truncateForContext(specData.architecture, 3000)
     });
@@ -689,6 +960,19 @@ class LivingAiRefinementService {
 
   /**
    * Apply a targeted section/requirement refinement with automatic version snapshot.
+   * When dryRun/applyMode==='preview', generates refined content without Firestore writes.
+   * @param {{
+   *   specId: string,
+   *   userId: string,
+   *   sectionKey: string,
+   *   requirementId?: string,
+   *   instruction?: string,
+   *   proposedContent?: *,
+   *   label?: string,
+   *   current?: object|null,
+   *   applyMode?: 'preview'|'apply',
+   *   dryRun?: boolean
+   * }} opts
    */
   async refineSection({
     specId,
@@ -697,9 +981,13 @@ class LivingAiRefinementService {
     requirementId,
     instruction,
     proposedContent,
-    label
+    label,
+    current = null,
+    applyMode = 'apply',
+    dryRun = false
   }) {
     this._validateSectionKey(sectionKey);
+    const previewOnly = dryRun === true || applyMode === 'preview';
     const hasProposed = proposedContent !== undefined && proposedContent !== null;
     const hasInstruction = typeof instruction === 'string' && instruction.trim();
     if (!hasProposed && !hasInstruction) {
@@ -710,14 +998,25 @@ class LivingAiRefinementService {
     }
     if (hasInstruction) this._validateInstruction(instruction);
 
-    const { data: specData } = await this.verifySpecOwnership(specId, userId);
+    const { data: owned } = await this.verifySpecOwnership(specId, userId);
+    const specData = owned;
     let contentToApply = hasProposed ? proposedContent : null;
     let summary = null;
 
     if (!hasProposed) {
-      const sectionContent = getSectionContent(specData, sectionKey);
-      const requirement = requirementId ? findRequirement(specData, requirementId) : null;
-      if (requirementId && !requirement) {
+      const sectionContent =
+        current && (current.content != null || current.description != null || current.title != null)
+          ? current
+          : getSectionContent(specData, sectionKey);
+      let requirement = requirementId ? findRequirement(specData, requirementId) : null;
+      if (requirementId && !requirement && current) {
+        requirement = normalizeRequirement({
+          id: requirementId,
+          title: current.title || requirementId,
+          description: current.description || current.content || ''
+        });
+      } else if (requirementId && !requirement && !previewOnly) {
+        // Applying a missing requirement id on apply mode without current → error
         const err = new Error(`requirementId not found: ${requirementId}`);
         err.statusCode = 400;
         err.code = 'VALIDATION_ERROR';
@@ -728,17 +1027,30 @@ class LivingAiRefinementService {
         schemaName: 'refine_section',
         schema: REFINE_SECTION_SCHEMA,
         instructions:
-          'You refine ONLY the specified section or requirement of a product specification. Return the full replacement content in proposedContent (string or object matching the section shape). Do not regenerate unrelated sections.',
+          'You refine ONLY the specified section or requirement of a product specification. Return the full replacement content in proposedContent (string or object matching the section shape). Prefer returning an object with title, description, acceptanceCriteria, content, status, priority when refining a requirement. Do not regenerate unrelated sections.',
         input: JSON.stringify({
           sectionKey,
           requirementId: requirementId || null,
           requirement: requirement || null,
+          current: current || null,
           instruction: instruction.trim(),
           currentSectionContent: truncateForContext(sectionContent, 12000)
         })
       });
       contentToApply = parsed.proposedContent;
       summary = String(parsed.summary || '').trim() || null;
+    }
+
+    if (previewOnly) {
+      return {
+        success: true,
+        sectionKey,
+        requirementId: requirementId || null,
+        version: null,
+        summary,
+        appliedContent: contentToApply,
+        applied: false
+      };
     }
 
     const previousPayload = await this._buildPreviousPayloadForSection(
@@ -764,7 +1076,8 @@ class LivingAiRefinementService {
       requirementId: requirementId || null,
       version: snapshot,
       summary,
-      appliedContent: contentToApply
+      appliedContent: contentToApply,
+      applied: true
     };
   }
 
@@ -925,8 +1238,10 @@ class LivingAiRefinementService {
 
     // Prefer updating the top-level requirements array when present.
     if (Array.isArray(specData.requirements)) {
+      let found = false;
       const requirements = specData.requirements.map((r) => {
         if (!r || r.id !== requirementId) return r;
+        found = true;
         if (contentToApply && typeof contentToApply === 'object') {
           return { ...r, ...contentToApply, id: requirementId };
         }
@@ -936,12 +1251,15 @@ class LivingAiRefinementService {
           id: requirementId
         };
       });
-      const found = requirements.some((r) => r && r.id === requirementId);
       if (!found) {
-        const err = new Error(`requirementId not found: ${requirementId}`);
-        err.statusCode = 400;
-        err.code = 'VALIDATION_ERROR';
-        throw err;
+        // Living Requirements may originate client-side — append on apply.
+        requirements.push(
+          normalizeRequirement(
+            contentToApply && typeof contentToApply === 'object'
+              ? { ...contentToApply, id: requirementId }
+              : { id: requirementId, title: requirementId, description: String(contentToApply || '') }
+          )
+        );
       }
       return { requirements };
     }
@@ -973,6 +1291,10 @@ module.exports = {
   normalizeSuggestedActions,
   getSectionContent,
   findRequirement,
+  normalizeImpactPreviewRequest,
+  normalizeRefineSectionRequest,
+  buildUiImpactPreviewAlias,
+  buildUiRefinedAlias,
   resolveAuxModel,
   resolveChatModel
 };
