@@ -383,6 +383,9 @@ const specsRoutes = require('./specs-routes');
 app.use('/api/specs', specsRoutes);
 logger.info({ type: 'route_mounted', path: '/api/specs' }, '[UNIFIED SERVER] ✅ Specs routes mounted');
 
+// Opt-in read-only share links (S2-WP4) — single-line mount; routes own their full paths
+app.use(require('./share-routes'));
+
 // MCP routes (API Key auth) - for MCP Server (Cursor / Claude Desktop)
 logger.info({ type: 'route_mount', path: '/api/mcp', route: 'mcpRoutes' }, '[UNIFIED SERVER] 📌 Mounting MCP routes');
 const { verifyApiKey } = require('./mcp-auth');

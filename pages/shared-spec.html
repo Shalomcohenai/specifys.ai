@@ -1,0 +1,31 @@
+---
+layout: default
+title: "Shared specification"
+description: "Read-only shared view of a Specifys.ai specification."
+permalink: /pages/shared-spec.html
+robots: noindex, nofollow
+page_class: shared-spec-page
+skip_firebase: true
+extra_css:
+  - /assets/css/pages/shared-spec.css
+custom_js_modules:
+  - /assets/js/features/workspace/shared-spec-viewer.js
+---
+
+<div class="shared-shell" data-shared-main>
+  <p class="shared-banner" data-shared-banner hidden>Read-only shared view</p>
+  <h1 class="shared-title" data-shared-title>Shared specification</h1>
+  <p class="shared-lede">Anyone with this link can view a sanitized, read-only copy of the spec.</p>
+
+  <div class="shared-loading" data-shared-loading role="status">Loading shared specification…</div>
+
+  <section class="shared-section" aria-labelledby="shared-overview-heading">
+    <h2 id="shared-overview-heading">Overview</h2>
+    <div data-shared-overview></div>
+  </section>
+
+  <section class="shared-section" aria-labelledby="shared-technical-heading">
+    <h2 id="shared-technical-heading">Technical</h2>
+    <div data-shared-technical></div>
+  </section>
+</div>
