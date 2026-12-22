@@ -46,6 +46,8 @@ function buildStaticUrls(baseUrl, today) {
         { loc: `${baseUrl}/pages/glossary/`, source: 'pages/glossary/index.html', priority: '0.85', changefreq: 'monthly' },
         { loc: `${baseUrl}/pages/example-specs.html`, source: 'pages/example-specs.html', priority: '0.85', changefreq: 'weekly' },
         { loc: `${baseUrl}/pages/mcp.html`, source: 'pages/mcp.html', priority: '0.8', changefreq: 'monthly' },
+        { loc: `${baseUrl}/pages/integrations/cursor-mcp.html`, source: 'pages/integrations/cursor-mcp.html', priority: '0.85', changefreq: 'monthly' },
+        { loc: `${baseUrl}/pages/integrations/claude-code-mcp.html`, source: 'pages/integrations/claude-code-mcp.html', priority: '0.85', changefreq: 'monthly' },
         { loc: `${baseUrl}/tools/map/vibe-coding-tools-map.html`, source: 'tools/map/vibe-coding-tools-map.html', priority: '0.95', changefreq: 'weekly' }
     ];
 

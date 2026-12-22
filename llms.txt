@@ -25,6 +25,8 @@ Primary entity for retrieval: **AI Specification Workspace** (Specifys.ai).
 - [Pricing](https://www.specifys-ai.com/pages/pricing.html)
 - [Tool Finder](https://www.specifys-ai.com/pages/ToolPicker.html)
 - [MCP Integration](https://www.specifys-ai.com/pages/mcp.html)
+- [Cursor × Remote MCP](https://www.specifys-ai.com/pages/integrations/cursor-mcp.html)
+- [Claude Code × Remote MCP](https://www.specifys-ai.com/pages/integrations/claude-code-mcp.html)
 - [Integrations hub](https://www.specifys-ai.com/pages/integrations.html)
 - [Blog](https://www.specifys-ai.com/blog/)
 - [Academy](https://www.specifys-ai.com/academy.html)
@@ -58,6 +60,8 @@ Primary entity for retrieval: **AI Specification Workspace** (Specifys.ai).
 
 - [Demo Spec](https://www.specifys-ai.com/pages/demo-spec.html) - Public demo output and structure preview.
 - [Cursor and Windsurf Integration](https://www.specifys-ai.com/pages/cursor-windsurf-integration.html) - IDE export and handoff flow.
+- [Cursor Remote MCP v2](https://www.specifys-ai.com/pages/integrations/cursor-mcp.html) - 1-click deeplink + `.cursor/rules/specifys.mdc` for live REQ-### / Dev Tasks.
+- [Claude Code Remote MCP v2](https://www.specifys-ai.com/pages/integrations/claude-code-mcp.html) - `claude mcp add --transport http` + `CLAUDE.md` for Streamable HTTP MCP.
 - [Vibe Coding Tools Map](https://www.specifys-ai.com/tools/map/vibe-coding-tools-map.html) - Curated tools landscape for AI-native builders.
 
 ## Optional reading

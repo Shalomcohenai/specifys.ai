@@ -1,0 +1,272 @@
+---
+layout: default
+title: "Connect Specifys.ai to Cursor via Remote MCP"
+description: "Install Specifys.ai Remote MCP v2 in Cursor with a 1-click deeplink, add .cursor/rules/specifys.mdc, and keep REQ-### requirements and Dev Tasks in sync."
+permalink: /pages/integrations/cursor-mcp.html
+extra_css:
+  - /assets/css/pages/ide-mcp-integrations.css
+extra_js:
+  - /assets/js/pages/ide-mcp-integrations.js
+keywords: Cursor MCP, Remote MCP, Specifys.ai, .cursor/rules, specifys.mdc, REQ-###, Dev Tasks, AI Specification Workspace
+---
+
+<div class="ide-mcp-page">
+  <article>
+    <h1>Connect Specifys.ai to Cursor via Remote MCP &amp; <code>.cursor/rules/specifys.mdc</code></h1>
+    <p class="ide-lede">
+      Point Cursor at the Specifys.ai <strong>Remote MCP v2 Control Plane</strong>
+      (<code>/api/v2/mcp</code>) so the agent can read living <code>REQ-###</code> requirements and Dev Tasks,
+      update task status, and propose spec changes that land in Version History — without a local <code>npx</code> MCP process.
+    </p>
+    <p>
+      Specifys.ai is The AI Specification Workspace: Overview, structured requirements, Architecture, Dev Tasks,
+      AI Project Chat, Version History, and Agent Pack exports (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>PRD.md</code>, <code>tasks.md</code>).
+      This page is the Cursor-specific install path. The classic MCP overview remains at
+      <a href="/pages/mcp.html">/pages/mcp.html</a>.
+    </p>
+
+    <section aria-labelledby="cursor-setup">
+      <h2 id="cursor-setup">1-click Cursor setup</h2>
+      <ol class="ide-steps">
+        <li>
+          Create an MCP API token in
+          <a href="/pages/profile.html">Profile → MCP API Key</a> (or regenerate if you already have one).
+        </li>
+        <li>
+          Click the deeplink below to open Cursor’s MCP install flow for Specifys.ai Remote MCP v2.
+          Replace <code>&lt;YOUR_TOKEN&gt;</code> in the installed config with your real Bearer token.
+        </li>
+        <li>
+          Add <code>.cursor/rules/specifys.mdc</code> (template below) so Cursor always treats the workspace
+          as the source of truth for <code>REQ-###</code> and Dev Tasks.
+        </li>
+        <li>
+          Ask Cursor something like: “List open Dev Tasks for this Specifys workspace and cite the REQ IDs.”
+        </li>
+      </ol>
+
+      <a
+        class="ide-deeplink"
+        href="cursor://anysphere.cursor-deeplink/mcp/install?name=specifys-ai&amp;config=eyJ1cmwiOiJodHRwczovL3NwZWNpZnlzLWFpLWJhY2tlbmQub25yZW5kZXIuY29tL2FwaS92Mi9tY3AiLCJoZWFkZXJzIjp7IkF1dGhvcml6YXRpb24iOiJCZWFyZXIgPFlPVVJfVE9LRU4%2BIn19"
+        rel="noopener"
+      >
+        Install Specifys.ai MCP in Cursor
+      </a>
+      <p class="ide-note">
+        Deeplink target:
+        <code>https://specifys-ai-backend.onrender.com/api/v2/mcp</code>
+        with an <code>Authorization: Bearer</code> header.
+      </p>
+
+      <div class="ide-code-block">
+        <div class="ide-code-block__bar">
+          <span class="ide-code-block__label">Manual Cursor MCP config (HTTP)</span>
+          <button type="button" class="ide-copy-btn" data-copy-target="cursor-mcp-json">Copy</button>
+        </div>
+        <pre><code id="cursor-mcp-json">{
+  "mcpServers": {
+    "specifys-ai": {
+      "url": "https://specifys-ai-backend.onrender.com/api/v2/mcp",
+      "headers": {
+        "Authorization": "Bearer &lt;YOUR_TOKEN&gt;"
+      }
+    }
+  }
+}</code></pre>
+      </div>
+    </section>
+
+    <section aria-labelledby="cursor-rules">
+      <h2 id="cursor-rules">Copyable <code>.cursor/rules/specifys.mdc</code></h2>
+      <p>
+        Drop this file into your repo so Cursor loads Specifys rules on every session.
+        Pair it with an Agent Pack export (<code>AGENTS.md</code>, <code>PRD.md</code>, <code>tasks.md</code>) from the workspace when you want offline context.
+      </p>
+      <div class="ide-code-block">
+        <div class="ide-code-block__bar">
+          <span class="ide-code-block__label">.cursor/rules/specifys.mdc</span>
+          <button type="button" class="ide-copy-btn" data-copy-target="cursor-mdc">Copy</button>
+        </div>
+        <pre><code id="cursor-mdc">---
+description: Specifys.ai living-spec rules for Cursor
+alwaysApply: true
+---
+
+# Specifys.ai — source of truth
+
+- Treat the Specifys.ai AI Specification Workspace as canonical for Overview, REQ-### requirements, Architecture, and Dev Tasks.
+- Prefer Remote MCP tools against https://specifys-ai-backend.onrender.com/api/v2/mcp over inventing scope from chat memory.
+- Cite REQ-### IDs in plans, commits, and PR descriptions.
+- When finishing work, update Dev Task status through MCP (or mark the matching task in tasks.md if offline).
+- Propose spec edits via MCP so changes enter Version History; do not silently rewrite product scope.
+- Read AGENTS.md / PRD.md / tasks.md when present; do not expand beyond acceptance criteria.
+- Never commit API tokens or secrets.</code></pre>
+      </div>
+    </section>
+
+    <section aria-labelledby="cursor-tools">
+      <h2 id="cursor-tools">Bi-directional MCP tools</h2>
+      <p>
+        Remote MCP v2 exposes read and write tools so Cursor and the Specifys workspace stay aligned.
+      </p>
+      <table class="ide-tools">
+        <thead>
+          <tr>
+            <th scope="col">Direction</th>
+            <th scope="col">Capability</th>
+            <th scope="col">What Cursor can do</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Direction">Read</td>
+            <td data-label="Capability"><code>REQ-###</code> &amp; Dev Tasks</td>
+            <td data-label="What Cursor can do">Pull living requirements, acceptance criteria, and open/in-progress tasks for the authenticated workspace.</td>
+          </tr>
+          <tr>
+            <td data-label="Direction">Write</td>
+            <td data-label="Capability">Dev Task status</td>
+            <td data-label="What Cursor can do">Mark tasks done or blocked as implementation lands, so the workspace matches the PR.</td>
+          </tr>
+          <tr>
+            <td data-label="Direction">Write</td>
+            <td data-label="Capability">Propose spec updates</td>
+            <td data-label="What Cursor can do">Suggest Overview / requirement / architecture edits that record into Version History for review or restore.</td>
+          </tr>
+          <tr>
+            <td data-label="Direction">Optional CI</td>
+            <td data-label="Capability">GitHub Action drift check</td>
+            <td data-label="What Cursor can do">Optionally wire a GitHub Action that flags Agent Pack / task drift against the live Specifys workspace before merge.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="cursor-faq">
+      <h2 id="cursor-faq">FAQ</h2>
+      <dl class="ide-faq">
+        <dt>Is this different from the existing MCP page?</dt>
+        <dd>
+          Yes. <a href="/pages/mcp.html">/pages/mcp.html</a> covers the general MCP story (including local <code>npx</code> setups).
+          This page is the greenfield Cursor path for Remote Streamable HTTP MCP at <code>/api/v2/mcp</code> plus <code>.cursor/rules/specifys.mdc</code>.
+        </dd>
+        <dt>Do I still need Node.js locally?</dt>
+        <dd>
+          Not for Remote MCP v2. Cursor talks HTTP to the Specifys control plane. You only need a Bearer token from your profile.
+        </dd>
+        <dt>How do Version History and Apply-to-Spec fit in?</dt>
+        <dd>
+          Spec updates proposed through MCP are meant to enter the same Version History trail you use in the AI Specification Workspace,
+          so you can restore if an agent overreaches.
+        </dd>
+        <dt>Can I also export Agent Pack files?</dt>
+        <dd>
+          Yes. Export <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>PRD.md</code>, and <code>tasks.md</code> from the workspace for offline or repo-committed context alongside live MCP.
+        </dd>
+      </dl>
+    </section>
+
+    <section aria-labelledby="cursor-cta">
+      <h2 id="cursor-cta">Open the workspace</h2>
+      <p>
+        Create or open a living spec, then connect Cursor so coding stays pinned to <code>REQ-###</code>.
+      </p>
+      <div class="ide-cta">
+        <a class="btn btn-primary" href="/pages/workspace.html">Open AI Specification Workspace</a>
+        <a class="btn btn-secondary" href="/pages/integrations/claude-code-mcp.html">Claude Code setup</a>
+        <a class="btn btn-secondary" href="/pages/mcp.html">General MCP docs</a>
+      </div>
+    </section>
+  </article>
+</div>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Specifys.ai Remote MCP for Cursor",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Cursor IDE",
+      "url": "https://www.specifys-ai.com/pages/integrations/cursor-mcp.html",
+      "description": "Connect Specifys.ai AI Specification Workspace to Cursor via Remote MCP v2 and .cursor/rules/specifys.mdc for REQ-### and Dev Task sync.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "provider": {
+        "@type": "Organization",
+        "name": "Specifys.ai",
+        "url": "https://www.specifys-ai.com/"
+      }
+    },
+    {
+      "@type": "HowTo",
+      "name": "Install Specifys.ai Remote MCP in Cursor",
+      "description": "Connect Cursor to Specifys.ai Remote MCP v2 with a deeplink and specifys.mdc rules file.",
+      "totalTime": "PT5M",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "name": "Create an API token",
+          "text": "Sign in to Specifys.ai and create an MCP API key in Profile."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Install via Cursor deeplink",
+          "text": "Open the cursor://anysphere.cursor-deeplink/mcp/install link for specifys-ai and set Authorization: Bearer <YOUR_TOKEN>."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Add Cursor rules",
+          "text": "Save .cursor/rules/specifys.mdc so Cursor cites REQ-### IDs and syncs Dev Task status."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Verify with a prompt",
+          "text": "Ask Cursor to list open Dev Tasks and cite requirement IDs from the Specifys workspace."
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is this different from the existing MCP page?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. /pages/mcp.html covers the general MCP story. This page is the Cursor path for Remote MCP at /api/v2/mcp plus .cursor/rules/specifys.mdc."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I still need Node.js locally?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not for Remote MCP v2. Cursor talks HTTP to the Specifys control plane using a Bearer token from your profile."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do Version History and Apply-to-Spec fit in?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Spec updates proposed through MCP are meant to enter Version History in the AI Specification Workspace so you can restore if needed."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I also export Agent Pack files?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Export AGENTS.md, CLAUDE.md, PRD.md, and tasks.md from the workspace for offline or repo-committed context alongside live MCP."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>

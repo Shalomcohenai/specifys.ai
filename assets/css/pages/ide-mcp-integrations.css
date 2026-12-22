@@ -1,0 +1,356 @@
+/* Greenfield IDE × Remote MCP integration landing pages */
+
+.ide-mcp-page {
+  --ide-ink: #0f172a;
+  --ide-muted: #475569;
+  --ide-line: #e2e8f0;
+  --ide-surface: #ffffff;
+  --ide-soft: #f8fafc;
+  --ide-code: #0b1220;
+  --ide-accent: #ff6b35;
+  --ide-accent-soft: #fff4ef;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+  color: var(--ide-ink);
+}
+
+.ide-mcp-page article {
+  background: var(--ide-surface);
+  border: 1px solid var(--ide-line);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(12, 24, 48, 0.06);
+  padding: clamp(1.25rem, 2vw, 2rem);
+}
+
+.ide-mcp-page h1 {
+  font-size: clamp(1.7rem, 3.4vw, 2.4rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.85rem;
+}
+
+.ide-mcp-page .ide-lede {
+  font-size: 1.07rem;
+  line-height: 1.7;
+  color: #1e293b;
+  background: var(--ide-soft);
+  border: 1px solid var(--ide-line);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.ide-mcp-page h2 {
+  font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+  line-height: 1.3;
+  margin: 0 0 0.65rem;
+}
+
+.ide-mcp-page section {
+  margin-top: 1.35rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #eef2f7;
+}
+
+.ide-mcp-page p,
+.ide-mcp-page li,
+.ide-mcp-page td,
+.ide-mcp-page dd {
+  color: var(--ide-muted);
+  line-height: 1.75;
+}
+
+.ide-mcp-page p {
+  margin: 0 0 0.85rem;
+}
+
+.ide-mcp-page ul,
+.ide-mcp-page ol {
+  margin: 0.35rem 0 0.85rem;
+  padding-inline-start: 1.25rem;
+}
+
+.ide-mcp-page li + li {
+  margin-top: 0.4rem;
+}
+
+.ide-mcp-page code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  background: #f1f5f9;
+  color: var(--ide-ink);
+  border: 1px solid #dbe3ee;
+  border-radius: 7px;
+  padding: 0.12rem 0.4rem;
+}
+
+.ide-mcp-page a {
+  color: #c2410c;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+.ide-mcp-page a:hover {
+  color: var(--ide-accent);
+}
+
+.ide-steps {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  counter-reset: ide-step;
+}
+
+.ide-steps li {
+  counter-increment: ide-step;
+  position: relative;
+  padding: 0.85rem 1rem 0.85rem 3.1rem;
+  background: var(--ide-soft);
+  border: 1px solid var(--ide-line);
+  border-radius: 12px;
+}
+
+.ide-steps li + li {
+  margin-top: 0.65rem;
+}
+
+.ide-steps li::before {
+  content: counter(ide-step);
+  position: absolute;
+  left: 0.85rem;
+  top: 0.85rem;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 999px;
+  background: var(--ide-accent-soft);
+  color: #9a3412;
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ide-code-block {
+  margin: 0.75rem 0 0.35rem;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ide-code);
+}
+
+.ide-code-block__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  background: #111827;
+  border-bottom: 1px solid #1f2937;
+}
+
+.ide-code-block__label {
+  color: #cbd5e1;
+  font-size: 0.82rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.ide-copy-btn {
+  appearance: none;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #f8fafc;
+  border-radius: 8px;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+  line-height: 1.3;
+}
+
+.ide-copy-btn:hover,
+.ide-copy-btn:focus-visible {
+  background: #334155;
+  outline: none;
+}
+
+.ide-copy-btn[data-copied="true"] {
+  border-color: #166534;
+  background: #14532d;
+}
+
+.ide-code-block pre {
+  margin: 0;
+  padding: 0.95rem 1rem 1.1rem;
+  overflow-x: auto;
+}
+
+.ide-code-block code {
+  display: block;
+  white-space: pre;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: #e2e8f0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.ide-deeplink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.35rem 0 0.75rem;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  background: var(--ide-accent);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ide-deeplink:hover,
+.ide-deeplink:focus-visible {
+  background: #e85a24;
+  color: #fff;
+  text-decoration: none;
+}
+
+.ide-tools {
+  width: 100%;
+  border-collapse: collapse;
+  overflow: hidden;
+  border: 1px solid var(--ide-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.ide-tools thead {
+  background: var(--ide-soft);
+}
+
+.ide-tools th,
+.ide-tools td {
+  border-bottom: 1px solid #eaf0f6;
+  text-align: left;
+  vertical-align: top;
+  padding: 0.75rem 0.85rem;
+  color: #1f2937;
+  line-height: 1.55;
+}
+
+.ide-tools th {
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.ide-tools tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ide-faq {
+  margin: 0;
+}
+
+.ide-faq dt {
+  margin-top: 0.9rem;
+  font-weight: 650;
+  color: var(--ide-ink);
+}
+
+.ide-faq dd {
+  margin: 0.35rem 0 0.2rem;
+}
+
+.ide-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.85rem;
+}
+
+.ide-cta .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.15rem;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ide-cta .btn-primary {
+  background: var(--ide-accent);
+  color: #fff;
+  border: 1px solid var(--ide-accent);
+}
+
+.ide-cta .btn-primary:hover,
+.ide-cta .btn-primary:focus-visible {
+  background: #e85a24;
+  color: #fff;
+  text-decoration: none;
+}
+
+.ide-cta .btn-secondary {
+  background: #fff;
+  color: var(--ide-ink);
+  border: 1px solid var(--ide-line);
+}
+
+.ide-cta .btn-secondary:hover,
+.ide-cta .btn-secondary:focus-visible {
+  border-color: #cbd5e1;
+  text-decoration: none;
+}
+
+.ide-note {
+  font-size: 0.95rem;
+  color: #64748b;
+}
+
+@media (max-width: 768px) {
+  .ide-mcp-page {
+    padding: 1.4rem 0.95rem 3rem;
+  }
+
+  .ide-tools,
+  .ide-tools thead,
+  .ide-tools tbody,
+  .ide-tools tr,
+  .ide-tools th,
+  .ide-tools td {
+    display: block;
+  }
+
+  .ide-tools thead {
+    position: absolute;
+    left: -9999px;
+  }
+
+  .ide-tools tbody tr {
+    border: 1px solid var(--ide-line);
+    border-radius: 10px;
+    margin-bottom: 0.8rem;
+    overflow: hidden;
+  }
+
+  .ide-tools td {
+    border: none;
+    border-bottom: 1px solid #eef2f7;
+    padding: 0.65rem 0.75rem;
+  }
+
+  .ide-tools td:last-child {
+    border-bottom: none;
+  }
+
+  .ide-tools td::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 700;
+    color: var(--ide-ink);
+    margin-bottom: 0.2rem;
+  }
+}

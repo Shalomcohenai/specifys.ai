@@ -57,6 +57,9 @@ Specifys maintains a DefinedTermSet glossary at /pages/glossary/index.html cover
 ## Integrations
 
 - MCP server for Cursor/Claude (API key from profile)
+- Remote MCP v2 Control Plane at `/api/v2/mcp` (Bearer token) for live workspace tools
+- Cursor Remote MCP: /pages/integrations/cursor-mcp.html — deeplink install + `.cursor/rules/specifys.mdc`
+- Claude Code Remote MCP: /pages/integrations/claude-code-mcp.html — `claude mcp add --transport http` + `CLAUDE.md`
 - Cursor & Windsurf export of project structure and docs
 - Demo spec at /pages/demo-spec.html for structure preview
 
