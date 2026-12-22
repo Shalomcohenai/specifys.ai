@@ -61,19 +61,19 @@ test('WP5: homepage and pricing FAQ align on free unapproved Overview edit + Pro
   const index = await read('index.html');
   const pricing = await read('pages/pricing.html');
   assert.equal(index.includes('purchased credits'), false);
-  assert.match(index, /unapproved Overview for free/i);
   assert.match(pricing, /unapproved Overview for free/i);
   assert.match(pricing, /Unapproved overview only/);
   assert.equal(/450\+|550\+|70%\s*<\/p>\s*<p class="value-number-label">Fewer prompt iterations/s.test(index), false);
-  assert.match(index, /1 workspace/);
   assert.match(index, /REQ-###/);
-  assert.match(index, /Agent Pack/);
-  assert.match(index, /\$1\.99\/mo/);
+  assert.match(index, /AGENTS\.md|Agent Pack/);
+  assert.match(index, /Try Spec 2\.0 Live/);
 });
 
 test('WP5: How page copy matches actual overview edit behavior', async () => {
   const how = await read('pages/how.html');
   assert.equal(how.includes('versionable'), false);
   assert.equal(how.includes('iterate with feedback'), false);
-  assert.match(how, /edit it before you commit/i);
+  assert.match(how, /Visual Spec 2\.0/);
+  assert.match(how, /\/pages\/spec-v2\.html/);
+  assert.match(how, /\/pages\/workspace\.html\?demo=1/);
 });

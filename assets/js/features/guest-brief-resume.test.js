@@ -17,10 +17,10 @@ test('the guest brief is stored from the captured text before it is cleared', ()
   assert.match(briefJs, /restore: restoreLivingBrief/);
 });
 
-test('the signup modal says the idea is saved and returns to the brief', () => {
-  assert.match(home, /Your idea is saved/);
-  assert.match(home, /resumeBrief%3D1/);
-  assert.match(home, /No card/);
+test('the homepage sends visitors into Spec 2.0 and Workspace demo', () => {
+  assert.match(home, /Try Spec 2\.0 Live/);
+  assert.match(home, /\/pages\/spec-v2\.html/);
+  assert.match(home, /\/pages\/workspace\.html\?demo=1/);
 });
 
 test('resume loads the idle brief script and does not give up after a fixed retry cap', () => {

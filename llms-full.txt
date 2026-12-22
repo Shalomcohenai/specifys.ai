@@ -10,11 +10,14 @@ sitemap: false
 ## Entity
 
 - **Name:** Specifys.ai
-- **Category:** AI Specification Workspace / living specs & Agent Packs
+- **Category:** AI Specification Workspace / Spec 2.0 + Workspace v2 Control Plane
 - **URL:** https://www.specifys-ai.com/
 - **Pricing:** Free tier; Specifys Pro $1.99/month (unlimited specs, editing, mockups, exports)
 - **Users:** founders, product managers, developers using vibe coding workflows
-- **Workspace:** Overview, REQ-### Requirements, Architecture, Dev Tasks, AI Project Chat, Refine with AI, Change Impact Preview, Version History, Apply to Spec, Agent Pack (AGENTS.md, CLAUDE.md, PRD.md, tasks.md), Share Links
+- **Spec 2.0:** https://www.specifys-ai.com/pages/spec-v2.html — visual product brief, SCR-### screen map, REQ-linked wireframes
+- **Workspace v2:** https://www.specifys-ai.com/pages/workspace.html — Mission Control, traceability matrix, AI Drift Scan, Change Proposal impact, Agent Prompt Compiler, IDE MCP sync
+- **Workflow:** Idea → Visual Spec 2.0 → Workspace v2 Control Plane → Live IDE MCP Sync (Cursor / Claude Code / Codex)
+- **Workspace surfaces:** REQ-### Requirements, screens/wireframes, Dev Tasks, Agent Pack (AGENTS.md, CLAUDE.md, PRD.md, tasks.md), Remote MCP, Share Links
 
 ## Specifys vs Lovable
 
@@ -56,12 +59,15 @@ Specifys maintains a DefinedTermSet glossary at /pages/glossary/index.html cover
 
 ## Integrations
 
+- Spec 2.0 product surface: /pages/spec-v2.html
+- Workspace v2 Control Plane: /pages/workspace.html (use `?demo=1` for the interactive demo)
 - MCP server for Cursor/Claude (API key from profile)
 - Remote MCP v2 Control Plane at `/api/v2/mcp` (Bearer token) for live workspace tools
 - Cursor Remote MCP: /pages/integrations/cursor-mcp.html — deeplink install + `.cursor/rules/specifys.mdc`
 - Claude Code Remote MCP: /pages/integrations/claude-code-mcp.html — `claude mcp add --transport http` + `CLAUDE.md`
 - Cursor & Windsurf export of project structure and docs
 - Demo spec at /pages/demo-spec.html for structure preview
+- Examples hub: /pages/example-specs.html — Pipeflow CRM, Streakly, Aether Assist + LaunchPad, Habitide, ReviewerMCP
 
 ## Crawl policy
 

@@ -16,15 +16,18 @@ keywords: MCP, Model Context Protocol, Cursor MCP, Claude Desktop, specifys inte
     <div class="mcp-hero__inner">
       <h1 class="mcp-hero__title fade-in">MCP for Cursor & Claude</h1>
       <p class="mcp-hero__subtitle fade-in">
-        Use your Specifys.ai specifications directly inside <strong>Cursor</strong> and <strong>Claude Desktop</strong>. 
-        The Model Context Protocol (MCP) lets the AI read and update your specs without leaving the editor.
+        Connect <strong>Cursor</strong>, <strong>Claude Code</strong>, and Claude Desktop to the Specifys.ai
+        Spec 2.0 + Workspace v2 Control Plane via Model Context Protocol (MCP) — agents read and update living
+        <code>REQ-###</code> context without leaving the editor.
       </p>
-      <nav class="mcp-hero__anchors fade-in" aria-label="Page sections">
+      <div class="mcp-hero__anchors fade-in" style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:1rem;">
+        <a class="btn btn-primary" href="/pages/workspace.html?demo=1">Explore Workspace Control Plane</a>
+        <a class="btn btn-secondary" href="/pages/spec-v2.html">Try Spec 2.0 Live</a>
         <a href="#example-commands">Example commands</a>
         <a href="#all-commands">All commands</a>
         <a href="#faq">FAQ</a>
         <a href="#cta">Get started</a>
-      </nav>
+      </div>
     </div>
   </section>
 
@@ -130,17 +133,22 @@ keywords: MCP, Model Context Protocol, Cursor MCP, Claude Desktop, specifys inte
   <!-- CTA -->
   <section class="mcp-cta section" id="cta" aria-label="Get started with MCP">
     <div class="container">
-      <h2 class="section-title fade-in">Use your specs inside Cursor or Claude</h2>
+      <h2 class="section-title fade-in">Use Spec 2.0 + Workspace inside Cursor or Claude</h2>
       <p class="section-intro fade-in">
-        Get an API key, connect the Specifys MCP server, and let the AI use your specifications in real time.
+        Open the Workspace Control Plane, connect Remote MCP, and keep agents pinned to the living source of truth.
       </p>
       <div class="mcp-cta__buttons fade-in">
-        <a href="{{ '/pages/auth.html' | relative_url }}" class="btn btn-primary btn-large mcp-cta__primary">
-          Sign in &amp; get API key
+        <a href="/pages/workspace.html?demo=1" class="btn btn-primary btn-large mcp-cta__primary">
+          Explore Workspace Control Plane
+        </a>
+        <a href="/pages/spec-v2.html" class="btn btn-secondary btn-large">
+          Try Spec 2.0 Live
         </a>
         <a href="{{ '/pages/profile.html' | relative_url }}#mcp" class="btn btn-secondary btn-large">
           MCP setup in Profile
         </a>
+        <a href="/pages/integrations/cursor-mcp.html" class="btn btn-secondary btn-large">Cursor MCP</a>
+        <a href="/pages/integrations/claude-code-mcp.html" class="btn btn-secondary btn-large">Claude Code MCP</a>
       </div>
     </div>
   </section>

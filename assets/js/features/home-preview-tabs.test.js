@@ -2,12 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('the homepage preview names the RelayDesk spec and keeps 14px tabs', async () => {
+test('the homepage mounts the Spec 2.0 walkthrough and home-v2 styles', async () => {
   const html = await readFile(new URL('../../../index.html', import.meta.url), 'utf8');
-  const css = await readFile(new URL('../../css/pages/index.css', import.meta.url), 'utf8');
-  assert.match(html, /See the RelayDesk spec/);
-  assert.doesNotMatch(html, />See more</);
-  assert.match(css, /\.browser-window-tab\s*\{[^}]*font-size:\s*14px/);
-  assert.doesNotMatch(css, /\.browser-window-tab\s*\{[^}]*font-size:\s*9\.6px/);
-  assert.doesNotMatch(css, /\.browser-window-tab\s*\{[^}]*font-size:\s*10\.4px/);
+  const css = await readFile(new URL('../../css/home-v2/home-v2.css', import.meta.url), 'utf8');
+  assert.match(html, /id="home-v2-demo"/);
+  assert.match(html, /assets\/js\/home-v2\/home-v2\.js/);
+  assert.match(css, /\.hv-demo-tab/);
+  assert.match(css, /\.hv-hero/);
 });
