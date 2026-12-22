@@ -47,7 +47,8 @@ function buildStaticUrls(baseUrl, today) {
         { loc: `${baseUrl}/pages/compare/specifys-vs-lovable.html`, source: 'pages/compare/specifys-vs-lovable.html', priority: '0.85', changefreq: 'monthly' },
         { loc: `${baseUrl}/pages/compare/specifys-vs-bolt.html`, source: 'pages/compare/specifys-vs-bolt.html', priority: '0.85', changefreq: 'monthly' },
         { loc: `${baseUrl}/pages/compare/specifys-vs-cursor-windsurf.html`, source: 'pages/compare/specifys-vs-cursor-windsurf.html', priority: '0.85', changefreq: 'monthly' },
-        { loc: `${baseUrl}/pages/glossary/index.html`, source: 'pages/glossary/index.html', priority: '0.85', changefreq: 'monthly' },
+        { loc: `${baseUrl}/pages/glossary/`, source: 'pages/glossary/index.html', priority: '0.85', changefreq: 'monthly' },
+        { loc: `${baseUrl}/pages/example-specs.html`, source: 'pages/example-specs.html', priority: '0.85', changefreq: 'weekly' },
         { loc: `${baseUrl}/pages/mcp.html`, source: 'pages/mcp.html', priority: '0.8', changefreq: 'monthly' },
         { loc: `${baseUrl}/tools/map/vibe-coding-tools-map.html`, source: 'tools/map/vibe-coding-tools-map.html', priority: '0.95', changefreq: 'weekly' }
     ];
