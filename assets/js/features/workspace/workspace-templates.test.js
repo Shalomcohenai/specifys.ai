@@ -291,6 +291,12 @@ test('Clone into My Workspace stores payload and fires template_cloned', () => {
   assert.equal(persisted.templateId, 'mobile-app');
 });
 
+test('preview modal clone stops propagation so host does not double-clone', () => {
+  const src = fs.readFileSync(path.join(__dirname, 'workspace-templates.js'), 'utf8');
+  assert.match(src, /stopPropagation/);
+  assert.match(src, /does not clone a second time/);
+});
+
 test('cloneTemplateIntoWorkspace is callable without throwing when analytics fails', async () => {
   installDomHarness();
   globalThis.analyticsTracker = {

@@ -448,6 +448,9 @@ function openPreviewModal(host, template, options = {}) {
 
     const cloneBtn = target.closest('[data-swt-clone]');
     if (cloneBtn) {
+      // Stop bubbling so the host gallery listener does not clone a second time
+      // after closePreviewModal clears the dialog (closest('.swt-modal') then fails).
+      if (typeof event.stopPropagation === 'function') event.stopPropagation();
       const id = cloneBtn.getAttribute('data-swt-clone');
       const tpl = getTemplateById(id) || template;
       cloneTemplateIntoWorkspace(tpl, options);

@@ -107,12 +107,30 @@ export function normalizeWorkspace(spec) {
 }
 
 /**
- * Derive REQ-### requirements with acceptance criteria from overview epics/stories
- * or core features as a fallback.
+ * Prefer living workspace requirements on the spec; otherwise derive from overview
+ * epics/stories or core features.
  * @param {ReturnType<typeof normalizeWorkspace>} workspace
  * @returns {Array<{id:string,title:string,description:string,acceptanceCriteria:string[],epic:string|null}>}
  */
 export function extractRequirements(workspace) {
+  const raw = workspace?.raw || {};
+  if (Array.isArray(raw.requirements) && raw.requirements.length) {
+    return raw.requirements.map((req, index) => {
+      const acceptanceCriteria = Array.isArray(req?.acceptanceCriteria)
+        ? req.acceptanceCriteria.map(asText).filter(Boolean)
+        : Array.isArray(req?.acceptance_criteria)
+          ? req.acceptance_criteria.map(asText).filter(Boolean)
+          : [];
+      return {
+        id: asText(req?.id) || padReqId(index + 1),
+        title: asText(req?.title) || `Requirement ${index + 1}`,
+        description: asText(req?.description) || asText(req?.title) || `Requirement ${index + 1}`,
+        acceptanceCriteria,
+        epic: asText(req?.epic) || null
+      };
+    });
+  }
+
   const overview = workspace.overview || {};
   const requirements = [];
   let n = 1;
@@ -156,11 +174,39 @@ export function extractRequirements(workspace) {
 }
 
 /**
- * Ordered development tasks linked to REQ-### ids.
+ * Prefer living workspace tasks on the spec; otherwise derive from requirements / screens.
  * @param {ReturnType<typeof normalizeWorkspace>} workspace
  * @param {ReturnType<typeof extractRequirements>} [requirements]
  */
 export function extractTasks(workspace, requirements) {
+  const raw = workspace?.raw || {};
+  if (Array.isArray(raw.tasks) && raw.tasks.length) {
+    return raw.tasks.map((task, index) => {
+      const requirementIds = Array.isArray(task?.requirementIds)
+        ? task.requirementIds.map(asText).filter(Boolean)
+        : Array.isArray(task?.linked_requirements)
+          ? task.linked_requirements.map(asText).filter(Boolean)
+          : asText(task?.requirementId)
+            ? [asText(task.requirementId)]
+            : [];
+      const acceptanceCriteria = Array.isArray(task?.acceptanceCriteria)
+        ? task.acceptanceCriteria.map(asText).filter(Boolean)
+        : [];
+      return {
+        id: asText(task?.id) || `TASK-${String(index + 1).padStart(3, '0')}`,
+        title: asText(task?.title) || `Task ${index + 1}`,
+        description: asText(task?.description) || '',
+        requirementIds,
+        acceptanceCriteria,
+        verificationCriteria: acceptanceCriteria.length
+          ? acceptanceCriteria.slice()
+          : [`Verify ${asText(task?.id) || `TASK-${String(index + 1).padStart(3, '0')}`}`],
+        order: index + 1,
+        agentPrompt: asText(task?.agent_prompt || task?.agentPrompt) || null
+      };
+    });
+  }
+
   const reqs = requirements || extractRequirements(workspace);
   const overview = workspace.overview || {};
   const tasks = [];

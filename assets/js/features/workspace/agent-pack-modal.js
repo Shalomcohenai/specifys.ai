@@ -111,6 +111,15 @@ function sanitizeFilename(title) {
     .toLowerCase() || 'spec';
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /**
  * Create a modal controller bound to a spec getter.
  * @param {object} options
@@ -186,12 +195,13 @@ export function createAgentPackModal(options = {}) {
     for (const task of pack.tasks) {
       const li = document.createElement('li');
       li.className = 'agent-pack-task';
+      const reqLabel = (task.requirementIds || []).map(escapeHtml).join(', ') || 'No linked REQ';
       li.innerHTML = `
         <div class="agent-pack-item-meta">
-          <strong>${task.id} — ${task.title}</strong>
-          <span>${(task.requirementIds || []).join(', ') || 'No linked REQ'}</span>
+          <strong>${escapeHtml(task.id)} — ${escapeHtml(task.title)}</strong>
+          <span>${reqLabel}</span>
         </div>
-        <button type="button" class="agent-pack-btn" data-copy-task="${task.id}">Copy prompt</button>
+        <button type="button" class="agent-pack-btn" data-copy-task="${escapeHtml(task.id)}">Copy prompt</button>
       `;
       taskList.appendChild(li);
     }

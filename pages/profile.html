@@ -16,6 +16,7 @@ extra_js:
   - /assets/js/features/profile/profile-scroll.js
 custom_js_modules:
   - /assets/js/features/profile/profile.js
+  - /assets/js/features/workspace/profile-template-gallery-boot.js
 ---
 
 <main class="profile-container" id="main-content" role="main">
@@ -126,6 +127,17 @@ custom_js_modules:
                 Next <i class="fas fa-chevron-right"></i>
             </button>
         </div>
+
+        <!-- Sprint 2 WP5 — Interactive Workspace Templates (empty / onboarding only) -->
+        <section id="workspace-template-gallery-section" class="workspace-template-gallery" hidden aria-label="Workspace templates">
+            <header class="workspace-template-gallery__header" style="margin: 1.5rem 0 0.75rem;">
+                <h3 style="margin: 0 0 0.35rem;">Start from a live workspace template</h3>
+                <p style="margin: 0; color: #5c4c3c; max-width: 42rem;">
+                    Explore SaaS MVP, Mobile App, or Client Agency — then clone into your workspace in one click.
+                </p>
+            </header>
+            <div id="workspace-template-gallery"></div>
+        </section>
     </div>
 
     <!-- User's Content Section - Saved Tools Only -->

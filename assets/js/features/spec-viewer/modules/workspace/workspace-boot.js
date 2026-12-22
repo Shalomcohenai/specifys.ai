@@ -2,10 +2,12 @@
  * Boot entry for Project Workspace Hub (loaded as a classic JS module from spec-viewer.html).
  */
 import { attachWorkspaceHub, syncWorkspace } from './WorkspaceHub.js';
+import { attachWorkspaceIntegrations } from './workspace-integrations.js';
 
 function boot() {
   try {
     attachWorkspaceHub();
+    attachWorkspaceIntegrations();
     // Spec may load after auth; re-sync once content is visible.
     const content = document.getElementById('content');
     if (content && typeof MutationObserver === 'function') {

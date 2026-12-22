@@ -47,6 +47,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
         // Expose Firebase to global scope for credits-v3-display.js compatibility
         window.auth = auth;
         window.db = db;
+        window.__profileFirebase = { addDoc, collection, serverTimestamp, doc, setDoc, getDoc };
         window.dispatchEvent(new Event('firebase-ready'));
 
         // Prevent concurrent user document creation
@@ -318,6 +319,13 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 renderWorkspace(filteredItems);
                 setupPagination();
                 setupSearch();
+                try {
+                    window.dispatchEvent(new CustomEvent('profile:workspace-ready', {
+                        detail: { count: workspaceItems.length, workspaceEmpty: workspaceItems.length === 0 }
+                    }));
+                } catch (_) {
+                    /* ignore */
+                }
                 
             } catch (error) {
 
@@ -450,6 +458,15 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
         // Render workspace items
         function renderWorkspace(items) {
             const workspaceContainer = document.getElementById('workspace-container');
+            // Empty/onboarding = zero owned items (not merely a filtered-empty search).
+            const workspaceEmpty = workspaceItems.length === 0;
+            try {
+                window.dispatchEvent(new CustomEvent('profile:workspace-rendered', {
+                    detail: { workspaceEmpty, filteredEmpty: items.length === 0, count: workspaceItems.length }
+                }));
+            } catch (_) {
+                /* ignore */
+            }
             
             if (items.length === 0) {
                 const model = window.SpecFlowFeedback

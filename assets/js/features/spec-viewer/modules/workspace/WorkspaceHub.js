@@ -66,6 +66,24 @@ function notify(message, type = 'info') {
   console.info(`[workspace] ${message}`);
 }
 
+/** Fire-and-forget Sprint 2 telemetry — never await, never throw into UX. */
+function trackSafe(methodName, ...args) {
+  try {
+    const tracker = typeof window !== 'undefined' ? window.analyticsTracker : null;
+    if (!tracker || typeof tracker[methodName] !== 'function') return;
+    const result = tracker[methodName](...args);
+    if (result && typeof result.catch === 'function') {
+      result.catch(() => {});
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+function currentSpecId() {
+  return getSpec()?.id || null;
+}
+
 function ensureShellDom() {
   const content = document.getElementById('content');
   if (!content) return null;
@@ -186,12 +204,22 @@ function showImpactModal(preview, pending) {
     title: 'Change Impact Preview'
   });
   document.body.appendChild(wrap.firstElementChild);
+  trackSafe('trackImpactPreviewViewed', {
+    spec_id: currentSpecId(),
+    target_type: pending?.targetType || null,
+    target_id: pending?.targetId || null,
+    fallback: !!preview?.fallback
+  });
 }
 
 async function copyText(text) {
-  if (navigator?.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return true;
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* fall through to execCommand */
   }
   const ta = document.createElement('textarea');
   ta.value = text;
@@ -211,23 +239,8 @@ function dispatchHook(hookName, eventName) {
     specId: getSpec()?.id || null,
     workspace: _state.workspace
   };
+  // Integrations (agent-pack / share modals) listen on window for these events.
   window.dispatchEvent(new CustomEvent(eventName, { detail }));
-  // Default soft behaviors until Workspace Architecture PR plugs in.
-  if (hookName === WORKSPACE_HEADER_HOOKS.SHARE_LINK) {
-    const shareBtn = document.getElementById('overview-share-btn');
-    if (shareBtn && typeof shareBtn.click === 'function') {
-      shareBtn.click();
-      return;
-    }
-    const url = window.location.href;
-    copyText(url).then(() => notify('Share link copied to clipboard', 'success'));
-  }
-  if (hookName === WORKSPACE_HEADER_HOOKS.EXPORT_AGENT_PACK) {
-    if (typeof window.showTab === 'function') {
-      window.showTab('export', { scrollToTop: true });
-    }
-    notify('Export Agent Pack hook ready — open Export to continue', 'info');
-  }
 }
 
 function setActiveWorkspaceTab(tabId) {
@@ -248,6 +261,7 @@ function navigateWorkspaceTab(tabId) {
   if (viewerTab === 'requirements') renderRequirements();
   if (viewerTab === 'tasks') renderTasks();
   if (viewerTab === 'history') renderHistory();
+  trackSafe('trackWorkspaceTabViewed', tabId, { spec_id: currentSpecId() });
 }
 
 function persistEdit(mutator, reason, label) {
@@ -273,6 +287,11 @@ function handleAddRequirement() {
     'requirement-update',
     'Before adding requirement'
   );
+  const added = (_state.workspace?.requirements || []).slice(-1)[0];
+  trackSafe('trackRequirementEdited', added?.id || 'new', {
+    spec_id: currentSpecId(),
+    edit_type: 'add'
+  });
   renderRequirements();
   renderHistory();
 }
@@ -315,6 +334,10 @@ function handleEditRequirement(id) {
     'requirement-update',
     `Before editing ${id}`
   );
+  trackSafe('trackRequirementEdited', id, {
+    spec_id: currentSpecId(),
+    edit_type: 'update'
+  });
   renderRequirements();
   renderHistory();
 }
@@ -416,6 +439,11 @@ function applyPendingRefine() {
   }
   renderHistory();
   closeImpactModal();
+  trackSafe('trackInlineAiRefineApplied', pending.targetId || pending.targetType, {
+    spec_id: currentSpecId(),
+    target_type: pending.targetType,
+    fallback: !!pending.refineResult.fallback
+  });
   if (pending.refineResult.fallback) {
     notify('Used local AI refine fallback because the API was unavailable.', 'info');
   }
@@ -466,6 +494,11 @@ function handleToggleTask(id) {
     'task-update',
     `Before toggling ${id}`
   );
+  const task = (_state.workspace?.tasks || []).find((t) => t.id === id);
+  trackSafe('trackTaskChecked', id, {
+    spec_id: currentSpecId(),
+    checked: task?.status === 'done'
+  });
   renderTasks();
 }
 
@@ -478,6 +511,7 @@ async function handleCopyPrompt(id) {
     requirement: requirement || null
   });
   await copyText(prompt);
+  trackSafe('trackTaskPromptCopied', id, { spec_id: currentSpecId() });
   notify('Task prompt copied', 'success');
 }
 
@@ -491,6 +525,7 @@ function handleRestore(snapshotId) {
     return;
   }
   _state.workspace = result.workspace;
+  trackSafe('trackVersionRestored', snapshotId, { spec_id: currentSpecId() });
   renderRequirements();
   renderTasks();
   renderHistory();
@@ -597,6 +632,91 @@ function enableWorkspaceNavButtons() {
 }
 
 /**
+ * Merge a successful POST /api/specs/:id/apply-chat-action result into living state
+ * and refresh Requirements / Tasks / History panels.
+ * @param {object} result
+ * @param {object} [action]
+ */
+export function applyChatActionResult(result, action = {}) {
+  const spec = getSpec() || {};
+  if (!_state.workspace) {
+    _state.workspace = openSpecInWorkspace(spec, { storage: getStorage() });
+  }
+
+  const type = result?.type || action?.type;
+  if (type === 'add_requirement' && result?.requirement) {
+    const remote = result.requirement;
+    persistEdit(
+      (ws) => {
+        const already = (ws.requirements || []).some(
+          (r) => r.id === remote.id || r.title === remote.title
+        );
+        if (already) return ws;
+        return {
+          ...ws,
+          requirements: addRequirement(ws.requirements, {
+            title: remote.title,
+            description: remote.description || '',
+            status: 'Draft',
+            priority: 'Medium',
+            source: 'chat',
+            sourceRef: action?.id || null
+          })
+        };
+      },
+      'chat-apply',
+      `Before chat apply ${action?.id || 'add_requirement'}`
+    );
+  } else if (type === 'add_task' && result?.task) {
+    const remote = result.task;
+    persistEdit(
+      (ws) => {
+        const already = (ws.tasks || []).some(
+          (t) => t.id === remote.id || t.title === remote.title
+        );
+        if (already) return ws;
+        return {
+          ...ws,
+          tasks: addTask(ws.tasks, {
+            title: remote.title,
+            description: remote.reason || remote.description || '',
+            status: remote.status === 'done' ? 'done' : remote.status === 'in_progress' ? 'in_progress' : 'todo'
+          })
+        };
+      },
+      'chat-apply',
+      `Before chat apply ${action?.id || 'add_task'}`
+    );
+  } else if (type === 'update_section') {
+    persistEdit(
+      (ws) => ({
+        ...ws,
+        meta: {
+          ...(ws.meta || {}),
+          lastChatSectionApply: {
+            sectionKey: result.sectionKey || action?.payload?.sectionKey || null,
+            appliedAt: new Date().toISOString(),
+            summary: result.summary || action?.summary || null
+          }
+        }
+      }),
+      'chat-apply',
+      `Before chat apply section ${result.sectionKey || 'section'}`
+    );
+  } else {
+    // Unknown / no-op: still refresh history chrome if a version arrived.
+    renderHistory();
+    return _state.workspace;
+  }
+
+  renderRequirements();
+  renderTasks();
+  renderHistory();
+  syncProgressHeader();
+  return _state.workspace;
+}
+
+/**
  * Boot / refresh workspace for the current spec.
  * @param {object} [spec]
  */
@@ -668,7 +788,12 @@ export const api = {
   getProgress: (specId) => getWorkspaceProgress(specId, { storage: getStorage() }),
   hooks: WORKSPACE_HEADER_HOOKS,
   normalizeRequirement,
-  saveWorkspaceState
+  saveWorkspaceState,
+  applyChatActionResult,
+  navigateTab: navigateWorkspaceTab,
+  renderRequirements,
+  renderTasks,
+  renderHistory
 };
 
 export default api;

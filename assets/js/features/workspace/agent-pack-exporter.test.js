@@ -129,6 +129,53 @@ const legacySpec = {
   })
 };
 
+test('extractRequirements prefers living workspace requirements arrays', () => {
+  const living = normalizeWorkspace({
+    title: 'Live',
+    requirements: [
+      {
+        id: 'REQ-007',
+        title: 'Living req',
+        description: 'From Hub',
+        acceptanceCriteria: ['A'],
+        epic: 'Core'
+      }
+    ],
+    overview: {
+      epics: [
+        {
+          name: 'Inbox',
+          stories: [{ title: 'Should be ignored', description: 'x', acceptanceCriteria: ['y'] }]
+        }
+      ]
+    }
+  });
+  const reqs = extractRequirements(living);
+  assert.equal(reqs.length, 1);
+  assert.equal(reqs[0].id, 'REQ-007');
+  assert.equal(reqs[0].title, 'Living req');
+});
+
+test('extractTasks prefers living workspace tasks arrays', () => {
+  const living = normalizeWorkspace({
+    title: 'Live',
+    requirements: [{ id: 'REQ-001', title: 'R', description: 'd', acceptanceCriteria: [] }],
+    tasks: [
+      {
+        id: 'TASK-009',
+        title: 'Living task',
+        description: 'Do it',
+        requirementId: 'REQ-001',
+        acceptanceCriteria: ['Done']
+      }
+    ]
+  });
+  const tasks = extractTasks(living, extractRequirements(living));
+  assert.equal(tasks.length, 1);
+  assert.equal(tasks[0].id, 'TASK-009');
+  assert.deepEqual(tasks[0].requirementIds, ['REQ-001']);
+});
+
 test('estimateTokens is deterministic and scales with length', () => {
   assert.equal(estimateTokens(''), 0);
   assert.equal(estimateTokens(null), 0);

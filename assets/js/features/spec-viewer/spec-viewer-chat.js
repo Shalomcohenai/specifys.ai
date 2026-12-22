@@ -121,11 +121,17 @@ async function sendChatMessage() {
             }
         }
         
-        // Add assistant response to UI
-        addChatMessage('assistant', data.response);
+        // Add assistant response + optional Apply to Spec chips from suggestedActions
+        const suggestedActions = Array.isArray(data.suggestedActions) ? data.suggestedActions : [];
+        addChatMessage('assistant', data.response, suggestedActions);
         
-        // Save to history
-        chatHistory.push({ role: 'assistant', content: data.response, timestamp: Date.now() });
+        // Save to history (include actions so reload can re-render chips)
+        chatHistory.push({
+            role: 'assistant',
+            content: data.response,
+            timestamp: Date.now(),
+            suggestedActions
+        });
         saveChatHistory();
         
         hideChatLoading();
@@ -178,11 +184,112 @@ function isRTL(text) {
 }
 
 /**
- * Add message to chat UI
+ * Apply a suggested chat action via POST /api/specs/:id/apply-chat-action,
+ * refresh Workspace Hub living state + history, and fire telemetry.
  */
-function addChatMessage(role, content) {
+async function applySuggestedChatAction(action, buttonEl) {
+    if (!action || !currentSpecData?.id) {
+        showNotification('No specification loaded', 'error');
+        return;
+    }
+
+    try {
+        if (window.analyticsTracker?.trackChatApplyToSpecClicked) {
+            const tracked = window.analyticsTracker.trackChatApplyToSpecClicked({
+                spec_id: currentSpecData.id,
+                message_id: action.id || null,
+                action_type: action.type || null
+            });
+            if (tracked && typeof tracked.catch === 'function') {
+                tracked.catch(() => {});
+            }
+        }
+    } catch (_) {
+        /* telemetry must never block UX */
+    }
+
+    if (buttonEl) {
+        buttonEl.disabled = true;
+        buttonEl.textContent = 'Applying…';
+    }
+
+    try {
+        const result = await window.api.post(
+            `/api/specs/${encodeURIComponent(currentSpecData.id)}/apply-chat-action`,
+            { action },
+            { retryConfig: { maxRetries: 0 } }
+        );
+
+        if (window.workspaceHub?.applyChatActionResult) {
+            window.workspaceHub.applyChatActionResult(result, action);
+        } else if (window.workspaceHub?.sync) {
+            window.workspaceHub.sync(currentSpecData);
+        }
+
+        if (buttonEl) {
+            buttonEl.textContent = 'Applied';
+            buttonEl.classList.add('is-applied');
+        }
+        showNotification(action.title ? `Applied: ${action.title}` : 'Applied to spec', 'success');
+    } catch (error) {
+        if (buttonEl) {
+            buttonEl.disabled = false;
+            buttonEl.textContent = 'Apply to Spec';
+        }
+        showNotification('Failed to apply: ' + (error.message || 'Unknown error'), 'error');
+    }
+}
+
+function renderSuggestedActionChips(messageDiv, suggestedActions) {
+    if (!Array.isArray(suggestedActions) || !suggestedActions.length) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'chat-suggested-actions';
+    wrap.setAttribute('data-chat-suggested-actions', '1');
+    wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.45rem;margin-top:0.55rem;max-width:70%;';
+
+    suggestedActions.forEach((action) => {
+        if (!action || typeof action !== 'object') return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chat-apply-to-spec-btn';
+        btn.setAttribute('data-chat-apply', '1');
+        btn.setAttribute('data-action-type', String(action.type || ''));
+        btn.title = action.summary || action.title || 'Apply this suggestion to the living spec';
+        btn.textContent = 'Apply to Spec';
+        if (action.title) {
+            btn.textContent = `Apply to Spec: ${action.title}`.slice(0, 72);
+        }
+        btn.style.cssText = [
+            'appearance:none',
+            'border:1px solid #e8590c',
+            'background:#fff',
+            'color:#c2410c',
+            'border-radius:999px',
+            'padding:0.35rem 0.75rem',
+            'font:inherit',
+            'font-size:0.82rem',
+            'cursor:pointer',
+            'line-height:1.3'
+        ].join(';');
+        btn.addEventListener('click', () => applySuggestedChatAction(action, btn));
+        wrap.appendChild(btn);
+    });
+
+    if (wrap.childNodes.length) {
+        messageDiv.appendChild(wrap);
+    }
+}
+
+/**
+ * Add message to chat UI
+ * @param {'user'|'assistant'} role
+ * @param {string} content
+ * @param {Array<object>} [suggestedActions]
+ */
+function addChatMessage(role, content, suggestedActions) {
     const messagesContainer = document.getElementById('chat-messages');
-    if (!messagesContainer) return;
+    if (!messagesContainer) return null;
     
     // Remove welcome message if exists
     const welcome = messagesContainer.querySelector('.chat-welcome');
@@ -244,10 +351,16 @@ function addChatMessage(role, content) {
     
     messageDiv.appendChild(bubble);
     messageDiv.appendChild(time);
+
+    if (role === 'assistant') {
+        renderSuggestedActionChips(messageDiv, suggestedActions);
+    }
+
     messagesContainer.appendChild(messageDiv);
     
     // Scroll to bottom
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    return messageDiv;
 }
 
 /**
@@ -317,7 +430,7 @@ function loadChatHistory() {
         if (saved) {
             chatHistory = JSON.parse(saved);
             chatHistory.forEach(msg => {
-                addChatMessage(msg.role, msg.content);
+                addChatMessage(msg.role, msg.content, msg.suggestedActions);
             });
         }
     }
