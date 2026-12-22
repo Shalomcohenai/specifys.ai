@@ -95,7 +95,7 @@ jobs:
         run: node --test assets/js/features/*.test.js
 
       - name: Run backend unit tests
-        run: node --test backend/server/*.test.js backend/server/control-plane/*.test.js
+        run: node --test backend/server/*.test.js backend/server/control-plane/*.test.js backend/server/control-plane-ai/*.test.js backend/server/spec-v2/*.test.js backend/server/spec-v2-ai/*.test.js
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium

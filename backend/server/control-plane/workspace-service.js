@@ -16,16 +16,47 @@ const {
   extractRefs
 } = require('./utils');
 
+function defaultEvaluateProposalImpact(...args) {
+  return require('../control-plane-ai').evaluateProposalImpact(...args);
+}
+
+function defaultEvaluateProposalImpactHeuristic(...args) {
+  return require('../control-plane-ai').evaluateProposalImpactHeuristic(...args);
+}
+
+/**
+ * Offline / graceful fallback impact object when AI evaluation fails hard.
+ */
+function buildOfflineImpactFallback(proposal, err) {
+  return {
+    summary:
+      'Impact analysis unavailable (offline or AI error). Proposal stored as pending for human review.',
+    affectedTaskIds: [],
+    riskLevel: 'medium',
+    breakingChange: false,
+    recommendation: 'approve_with_changes',
+    source: 'offline-fallback',
+    error: err && err.message ? String(err.message).slice(0, 500) : undefined,
+    proposalIdHint: proposal?.requirementId || null
+  };
+}
+
 /**
  * @param {object} deps
  * @param {FirebaseFirestore.Firestore} deps.db
  * @param {{ FieldValue?: { serverTimestamp: Function } }} [deps.admin]
+ * @param {Function} [deps.evaluateProposalImpact]
+ * @param {Function} [deps.evaluateProposalImpactHeuristic]
  */
 function createWorkspaceService(deps) {
   if (!deps || !deps.db) {
     throw new Error('createWorkspaceService requires deps.db');
   }
   const db = deps.db;
+  const evaluateProposalImpactFn =
+    deps.evaluateProposalImpact || defaultEvaluateProposalImpact;
+  const evaluateProposalImpactHeuristicFn =
+    deps.evaluateProposalImpactHeuristic || defaultEvaluateProposalImpactHeuristic;
 
   function workspaceRef(specId) {
     return db.collection('specs').doc(specId).collection('workspace').doc(WORKSPACE_DOC_ID);
@@ -455,6 +486,7 @@ function createWorkspaceService(deps) {
 
   /**
    * Create a pending proposal — NEVER auto-overwrites an approved requirement.
+   * Attaches impactAnalysis for Mission Control; AI failures NEVER block creation.
    */
   async function proposeRequirementChange(specId, userId, payload, source = 'mcp') {
     const { state } = await getOrMigrateWorkspace(specId, userId, { actor: userId });
@@ -484,6 +516,57 @@ function createWorkspaceService(deps) {
       decidedAt: null,
       decidedBy: null
     };
+
+    // Non-blocking impact analysis — missing API keys / transient AI errors must not
+    // prevent creating the pending proposal for the Workspace Mission Control inbox.
+    let impactAnalysis;
+    try {
+      impactAnalysis = await evaluateProposalImpactFn({
+        proposal: {
+          requirementId: proposal.requirementId,
+          proposedTitle: proposal.proposedTitle,
+          proposedDescription: proposal.proposedDescription,
+          proposedAcceptanceCriteria: proposal.proposedAcceptanceCriteria,
+          reason: proposal.reason,
+          currentTitle: req.title,
+          currentDescription: req.description,
+          currentAcceptanceCriteria: req.acceptanceCriteria
+        },
+        requirements: state.requirements,
+        tasks: state.tasks,
+        architectureSummary: payload.architectureSummary || state.architectureSummary || '',
+        offline: payload.offline === true,
+        preferHeuristic: payload.preferHeuristic === true,
+        client: payload.client,
+        apiKey: payload.apiKey,
+        disableOpenAI: payload.disableOpenAI
+      });
+    } catch (err) {
+      try {
+        impactAnalysis = evaluateProposalImpactHeuristicFn({
+          proposal,
+          requirements: state.requirements,
+          tasks: state.tasks,
+          architectureSummary: payload.architectureSummary || state.architectureSummary || ''
+        });
+        if (impactAnalysis && typeof impactAnalysis === 'object') {
+          impactAnalysis = {
+            ...impactAnalysis,
+            source: 'heuristic-fallback',
+            underlyingSource: impactAnalysis.source || 'heuristic',
+            error: err && err.message ? String(err.message).slice(0, 500) : undefined
+          };
+        }
+      } catch (heuristicErr) {
+        impactAnalysis = buildOfflineImpactFallback(proposal, heuristicErr || err);
+      }
+    }
+
+    if (!impactAnalysis || typeof impactAnalysis !== 'object') {
+      impactAnalysis = buildOfflineImpactFallback(proposal, null);
+    }
+
+    proposal.impactAnalysis = impactAnalysis;
 
     // Explicit invariant: never mutate the requirement here.
     const next = {
@@ -522,6 +605,53 @@ function createWorkspaceService(deps) {
       summary: `Drift alert ${alert.id}${requirementId ? ` for ${requirementId}` : ''}`
     });
     return { workspace: saved, alert, snapshot };
+  }
+
+  /**
+   * Persist a batch of drift-scan alerts (append) + version snapshot.
+   * @param {string} specId
+   * @param {string} userId
+   * @param {Array<object>} alerts — from detectDrift().alerts (or workspace-shaped)
+   * @param {{ summary?: object, replace?: boolean }} [meta]
+   */
+  async function applyDriftScan(specId, userId, alerts, meta = {}) {
+    const { state } = await getOrMigrateWorkspace(specId, userId, { actor: userId });
+    const ts = nowIso();
+    const shaped = (Array.isArray(alerts) ? alerts : []).map((raw) => {
+      if (raw && raw.id && raw.status) {
+        return {
+          ...raw,
+          requirementId: raw.requirementId ? normalizeReqId(raw.requirementId) : null,
+          createdAt: raw.createdAt || ts
+        };
+      }
+      return {
+        id: newEntityId('drift'),
+        requirementId: raw?.requirementId ? normalizeReqId(raw.requirementId) : null,
+        severity: String(raw?.severity || 'medium').toLowerCase(),
+        driftType: raw?.driftType || null,
+        reason: String(raw?.reason || '').slice(0, 4000),
+        suggestedAction: raw?.suggestedAction ? String(raw.suggestedAction).slice(0, 2000) : null,
+        source: String(raw?.source || 'drift-scan'),
+        status: 'open',
+        createdAt: ts
+      };
+    });
+
+    const driftAlerts = meta.replace === true ? shaped : [...(state.driftAlerts || []), ...shaped];
+    const next = {
+      ...state,
+      driftAlerts,
+      version: Number(state.version || 0) + 1,
+      lastDriftScanAt: ts,
+      lastDriftScanSummary: meta.summary || null
+    };
+    const { state: saved, snapshot } = await persistState(specId, next, {
+      source: 'drift_scan',
+      actor: userId,
+      summary: `Drift scan → ${shaped.length} alert(s)`
+    });
+    return { workspace: saved, driftAlerts: shaped, snapshot };
   }
 
   /**
@@ -631,12 +761,14 @@ function createWorkspaceService(deps) {
     logDevNote,
     proposeRequirementChange,
     reportDrift,
+    applyDriftScan,
     githubSync,
     normalizeRequirement,
     normalizeTask,
     emptyWorkspace,
     // exported for tests
-    _persistState: persistState
+    _persistState: persistState,
+    _evaluateProposalImpact: evaluateProposalImpactFn
   };
 }
 

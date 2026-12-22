@@ -407,6 +407,17 @@ const mcpRoutes = require('./mcp-routes');
 app.use('/api/mcp', verifyApiKey, mcpRoutes);
 logger.info({ type: 'route_mounted', path: '/api/mcp' }, '[UNIFIED SERVER] ✅ MCP routes mounted');
 
+// Sprint 5 Wave 1 — Spec 2.0 API (/api/v2/specs) mounted BEFORE /api/v2 so the
+// more specific prefix never competes with control-plane /:param routes.
+logger.info({ type: 'route_mount', path: '/api/v2/specs', route: 'specV2' }, '[UNIFIED SERVER] 📌 Mounting Spec 2.0 routes');
+{
+  const { createSpecV2Router } = require('./spec-v2');
+  const { db } = require('./firebase-admin');
+  const { verifyFirebaseToken } = require('./middleware/auth');
+  app.use('/api/v2/specs', createSpecV2Router({ db, authMiddleware: verifyFirebaseToken }));
+}
+logger.info({ type: 'route_mounted', path: '/api/v2/specs' }, '[UNIFIED SERVER] ✅ Spec 2.0 routes mounted');
+
 // Sprint 3 Wave 1 — AI Development Control Plane (workspace sync + scoped tokens + MCP v2)
 // Legacy /api/mcp above remains untouched for existing specifys-mcp-server clients.
 logger.info({ type: 'route_mount', path: '/api/v2', route: 'controlPlane' }, '[UNIFIED SERVER] 📌 Mounting control-plane routes');

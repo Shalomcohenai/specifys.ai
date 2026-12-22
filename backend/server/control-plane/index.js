@@ -1,7 +1,8 @@
 'use strict';
 
 /**
- * AI Development Control Plane Backend (Sprint 3 Wave 1 — Workstream B)
+ * AI Development Control Plane Backend (Sprint 3 Wave 1 — Workstream B
+ * + Sprint 5 Wave 1 AI wiring for drift-scan / compile-prompt / impactAnalysis).
  *
  * Mount once in server.js:
  *   app.use('/api/v2', require('./control-plane'));
@@ -26,6 +27,16 @@ function defaultVerifyFirebaseToken(req, res, next) {
 function defaultDb() {
   return require('../firebase-admin').db;
 }
+
+function defaultDetectDrift(...args) {
+  return require('../control-plane-ai').detectDrift(...args);
+}
+
+function defaultCompileAgentPrompt(...args) {
+  return require('../control-plane-ai').compileAgentPrompt(...args);
+}
+
+const CODING_TOOLS = Object.freeze(['cursor', 'claude-code', 'codex']);
 
 function mapServiceError(err, next, fallbackMessage) {
   const status = err.statusCode || err.status || 500;
@@ -72,14 +83,45 @@ function mapServiceError(err, next, fallbackMessage) {
  * @param {object} [deps.workspace]
  * @param {object} [deps.tokens]
  * @param {object} [deps.logger]
+ * @param {Function} [deps.detectDrift]
+ * @param {Function} [deps.compileAgentPrompt]
+ * @param {Function} [deps.evaluateProposalImpact]
+ * @param {Function} [deps.getSpecV2] optional (specId) => Promise<object|null>
  */
 function createControlPlaneRouter(deps = {}) {
   const db = deps.db || defaultDb();
   const auth = deps.authMiddleware || defaultVerifyFirebaseToken;
-  const workspace = deps.workspace || createWorkspaceService({ db, admin: deps.admin });
+  const workspace =
+    deps.workspace ||
+    createWorkspaceService({
+      db,
+      admin: deps.admin,
+      evaluateProposalImpact: deps.evaluateProposalImpact,
+      evaluateProposalImpactHeuristic: deps.evaluateProposalImpactHeuristic
+    });
   const tokens = deps.tokens || createTokensService({ db });
   const tools = deps.tools || createMcpToolRunner({ workspace });
   const logger = deps.logger || null;
+  const detectDriftFn = deps.detectDrift || defaultDetectDrift;
+  const compileAgentPromptFn = deps.compileAgentPrompt || defaultCompileAgentPrompt;
+
+  async function loadSpecV2(specId) {
+    if (typeof deps.getSpecV2 === 'function') {
+      return deps.getSpecV2(specId);
+    }
+    try {
+      const snap = await db
+        .collection('specs')
+        .doc(specId)
+        .collection('specV2')
+        .doc('current')
+        .get();
+      if (!snap.exists) return null;
+      return typeof snap.data === 'function' ? snap.data() : snap.data;
+    } catch {
+      return null;
+    }
+  }
 
   const router = express.Router();
 
@@ -247,6 +289,149 @@ function createControlPlaneRouter(deps = {}) {
     }
   });
 
+  // ─── AI: drift scan + agent prompt compile (Firebase auth + ownership) ───
+
+  router.post('/workspace/:specId/drift-scan', auth, async (req, res, next) => {
+    try {
+      const specId = req.params.specId;
+      const userId = req.user.uid;
+      const { workspace: state } = await workspace.getWorkspace(specId, userId);
+      const specV2 = await loadSpecV2(specId);
+
+      const architectureSummary =
+        (req.body && req.body.architectureSummary) ||
+        (specV2 && specV2.architecture && specV2.architecture.summary) ||
+        state.architectureSummary ||
+        '';
+
+      const requirements =
+        (Array.isArray(req.body?.requirements) && req.body.requirements.length
+          ? req.body.requirements
+          : null) ||
+        (specV2 && Array.isArray(specV2.requirements) ? specV2.requirements : null) ||
+        state.requirements ||
+        [];
+
+      const tasks =
+        (Array.isArray(req.body?.tasks) && req.body.tasks.length ? req.body.tasks : null) ||
+        (specV2 && Array.isArray(specV2.tasks) ? specV2.tasks : null) ||
+        state.tasks ||
+        [];
+
+      const driftResult = await detectDriftFn({
+        requirements,
+        tasks,
+        evidence: req.body?.evidence,
+        architectureSummary,
+        offline: req.body?.offline === true,
+        preferHeuristic: req.body?.preferHeuristic === true,
+        client: req.body?.client,
+        apiKey: req.body?.apiKey,
+        disableOpenAI: req.body?.disableOpenAI,
+        model: req.body?.model
+      });
+
+      const alerts = Array.isArray(driftResult?.alerts) ? driftResult.alerts : [];
+      const applied = await workspace.applyDriftScan(specId, userId, alerts, {
+        summary: driftResult?.summary || null,
+        replace: req.body?.replace === true
+      });
+
+      res.json({
+        success: true,
+        specId,
+        driftAlerts: applied.driftAlerts,
+        summary: driftResult?.summary || null,
+        workspace: applied.workspace,
+        snapshot: { id: applied.snapshot.id, version: applied.snapshot.version }
+      });
+    } catch (err) {
+      mapServiceError(err, next, 'Failed to run drift scan');
+    }
+  });
+
+  router.post('/workspace/:specId/tasks/:taskId/compile-prompt', auth, async (req, res, next) => {
+    try {
+      const specId = req.params.specId;
+      const taskId = req.params.taskId;
+      const userId = req.user.uid;
+      const { workspace: state } = await workspace.getWorkspace(specId, userId);
+
+      const task =
+        (state.tasks || []).find((t) => t.id === taskId) ||
+        (req.body && req.body.task) ||
+        null;
+      if (!task) {
+        return next(createError(`Task not found: ${taskId}`, ERROR_CODES.RESOURCE_NOT_FOUND, 404));
+      }
+
+      const codingToolRaw = String(req.body?.codingTool || req.body?.tool || 'cursor')
+        .toLowerCase()
+        .replace(/_/g, '-');
+      const codingTool = CODING_TOOLS.includes(codingToolRaw) ? codingToolRaw : null;
+      if (!codingTool) {
+        return next(
+          createError(
+            `codingTool must be one of: ${CODING_TOOLS.join(', ')}`,
+            ERROR_CODES.VALIDATION_ERROR,
+            400
+          )
+        );
+      }
+
+      const specV2 = await loadSpecV2(specId);
+      const architectureSummary =
+        (req.body && req.body.architectureSummary) ||
+        (specV2 && specV2.architecture && specV2.architecture.summary) ||
+        state.architectureSummary ||
+        '';
+
+      const requirements =
+        (Array.isArray(req.body?.requirements) && req.body.requirements.length
+          ? req.body.requirements
+          : null) ||
+        (specV2 && Array.isArray(specV2.requirements) ? specV2.requirements : null) ||
+        state.requirements ||
+        [];
+
+      const compiled = await compileAgentPromptFn({
+        task: { ...task, id: task.id || taskId },
+        requirements,
+        architectureSummary,
+        codingTool,
+        tokenBudget: req.body?.tokenBudget,
+        globs: req.body?.globs,
+        alwaysApply: req.body?.alwaysApply === true,
+        enhanceWithAI: req.body?.enhanceWithAI === true,
+        offline: req.body?.offline === true,
+        client: req.body?.client,
+        apiKey: req.body?.apiKey,
+        disableOpenAI: req.body?.disableOpenAI,
+        model: req.body?.model
+      });
+
+      res.json({
+        success: true,
+        specId,
+        taskId,
+        codingTool,
+        prompt: compiled.executionBrief,
+        cursorRulesMdc: compiled.rulesFile?.mdcContent || compiled.rulesFile?.content || '',
+        tokenEstimate: compiled.meta?.tokenEstimate ?? null,
+        meta: compiled.meta || null,
+        rulesFile: compiled.rulesFile
+          ? {
+              path: compiled.rulesFile.path,
+              format: compiled.rulesFile.format,
+              cursorRulesPath: compiled.rulesFile.cursorRulesPath
+            }
+          : null
+      });
+    } catch (err) {
+      mapServiceError(err, next, 'Failed to compile agent prompt');
+    }
+  });
+
   // ─── MCP v2 Streamable HTTP ──────────────────────────────────────────────
 
   router.use('/mcp', createMcpV2Router({ tools, requireScopedToken }));
@@ -258,7 +443,10 @@ function createControlPlaneRouter(deps = {}) {
     tools,
     requireScopedToken,
     VALID_SCOPES,
-    logger
+    logger,
+    detectDrift: detectDriftFn,
+    compileAgentPrompt: compileAgentPromptFn,
+    CODING_TOOLS
   };
 
   return router;
