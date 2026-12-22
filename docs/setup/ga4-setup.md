@@ -45,3 +45,5 @@ Optional (helpful for funnels and troubleshooting):
 - Wrapper automatically enriches events with `page_name`, `page_path`, `locale`, `device`, `session_id`, `anon_id`, and UTM params.
 - CTA/button auto-binding uses `data-analytics-cta`, `data-analytics-button`, and also derives from `data-product-key` when present (pricing buttons). No code changes needed on those buttons.
 - Content engagement is emitted via `content_engaged` for scroll buckets (25/50/75/100) and time buckets (15s/30s/60s).
+- Homepage / `optimize_lcp` pages load `gtag.js` with standard `async` (no interaction or 20s deferral) so `landing_page_visit` and the initial pageview are not dropped for fast bounces.
+- Sprint 1 WP3 funnel events dual-write via `window.analyticsTracker` helpers → Firestore `analytics_events` + GA4. See `assets/js/services/analytics-tracker.js` and `assets/js/core/analytics-schema.js`.

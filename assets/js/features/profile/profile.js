@@ -2877,6 +2877,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                     body: JSON.stringify(body)
                 }).catch(() => {});
             }).catch(() => {});
+            try {
+                if (type === 'mcp_connected' && window.analyticsTracker && typeof window.analyticsTracker.trackMcpConnected === 'function') {
+                    window.analyticsTracker.trackMcpConnected(extra || {});
+                }
+            } catch (_) { /* ignore analytics */ }
         }
 
         function hasRealMcpKey() {

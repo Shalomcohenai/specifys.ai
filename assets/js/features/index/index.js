@@ -173,6 +173,14 @@ function checkFirstVisit() {
   if (!hasVisited) {
     setTimeout(showWelcomeModal, 1000);
     localStorage.setItem('hasVisited', 'true');
+  } else {
+    try {
+      if (window.analyticsTracker && typeof window.analyticsTracker.trackUserReturned === 'function') {
+        window.analyticsTracker.trackUserReturned();
+      }
+    } catch (e) {
+      /* ignore analytics */
+    }
   }
 }
 
@@ -1542,6 +1550,11 @@ async function generateSpecification() {
           
           const tempDocRef = await firebase.firestore().collection('specs').add(tempSpecDoc);
           specIdForQueue = tempDocRef.id;
+          try {
+            if (window.analyticsTracker && typeof window.analyticsTracker.trackProjectCreatedForUser === 'function') {
+              window.analyticsTracker.trackProjectCreatedForUser(specIdForQueue);
+            }
+          } catch (e) { /* ignore analytics */ }
           
           // Update the credit transaction with the real specId (for record keeping)
           // Note: This is optional - the credit was already consumed with temp specId
@@ -1604,6 +1617,11 @@ async function generateSpecification() {
             
             const tempDocRef = await firebase.firestore().collection('specs').add(tempSpecDoc);
             const directSpecId = tempDocRef.id;
+            try {
+              if (window.analyticsTracker && typeof window.analyticsTracker.trackProjectCreatedForUser === 'function') {
+                window.analyticsTracker.trackProjectCreatedForUser(directSpecId);
+              }
+            } catch (e) { /* ignore analytics */ }
             
             // Try to use queue API for background generation
             try {
@@ -1956,6 +1974,11 @@ async function saveSpecToFirebase(overviewContent, answers) {
     // Don't store in localStorage - we always want to create new specs
     
     const specId = docRef.id;
+    try {
+      if (window.analyticsTracker && typeof window.analyticsTracker.trackProjectCreatedForUser === 'function') {
+        window.analyticsTracker.trackProjectCreatedForUser(specId);
+      }
+    } catch (e) { /* ignore analytics */ }
     
     // Record activity in admin log (fire and forget - don't block on this)
     if (window.api) {

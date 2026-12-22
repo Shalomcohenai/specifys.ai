@@ -585,6 +585,15 @@
                 if (isNewUser !== null) {
                     requestBody.isNewUser = isNewUser;
                 }
+                try {
+                    const anonId = (window.analyticsTracker && typeof window.analyticsTracker.getAnonId === 'function')
+                        ? window.analyticsTracker.getAnonId()
+                        : (localStorage.getItem('specifys_analytics_anon_id') || null);
+                    if (anonId) {
+                        requestBody.anonId = anonId;
+                        requestBody.anon_id = anonId;
+                    }
+                } catch (_) { /* ignore */ }
                 
                 const response = await fetch(initUrl, {
                     method: 'POST',
@@ -609,6 +618,15 @@
 
                 const result = await response.json();
                 console.log('[Auth] createUserDocument: success', result?.created ? 'created' : 'existing');
+                try {
+                    const isSignup = isNewUser === true || result?.created === true;
+                    if (isSignup && user?.uid && window.analyticsTracker && typeof window.analyticsTracker.trackSignupCompleted === 'function') {
+                        window.analyticsTracker.trackSignupCompleted(user.uid, {
+                            method: requestBody.method || 'email',
+                            stitched: true
+                        });
+                    }
+                } catch (_) { /* ignore analytics */ }
                 return result;
             } catch (error) {
                 console.log('[Auth] createUserDocument: error', error?.message, 'retryCount=', retryCount);
@@ -661,6 +679,14 @@
             
             // Clear messages
             hideMessages();
+
+            if (tab === 'signup') {
+                try {
+                    if (window.analyticsTracker && typeof window.analyticsTracker.trackSignupStarted === 'function') {
+                        window.analyticsTracker.trackSignupStarted('email');
+                    }
+                } catch (_) { /* ignore analytics */ }
+            }
             
             // Privacy agreement stays unchecked until the person checks it.
         }
@@ -972,6 +998,12 @@
             }
 
             hidePrivacyPolicyError();
+
+            try {
+                if (window.analyticsTracker && typeof window.analyticsTracker.trackSignupStarted === 'function') {
+                    window.analyticsTracker.trackSignupStarted('email');
+                }
+            } catch (_) { /* ignore analytics */ }
             
             const btn = document.getElementById('register-btn');
             const btnText = document.getElementById('register-btn-text');
@@ -1024,6 +1056,13 @@
                     console.log('[Auth] signInWithPopup: resolved', result?.user?.uid);
                     const additionalUserInfo = getAdditionalUserInfo(result);
                     const isNewUser = additionalUserInfo?.isNewUser === true;
+                    if (isNewUser) {
+                        try {
+                            if (window.analyticsTracker && typeof window.analyticsTracker.trackSignupStarted === 'function') {
+                                window.analyticsTracker.trackSignupStarted('google');
+                            }
+                        } catch (_) { /* ignore analytics */ }
+                    }
                     console.log('[Auth] signInWithPopup: createUserDocument start');
                     const createResult = await awaitWithTimeout(
                         createUserDocument(result.user, isNewUser),

@@ -1057,10 +1057,23 @@ async function loadSpec(specId) {
                                 sessionStorage.removeItem(`overviewAutoRetry:${updatedData.id}`);
                             }
                         } catch (_) { /* ignore */ }
+                        try {
+                            if (typeof trackGenerationComplete === 'function') {
+                                trackGenerationComplete('overview', 'unified', true);
+                            }
+                            if (window.analyticsTracker && typeof window.analyticsTracker.trackOverviewGenerated === 'function') {
+                                window.analyticsTracker.trackOverviewGenerated(updatedData.id);
+                            }
+                        } catch (_) { /* ignore analytics */ }
                     } else if (newOverviewStatus === 'generating' && prevOverviewStatus !== 'generating') {
                         console.log('[Firestore Listener] Overview started generating, showing skeleton...');
                         syncOverviewReadyBanner(updatedData);
                         syncGenerationProgressUi(updatedData);
+                        try {
+                            if (typeof trackGeneration === 'function') {
+                                trackGeneration('overview', 'unified');
+                            }
+                        } catch (_) { /* ignore analytics */ }
                     } else if (newOverviewStatus === 'error' && prevOverviewStatus !== 'error') {
                         syncOverviewReadyBanner(updatedData);
                         syncGenerationProgressUi(updatedData);
@@ -1228,6 +1241,11 @@ async function loadSpec(specId) {
                         syncGenerationProgressUi(updatedData);
                         dataService.stopStatusPolling();
                         triggerOpenAIUploadForSpec(updatedData.id).catch(err => console.warn('Failed to upload spec to OpenAI:', err));
+                        try {
+                            if (allSuccessful && window.analyticsTracker && typeof window.analyticsTracker.trackFullSpecGenerated === 'function') {
+                                window.analyticsTracker.trackFullSpecGenerated(updatedData.id);
+                            }
+                        } catch (_) { /* ignore analytics */ }
                     }
 
                     // Update all notification dots
@@ -6437,14 +6455,27 @@ async function updateEditButton() {
         editBtn.innerHTML = '<i class="fa fa-pencil"></i> Edit';
         editBtn.onclick = toggleEditMode;
     } else {
-        // Non-PRO user - disable editing
-        editBtn.disabled = true;
+        // Non-PRO user — keep clickable so we can emit locked_edit_clicked (WP5)
+        editBtn.disabled = false;
         editBtn.classList.add('btn-disabled', 'locked');
         editBtn.innerHTML = '<i class="fa fa-lock"></i> Edit <span class="pro-badge">(PRO)</span>';
-        editBtn.onclick = null;
+        editBtn.onclick = handleLockedEditClick;
         editBtn.title = 'Editing is available for PRO users only';
     }
 }
+
+function handleLockedEditClick() {
+    try {
+        const specId = (typeof currentSpecData !== 'undefined' && currentSpecData && currentSpecData.id) || null;
+        if (window.analyticsTracker && typeof window.analyticsTracker.trackLockedEditClicked === 'function') {
+            window.analyticsTracker.trackLockedEditClicked(specId, { feature: 'overview_edit' });
+        }
+    } catch (_) { /* ignore analytics */ }
+    if (typeof showNotification === 'function') {
+        showNotification('Editing is available for PRO users only. Please upgrade to PRO to edit specifications.', 'error');
+    }
+}
+window.handleLockedEditClick = handleLockedEditClick;
 
 // Update mockup tab based on PRO access
 async function updateMockupTab() {
@@ -6705,6 +6736,12 @@ async function saveOverviewEdit() {
                 
                 // Reset chat history since spec was updated
                 autoResetChatOnSpecUpdate();
+
+                try {
+                    if (window.analyticsTracker && typeof window.analyticsTracker.trackOverviewEdited === 'function') {
+                        window.analyticsTracker.trackOverviewEdited(currentSpecData.id);
+                    }
+                } catch (_) { /* ignore analytics */ }
                 
                 showNotification('Overview saved successfully!', 'success');
             }
@@ -6902,7 +6939,12 @@ async function approveOverview() {
                 
                 // Reset chat history since spec status changed
                 autoResetChatOnSpecUpdate();
-                
+
+                try {
+                    if (window.analyticsTracker && typeof window.analyticsTracker.trackOverviewApproved === 'function') {
+                        window.analyticsTracker.trackOverviewApproved(currentSpecData.id);
+                    }
+                } catch (_) { /* ignore analytics */ }
 
                 showNotification('Overview approved successfully', 'success');
             } catch (error) {
