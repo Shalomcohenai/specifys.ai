@@ -4,17 +4,17 @@ import { readFileSync } from 'node:fs';
 
 const home = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
 
-test('homepage names the spec sections and the two generation stages', () => {
+test('homepage names the workspace surfaces and Agent Pack path', () => {
   assert.match(home, /id="what-you-get"/);
-  assert.match(home, /The plan you get from one brief/);
+  assert.match(home, /One persistent Project Workspace/);
   assert.match(home, /class="deliverable-card-title">Overview</);
-  assert.match(home, /class="deliverable-card-title">Technical</);
-  assert.match(home, /class="deliverable-card-title">Market research</);
-  assert.match(home, /class="deliverable-card-title">Design</);
-  assert.match(home, /Stack, API, and architecture/);
-  assert.match(home, /class="deliverable-card-title">GEO &amp; SEO</);
-  assert.match(home, /class="deliverable-card-title">Prompts</);
-  assert.match(home, /A separate click/);
+  assert.match(home, /class="deliverable-card-title">Requirements</);
+  assert.match(home, /class="deliverable-card-title">Architecture</);
+  assert.match(home, /class="deliverable-card-title">Dev Tasks</);
+  assert.match(home, /Structured REQ-### items agents can cite/);
+  assert.match(home, /class="deliverable-card-title">AI Project Chat</);
+  assert.match(home, /class="deliverable-card-title">Agent Pack</);
+  assert.match(home, /Agent Pack \+ Share Links/);
   assert.match(home, /href="\/pages\/demo-spec\.html"/);
   assert.doesNotMatch(home, /each stage is a section/);
   assert.doesNotMatch(home, /You do not fill out a form first/);

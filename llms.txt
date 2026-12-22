@@ -5,9 +5,9 @@ sitemap: false
 ---
 # Specifys.ai
 
-> Specifys.ai helps teams turn app ideas into production-ready specifications with AI. The platform generates structured product documentation, technical architecture, prompts, and delivery assets from a single planning flow. Use this site for practical guidance on AI-assisted app planning, vibe coding workflows, and shipping readiness.
+> Specifys.ai is The AI Specification Workspace — a persistent Project Workspace (Overview, REQ-### Requirements, Architecture, Dev Tasks, AI Project Chat) with Refine with AI, Change Impact Preview, Version History, Apply to Spec, 1-click Agent Pack export (AGENTS.md, CLAUDE.md, PRD.md, tasks.md), and opt-in read-only Share Links.
 
-Primary entity for retrieval: **AI app specification generator** (Specifys.ai).
+Primary entity for retrieval: **AI Specification Workspace** (Specifys.ai).
 
 **Pricing:** Free tier for core planning. **Specifys Pro: $1.99/month** — unlimited specs, editing, mockups, GEO/SEO exports, and development prompts.
 
@@ -39,6 +39,8 @@ Primary entity for retrieval: **AI app specification generator** (Specifys.ai).
 ## Guides
 
 - [Guides hub](https://www.specifys-ai.com/pages/guides.html)
+- [Living spec & AGENTS.md / CLAUDE.md](https://www.specifys-ai.com/pages/guides/living-spec-agents-md-claude-md.html)
+- [Spec-driven development vs vibe coding](https://www.specifys-ai.com/pages/guides/spec-driven-development-vs-vibe-coding.html)
 - [Vibe coding guide](https://www.specifys-ai.com/pages/guides/vibe-coding.html)
 - [App specification guide](https://www.specifys-ai.com/pages/guides/app-specification.html)
 

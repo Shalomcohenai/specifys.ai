@@ -1,0 +1,154 @@
+---
+layout: default
+title: "Spec-Driven Development vs Vibe Coding"
+description: "Compare spec-driven development and vibe coding. Keep requirements, architecture, and AI coding tasks in sync with a practical checklist and Specifys.ai workspace CTA."
+permalink: /pages/guides/spec-driven-development-vs-vibe-coding.html
+extra_css:
+  - /assets/css/pages/ai-content-pages.css
+keywords: spec-driven development, vibe coding, requirements architecture sync, AI coding tasks, Agent Pack
+---
+
+<div class="content-box compare-page">
+  <article>
+    <h1>Spec-Driven Development vs. Vibe Coding: Keeping Requirements, Architecture, and AI Coding Tasks in Sync</h1>
+    <p>
+      <strong>Vibe coding</strong> ships fast by describing intent in natural language and letting agents write code.
+      <strong>Spec-driven development</strong> ships reliably by making requirements, architecture, and tasks explicit before
+      (and while) agents implement. The winning teams do not pick one forever — they use vibe coding <em>inside</em> a living spec.
+    </p>
+    <p>
+      This guide compares the two approaches, gives a sync checklist you can run every coding session, and shows how
+      <a href="/">Specifys.ai — The AI Specification Workspace</a> keeps those layers aligned.
+    </p>
+
+    <section>
+      <h2>Side-by-side comparison</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Dimension</th>
+            <th scope="col">Pure vibe coding</th>
+            <th scope="col">Spec-driven (with agents)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Source of truth</td>
+            <td>Latest chat thread</td>
+            <td>Living Overview + <code>REQ-###</code> + Architecture + Dev Tasks</td>
+          </tr>
+          <tr>
+            <td>Speed to first UI</td>
+            <td>Very fast</td>
+            <td>Slightly slower start, faster after day two</td>
+          </tr>
+          <tr>
+            <td>Scope control</td>
+            <td>Agents invent features</td>
+            <td>Agents cite requirement IDs</td>
+          </tr>
+          <tr>
+            <td>Architecture drift</td>
+            <td>Common (new libs every session)</td>
+            <td>Constrained by documented stack and data model</td>
+          </tr>
+          <tr>
+            <td>Handoff</td>
+            <td>“Read the Discord”</td>
+            <td>Agent Pack: <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>PRD.md</code>, <code>tasks.md</code></td>
+          </tr>
+          <tr>
+            <td>Change management</td>
+            <td>Re-prompt and hope</td>
+            <td>Refine → impact preview → version restore</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Pure vibe coding wins demos. Spec-driven wins products that survive a second engineer, a contractor, or a pivot.
+      </p>
+    </section>
+
+    <section>
+      <h2>What “in sync” actually means</h2>
+      <p>Requirements, architecture, and AI coding tasks are in sync when:</p>
+      <ul>
+        <li>Every open task maps to at least one requirement ID</li>
+        <li>Architecture decisions explain how those requirements will be implemented</li>
+        <li>Agent entry files tell tools where the living docs live</li>
+        <li>A change to one layer triggers a deliberate update (or an explicit “no change”) on the others</li>
+      </ul>
+      <p>
+        If you only update code, the next agent session will re-litigate decisions you already paid for.
+      </p>
+    </section>
+
+    <section>
+      <h2>Workflow checklist (run before each agent session)</h2>
+      <ol>
+        <li><strong>Overview still true?</strong> Problem, users, and non-goals match what you are about to build.</li>
+        <li><strong>Requirements current?</strong> New asks have <code>REQ-###</code> IDs and acceptance criteria; obsolete ones are marked done or dropped.</li>
+        <li><strong>Architecture still valid?</strong> Stack, data model, and auth boundaries cover the open requirements.</li>
+        <li><strong>Dev Tasks sliced?</strong> Each task is small, testable, and linked to a REQ-ID.</li>
+        <li><strong>Agent Pack fresh?</strong> <code>AGENTS.md</code> / <code>CLAUDE.md</code> / <code>PRD.md</code> / <code>tasks.md</code> match the workspace version.</li>
+        <li><strong>Impact reviewed?</strong> If you refined the spec with AI, you previewed change impact (or restored).</li>
+        <li><strong>Share only what you mean to share.</strong> Use read-only Share Links for review; keep edit access limited.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>A practical hybrid: vibe inside the workspace</h2>
+      <p>Use natural language where it shines — ideation, alternatives, drafting — but commit decisions into the workspace:</p>
+      <ul>
+        <li>Chat to explore → <strong>Apply to Spec</strong> when the answer is real</li>
+        <li>Refine with AI on a section → review Change Impact Preview → accept or restore</li>
+        <li>Export Agent Pack → code in Cursor / Claude Code / Codex → mark tasks done → re-export if scope moved</li>
+      </ul>
+      <p>
+        That hybrid keeps the speed of vibe coding without letting the system of record rot.
+      </p>
+    </section>
+
+    <section>
+      <h2>How Specifys.ai implements the sync loop</h2>
+      <p>
+        Specifys.ai is The AI Specification Workspace — not a one-shot static generator. The persistent Project Workspace
+        holds Overview, structured <code>REQ-###</code> Requirements, Architecture, Dev Tasks, and AI Project Chat, with:
+      </p>
+      <ul>
+        <li>Inline Refine with AI + Change Impact Preview + Version History (1-click restore)</li>
+        <li>1-click Apply to Spec from AI Chat</li>
+        <li>1-click Agent Pack export for Cursor, Claude Code, and Codex</li>
+        <li>Opt-in read-only Share Links</li>
+      </ul>
+      <p>
+        <a href="/?autoStart=true">Start a living workspace free</a> ·
+        <a href="/pages/how.html">How the workspace works</a> ·
+        <a href="/pages/guides/living-spec-agents-md-claude-md.html">Living spec &amp; AGENTS.md guide</a>
+      </p>
+    </section>
+
+    <section>
+      <h2>Related reading</h2>
+      <ul>
+        <li><a href="/pages/guides/vibe-coding.html">Vibe coding guide</a></li>
+        <li><a href="/pages/guides/app-specification.html">App specification guide</a></li>
+        <li><a href="/pages/example-specs.html">Example specs library</a></li>
+        <li><a href="/pages/compare/specifys-vs-cursor-windsurf.html">Specifys vs Cursor / Windsurf</a></li>
+      </ul>
+    </section>
+  </article>
+</div>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": ["Article", "TechArticle"],
+  "headline": "Spec-Driven Development vs. Vibe Coding: Keeping Requirements, Architecture, and AI Coding Tasks in Sync",
+  "description": "Compare spec-driven development and vibe coding. Keep requirements, architecture, and AI coding tasks in sync with a practical checklist and Specifys.ai workspace CTA.",
+  "author": { "@type": "Organization", "name": "Specifys.ai" },
+  "publisher": { "@type": "Organization", "name": "Specifys.ai", "url": "https://www.specifys-ai.com" },
+  "mainEntityOfPage": "https://www.specifys-ai.com/pages/guides/spec-driven-development-vs-vibe-coding.html",
+  "about": ["spec-driven development", "vibe coding", "AGENTS.md", "requirements management"]
+}
+</script>
