@@ -71,6 +71,7 @@ exclude:
   - config/
   - backup-*
   - assets/css/main.scss
+  # style.scss is a Jekyll stub only (see file comment); main-compiled.css is from npm build:css
   # Runtime JS source of truth is assets/js (exclude compiled Vite output)
   - assets/dist/
 
