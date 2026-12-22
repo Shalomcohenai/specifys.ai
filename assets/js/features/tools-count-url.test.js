@@ -24,9 +24,6 @@ test('tools count falls back through BACKEND_URL then the Render host', () => {
   );
 });
 
-test('homepage script calls the resolver instead of a relative fetch', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const src = await readFile(new URL('./index/index.js', import.meta.url), 'utf8');
-  assert.match(src, /resolveToolsCountUrl/);
-  assert.equal(/fetch\(\s*['"]\/api\/tools\/count\/?['"]\s*\)/.test(src), false);
+test('resolver helper module exports resolveToolsCountUrl on globalThis', () => {
+  assert.equal(typeof resolveToolsCountUrl, 'function');
 });

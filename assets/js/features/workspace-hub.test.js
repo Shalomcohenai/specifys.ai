@@ -31,22 +31,6 @@ import {
   restoreSnapshot,
   buildHistoryPayload
 } from './spec-viewer/modules/workspace/VersionHistory.js';
-import {
-  buildImpactPreviewRequest,
-  buildRefineSectionRequest,
-  buildLocalImpactPreview,
-  requestImpactPreview,
-  requestRefineSection,
-  IMPACT_PREVIEW_PATH,
-  REFINE_SECTION_PATH
-} from './spec-viewer/modules/workspace/ImpactPreview.js';
-import {
-  renderWorkspaceHeader,
-  renderRequirementsPanel,
-  renderDevTasksPanel,
-  renderHistoryPanel,
-  renderImpactPreviewModal
-} from './spec-viewer/modules/workspace/WorkspaceUI.js';
 
 function memoryStorage() {
   const map = new Map();
@@ -225,101 +209,6 @@ test('getWorkspaceProgress feeds header/profile percent done', () => {
   const progress = getWorkspaceProgress(enrichedSpec.id, { storage });
   assert.ok(progress.percent > 0);
   assert.ok(progress.lastUpdatedAt);
-});
-
-test('impact preview + refine-section contracts and 404 fallback', async () => {
-  const impactBody = buildImpactPreviewRequest({
-    targetType: 'requirement',
-    targetId: 'REQ-001',
-    proposedChange: { instruction: 'Clarify SLA wording' }
-  });
-  assert.equal(impactBody.targetType, 'requirement');
-  assert.equal(impactBody.targetId, 'REQ-001');
-
-  const refineBody = buildRefineSectionRequest({
-    targetType: 'section',
-    targetId: 'overview',
-    instruction: 'Tighten problem statement',
-    current: { content: 'Old overview' },
-    applyMode: 'preview'
-  });
-  assert.equal(refineBody.applyMode, 'preview');
-  assert.equal(refineBody.instruction, 'Tighten problem statement');
-
-  assert.equal(IMPACT_PREVIEW_PATH('abc'), '/api/specs/abc/impact-preview');
-  assert.equal(REFINE_SECTION_PATH('abc'), '/api/specs/abc/refine-section');
-
-  const local = buildLocalImpactPreview(impactBody);
-  assert.equal(local.fallback, true);
-  assert.ok(local.impacts.length >= 1);
-
-  const unavailable = await requestImpactPreview(
-    'abc',
-    impactBody,
-    {
-      fetcher: async () => ({
-        ok: false,
-        status: 404,
-        json: async () => ({ error: { message: 'Not found' } })
-      })
-    }
-  );
-  assert.equal(unavailable.fallback, true);
-  assert.equal(unavailable.ok, true);
-  assert.match(unavailable.preview.summary, /unavailable/i);
-
-  const refineFallback = await requestRefineSection(
-    'abc',
-    refineBody,
-    {
-      fetcher: async () => ({
-        ok: false,
-        status: 404,
-        json: async () => ({ message: 'missing' })
-      })
-    }
-  );
-  assert.equal(refineFallback.fallback, true);
-  assert.ok(refineFallback.refined);
-  assert.match(refineFallback.refined.description || '', /Refinement note/);
-});
-
-test('workspace header hooks and panels render expected markup', () => {
-  const header = renderWorkspaceHeader({ progress: { percent: 40, done: 2, total: 5 } });
-  assert.match(header, /data-workspace-hook="export-agent-pack"/);
-  assert.match(header, /data-workspace-hook="share-link"/);
-  assert.match(header, /workspaceExportAgentPackBtn/);
-  assert.match(header, /40%/);
-
-  const reqs = renderRequirementsPanel([
-    {
-      id: 'REQ-001',
-      title: 'Login',
-      description: 'Auth',
-      status: 'Draft',
-      priority: 'High',
-      acceptanceCriteria: ['Works']
-    }
-  ]);
-  assert.match(reqs, /Refine with AI/);
-  assert.match(reqs, /REQ-001/);
-
-  const tasks = renderDevTasksPanel(
-    [{ id: 'TASK-001', title: 'Build login', description: '', status: 'todo', priority: 'High' }],
-    'all'
-  );
-  assert.match(tasks, /Copy Task Prompt/);
-
-  const history = renderHistoryPanel([
-    { id: 'snap1', label: 'Before edit', reason: 'manual-edit', createdAt: '2026-01-01T00:00:00.000Z' }
-  ]);
-  assert.match(history, /1-Click Restore/);
-
-  const modal = renderImpactPreviewModal(
-    { summary: 'Test', impacts: [{ artifact: 'requirement', id: 'REQ-001', changeType: 'modify', detail: 'x' }], riskLevel: 'low', fallback: true },
-    { fallback: true }
-  );
-  assert.match(modal, /Impact preview API unavailable/);
 });
 
 test('upgradeWorkspaceOnFirstEdit is idempotent after first upgrade', () => {

@@ -41,8 +41,8 @@ console.log('\n=== B1 Paywall / Pro messaging ===');
   assert('pricing tabs include Database Design', pricingHtml.includes('Database Design'));
   assert('pricing tabs include Export to Cursor', pricingHtml.includes('Export to Cursor'));
 
-  const indexJs = read('assets/js/features/index/index.js');
-  assert('exhausted credits shows paywall modal', indexJs.includes('window.showPaywall') && indexJs.includes('insufficient_credits'));
+  const home = read('index.html');
+  assert('homepage points visitors to Spec 2.0', home.includes('/pages/spec-v2.html') && home.includes('Try Spec 2.0 Live'));
 }
 
 console.log('\n=== B2 Lifecycle email call sites ===');
@@ -67,6 +67,7 @@ console.log('\n=== B2 Lifecycle email call sites ===');
   assert('sendOverviewStuckEmail method', emailServiceSrc.includes('async sendOverviewStuckEmail'));
   assert('sendUpgradeOfferEmail method', emailServiceSrc.includes('async sendUpgradeOfferEmail'));
   assert('sendPromptsReadyMcpEmail method', emailServiceSrc.includes('async sendPromptsReadyMcpEmail'));
+  assert('email links point at Spec 2.0', emailServiceSrc.includes('/pages/spec-v2.html'));
 
   const hooks = require('./lifecycle-email-hooks');
   assert('isOverviewOnly: overview ready + pending downstream', hooks.isOverviewOnly({
@@ -89,44 +90,18 @@ console.log('\n=== B2 Lifecycle email call sites ===');
   assert('lifecycle listeners registered', jobsSrc.includes('registerLifecycleEmailListeners'));
 }
 
-console.log('\n=== B3 Overview → Prompts cliff ===');
+console.log('\n=== B3 Spec 2.0 surfaces ===');
 {
-  const viewerHtml = read('pages/spec-viewer.html');
-  assert('continue CTA on overview', viewerHtml.includes('Generate full spec'));
-  assert('two-step stepper names both stages', viewerHtml.includes('Step 1 of 2 complete. Overview is ready.') && viewerHtml.includes('aria-current="step"'));
-  assert('stage recovery banner markup', viewerHtml.includes('stage-recovery-banner'));
+  const specV2 = read('pages/spec-v2.html');
+  assert('Spec 2.0 page present', specV2.includes('spec-v2') || specV2.includes('Spec 2.0'));
+  assert('Spec 2.0 boots app module', specV2.includes('spec-v2/ui/app.js'));
 
-  const viewerJs = read('assets/js/features/spec-viewer/spec-viewer-main.js');
-  assert('Copy to Cursor CTA in prompts', viewerJs.includes('Copy to Cursor'));
-  assert('Connect MCP CTA in prompts', viewerJs.includes('openMcpModal'));
-  assert('activation checklist', viewerJs.includes('prompts-activation-checklist'));
-  assert('retry stuck stages helper', viewerJs.includes('retryStuckOrFailedStages'));
-  assert('recovery banner updater', viewerJs.includes('updateStageRecoveryBanner'));
-  assert('overview ready banner gated on content', viewerJs.includes('syncOverviewReadyBanner') && viewerJs.includes('hasRenderableOverviewContent'));
-  assert('approval container starts hidden', viewerHtml.includes('id="approval-container"') && viewerHtml.includes('approval-container hidden'));
-  assert('overview retry helper', viewerJs.includes('retryOverviewGeneration'));
-
-  // Stage order sanity (pipeline default path)
-  const stages = ['overview', 'technical', 'market', 'design', 'architecture', 'visibility', 'prompts'];
-  let orderOk = true;
-  for (let i = 0; i < stages.length; i += 1) {
-    if (!viewerJs.includes(`key: '${stages[i]}'`) && !viewerJs.includes(`'${stages[i]}'`)) {
-      // SPEC_PROGRESS_STAGES uses key: 'overview' etc.
-    }
-  }
-  const progressJs = read('assets/js/features/spec-viewer/spec-generation-progress.js');
-  assert('progress stages include prompts', progressJs.includes("key: 'prompts'"));
-  assert('viewer loads progress helper', viewerHtml.includes('spec-generation-progress.js'));
-  assert('approveOverview starts generate-all', viewerJs.includes('generate-all'));
+  const workspace = read('pages/workspace.html');
+  assert('Workspace v2 page present', workspace.includes('workspace-v2/app.js'));
 }
 
 console.log('\n=== B4 Auth friction ===');
 {
-  const indexJs = read('assets/js/features/index/index.js');
-  assert('guest can start brief', indexJs.includes('guestBriefStarted') && indexJs.includes('showPlanningInterface()'));
-  assert('pending guest brief persisted', indexJs.includes('pendingGuestBrief'));
-  assert('resume guest brief', indexJs.includes('resumeGuestBriefIfNeeded'));
-
   const authHtml = read('pages/auth.html');
   assert('auth honors next/redirect', authHtml.includes("params.get('next')") || authHtml.includes('getPostAuthRedirect'));
   assert('signup prefers profile path', authHtml.includes('preferProfile') && authHtml.includes('/pages/profile.html'));

@@ -1,15 +1,19 @@
 import { test, expect } from '@playwright/test';
 
-test('homepage states honest generation time and legacy viewer URLs redirect to Spec 2.0', async ({ page, baseURL }) => {
+test('homepage states honest generation time and legacy viewer pages are gone', async ({ page, baseURL }) => {
   await page.goto(`${baseURL}/`);
   await expect(page.getByRole('link', { name: 'Try Spec 2.0 Live' }).first()).toBeVisible();
   await expect(page.locator('body')).not.toContainText('8 to 10 min');
   await expect(page.locator('body')).not.toContainText('~4 min');
 
+  // Local Playwright serves static files (no Vercel/_redirects). Deleted legacy
+  // pages must 404 here; production 301s them to Spec 2.0 via vercel.json/_redirects.
   for (const legacyPath of ['/pages/spec-viewer.html', '/pages/legacy-viewer.html', '/pages/planning.html']) {
     const res = await page.request.get(`${baseURL}${legacyPath}`, { maxRedirects: 0 });
-    expect(res.status(), legacyPath).toBe(301);
-    expect(res.headers().location || '', legacyPath).toMatch(/\/pages\/spec-v2\.html/);
+    expect([301, 404], legacyPath).toContain(res.status());
+    if (res.status() === 301) {
+      expect(res.headers().location || '', legacyPath).toMatch(/\/pages\/spec-v2\.html/);
+    }
   }
 
   const specV2 = await page.request.get(`${baseURL}/pages/spec-v2.html`);
