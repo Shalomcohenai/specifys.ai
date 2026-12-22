@@ -1,0 +1,716 @@
+{
+  "version": 1,
+  "generatedFor": "sprint3-wave1-control-plane",
+  "description": "Greenfield Control-Plane-ready starter projects for first-time Workspace v2 users.",
+  "templates": [
+    {
+      "id": "saas-mvp",
+      "slug": "saas-mvp",
+      "name": "SaaS MVP",
+      "title": "LaunchPad — B2B SaaS MVP",
+      "subtitle": "Auth, billing, multi-tenant orgs & usage analytics for a first paid cohort",
+      "category": "B2B SaaS",
+      "icon": "fa-rocket",
+      "accent": "#0F766E",
+      "tags": ["auth", "billing", "multi-tenant", "analytics", "control-plane"],
+      "shortDesc": "A Control-Plane-ready B2B SaaS MVP with email/Google auth, Stripe subscriptions, org tenancy, and activation analytics.",
+      "overview": {
+        "problem": "Founders spend weeks stitching together auth, billing, tenant isolation, and usage dashboards before they can sell a single seat. Spec drift between the living brief and IDE agents slows the first paid cohort.",
+        "targetAudience": "Indie and seed-stage B2B SaaS founders (2–15 person teams) shipping an internal-tools or workflow product to SMB operators who will pay monthly for a clear ROI.",
+        "coreValueProp": "LaunchPad is a Control-Plane-ready workspace: secure multi-tenant auth, Stripe-backed plans with trial, first-party activation metrics, and IDE-synced REQ/TASK state so agents implement against approved specs.",
+        "successMetrics": [
+          "Time-to-first-paid-seat under 14 days from clone",
+          "Signup → activated workspace conversion ≥ 35%",
+          "Trial → paid conversion ≥ 12% within 30 days",
+          "Zero unresolved high-severity spec drift before launch"
+        ]
+      },
+      "requirements": [
+        {
+          "id": "REQ-001",
+          "title": "Email & Google authentication",
+          "description": "Users can sign up and sign in with email/password or Google OAuth. Sessions persist securely; password reset and email verification are supported.",
+          "state": "verified",
+          "priority": "P0",
+          "acceptanceCriteria": [
+            "Email signup creates a verified-pending account and sends a confirmation link",
+            "Google OAuth creates or links an account without duplicate users for the same email",
+            "Password reset completes within a single browser session using a one-time token",
+            "Unauthenticated users cannot access /app/* routes"
+          ],
+          "version": 3,
+          "createdAt": "2026-03-01T10:00:00.000Z",
+          "updatedAt": "2026-03-12T16:20:00.000Z"
+        },
+        {
+          "id": "REQ-002",
+          "title": "Multi-tenant org isolation",
+          "description": "Each customer org is a workspace with members and roles. Data queries are scoped to the active workspace.",
+          "state": "done",
+          "priority": "P0",
+          "acceptanceCriteria": [
+            "Creating an account provisions a default workspace owned by the creator",
+            "Members can be invited by email with role owner | admin | member",
+            "API responses never include records from another workspace",
+            "Switching workspace updates the session context within one navigation"
+          ],
+          "version": 2,
+          "createdAt": "2026-03-01T10:05:00.000Z",
+          "updatedAt": "2026-03-14T11:00:00.000Z"
+        },
+        {
+          "id": "REQ-003",
+          "title": "Stripe subscription billing",
+          "description": "Workspaces can start a trial, subscribe to Starter or Growth, and manage payment methods via Stripe Customer Portal.",
+          "state": "in_dev",
+          "priority": "P0",
+          "acceptanceCriteria": [
+            "Checkout creates a Stripe Customer + Subscription with a 14-day trial when eligible",
+            "Plan changes take effect on the next billing period unless immediate upgrade is chosen",
+            "Failed payments surface a banner with a deep link to the Customer Portal",
+            "Webhook handlers are idempotent for invoice.paid and customer.subscription.updated"
+          ],
+          "version": 2,
+          "createdAt": "2026-03-01T10:10:00.000Z",
+          "updatedAt": "2026-03-18T09:30:00.000Z"
+        },
+        {
+          "id": "REQ-004",
+          "title": "Usage analytics dashboard",
+          "description": "Owners see signup, activation, and revenue funnel metrics for their workspace cohort from first-party analytics_events.",
+          "state": "approved",
+          "priority": "P1",
+          "acceptanceCriteria": [
+            "Dashboard shows DAU/WAU, activation rate, and MRR for the last 7/30 days",
+            "Empty state explains what will appear after the first events",
+            "Metrics refresh without full page reload",
+            "Export CSV for the current date range is available to owners"
+          ],
+          "version": 1,
+          "createdAt": "2026-03-02T14:00:00.000Z",
+          "updatedAt": "2026-03-10T12:00:00.000Z"
+        },
+        {
+          "id": "REQ-005",
+          "title": "Role-based permissions",
+          "description": "Owners and admins manage billing and members; members have read/write on product data only.",
+          "state": "approved",
+          "priority": "P0",
+          "acceptanceCriteria": [
+            "Members cannot open billing settings or the Customer Portal link",
+            "Admins can invite/remove members but cannot delete the workspace",
+            "Permission denials return 403 with a stable error code",
+            "UI hides actions the current role cannot perform"
+          ],
+          "version": 1,
+          "createdAt": "2026-03-02T14:10:00.000Z",
+          "updatedAt": "2026-03-09T08:45:00.000Z"
+        },
+        {
+          "id": "REQ-006",
+          "title": "Security activity log",
+          "description": "Security-sensitive actions (invite, role change, plan change) are logged with actor and timestamp.",
+          "state": "draft",
+          "priority": "P2",
+          "acceptanceCriteria": [
+            "Activity log lists the last 100 security events for the workspace",
+            "Each entry includes actor email, action type, and ISO timestamp",
+            "Log entries are append-only from the product API"
+          ],
+          "version": 1,
+          "createdAt": "2026-03-05T09:00:00.000Z",
+          "updatedAt": "2026-03-05T09:00:00.000Z"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "TASK-001",
+          "title": "Scaffold auth routes and session middleware",
+          "description": "Implement email + Google sign-in, session cookies, and /app route guards.",
+          "reqIds": ["REQ-001"],
+          "status": "done",
+          "assigneeType": "agent",
+          "agentPrompt": "Implement email/password and Google OAuth sign-in for a Next.js App Router SaaS aligned to REQ-001. Add session middleware that blocks unauthenticated access to /app/*. Include email verification and password reset. Return a short plan, file list, and core middleware + auth route handlers.",
+          "ideSync": {
+            "synced": true,
+            "lastSyncedAt": "2026-03-12T16:25:00.000Z",
+            "sourceIde": "cursor"
+          }
+        },
+        {
+          "id": "TASK-002",
+          "title": "Provision multi-tenant workspaces on first login",
+          "description": "When a user signs up, create a default workspace and owner membership with tenant-scoped queries.",
+          "reqIds": ["REQ-002"],
+          "status": "done",
+          "assigneeType": "agent",
+          "agentPrompt": "On first successful signup, provision a Workspace and Membership with role=owner per REQ-002. Ensure subsequent logins reuse the same workspace. Add tenant-scoped query helpers and a minimal workspace switcher data model.",
+          "ideSync": {
+            "synced": true,
+            "lastSyncedAt": "2026-03-14T11:05:00.000Z",
+            "sourceIde": "claude"
+          }
+        },
+        {
+          "id": "TASK-003",
+          "title": "Wire Stripe Checkout + webhooks",
+          "description": "Create Checkout sessions and persist subscription state from webhooks.",
+          "reqIds": ["REQ-003"],
+          "status": "in_progress",
+          "assigneeType": "agent",
+          "agentPrompt": "Add Stripe Checkout for Starter and Growth with a 14-day trial per REQ-003. Implement idempotent webhook handlers for checkout.session.completed, customer.subscription.updated, and invoice.payment_failed. Mirror status onto the Workspace record.",
+          "ideSync": {
+            "synced": true,
+            "lastSyncedAt": "2026-03-18T09:35:00.000Z",
+            "sourceIde": "cursor"
+          }
+        },
+        {
+          "id": "TASK-004",
+          "title": "Ship usage analytics dashboard",
+          "description": "Render activation and revenue funnel cards from first-party analytics_events.",
+          "reqIds": ["REQ-004"],
+          "status": "todo",
+          "assigneeType": "agent",
+          "agentPrompt": "Create an owner-only analytics page for REQ-004 showing signup→activation→paid funnel for the last 7 and 30 days. Source metrics from analytics_events. Include empty states and CSV export.",
+          "ideSync": {
+            "synced": false,
+            "lastSyncedAt": null,
+            "sourceIde": null
+          }
+        },
+        {
+          "id": "TASK-005",
+          "title": "Enforce RBAC on API and UI",
+          "description": "Centralize role checks for billing, invites, and destructive actions.",
+          "reqIds": ["REQ-005"],
+          "status": "todo",
+          "assigneeType": "human",
+          "agentPrompt": "Implement requireRole(workspaceId, roles[]) for API routes and mirror rules in the UI per REQ-005. Cover owner/admin/member matrix for billing, invites, and workspace delete.",
+          "ideSync": {
+            "synced": false,
+            "lastSyncedAt": null,
+            "sourceIde": null
+          }
+        },
+        {
+          "id": "TASK-006",
+          "title": "Add security activity log",
+          "description": "Record invite, role change, and plan change events.",
+          "reqIds": ["REQ-006"],
+          "status": "todo",
+          "assigneeType": "agent",
+          "agentPrompt": "Add an append-only ActivityLog for invite_sent, role_changed, plan_changed, and member_removed per REQ-006. Expose a read API limited to the last 100 entries for owners/admins.",
+          "ideSync": {
+            "synced": false,
+            "lastSyncedAt": null,
+            "sourceIde": null
+          }
+        }
+      ],
+      "driftAlerts": [
+        {
+          "id": "DRIFT-001",
+          "reqId": "REQ-003",
+          "severity": "high",
+          "summary": "Checkout creates subscriptions without the documented 14-day trial when the workspace has no prior Stripe customer.",
+          "filePath": "app/api/billing/checkout/route.ts",
+          "suggestedFix": "Pass trial_period_days: 14 on Subscription create when Workspace.trialUsed !== true, matching REQ-003 acceptance criteria.",
+          "detectedAt": "2026-03-18T10:12:00.000Z"
+        },
+        {
+          "id": "DRIFT-002",
+          "reqId": "REQ-002",
+          "severity": "medium",
+          "summary": "List members endpoint omits workspaceId filter in one admin helper, risking cross-tenant leakage in tests.",
+          "filePath": "lib/tenancy/members.ts",
+          "suggestedFix": "Require workspaceId on listMembers and assert tenancy in integration tests before merging.",
+          "detectedAt": "2026-03-15T08:40:00.000Z"
+        }
+      ],
+      "proposedChange": {
+        "id": "PROP-001",
+        "sourceIde": "cursor",
+        "reqId": "REQ-003",
+        "summary": "Add immediate-upgrade path for Growth plan so billing period starts now when the user opts in during trial.",
+        "diffPreview": "--- a/docs/requirements/REQ-003.md\n+++ b/docs/requirements/REQ-003.md\n@@ acceptanceCriteria\n- Plan changes take effect on the next billing period unless immediate upgrade is chosen\n+ Plan changes take effect on the next billing period; Growth upgrades may start immediately when the user confirms immediate_upgrade=true\n+ Immediate upgrades prorate unused trial days as Stripe credit",
+        "status": "pending",
+        "createdAt": "2026-03-18T14:02:00.000Z"
+      },
+      "cursorRulesPreview": "---\ndescription: Specifys Control Plane rules for LaunchPad SaaS MVP\nglobs:\n  - \"**/*\"\nalwaysApply: true\n---\n\n# Specifys Control Plane — LaunchPad\n\nYou are implementing against the Specifys AI Development Control Plane for project **LaunchPad (saas-mvp)**.\n\n## Source of truth\n- Active requirements live in Specifys as `REQ-###` (states: draft → approved → in_dev → done → verified).\n- Prefer the Specifys MCP tools (`list_requirements`, `get_requirement`, `sync_task`, `propose_requirement_change`) over guessing from stale local docs.\n- Never invent acceptance criteria; pull them from the control plane.\n\n## Active specs to honor\n- **REQ-001** (verified) — Email & Google authentication\n- **REQ-002** (done) — Multi-tenant org isolation\n- **REQ-003** (in_dev) — Stripe subscription billing ← current focus\n- **REQ-004** (approved) — Usage analytics dashboard\n- **REQ-005** (approved) — Role-based permissions\n- **REQ-006** (draft) — Security activity log\n\n## Agent task protocol\n1. Before coding, call MCP to confirm the linked `TASK-###` and parent `REQ-###` state.\n2. If code diverges from an approved/in_dev requirement, raise a drift alert instead of silently changing the spec.\n3. When proposing a requirement update from the IDE, submit a `proposedChange` with a clear diffPreview and leave status `pending` for human review.\n4. Do not print or commit IDE tokens, MCP keys, or Stripe secrets.\n"
+    },
+    {
+      "id": "mobile-app",
+      "slug": "mobile-app",
+      "name": "Mobile App",
+      "title": "Habitide — Habit & Health Companion",
+      "subtitle": "iOS/Android consumer habit streaks, wellness insights, and gentle coaching",
+      "category": "Consumer Mobile",
+      "icon": "fa-heart-pulse",
+      "accent": "#0369A1",
+      "tags": ["mobile", "habits", "health", "offline", "control-plane"],
+      "shortDesc": "A Control-Plane-ready iOS/Android habit & health companion with streaks, reminders, and privacy-first insights.",
+      "overview": {
+        "problem": "Habit apps either nag without insight or drown users in charts. Teams struggle to keep mobile agents aligned with living health/privacy requirements as features ship weekly.",
+        "targetAudience": "Health-conscious adults 22–45 who want durable daily habits (sleep, movement, hydration) without a clinical-feeling UI, plus indie mobile teams shipping cross-platform apps.",
+        "coreValueProp": "Habitide gives a Control-Plane-ready mobile workspace: cross-platform habit tracking, offline-first sync, privacy-preserving insights, and IDE-linked REQ/TASK state so Cursor/Claude/Codex implement against approved specs.",
+        "successMetrics": [
+          "D7 retention ≥ 40% for users who complete onboarding",
+          "Median time-to-first-habit-log under 90 seconds",
+          "Offline log success rate ≥ 99% with eventual sync",
+          "Zero P0 privacy drifts open for more than 48 hours"
+        ]
+      },
+      "requirements": [
+        {
+          "id": "REQ-001",
+          "title": "Cross-platform habit logging",
+          "description": "Users create habits and log completions on iOS and Android with a shared React Native (or Flutter) client.",
+          "state": "verified",
+          "priority": "P0",
+          "acceptanceCriteria": [
+            "User can create a habit with name, schedule, and optional reminder",
+            "Logging a completion updates streak within 1 second of tap",
+            "Same habit appears with identical state on a second device within 30 seconds when online",
+            "Accessibility labels exist for create, log, and streak controls"
+          ],
+          "version": 2,
+          "createdAt": "2026-02-20T09:00:00.000Z",
+          "updatedAt": "2026-03-08T15:00:00.000Z"
+        },
+        {
+          "id": "REQ-002",
+          "title": "Offline-first sync",
+          "description": "Habit logs work offline and reconcile when connectivity returns without duplicate entries.",
+          "state": "done",
+          "priority": "P0",
+          "acceptanceCriteria": [
+            "Logs created offline appear immediately in the local UI",
+            "Sync uses idempotency keys so retries do not double-count",
+            "Conflict policy prefers client timestamp for completion events",
+            "User sees a clear syncing / synced indicator"
+          ],
+          "version": 2,
+          "createdAt": "2026-02-20T09:10:00.000Z",
+          "updatedAt": "2026-03-11T12:30:00.000Z"
+        },
+        {
+          "id": "REQ-003",
+          "title": "Streaks & gentle coaching",
+          "description": "Streaks compute daily; coaching messages encourage without guilt-tripping after a miss.",
+          "state": "in_dev",
+          "priority": "P1",
+          "acceptanceCriteria": [
+            "Streak increments only when the scheduled window is met",
+            "Missing a day freezes the streak and shows a recovery prompt, not a shaming banner",
+            "Coaching copy is configurable and localizable",
+            "Weekly summary highlights consistency, not perfection"
+          ],
+          "version": 1,
+          "createdAt": "2026-02-22T11:00:00.000Z",
+          "updatedAt": "2026-03-16T10:00:00.000Z"
+        },
+        {
+          "id": "REQ-004",
+          "title": "Privacy-preserving health insights",
+          "description": "Optional wellness insights derive from on-device aggregates; raw health samples are never uploaded without explicit consent.",
+          "state": "approved",
+          "priority": "P0",
+          "acceptanceCriteria": [
+            "Default is insights-off until the user opts in",
+            "Consent screen lists data categories and retention",
+            "Revoking consent deletes uploaded aggregates within 24 hours",
+            "Analytics events never include raw biometric values"
+          ],
+          "version": 1,
+          "createdAt": "2026-02-24T13:00:00.000Z",
+          "updatedAt": "2026-03-07T09:15:00.000Z"
+        },
+        {
+          "id": "REQ-005",
+          "title": "Push reminder scheduling",
+          "description": "Users schedule local notifications for habit windows with quiet hours respected.",
+          "state": "approved",
+          "priority": "P1",
+          "acceptanceCriteria": [
+            "Reminders fire within ±2 minutes of scheduled local time",
+            "Quiet hours suppress non-critical reminders",
+            "Permission denial shows an in-app explanation with settings deep link",
+            "Users can snooze a reminder once for 15 minutes"
+          ],
+          "version": 1,
+          "createdAt": "2026-02-25T10:00:00.000Z",
+          "updatedAt": "2026-03-06T16:00:00.000Z"
+        },
+        {
+          "id": "REQ-006",
+          "title": "Account export & delete",
+          "description": "Users can export their habit history and permanently delete their account.",
+          "state": "draft",
+          "priority": "P2",
+          "acceptanceCriteria": [
+            "Export produces a downloadable JSON or CSV within 60 seconds for ≤10k logs",
+            "Delete requires re-auth and a typed confirmation",
+            "Deletion removes cloud habit data within 7 days and confirms by email"
+          ],
+          "version": 1,
+          "createdAt": "2026-03-01T08:00:00.000Z",
+          "updatedAt": "2026-03-01T08:00:00.000Z"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "TASK-001",
+          "title": "Build habit create + log screens",
+          "description": "Ship cross-platform UI for creating habits and logging completions with streak chip.",
+          "reqIds": ["REQ-001"],
+          "status": "done",
+          "assigneeType": "agent",
+          "agentPrompt": "Implement habit create and log screens for Habitide per REQ-001. Include streak chip updates within 1s of tap and accessibility labels. Provide component tree and state model.",
+          "ideSync": {
+            "synced": true,
+            "lastSyncedAt": "2026-03-08T15:10:00.000Z",
+            "sourceIde": "cursor"
+          }
+        },
+        {
+          "id": "TASK-002",
+          "title": "Implement offline queue + idempotent sync",
+          "description": "Local-first completion queue with reconcile on reconnect.",
+          "reqIds": ["REQ-002"],
+          "status": "done",
+          "assigneeType": "agent",
+          "agentPrompt": "Build an offline-first habit log queue with idempotency keys per REQ-002. Include syncing/synced UI indicator and conflict policy preferring client timestamps for completions.",
+          "ideSync": {
+            "synced": true,
+            "lastSyncedAt": "2026-03-11T12:40:00.000Z",
+            "sourceIde": "codex"
+          }
+        },
+        {
+          "id": "TASK-003",
+          "title": "Streak engine + recovery coaching copy",
+          "description": "Compute streaks and surface gentle recovery prompts after a miss.",
+          "reqIds": ["REQ-003"],
+          "status": "in_progress",
+          "assigneeType": "agent",
+          "agentPrompt": "Implement streak calculation and non-shaming recovery prompts per REQ-003. Make coaching copy configurable/localizable and add a weekly consistency summary.",
+          "ideSync": {
+            "synced": true,
+            "lastSyncedAt": "2026-03-16T10:05:00.000Z",
+            "sourceIde": "claude"
+          }
+        },
+        {
+          "id": "TASK-004",
+          "title": "Consent-gated insights pipeline",
+          "description": "Wire opt-in insights with on-device aggregates and revoke path.",
+          "reqIds": ["REQ-004"],
+          "status": "todo",
+          "assigneeType": "human",
+          "agentPrompt": "Implement privacy-preserving insights per REQ-004: default off, consent screen, revoke deletes uploaded aggregates within 24h, and ensure analytics never include raw biometrics.",
+          "ideSync": {
+            "synced": false,
+            "lastSyncedAt": null,
+            "sourceIde": null
+          }
+        },
+        {
+          "id": "TASK-005",
+          "title": "Local notification scheduler with quiet hours",
+          "description": "Schedule habit reminders respecting quiet hours and snooze.",
+          "reqIds": ["REQ-005"],
+          "status": "todo",
+          "assigneeType": "agent",
+          "agentPrompt": "Add local push reminder scheduling for habit windows per REQ-005, including quiet hours, permission-denied education, and one 15-minute snooze.",
+          "ideSync": {
+            "synced": false,
+            "lastSyncedAt": null,
+            "sourceIde": null
+          }
+        },
+        {
+          "id": "TASK-006",
+          "title": "Account export and hard delete",
+          "description": "User data export + account deletion with re-auth.",
+          "reqIds": ["REQ-006"],
+          "status": "todo",
+          "assigneeType": "agent",
+          "agentPrompt": "Implement export (JSON/CSV) and account delete with re-auth + typed confirmation per REQ-006. Confirm cloud deletion SLA and email receipt.",
+          "ideSync": {
+            "synced": false,
+            "lastSyncedAt": null,
+            "sourceIde": null
+          }
+        }
+      ],
+      "driftAlerts": [
+        {
+          "id": "DRIFT-001",
+          "reqId": "REQ-004",
+          "severity": "high",
+          "summary": "Insights module uploads daily step counts before consent flag is checked in the background worker.",
+          "filePath": "src/insights/syncWorker.ts",
+          "suggestedFix": "Gate the upload path on insightsConsent === true and add a regression test that fails when consent is false.",
+          "detectedAt": "2026-03-17T19:22:00.000Z"
+        },
+        {
+          "id": "DRIFT-002",
+          "reqId": "REQ-003",
+          "severity": "low",
+          "summary": "Missed-day banner copy still says 'You broke your streak' instead of the approved recovery prompt tone.",
+          "filePath": "src/streaks/RecoveryBanner.tsx",
+          "suggestedFix": "Replace copy with the configurable recovery prompt from REQ-003 and remove shame language from i18n keys.",
+          "detectedAt": "2026-03-16T11:05:00.000Z"
+        }
+      ],
+      "proposedChange": {
+        "id": "PROP-001",
+        "sourceIde": "claude",
+        "reqId": "REQ-003",
+        "summary": "Allow users to pause a habit for travel (up to 14 days) without freezing the displayed streak.",
+        "diffPreview": "--- a/docs/requirements/REQ-003.md\n+++ b/docs/requirements/REQ-003.md\n@@ \n+ Users may pause a habit for 1–14 days; paused days do not increment or break the streak\n+ Pause requires an explicit end date and shows a resume reminder",
+        "status": "pending",
+        "createdAt": "2026-03-17T08:44:00.000Z"
+      },
+      "cursorRulesPreview": "---\ndescription: Specifys Control Plane rules for Habitide mobile app\nglobs:\n  - \"**/*\"\nalwaysApply: true\n---\n\n# Specifys Control Plane — Habitide\n\nYou are implementing the Habitide consumer habit & health companion against the Specifys Control Plane (`mobile-app`).\n\n## Source of truth\n- Requirements are `REQ-###` in Specifys with lifecycle states draft → approved → in_dev → done → verified.\n- Use Specifys MCP (`list_requirements`, `get_requirement`, `sync_task`, `report_drift`, `propose_requirement_change`) before changing product behavior.\n- Privacy requirements (REQ-004) override convenience — never ship uploads without consent.\n\n## Active specs\n- **REQ-001** (verified) — Cross-platform habit logging\n- **REQ-002** (done) — Offline-first sync\n- **REQ-003** (in_dev) — Streaks & gentle coaching ← current focus\n- **REQ-004** (approved) — Privacy-preserving health insights\n- **REQ-005** (approved) — Push reminder scheduling\n- **REQ-006** (draft) — Account export & delete\n\n## Agent task protocol\n1. Sync the linked `TASK-###` from the IDE after meaningful progress.\n2. If implementation drifts from an approved/in_dev requirement, open a drift alert with filePath + suggestedFix.\n3. Requirement edits from Cursor/Claude/Codex must land as `proposedChange` with status `pending`.\n4. Never embed IDE tokens or health API secrets in source, logs, or commits.\n"
+    },
+    {
+      "id": "ai-agent-tool",
+      "slug": "ai-agent-tool",
+      "name": "AI Agent Tool",
+      "title": "ReviewerMCP — AI Code-Review & MCP Agent Tool",
+      "subtitle": "Developer-facing MCP server for PR review, spec grounding, and agent task launch",
+      "category": "Developer Tools",
+      "icon": "fa-robot",
+      "accent": "#7C3AED",
+      "tags": ["mcp", "code-review", "agents", "developer-tools", "control-plane"],
+      "shortDesc": "A Control-Plane-ready developer AI code-review & MCP agent tool that grounds reviews in Specifys requirements and launches the next agent task.",
+      "overview": {
+        "problem": "AI code review tools comment on style but ignore product requirements. Teams need an MCP agent that pulls live REQ/TASK state, flags spec drift, and launches the next verified agent task without leaving the IDE.",
+        "targetAudience": "Platform and product engineering teams (5–50 engineers) already using Cursor, Claude Code, or Codex who want requirement-grounded reviews and a Specifys-backed control plane.",
+        "coreValueProp": "ReviewerMCP is a Control-Plane-ready MCP agent tool: authenticate via Specifys IDE tokens, review PRs against active REQ-### specs, detect drift, and launch the next agent task with a ready prompt.",
+        "successMetrics": [
+          "Median review latency under 45 seconds for ≤400-line diffs",
+          "≥70% of blocking comments cite a concrete REQ-### id",
+          "Drift alerts opened from IDE sync resolve or dismiss within 72 hours",
+          "Next-agent-task launch success rate ≥ 95%"
+        ]
+      },
+      "requirements": [
+        {
+          "id": "REQ-001",
+          "title": "MCP server bootstrap & tool catalog",
+          "description": "Expose a Specifys-compatible MCP server with a documented tool catalog for review, drift, and task launch.",
+          "state": "verified",
+          "priority": "P0",
+          "acceptanceCriteria": [
+            "Server starts with `npx reviewer-mcp` and advertises tools via list_tools",
+            "Tool schemas validate inputs with clear error messages",
+            "Health endpoint reports version and connected Specifys project id",
+            "README documents Cursor, Claude Code, and Codex install snippets"
+          ],
+          "version": 2,
+          "createdAt": "2026-03-03T10:00:00.000Z",
+          "updatedAt": "2026-03-13T17:00:00.000Z"
+        },
+        {
+          "id": "REQ-002",
+          "title": "IDE token authentication",
+          "description": "Agents authenticate to Specifys with short-lived IDE tokens; tokens never appear in telemetry payloads.",
+          "state": "done",
+          "priority": "P0",
+          "acceptanceCriteria": [
+            "Token create flow returns a one-time secret shown only once",
+            "API rejects expired or revoked tokens with 401",
+            "Telemetry events include project_id/uid but never the raw ide_token",
+            "Tokens can be revoked from the Specifys IDE connect panel"
+          ],
+          "version": 2,
+          "createdAt": "2026-03-03T10:10:00.000Z",
+          "updatedAt": "2026-03-14T09:20:00.000Z"
+        },
+        {
+          "id": "REQ-003",
+          "title": "Requirement-grounded PR review",
+          "description": "Review tool loads active REQ-### specs and cites them in blocking vs advisory comments.",
+          "state": "in_dev",
+          "priority": "P0",
+          "acceptanceCriteria": [
+            "Review accepts a diff or PR URL and returns structured comments",
+            "Each blocking comment includes req_id when a requirement applies",
+            "If no requirements match, the tool says so explicitly instead of inventing specs",
+            "Reviews are idempotent for the same commit SHA within 10 minutes"
+          ],
+          "version": 1,
+          "createdAt": "2026-03-04T12:00:00.000Z",
+          "updatedAt": "2026-03-19T08:00:00.000Z"
+        },
+        {
+          "id": "REQ-004",
+          "title": "Spec drift detection from IDE",
+          "description": "When code contradicts an approved/in_dev requirement, open a drift alert with severity and suggested fix.",
+          "state": "approved",
+          "priority": "P1",
+          "acceptanceCriteria": [
+            "Drift alerts include id, reqId, severity, summary, filePath, suggestedFix, detectedAt",
+            "Severities are low | medium | high",
+            "Duplicate drifts for the same reqId+filePath within 24h are deduped",
+            "Firing drift emits `spec_drift_detected` telemetry without secrets"
+          ],
+          "version": 1,
+          "createdAt": "2026-03-05T11:00:00.000Z",
+          "updatedAt": "2026-03-12T14:00:00.000Z"
+        },
+        {
+          "id": "REQ-005",
+          "title": "Next agent task launcher",
+          "description": "From a reviewed PR or completed task, launch the next ready agent task with its prompt and sync metadata.",
+          "state": "approved",
+          "priority": "P1",
+          "acceptanceCriteria": [
+            "Launcher selects the highest-priority todo task linked to an approved/in_dev requirement",
+            "Returned payload includes task_id, agentPrompt, reqIds, and ide sync metadata",
+            "Launch emits `next_agent_task_launched` with task_id",
+            "Human-assigned tasks are skipped unless explicitly overridden"
+          ],
+          "version": 1,
+          "createdAt": "2026-03-06T09:00:00.000Z",
+          "updatedAt": "2026-03-12T14:30:00.000Z"
+        },
+        {
+          "id": "REQ-006",
+          "title": "GitHub Action install snippet",
+          "description": "Users can copy a GitHub Action that runs ReviewerMCP on pull_request and posts a summary comment.",
+          "state": "draft",
+          "priority": "P2",
+          "acceptanceCriteria": [
+            "Action YAML is copyable from the Specifys IDE connect panel",
+            "Workflow runs on pull_request synchronize and posts a sticky comment",
+            "Secrets reference SPECIFYS_IDE_TOKEN without echoing it in logs",
+            "Copy action emits `github_action_copied` telemetry"
+          ],
+          "version": 1,
+          "createdAt": "2026-03-08T15:00:00.000Z",
+          "updatedAt": "2026-03-08T15:00:00.000Z"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "TASK-001",
+          "title": "Bootstrap MCP server + tool schemas",
+          "description": "Ship list_tools / call_tool surface with health check.",
+          "reqIds": ["REQ-001"],
+          "status": "done",
+          "assigneeType": "agent",
+          "agentPrompt": "Create the ReviewerMCP server bootstrap per REQ-001 with validated tool schemas, health endpoint (version + project id), and install docs for Cursor/Claude/Codex.",
+          "ideSync": {
+            "synced": true,
+            "lastSyncedAt": "2026-03-13T17:10:00.000Z",
+            "sourceIde": "cursor"
+          }
+        },
+        {
+          "id": "TASK-002",
+          "title": "IDE token auth middleware",
+          "description": "Validate short-lived Specifys IDE tokens; redact from logs and telemetry.",
+          "reqIds": ["REQ-002"],
+          "status": "done",
+          "assigneeType": "agent",
+          "agentPrompt": "Implement IDE token authentication for ReviewerMCP per REQ-002. Ensure 401 on expired/revoked tokens and that telemetry never includes the raw ide_token value.",
+          "ideSync": {
+            "synced": true,
+            "lastSyncedAt": "2026-03-14T09:25:00.000Z",
+            "sourceIde": "claude"
+          }
+        },
+        {
+          "id": "TASK-003",
+          "title": "Requirement-grounded review tool",
+          "description": "Load active REQs and cite them in structured review comments.",
+          "reqIds": ["REQ-003"],
+          "status": "in_progress",
+          "assigneeType": "agent",
+          "agentPrompt": "Implement the PR review MCP tool per REQ-003. Accept diff or PR URL, cite req_id on blocking comments, and remain idempotent per commit SHA for 10 minutes.",
+          "ideSync": {
+            "synced": true,
+            "lastSyncedAt": "2026-03-19T08:10:00.000Z",
+            "sourceIde": "codex"
+          }
+        },
+        {
+          "id": "TASK-004",
+          "title": "Drift alert reporter",
+          "description": "Open deduped drift alerts and emit spec_drift_detected.",
+          "reqIds": ["REQ-004"],
+          "status": "todo",
+          "assigneeType": "agent",
+          "agentPrompt": "Build drift detection reporting per REQ-004 with severity levels, 24h dedupe on reqId+filePath, and safe telemetry (no secrets).",
+          "ideSync": {
+            "synced": false,
+            "lastSyncedAt": null,
+            "sourceIde": null
+          }
+        },
+        {
+          "id": "TASK-005",
+          "title": "Next agent task launcher",
+          "description": "Select and launch the next ready agent-assigned task.",
+          "reqIds": ["REQ-005"],
+          "status": "todo",
+          "assigneeType": "agent",
+          "agentPrompt": "Implement next-agent-task launch per REQ-005: pick highest-priority todo task linked to approved/in_dev REQs, skip human assignees unless overridden, emit next_agent_task_launched.",
+          "ideSync": {
+            "synced": false,
+            "lastSyncedAt": null,
+            "sourceIde": null
+          }
+        },
+        {
+          "id": "TASK-006",
+          "title": "GitHub Action template + copy CTA",
+          "description": "Provide copyable workflow YAML that uses SPECIFYS_IDE_TOKEN safely.",
+          "reqIds": ["REQ-006"],
+          "status": "todo",
+          "assigneeType": "human",
+          "agentPrompt": "Author a pull_request GitHub Action for ReviewerMCP per REQ-006. Ensure secrets are not echoed and document the copy CTA that fires github_action_copied.",
+          "ideSync": {
+            "synced": false,
+            "lastSyncedAt": null,
+            "sourceIde": null
+          }
+        }
+      ],
+      "driftAlerts": [
+        {
+          "id": "DRIFT-001",
+          "reqId": "REQ-003",
+          "severity": "medium",
+          "summary": "Review tool returns blocking comments without req_id when a matching approved requirement exists in the control plane cache.",
+          "filePath": "src/tools/reviewPr.ts",
+          "suggestedFix": "After retrieving active REQs, attach req_id to each blocking comment when the heuristic match score ≥ threshold; add a fixture test with REQ-003.",
+          "detectedAt": "2026-03-19T09:18:00.000Z"
+        },
+        {
+          "id": "DRIFT-002",
+          "reqId": "REQ-002",
+          "severity": "high",
+          "summary": "Debug logger prints Authorization header (IDE token) when MCP_DEBUG=1.",
+          "filePath": "src/auth/ideToken.ts",
+          "suggestedFix": "Redact Authorization and ide_token fields in debug logs; add a unit test that fails if secrets appear in log output.",
+          "detectedAt": "2026-03-14T18:02:00.000Z"
+        }
+      ],
+      "proposedChange": {
+        "id": "PROP-001",
+        "sourceIde": "codex",
+        "reqId": "REQ-003",
+        "summary": "Allow review tool to accept a local unified diff file path in addition to PR URL for air-gapped repos.",
+        "diffPreview": "--- a/docs/requirements/REQ-003.md\n+++ b/docs/requirements/REQ-003.md\n@@ acceptanceCriteria\n- Review accepts a diff or PR URL and returns structured comments\n+ Review accepts a PR URL, pasted diff, or local unified diff file path and returns structured comments\n+ Local file path mode refuses paths outside the workspace root",
+        "status": "pending",
+        "createdAt": "2026-03-19T11:30:00.000Z"
+      },
+      "cursorRulesPreview": "---\ndescription: Specifys Control Plane rules for ReviewerMCP agent tool\nglobs:\n  - \"**/*\"\nalwaysApply: true\n---\n\n# Specifys Control Plane — ReviewerMCP\n\nYou are building **ReviewerMCP**, a developer AI code-review & MCP agent tool grounded in Specifys (`ai-agent-tool`).\n\n## Source of truth\n- Product requirements are Specifys `REQ-###` with states draft → approved → in_dev → done → verified.\n- Prefer Specifys MCP control-plane tools over hardcoded checklists.\n- IDE tokens authenticate the agent; never log, commit, or emit them in telemetry.\n\n## Active specs\n- **REQ-001** (verified) — MCP server bootstrap & tool catalog\n- **REQ-002** (done) — IDE token authentication\n- **REQ-003** (in_dev) — Requirement-grounded PR review ← current focus\n- **REQ-004** (approved) — Spec drift detection from IDE\n- **REQ-005** (approved) — Next agent task launcher\n- **REQ-006** (draft) — GitHub Action install snippet\n\n## Agent task protocol\n1. Before implementing, sync the linked `TASK-###` and confirm parent `REQ-###` state via MCP.\n2. Cite `req_id` on blocking review findings; open drift alerts when code contradicts approved/in_dev specs.\n3. Requirement changes proposed from the IDE must be `proposedChange` with `status: pending`.\n4. When launching follow-up work, use the next-agent-task launcher and emit `next_agent_task_launched`.\n"
+    }
+  ]
+}
