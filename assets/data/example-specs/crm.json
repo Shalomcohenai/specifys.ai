@@ -761,8 +761,8 @@
         "surface": "#FFFFFF",
         "border": "#E2E8F0"
       },
-      "colorHarmony": "Warm orange primary on cream background with near-black text; teal success and coral danger for semantic clarity. Accent is a lighter orange for hover/focus.",
-      "colorReasoning": "Orange signals speed and approachability for support workflows; cream reduces glare for long inbox sessions; high-contrast text meets AA on surfaces.",
+      "colorHarmony": "Warm orange primary on a cool gray background with near-black text; teal success and coral danger for semantic clarity. Accent is a lighter orange for hover/focus.",
+      "colorReasoning": "Orange signals speed and approachability for support workflows; a cool gray canvas reduces glare for long inbox sessions; high-contrast text meets AA on surfaces.",
       "typography": {
         "headings": "Source Serif 4 for display/headings",
         "body": "IBM Plex Sans for body and UI",
@@ -876,7 +876,7 @@
     },
     "logoIconography": {
       "logoConcepts": "Wordmark Pipeboard with a small inbox chevron mark",
-      "colorVersions": "Full color on cream; mono white on dark; mono dark on light",
+      "colorVersions": "Full color on cool gray; mono white on dark; mono dark on light",
       "iconSet": "Stroke icons 1.5px: inbox, snippet, clock, settings",
       "appIcon": {
         "letters": "PI",
@@ -885,7 +885,7 @@
       }
     },
     "uiLayout": {
-      "landingPage": "Full-bleed cream hero with product inbox screenshot as atmosphere; one headline and CTA",
+      "landingPage": "Full-bleed cool gray hero with product inbox screenshot as atmosphere; one headline and CTA",
       "dashboard": "Inbox split view: list left, deal right",
       "navigation": "Top bar with Inbox, Snippets, Settings",
       "responsiveDesign": "Stack to single column under 768px; deal becomes full route"
@@ -1004,8 +1004,8 @@
       }
     ],
     "tokenExport": {
-      "cssVariables": ":root {\n  --color-primary: #E85D04;\n  --color-secondary: #1B1B1E;\n  --color-accent: #F48C06;\n  --color-bg: #FFF8F0;\n  --color-text: #1B1B1E;\n  --color-success: #2A9D8F;\n  --color-danger: #E63946;\n  --font-display: \"Source Serif 4\", Georgia, serif;\n  --font-body: \"IBM Plex Sans\", Helvetica, sans-serif;\n  --space-md: 16px;\n  --radius-md: 8px;\n}",
-      "jsonTokens": "{\n  \"color\": {\n    \"primary\": \"#E85D04\",\n    \"background\": \"#FFF8F0\",\n    \"text\": \"#1B1B1E\"\n  },\n  \"font\": {\n    \"display\": \"Source Serif 4\",\n    \"body\": \"IBM Plex Sans\"\n  },\n  \"space\": {\n    \"md\": 16\n  },\n  \"radius\": {\n    \"md\": 8\n  }\n}"
+      "cssVariables": ":root {\n  --color-primary: #E85D04;\n  --color-secondary: #1B1B1E;\n  --color-accent: #F48C06;\n  --color-bg: #F8FAFC;\n  --color-text: #1B1B1E;\n  --color-success: #2A9D8F;\n  --color-danger: #E63946;\n  --font-display: \"Source Serif 4\", Georgia, serif;\n  --font-body: \"IBM Plex Sans\", Helvetica, sans-serif;\n  --space-md: 16px;\n  --radius-md: 8px;\n}",
+      "jsonTokens": "{\n  \"color\": {\n    \"primary\": \"#E85D04\",\n    \"background\": \"#F8FAFC\",\n    \"text\": \"#1B1B1E\"\n  },\n  \"font\": {\n    \"display\": \"Source Serif 4\",\n    \"body\": \"IBM Plex Sans\"\n  },\n  \"space\": {\n    \"md\": 16\n  },\n  \"radius\": {\n    \"md\": 8\n  }\n}"
     }
   },
   "architecture": {
@@ -1186,7 +1186,7 @@
       "metaTemplates": {
         "titleTemplate": "{page} | Pipeboard — shared inbox for SMB sales",
         "descriptionTemplate": "{benefit}. Snippets, Follow-up timer, flat pricing.",
-        "ogNotes": "Use inbox product screenshot; cream background; no fake stats overlays"
+        "ogNotes": "Use inbox product screenshot; cool gray background; no fake stats overlays"
       }
     },
     "contentEngine": {

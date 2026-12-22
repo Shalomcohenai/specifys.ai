@@ -28,14 +28,16 @@ test('pricing headings do not skip a level and subscribe names match the visible
   }
 });
 
-test('pricing orange text on white and white text on orange use the accessible orange', async () => {
+test('pricing teal text on white and white text on teal use the accessible accent', async () => {
   const css = await read('assets/css/pages/pricing.css');
-  assert.match(css, /\.pro-hero-badge\s*\{[^}]*background:\s*#B33A00/s);
-  assert.match(css, /\.pro-hero-amount\s*\{[^}]*color:\s*#B33A00/s);
-  assert.match(css, /\.pricing-page \.btn-primary\s*\{[^}]*background:\s*#B33A00/s);
-  assert.match(css, /\.pricing-page \.pro-footer-cta-btn\s*\{[^}]*color:\s*#B33A00/s);
+  assert.match(css, /\.pro-hero-badge\s*\{[^}]*background:\s*#0F7A6C/s);
+  assert.match(css, /\.pro-hero-amount\s*\{[^}]*color:\s*#0F7A6C/s);
+  assert.match(css, /\.pricing-page \.btn-primary\s*\{[^}]*background:\s*#0F7A6C/s);
+  assert.match(css, /\.pricing-page \.pro-footer-cta-btn\s*\{[^}]*color:\s*#0F7A6C/s);
+  assert.doesNotMatch(css, /#B33A00|#FF6B35|#9A3412|#8F2E00/);
   assert.equal(/color:\s*#(?:999|888|666)\b/.test(css), false);
-  assert.match(css, /optimize_lcp|font-family:\s*-apple-system/);
+  assert.match(css, /font-family:\s*"IBM Plex Sans"/);
+  assert.doesNotMatch(css, /-apple-system|SF Mono|Courier/);
 });
 
 test('pricing page defers the heavy shell the homepage already uses for LCP', async () => {

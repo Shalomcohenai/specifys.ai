@@ -8,10 +8,11 @@ const pricing = fs.readFileSync(new URL('../../../pages/pricing.html', import.me
 const specFlow = fs.readFileSync(new URL('./spec-flow-feedback.js', import.meta.url), 'utf8');
 const specV2Page = fs.readFileSync(new URL('../../../pages/spec-v2.html', import.meta.url), 'utf8');
 
-test('the skip link uses a dark orange that clears 4.5:1 with white', () => {
+test('the skip link uses teal that clears 4.5:1 with white', () => {
   const rule = skip.slice(skip.indexOf('.skip-to-main {'), skip.indexOf('.skip-to-main:focus'));
-  assert.match(rule, /background:\s*#9A3412/);
+  assert.match(rule, /background:\s*#0F7A6C/);
   assert.doesNotMatch(rule, /#FF6B35/);
+  assert.doesNotMatch(rule, /#B33A00/);
 });
 
 test('auth is indexable and button names match their visible labels', () => {
@@ -25,11 +26,13 @@ test('auth is indexable and button names match their visible labels', () => {
 test('pricing compares Free and Pro at the existing price', () => {
   assert.match(pricing, /Free and Pro/);
   assert.match(pricing, /\$1\.99\/mo/);
+  assert.match(pricing, /Workspace v2/);
+  assert.match(pricing, /IDE MCP sync/);
   assert.match(pricing, /Database Design/);
   assert.match(pricing, /Export to Cursor/);
   assert.match(pricing, /Unlimited specifications/);
-  assert.match(pricing, /1 credit, used when the spec is created/);
-  assert.match(pricing, /\$1\.99\/mo/);
+  assert.match(pricing, /1 spec/);
+  assert.match(pricing, /Free includes 1 Spec 2\.0/);
   assert.equal((pricing.match(/\$\d+\.\d+/g) || []).every((price) => price === '$1.99'), true);
 });
 

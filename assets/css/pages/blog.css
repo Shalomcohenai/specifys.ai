@@ -37,6 +37,11 @@
   margin-top: var(--spacing-lg, 1.5rem);
 }
 
+/* Firebase cards are injected into this wrapper; contents lets them join the grid. */
+#blog-posts-container {
+  display: contents;
+}
+
 @media (min-width: 768px) {
   .gallery-grid {
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

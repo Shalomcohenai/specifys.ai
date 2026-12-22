@@ -79,7 +79,7 @@
 
       if (posts.length === 0) {
         // No new posts from Firebase, but legacy posts are already displayed
-        container.style.display = 'none';
+        container.replaceChildren();
         return;
       }
 

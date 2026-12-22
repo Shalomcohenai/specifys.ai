@@ -11,10 +11,11 @@ test('the demo defers third parties and the user-flow rail wraps', async () => {
   assert.match(page, /defer_firebase:\s*true/);
   assert.doesNotMatch(page, /highlight\.min\.js/);
   assert.match(css, /flex-wrap:\s*wrap/);
-  assert.match(css, /background:\s*#B33A00/);
+  assert.match(css, /background:\s*#0F7A6C/);
+  assert.doesNotMatch(css, /#B33A00|#FF6B35|#9A3412|#8F2E00/);
   assert.doesNotMatch(stepper, /spec-viewer\.html/);
   assert.doesNotMatch(stepper, /style\.display\s*=\s*'flex'/);
   assert.match(demoCss, /\.spec-content\.active\s*\{[^}]*min-height:\s*720px/s);
-  assert.match(demoCss, /Montserrat Fallback/);
+  assert.match(demoCss, /IBM Plex Sans/);
   assert.match(demoCss, /\.demo-example-switcher\s*\{[^}]*min-height:\s*44px/s);
 });

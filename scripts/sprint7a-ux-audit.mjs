@@ -162,8 +162,11 @@ async function auditPage(page, path, viewport) {
     }
 
     if (path === '/academy.html') {
-      // Wait briefly for possible Firebase; still count static DOM cards
-      await page.waitForTimeout(1500);
+      try {
+        await page.waitForSelector('.category-card h3', { timeout: 12000 });
+      } catch (_) {
+        // Count whatever rendered; a missing grid is reported below.
+      }
       result.appStructureDup = await page.evaluate(() => {
         const cards = Array.from(document.querySelectorAll('.category-card h3, .category-card h2'));
         const titles = cards.map((c) => (c.textContent || '').trim().toLowerCase());
@@ -251,7 +254,7 @@ async function main() {
     r.errors.length > 0 ||
     r.howH1Visible === false ||
     r.check2Present === true ||
-    (typeof r.appStructureDup === 'number' && r.appStructureDup > 1)
+    (typeof r.appStructureDup === 'number' && r.appStructureDup !== 1)
   );
 
   console.log('\n=== SUMMARY TABLE ===');

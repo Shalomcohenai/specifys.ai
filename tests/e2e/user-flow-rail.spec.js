@@ -31,5 +31,5 @@ test('user-flow titles stay inside their columns on a phone and on a wide screen
   const clipped = await title.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
   expect(clipped).toBe(false);
   const contrast = await page.locator('.user-flow-rail-node').first().evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(contrast).toBe('rgb(179, 58, 0)');
+  expect(contrast).toBe('rgb(15, 122, 108)');
 });

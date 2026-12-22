@@ -225,11 +225,11 @@ select {
 }
 
 :root {
-  --font-primary: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --font-secondary: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --font-ui: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --font-display: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", "SF Mono", Monaco, "Cascadia Code", Consolas, "Courier New", monospace;
+  --font-primary: "IBM Plex Sans", sans-serif;
+  --font-secondary: "IBM Plex Sans", sans-serif;
+  --font-ui: "IBM Plex Sans", sans-serif;
+  --font-display: "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
   --font-weight-thin: 100;
   --font-weight-extralight: 200;
   --font-weight-light: 300;
@@ -591,7 +591,7 @@ blockquote {
 
 /* Code */
 code {
-  font-family: "Courier New", Courier, monospace;
+  font-family: "IBM Plex Mono", monospace;
   background-color: var(--bg-secondary);
   padding: var(--spacing-xs) var(--spacing-sm);
   border-radius: var(--border-radius-sm);
@@ -1113,10 +1113,10 @@ pre code {
     font-size: 10px;
   }
   .header-menu-toggle {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    min-height: 40px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 /* Ensure main content clears fixed header */
@@ -3343,7 +3343,7 @@ svg[aria-describedby*=error] {
 }
 
 .preview-article code {
-  font-family: "Courier New", Courier, monospace;
+  font-family: "IBM Plex Mono", monospace;
 }
 
 /* Scrollbars */

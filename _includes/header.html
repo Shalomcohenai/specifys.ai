@@ -22,8 +22,8 @@
         </nav>
 
         <div class="header-right" role="complementary" aria-label="Account and actions">
-            <div class="auth-buttons auth-buttons--pending" id="auth-buttons" role="group" aria-label="Authentication buttons" aria-busy="true">
-                <!-- Filled by Firebase auth -->
+            <div class="auth-buttons" id="auth-buttons" role="group" aria-label="Authentication buttons">
+                <a href="{{ '/pages/auth.html' | relative_url }}" class="auth-btn"><span class="auth-label-full">Log in/Sign up</span><span class="auth-label-short">Log in</span></a>
             </div>
             <div class="credits-display hidden" id="credits-display" role="status" aria-live="polite" aria-atomic="true">
                 <div class="credits-container">
@@ -38,7 +38,7 @@
 {% assign perf_shell = page.perf_shell | default: layout.perf_shell %}
 {% assign skip_credits_flag = page.skip_credits | default: layout.skip_credits %}
 <script src="{{ '/assets/js/header-menu.js' | relative_url }}" defer></script>
-{% unless perf_shell == 'lean' or skip_credits_flag %}
+{% unless skip_credits_flag %}
 <script defer src="/assets/js/pages/credits-v3-manager.js"></script>
 <script defer src="/assets/js/pages/credits-v3-display.js"></script>
 {% endunless %}

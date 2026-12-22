@@ -37,7 +37,7 @@ console.log('\n=== B1 Paywall / Pro messaging ===');
   assert('exhausted credits message is benefit-led', paywall.includes('Your free credit is used up'));
 
   const pricingHtml = read('pages/pricing.html');
-  assert('pricing hero is benefit-led', pricingHtml.includes('Pro that finishes what you started') || pricingHtml.includes('Unlock Database Design'));
+  assert('pricing hero is benefit-led', pricingHtml.includes('Spec 2.0 and Workspace, without a spec cap') || pricingHtml.includes('Unlock Database Design'));
   assert('pricing tabs include Database Design', pricingHtml.includes('Database Design'));
   assert('pricing tabs include Export to Cursor', pricingHtml.includes('Export to Cursor'));
 
