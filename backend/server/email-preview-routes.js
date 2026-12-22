@@ -20,14 +20,14 @@ function getPreviewData(template) {
       return emailTemplates.specReadyEmail(
         'John Doe',
         'My Amazing App',
-        `${baseUrl}/pages/spec-viewer.html?id=preview-123&utm_source=email&utm_medium=email&utm_campaign=spec-ready`
+        `${baseUrl}/pages/spec-v2.html?id=preview-123&utm_source=email&utm_medium=email&utm_campaign=spec-ready`
       );
     
     case 'advanced-spec-ready':
       return emailTemplates.advancedSpecReadyEmail(
         'John Doe',
         'My Advanced App Specification',
-        `${baseUrl}/pages/spec-viewer.html?id=preview-advanced-123&utm_source=email&utm_medium=email&utm_campaign=advanced-spec-ready`
+        `${baseUrl}/pages/spec-v2.html?id=preview-advanced-123&utm_source=email&utm_medium=email&utm_campaign=advanced-spec-ready`
       );
     
     case 'inactive-user':
@@ -58,14 +58,14 @@ function getPreviewData(template) {
       return emailTemplates.unfinishedSpecEmail(
         'John Doe',
         'My Side Project',
-        `${baseUrl}/pages/spec-viewer.html?id=preview-unfinished`
+        `${baseUrl}/pages/spec-v2.html?id=preview-unfinished`
       );
 
     case 'overview-stuck':
       return emailTemplates.overviewStuckEmail(
         'John Doe',
         'My Side Project',
-        `${baseUrl}/pages/spec-viewer.html?id=preview-overview`
+        `${baseUrl}/pages/spec-v2.html?id=preview-overview`
       );
 
     case 'upgrade-offer':
@@ -78,8 +78,8 @@ function getPreviewData(template) {
       return emailTemplates.promptsReadyMcpEmail(
         'John Doe',
         'My Side Project',
-        `${baseUrl}/pages/spec-viewer.html?id=preview-prompts#prompts`,
-        `${baseUrl}/pages/spec-viewer.html?id=preview-prompts#mcp`
+        `${baseUrl}/pages/spec-v2.html?id=preview-prompts#prompts`,
+        `${baseUrl}/pages/spec-v2.html?id=preview-prompts#mcp`
       );
     
     case 'newsletter':

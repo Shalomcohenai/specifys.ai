@@ -18,7 +18,7 @@ test('WP5: profile workspace never links legacy apps to 404.html', async () => {
   assert.equal(/location\.href\s*=\s*`404\.html`/.test(profile), false);
   assert.match(profile, /workspace-view-btn--unavailable/);
   assert.match(profile, /linkedSpecs/);
-  assert.match(profile, /spec-viewer\.html\?id=/);
+  assert.match(profile, /spec-v2\.html\?id=/);
 });
 
 test('WP5: free unapproved Overview edit is behind a reversible flag (default on)', async () => {

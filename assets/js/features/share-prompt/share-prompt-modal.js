@@ -159,7 +159,7 @@ Built with @SpecifysAI`;
     if (!shareOptionsModal) return;
 
     const encodedText = encodeURIComponent(SHARE_TEXT);
-    const specUrl = currentSpecId ? `${window.location.origin}/pages/spec-viewer.html?id=${currentSpecId}` : window.location.origin;
+    const specUrl = currentSpecId ? `${window.location.origin}/pages/spec-v2.html?id=${currentSpecId}` : window.location.origin;
     const encodedUrl = encodeURIComponent(specUrl);
 
     const twitterLink = `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`;

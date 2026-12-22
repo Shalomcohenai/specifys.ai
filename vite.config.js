@@ -24,13 +24,7 @@ export default defineConfig({
     manifest: true,
     rollupOptions: {
       input: {
-        // JS bundles
         'core': path.resolve(__dirname, 'assets/js/bundles/core.js'),
-        'auth': path.resolve(__dirname, 'assets/js/bundles/auth.js'),
-        'home': path.resolve(__dirname, 'assets/js/bundles/home.js'),
-        'utils': path.resolve(__dirname, 'assets/js/bundles/utils.js'),
-        'post': path.resolve(__dirname, 'assets/js/bundles/post.js'),
-        'blog': path.resolve(__dirname, 'assets/js/bundles/blog.js'),
       },
       output: {
         entryFileNames: 'js/[name]-[hash].js',
@@ -62,9 +56,6 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@specifys/api-client': resolve(__dirname, 'packages/api-client/src'),
-      '@specifys/ui': resolve(__dirname, 'packages/ui/src'),
-      '@specifys/design-system': resolve(__dirname, 'packages/design-system/tokens'),
       '@specifys/spec-prompts': resolve(__dirname, 'packages/spec-prompts'),
     },
   },
