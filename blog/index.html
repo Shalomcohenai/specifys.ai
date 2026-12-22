@@ -36,27 +36,21 @@ extra_css:
       <div class="article-date">
         {{ post.date | date: "%B %d, %Y" }}
       </div>
-      {% assign intro = post.description | default: '' | strip_html | strip %}
-      {% if intro == blank or intro == 'Introduction' or intro == 'Introduction.' %}
-        {% assign intro = post.excerpt | strip_html | strip %}
-      {% endif %}
-      {% if intro == 'Introduction' or intro == 'Introduction.' %}
-        {% assign intro = '' %}
-      {% endif %}
-      {% if intro != blank %}
-        {% assign intro_lower = intro | downcase %}
-        {% if intro_lower == 'introduction' or intro_lower == 'introduction.' %}
-          {% assign intro = '' %}
-        {% elsif intro_lower contains 'introduction' %}
-          {% assign intro_parts = intro | split: 'Introduction' %}
-          {% if intro_parts.size > 1 %}
-            {% assign intro = intro_parts[1] | remove_first: ':' | remove_first: '.' | remove_first: '-' | strip %}
-          {% endif %}
+      {% assign card_summary = post.description | default: '' | strip %}
+      {% if card_summary == blank %}
+        {% assign card_summary = post.excerpt | strip_html | strip %}
+        {% assign card_summary_lc = card_summary | downcase %}
+        {% if card_summary_lc == 'introduction' or card_summary_lc == 'introduction.' %}
+          {% assign card_summary = post.content | strip_html | strip %}
+        {% endif %}
+        {% assign first_token = card_summary | split: ' ' | first | downcase | replace: ':', '' | replace: '.', '' %}
+        {% if first_token == 'introduction' %}
+          {% assign card_summary = card_summary | remove_first: 'Introduction' | remove_first: 'introduction' | strip %}
         {% endif %}
       {% endif %}
-      {% if intro != blank %}
+      {% if card_summary != blank %}
       <div class="article-intro">
-        {{ intro | truncatewords: 30 }}
+        {{ card_summary | truncatewords: 30 }}
       </div>
       {% endif %}
       <a href="{{ post.url | relative_url }}" class="read-more-btn" onclick="trackButtonClick('Read Article', 'Blog', 'article_preview', {'article_title': '{{ post.title }}'})">Read More</a>

@@ -10,6 +10,11 @@
   box-sizing: border-box;
 }
 
+.how-page.page-top-spacer,
+.page-top-spacer.pt-8 {
+  padding-top: 2rem;
+}
+
 .how-page *,
 .how-page *::before,
 .how-page *::after {
