@@ -113,6 +113,20 @@
     <priority>0.85</priority>
   </url>
   <url>
+    <loc>https://www.specifys-ai.com/pages/guides/living-spec-agents-md-claude-md.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.specifys-ai.com/pages/guides/living-spec-agents-md-claude-md.html" />
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.specifys-ai.com/pages/guides/spec-driven-development-vs-vibe-coding.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.specifys-ai.com/pages/guides/spec-driven-development-vs-vibe-coding.html" />
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://www.specifys-ai.com/pages/compare/specifys-vs-lovable.html</loc>
     <lastmod>2026-10-27</lastmod>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.specifys-ai.com/pages/compare/specifys-vs-lovable.html" />

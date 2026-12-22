@@ -38,6 +38,8 @@ function buildStaticUrls(baseUrl, today) {
         { loc: `${baseUrl}/pages/guides.html`, source: 'pages/guides.html', priority: '0.85', changefreq: 'monthly' },
         { loc: `${baseUrl}/pages/guides/vibe-coding.html`, source: 'pages/guides/vibe-coding.html', priority: '0.85', changefreq: 'monthly' },
         { loc: `${baseUrl}/pages/guides/app-specification.html`, source: 'pages/guides/app-specification.html', priority: '0.85', changefreq: 'monthly' },
+        { loc: `${baseUrl}/pages/guides/living-spec-agents-md-claude-md.html`, source: 'pages/guides/living-spec-agents-md-claude-md.html', priority: '0.85', changefreq: 'monthly' },
+        { loc: `${baseUrl}/pages/guides/spec-driven-development-vs-vibe-coding.html`, source: 'pages/guides/spec-driven-development-vs-vibe-coding.html', priority: '0.85', changefreq: 'monthly' },
         { loc: `${baseUrl}/pages/compare/specifys-vs-lovable.html`, source: 'pages/compare/specifys-vs-lovable.html', priority: '0.85', changefreq: 'monthly' },
         { loc: `${baseUrl}/pages/compare/specifys-vs-bolt.html`, source: 'pages/compare/specifys-vs-bolt.html', priority: '0.85', changefreq: 'monthly' },
         { loc: `${baseUrl}/pages/compare/specifys-vs-cursor-windsurf.html`, source: 'pages/compare/specifys-vs-cursor-windsurf.html', priority: '0.85', changefreq: 'monthly' },
