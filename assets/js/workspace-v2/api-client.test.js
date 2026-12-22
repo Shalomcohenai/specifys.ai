@@ -14,6 +14,11 @@ function memoryStorage() {
 
 test('API path helpers match Cloud Workspace v2 contracts', () => {
   assert.equal(paths.workspace('abc'), '/api/v2/workspace/abc');
+  assert.equal(paths.driftScan('abc'), '/api/v2/workspace/abc/drift-scan');
+  assert.equal(
+    paths.compilePrompt('abc', 'TASK-001'),
+    '/api/v2/workspace/abc/tasks/TASK-001/compile-prompt'
+  );
   assert.equal(paths.tokens(), '/api/v2/tokens');
   assert.equal(paths.token('tok_1'), '/api/v2/tokens/tok_1');
   assert.equal(paths.impactPreview('abc'), '/api/specs/abc/impact-preview');
@@ -68,6 +73,25 @@ test('api client falls back to demo workspace when unauthenticated / 404', async
   assert.ok(share.share.url || share.share.share?.url);
 
   assert.ok(calls.length >= 1);
+});
+
+test('driftScan and compilePrompt fall back in demo mode', async () => {
+  const api = createApiClient({
+    forceDemo: true,
+    storage: memoryStorage()
+  });
+  const scan = await api.driftScan('demo-drift');
+  assert.equal(scan.fallback, true);
+  assert.ok(scan.alerts.length >= 1);
+  assert.ok(scan.alerts[0].requirementId);
+
+  const compiled = await api.compilePrompt('demo-drift', 'TASK-001', {
+    ide: 'claude',
+    workspace: api.createDemoWorkspace('demo-drift')
+  });
+  assert.equal(compiled.fallback, true);
+  assert.match(compiled.executionBrief, /TASK-001/);
+  assert.match(compiled.executionBrief, /claude/);
 });
 
 test('forceDemo skips network and still persists locally', async () => {

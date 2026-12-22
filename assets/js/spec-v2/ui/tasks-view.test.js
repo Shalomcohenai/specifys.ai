@@ -13,9 +13,13 @@ test('buildAgentBriefClipboardText includes task id and requirements', () => {
 });
 
 test('renderTasksHtml includes control plane CTA and copy action', () => {
-  const html = renderTasksHtml(createDemoSpecV2().tasks);
+  const html = renderTasksHtml(createDemoSpecV2().tasks, {
+    specId: 'saas-crm',
+    workspaceHref: '/pages/workspace.html?id=saas-crm&e2e=1'
+  });
   assert.match(html, /Open in Control Plane Workspace/);
-  assert.match(html, /href="\/pages\/workspace\.html"/);
+  assert.match(html, /href="\/pages\/workspace\.html\?id=saas-crm&amp;e2e=1"/);
   assert.match(html, /data-action="copy-agent-brief"/);
+  assert.match(html, /data-testid="open-control-plane"/);
   assert.match(html, /s2-task-board/);
 });

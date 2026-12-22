@@ -64,3 +64,31 @@ test('generateGoToMarket demo fallback returns channels and geoSeo', async () =>
   assert.ok(result.goToMarket.channels.length);
   assert.ok(result.goToMarket.geoSeo.primaryQueries.length);
 });
+
+test('generateSpec demo fallback returns a Spec 2.0 document', async () => {
+  const api = createSpecV2Api({ forceDemo: true });
+  const result = await api.generateSpec({ idea: 'Habit tracker for remote teams', title: 'Pulse Habit' });
+  assert.equal(result.source, 'demo');
+  assert.match(result.spec.title, /Pulse Habit/);
+  assert.ok(result.spec.screens?.length);
+  assert.ok(result.spec.requirements?.length);
+});
+
+test('regenerateWireframe demo fallback refreshes screen wireframe', async () => {
+  const api = createSpecV2Api({ forceDemo: true });
+  api.seedCache(createDemoSpecV2());
+  const result = await api.regenerateWireframe('demo-relaydesk-v2', 'SCR-001');
+  assert.equal(result.source, 'demo');
+  assert.ok(result.wireframe.states.default);
+  assert.ok(result.wireframe.components.length);
+});
+
+test('getSpec loads clean Spec 2.0 example by id', async () => {
+  const api = createSpecV2Api({ forceDemo: true });
+  const result = await api.getSpec('saas-crm');
+  assert.equal(result.source, 'demo');
+  assert.equal(result.spec.id, 'saas-crm');
+  assert.doesNotMatch(JSON.stringify(result.spec), /relaydesk/i);
+  assert.ok(result.spec.brief.vision);
+  assert.ok(result.spec.apis.length);
+});

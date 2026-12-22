@@ -27,6 +27,20 @@ import {
   restoreVersion,
   applySuggestedActionLocally
 } from './state.js';
+import {
+  trackWorkspaceV2Opened,
+  trackIdeConnectOpened,
+  trackCursorDeeplinkClicked,
+  trackClaudeMcpCommandCopied,
+  trackCodexConfigCopied,
+  trackIdeTokenCreated,
+  trackRequirementProposalReviewed,
+  trackSpecDriftDetected,
+  trackNextAgentTaskLaunched
+} from './telemetry/control-plane-telemetry.js';
+import { listControlPlaneTemplates } from './telemetry/templates-loader.js';
+import { adaptTemplateToWorkspace } from './template-adapter.js';
+import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js';
 
 function $(sel, root = document) {
   return root.querySelector(sel);
@@ -89,6 +103,20 @@ function viewFromUrl() {
   return params.get('view') || 'mission-control';
 }
 
+function templateIdFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('template') || null;
+}
+
+function trackSafe(fn) {
+  try {
+    const result = fn();
+    if (result && typeof result.catch === 'function') result.catch(() => {});
+  } catch {
+    /* never block UX */
+  }
+}
+
 /**
  * @param {HTMLElement} root
  * @param {object} [options]
@@ -107,16 +135,21 @@ export async function bootWorkspaceApp(root, options = {}) {
     baseUrl: options.baseUrl
   });
 
+  const templates = listControlPlaneTemplates();
+
   const ctx = {
     api,
     specId: options.specId || specIdFromUrl(),
     view: options.view || viewFromUrl(),
+    templateId: options.templateId || templateIdFromUrl(),
     workspace: null,
     source: 'demo',
     ideToken: null,
     ideTab: 'cursor',
     taskFilter: { status: 'all', query: '' },
-    toastTimer: null
+    toastTimer: null,
+    compileBusy: false,
+    driftBusy: false
   };
 
   function toast(message, tone = 'info') {
@@ -183,6 +216,26 @@ export async function bootWorkspaceApp(root, options = {}) {
     });
   }
 
+  function specV2Href() {
+    return buildSpecV2Url(ctx.specId, window.location.search);
+  }
+
+  function templateSwitcherHtml() {
+    if (!forceDemo || !templates.length) return '';
+    const buttons = templates
+      .map((t) => {
+        const active =
+          ctx.templateId === t.id || ctx.workspace?.templateId === t.id ? ' is-active' : '';
+        return `<button type="button" class="ws-template-btn${active}" data-load-template="${escapeHtml(t.id)}" data-testid="template-${escapeHtml(t.id)}">${escapeHtml(t.title || t.name || t.id)}</button>`;
+      })
+      .join('');
+    return `
+      <div class="ws-template-switcher" data-testid="template-switcher" role="group" aria-label="Control Plane templates">
+        <span class="ws-template-label">Templates</span>
+        ${buttons}
+      </div>`;
+  }
+
   function shellHtml() {
     const nav = NAV_VIEWS.map(
       (v) => `
@@ -201,11 +254,13 @@ export async function bootWorkspaceApp(root, options = {}) {
             <span class="ws-badge" data-testid="workspace-source">${escapeHtml(ctx.source)}</span>
           </div>
           <div class="ws-actions">
+            <a class="ws-btn" data-testid="spec-v2-view-link" href="${escapeHtml(specV2Href())}">Spec 2.0 View</a>
             <button type="button" class="ws-btn ws-btn--primary" data-action="connect-ide" data-testid="connect-ide-btn">Connect IDE</button>
             <button type="button" class="ws-btn" data-action="export-pack" data-testid="export-pack-btn">Export Pack</button>
             <button type="button" class="ws-btn" data-action="share" data-testid="share-btn">Share</button>
           </div>
         </header>
+        ${templateSwitcherHtml()}
         <div class="ws-body">
           <nav class="ws-nav" aria-label="Workspace views">${nav}</nav>
           <main class="ws-main" id="ws-main" data-testid="workspace-main"></main>
@@ -291,7 +346,12 @@ export async function bootWorkspaceApp(root, options = {}) {
           <h3>${escapeHtml(nextTask.id)} — ${escapeHtml(nextTask.title)}</h3>
           <p>${escapeHtml(nextTask.description || '')}</p>
         </div>
-        <button type="button" class="ws-btn ws-btn--primary" data-copy-next-prompt data-testid="copy-agent-prompt">Copy Agent Prompt</button>
+        <div class="ws-next-task__actions">
+          <button type="button" class="ws-btn ws-btn--primary" data-copy-next-prompt data-testid="copy-agent-prompt">Copy Agent Prompt</button>
+          <button type="button" class="ws-btn" data-compile-prompt="${escapeHtml(nextTask.id)}" data-ide="cursor" data-testid="compile-agent-prompt" ${ctx.compileBusy ? 'disabled' : ''}>
+            ${ctx.compileBusy ? 'Compiling…' : 'Compile Agent Prompt'}
+          </button>
+        </div>
       </div>`
       : `<p class="ws-empty" data-testid="next-task-empty">No unblocked tasks available.</p>`;
 
@@ -302,9 +362,14 @@ export async function bootWorkspaceApp(root, options = {}) {
             <h2>Mission Control</h2>
             <p class="ws-muted">Requirement-to-task traceability, drift, and IDE proposals.</p>
           </div>
-          <div class="ws-stat" data-testid="coverage-stat">
-            <span class="ws-stat__value">${matrix.coveragePercent}%</span>
-            <span class="ws-stat__label">Coverage</span>
+          <div class="ws-panel__header-actions">
+            <button type="button" class="ws-btn" data-drift-scan data-testid="run-drift-scan" ${ctx.driftBusy ? 'disabled' : ''}>
+              ${ctx.driftBusy ? 'Scanning…' : 'Run AI Drift Scan'}
+            </button>
+            <div class="ws-stat" data-testid="coverage-stat">
+              <span class="ws-stat__value">${matrix.coveragePercent}%</span>
+              <span class="ws-stat__label">Coverage</span>
+            </div>
           </div>
         </header>
 
@@ -422,8 +487,9 @@ export async function bootWorkspaceApp(root, options = {}) {
           <td>${escapeHtml(t.title)}</td>
           <td>${escapeHtml(t.status)}</td>
           <td>${escapeHtml(reqs)}</td>
-          <td>
+          <td class="ws-task-actions">
             <button type="button" class="ws-btn ws-btn--sm" data-copy-task-prompt="${escapeHtml(t.id)}">Copy Task Prompt</button>
+            <button type="button" class="ws-btn ws-btn--sm" data-compile-prompt="${escapeHtml(t.id)}" data-ide="cursor">Compile Prompt</button>
           </td>
         </tr>`;
       })
@@ -697,18 +763,115 @@ export async function bootWorkspaceApp(root, options = {}) {
     bindShellEvents();
   }
 
+  async function loadTemplate(templateId) {
+    try {
+      const workspace = adaptTemplateToWorkspace(templateId, {
+        specId: `template-${templateId}`,
+        title: undefined
+      });
+      ctx.specId = workspace.id;
+      ctx.templateId = templateId;
+      ctx.workspace = workspace;
+      ctx.source = 'demo';
+      await persist();
+      const url = new URL(window.location.href);
+      url.searchParams.set('id', ctx.specId);
+      url.searchParams.set('template', templateId);
+      window.history.replaceState({}, '', url);
+      render();
+      toast(`Loaded template ${templateId}`, 'success');
+    } catch (err) {
+      toast(err?.message || 'Could not load template', 'error');
+    }
+  }
+
+  async function runDriftScan() {
+    if (ctx.driftBusy) return;
+    ctx.driftBusy = true;
+    render();
+    const result = await api.driftScan(ctx.specId, { workspace: ctx.workspace });
+    const incoming = Array.isArray(result.alerts) ? result.alerts : [];
+    const existing = Array.isArray(ctx.workspace.driftAlerts) ? ctx.workspace.driftAlerts : [];
+    const byId = new Map(existing.map((a) => [a.id, a]));
+    for (const alert of incoming) byId.set(alert.id, alert);
+    ctx.workspace = {
+      ...ctx.workspace,
+      driftAlerts: Array.from(byId.values())
+    };
+    await persist();
+    ctx.driftBusy = false;
+    const top = incoming[0];
+    trackSafe(() =>
+      trackSpecDriftDetected({
+        project_id: ctx.specId,
+        drift_severity: top?.severity || 'medium',
+        source: result.source
+      })
+    );
+    render();
+    toast(
+      result.fallback
+        ? `AI drift scan fallback · ${incoming.length} alert(s)`
+        : `AI drift scan complete · ${incoming.length} alert(s)`,
+      'success'
+    );
+  }
+
+  async function runCompilePrompt(taskId, ide = 'cursor') {
+    if (!taskId || ctx.compileBusy) return;
+    ctx.compileBusy = true;
+    render();
+    const result = await api.compilePrompt(ctx.specId, taskId, {
+      ide,
+      workspace: ctx.workspace
+    });
+    await copyText(result.executionBrief || '');
+    trackSafe(() =>
+      trackNextAgentTaskLaunched({
+        project_id: ctx.specId,
+        task_id: taskId,
+        ide,
+        source: result.source
+      })
+    );
+    ctx.compileBusy = false;
+    render();
+    toast(
+      result.fallback ? `Compiled ${ide} prompt (demo)` : `Compiled ${ide} prompt`,
+      'success'
+    );
+  }
+
   function bindShellEvents() {
     root.onclick = async (event) => {
-      const t = event.target.closest('[data-nav], [data-action], [data-close-drawer], [data-close-modal], [data-drawer-backdrop], [data-jump-req], [data-ack-drift], [data-approve-proposal], [data-reject-proposal], [data-copy-next-prompt], [data-add-req], [data-save-req], [data-refine-req], [data-impact-req], [data-save-arch], [data-add-task], [data-toggle-task], [data-copy-task-prompt], [data-apply-action], [data-restore-version], [data-ide-tab], [data-create-token], [data-use-token], [data-delete-token], [data-copy-from], [data-download-file], [data-pack-file], [data-copy-pack], [data-download-pack], [data-download-all-pack], [data-enable-share], [data-revoke-share], [data-copy-share]');
+      const t = event.target.closest('[data-nav], [data-action], [data-close-drawer], [data-close-modal], [data-drawer-backdrop], [data-jump-req], [data-ack-drift], [data-approve-proposal], [data-reject-proposal], [data-copy-next-prompt], [data-add-req], [data-save-req], [data-refine-req], [data-impact-req], [data-save-arch], [data-add-task], [data-toggle-task], [data-copy-task-prompt], [data-apply-action], [data-restore-version], [data-ide-tab], [data-create-token], [data-use-token], [data-delete-token], [data-copy-from], [data-download-file], [data-pack-file], [data-copy-pack], [data-download-pack], [data-download-all-pack], [data-enable-share], [data-revoke-share], [data-copy-share], [data-load-template], [data-drift-scan], [data-compile-prompt], [data-testid="cursor-deeplink"]');
       if (!t) return;
 
       if (t.matches('[data-nav]')) {
         setView(t.getAttribute('data-nav'));
         return;
       }
+      if (t.matches('[data-load-template]')) {
+        await loadTemplate(t.getAttribute('data-load-template'));
+        return;
+      }
+      if (t.matches('[data-drift-scan]')) {
+        await runDriftScan();
+        return;
+      }
+      if (t.matches('[data-compile-prompt]')) {
+        await runCompilePrompt(
+          t.getAttribute('data-compile-prompt'),
+          t.getAttribute('data-ide') || 'cursor'
+        );
+        return;
+      }
       if (t.matches('[data-action="connect-ide"]')) {
         openDrawer('connect-ide');
         await renderConnectIdeDrawer();
+        trackSafe(() =>
+          trackIdeConnectOpened({ project_id: ctx.specId, source: ctx.source })
+        );
         return;
       }
       if (t.matches('[data-action="export-pack"]')) {
@@ -746,16 +909,31 @@ export async function bootWorkspaceApp(root, options = {}) {
         return;
       }
       if (t.matches('[data-approve-proposal]')) {
-        const result = approveProposal(ctx.workspace, t.getAttribute('data-approve-proposal'));
+        const proposalId = t.getAttribute('data-approve-proposal');
+        const result = approveProposal(ctx.workspace, proposalId);
         ctx.workspace = result.workspace;
         await persist();
+        trackSafe(() =>
+          trackRequirementProposalReviewed('approved', {
+            project_id: ctx.specId,
+            req_id: result.proposal?.requirementId
+          })
+        );
         render();
         toast('Proposal approved · version snapshot saved', 'success');
         return;
       }
       if (t.matches('[data-reject-proposal]')) {
-        ctx.workspace = rejectProposal(ctx.workspace, t.getAttribute('data-reject-proposal'));
+        const proposalId = t.getAttribute('data-reject-proposal');
+        const proposal = (ctx.workspace.proposals || []).find((p) => p.id === proposalId);
+        ctx.workspace = rejectProposal(ctx.workspace, proposalId);
         await persist();
+        trackSafe(() =>
+          trackRequirementProposalReviewed('rejected', {
+            project_id: ctx.specId,
+            req_id: proposal?.requirementId
+          })
+        );
         render();
         toast('Proposal rejected');
         return;
@@ -763,6 +941,13 @@ export async function bootWorkspaceApp(root, options = {}) {
       if (t.matches('[data-copy-next-prompt]')) {
         const next = selectNextTaskForAgent(ctx.workspace);
         await copyText(buildAgentPrompt(next, ctx.workspace));
+        trackSafe(() =>
+          trackNextAgentTaskLaunched({
+            project_id: ctx.specId,
+            task_id: next?.id,
+            source: 'copy_prompt'
+          })
+        );
         toast('Agent prompt copied', 'success');
         return;
       }
@@ -880,8 +1065,21 @@ export async function bootWorkspaceApp(root, options = {}) {
       if (t.matches('[data-create-token]')) {
         const created = await api.createToken({ name: 'Workspace MCP token' });
         ctx.ideToken = created.token?.token || created.token;
+        trackSafe(() =>
+          trackIdeTokenCreated({
+            project_id: ctx.specId,
+            source: created.source || (created.fallback ? 'demo' : 'api'),
+            status: 'created'
+          })
+        );
         await renderConnectIdeDrawer();
         toast(created.fallback ? 'Demo token generated' : 'Token generated', 'success');
+        return;
+      }
+      if (t.matches('[data-testid="cursor-deeplink"]')) {
+        trackSafe(() =>
+          trackCursorDeeplinkClicked({ project_id: ctx.specId, ide: 'cursor' })
+        );
         return;
       }
       if (t.matches('[data-use-token]')) {
@@ -899,6 +1097,15 @@ export async function bootWorkspaceApp(root, options = {}) {
         const source = t.closest('.ws-tab-panel, .ws-drawer__body')?.querySelector('[data-copy-source]');
         if (source) {
           await copyText(source.value || source.textContent || '');
+          if (ctx.ideTab === 'claude') {
+            trackSafe(() =>
+              trackClaudeMcpCommandCopied({ project_id: ctx.specId, ide: 'claude' })
+            );
+          } else if (ctx.ideTab === 'codex') {
+            trackSafe(() =>
+              trackCodexConfigCopied({ project_id: ctx.specId, ide: 'codex' })
+            );
+          }
           toast('Copied', 'success');
         }
         return;
@@ -1020,10 +1227,30 @@ export async function bootWorkspaceApp(root, options = {}) {
     }
   }
 
-  const loaded = await api.getWorkspace(ctx.specId);
-  ctx.workspace = loaded.workspace;
-  ctx.source = loaded.source;
+  if (ctx.templateId && forceDemo) {
+    try {
+      ctx.workspace = adaptTemplateToWorkspace(ctx.templateId, { specId: ctx.specId });
+      ctx.source = 'demo';
+      await persist();
+    } catch {
+      const loaded = await api.getWorkspace(ctx.specId);
+      ctx.workspace = loaded.workspace;
+      ctx.source = loaded.source;
+    }
+  } else {
+    const loaded = await api.getWorkspace(ctx.specId);
+    ctx.workspace = loaded.workspace;
+    ctx.source = loaded.source;
+  }
+
   render();
+  trackSafe(() =>
+    trackWorkspaceV2Opened({
+      project_id: ctx.specId,
+      template_id: ctx.templateId || ctx.workspace?.templateId || undefined,
+      source: ctx.source
+    })
+  );
 
   return {
     getWorkspace: () => ctx.workspace,

@@ -42,6 +42,9 @@ export const IDE_TABS = Object.freeze([
 /** Path helpers for Cloud Workspace + living AI APIs */
 export const paths = Object.freeze({
   workspace: (specId) => `/api/v2/workspace/${encodeURIComponent(specId)}`,
+  driftScan: (specId) => `/api/v2/workspace/${encodeURIComponent(specId)}/drift-scan`,
+  compilePrompt: (specId, taskId) =>
+    `/api/v2/workspace/${encodeURIComponent(specId)}/tasks/${encodeURIComponent(taskId)}/compile-prompt`,
   tokens: () => `/api/v2/tokens`,
   token: (id) => `/api/v2/tokens/${encodeURIComponent(id)}`,
   impactPreview: (specId) => `/api/specs/${encodeURIComponent(specId)}/impact-preview`,

@@ -23,6 +23,7 @@ export function normalizeReqStatus(status) {
     'in_progress': 'In Dev',
     'in-dev': 'In Dev',
     'in dev': 'In Dev',
+    in_dev: 'In Dev',
     done: 'Done',
     completed: 'Done',
     verified: 'Verified'
