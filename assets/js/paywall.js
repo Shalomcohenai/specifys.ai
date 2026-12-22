@@ -313,7 +313,7 @@
         entitlements: { unlimited: false, spec_credits: 0, total: 0 },
         paywallData: {
           reason: 'insufficient_credits',
-          message: 'Your free credit is used up. Upgrade to Pro to unlock Database Design, Export to Cursor, Unlimited Specs, AI Review, and Team Collaboration.',
+          message: 'Your free credit is used up. Upgrade to Pro to unlock Database Design, Export to Cursor, Unlimited Specs, AI Review, and MCP Integration.',
           freeSpecs: breakdown.free || 0,
           specCredits: breakdown.paid || 0,
           total: total,
@@ -338,7 +338,7 @@
     { icon: 'fa-terminal', title: 'Export to Cursor', detail: 'Ship IDE-ready prompts and MCP context in one click' },
     { icon: 'fa-infinity', title: 'Unlimited Specs', detail: 'Iterate on every idea — no credit ceiling' },
     { icon: 'fa-wand-magic-sparkles', title: 'AI Review', detail: 'Deeper technical, market, and architecture coverage' },
-    { icon: 'fa-users', title: 'Team Collaboration', detail: 'Share specs and keep everyone aligned' }
+    { icon: 'fa-plug', title: 'MCP Integration', detail: 'Connect Specifys to Cursor and Claude as live context' }
   ];
 
   function escapePaywallHtml(str) {
@@ -390,7 +390,7 @@
     if (paywallData && paywallData.message && paywallData.reason !== 'insufficient_credits') {
       return paywallData.message;
     }
-    return 'Your free credit is used up. Upgrade to Pro to keep building — unlock Database Design, Export to Cursor, Unlimited Specs, AI Review, and Team Collaboration.';
+    return 'Your free credit is used up. Upgrade to Pro to keep building — unlock Database Design, Export to Cursor, Unlimited Specs, AI Review, and MCP Integration.';
   }
 
   function renderPaywallButtons(container) {

@@ -392,6 +392,21 @@
   text-decoration: none;
 }
 
+.workspace-view-btn--unavailable {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--light-gray);
+  cursor: default;
+  pointer-events: none;
+}
+
+.workspace-view-btn--unavailable:hover {
+  background: transparent;
+  color: var(--text-secondary);
+  transform: none;
+  box-shadow: none;
+}
+
 /* Type indicators - removed colored left border */
 /* Icon button styles moved to assets/css/components/buttons.css */
 

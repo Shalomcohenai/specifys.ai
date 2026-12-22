@@ -6423,26 +6423,71 @@ async function checkProAccess() {
 }
 window.checkProAccess = checkProAccess;
 
-// Update edit button based on PRO access
+function isFreeUnapprovedOverviewEditEnabled() {
+    return window.SPECIFYS_FREE_UNAPPROVED_OVERVIEW_EDIT === true;
+}
+
+function isOverviewUnapprovedForEdit() {
+    return !!(currentSpecData && currentSpecData.overviewApproved !== true);
+}
+
+function canEditCurrentOverview() {
+    if (userHasProAccess) return true;
+    // WP5: free users may iterate on an unapproved Overview before full-spec generation
+    return isFreeUnapprovedOverviewEditEnabled() && isOverviewUnapprovedForEdit();
+}
+
+function trackOverviewEditAnalytics(type, metadata = {}) {
+    try {
+        if (window.analyticsTracker && typeof window.analyticsTracker.trackEvent === 'function') {
+            window.analyticsTracker.trackEvent(
+                type,
+                (currentSpecData && currentSpecData.id) || 'editBtn',
+                'overview',
+                {
+                    overviewApproved: !!(currentSpecData && currentSpecData.overviewApproved),
+                    hasProAccess: !!userHasProAccess,
+                    freeUnapprovedEditEnabled: isFreeUnapprovedOverviewEditEnabled(),
+                    ...metadata
+                }
+            );
+        }
+    } catch (_) {
+        // Non-critical analytics
+    }
+}
+
+function handleLockedEditClick(event) {
+    if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+    }
+    trackOverviewEditAnalytics('locked_edit_clicked');
+    showNotification('Editing after full spec generation is available for PRO users. Please upgrade to PRO to edit.', 'error');
+}
+
+// Update edit button based on PRO access + WP5 free unapproved-overview edit flag
 async function updateEditButton() {
     const editBtn = document.getElementById('editBtn');
     if (!editBtn) return;
     
     userHasProAccess = await checkProAccess();
     
-    if (userHasProAccess) {
-        // PRO user - enable editing
+    if (canEditCurrentOverview()) {
+        // PRO user, or free user on an unapproved Overview (flag on)
         editBtn.disabled = false;
         editBtn.classList.remove('btn-disabled', 'locked');
-        editBtn.innerHTML = '<i class="fa fa-pencil"></i> Edit';
+        editBtn.removeAttribute('aria-disabled');
+        editBtn.innerHTML = '<i class="fa fa-pencil"></i> Edit overview';
         editBtn.onclick = toggleEditMode;
+        editBtn.title = '';
     } else {
-        // Non-PRO user - disable editing
-        editBtn.disabled = true;
+        // Still locked (typically post full-spec for free users). Keep clickable for analytics.
+        editBtn.disabled = false;
         editBtn.classList.add('btn-disabled', 'locked');
+        editBtn.setAttribute('aria-disabled', 'true');
         editBtn.innerHTML = '<i class="fa fa-lock"></i> Edit <span class="pro-badge">(PRO)</span>';
-        editBtn.onclick = null;
-        editBtn.title = 'Editing is available for PRO users only';
+        editBtn.onclick = handleLockedEditClick;
+        editBtn.title = 'Editing after full spec generation is available for PRO users only';
     }
 }
 
@@ -6566,9 +6611,9 @@ function refreshTabsAfterDesignReady() {
 }
 
 function toggleEditMode() {
-    // Check PRO access before allowing edit
-    if (!userHasProAccess) {
-        showNotification('Editing is available for PRO users only. Please upgrade to PRO to edit specifications.', 'error');
+    // Enforce edit entitlement (Pro, or free unapproved Overview when WP5 flag is on)
+    if (!canEditCurrentOverview()) {
+        handleLockedEditClick();
         return;
     }
     
@@ -6705,6 +6750,10 @@ async function saveOverviewEdit() {
                 
                 // Reset chat history since spec was updated
                 autoResetChatOnSpecUpdate();
+
+                trackOverviewEditAnalytics('overview_edited', {
+                    changed: true
+                });
                 
                 showNotification('Overview saved successfully!', 'success');
             }
@@ -6712,7 +6761,7 @@ async function saveOverviewEdit() {
         
         // Exit edit mode
         isEditMode = false;
-        editBtn.innerHTML = '<i class="fa fa-pencil"></i> Edit';
+        editBtn.innerHTML = '<i class="fa fa-pencil"></i> Edit overview';
         editBtn.classList.remove('btn-success');
         editBtn.classList.add('btn-secondary');
         editBtn.onclick = toggleEditMode;
@@ -6919,6 +6968,9 @@ async function approveOverview() {
         currentSpecData.status.architecture = "pending";
         currentSpecData.status.visibility = "pending";
         currentSpecData.status.prompts = "pending";
+
+        // Re-apply edit gating: free unapproved-overview edit ends once full-spec generation starts
+        updateEditButton();
         
         // Enable AI Chat immediately after overview approval
         enableChatTabOnly();

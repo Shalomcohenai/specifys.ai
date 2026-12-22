@@ -586,6 +586,21 @@ body .panel-action-btn:hover {
   box-shadow: 0 2px 8px rgba(255, 107, 53, 0.3);
 }
 
+.workspace-view-btn--unavailable {
+  background: transparent;
+  color: #666;
+  border: 1px solid #e0e0e0;
+  cursor: default;
+  pointer-events: none;
+}
+
+.workspace-view-btn--unavailable:hover {
+  background: transparent;
+  color: #666;
+  transform: none;
+  box-shadow: none;
+}
+
 /* Section Header */
 .section-header {
   display: flex;
