@@ -20,6 +20,8 @@ test('the homepage mounts the control-plane demo and home-v2 styles', async () =
   assert.match(html, /data-bd-tasks/);
   assert.match(html, /data-bd-highlights/);
   assert.doesNotMatch(html, /data-bd-toggle|Pause animation|hv-bd-pulse/);
+  assert.doesNotMatch(html, /role="tab"/);
+  assert.match(html, /data-bd-sub="2"[^>]*role="button"/);
   assert.match(css, /\.hv-demo-tab/);
   assert.match(css, /\.hv-demo-select/);
   assert.match(css, /\.hv-hero/);

@@ -68,8 +68,8 @@ custom_js_modules:
             </div>
           </header>
 
-          <div class="hv-bd-subs" data-bd-subs role="tablist" aria-label="Subsystems">
-            <article class="hv-bd-sub is-active" data-bd-sub="1" data-bd-id="req" role="tab" tabindex="0" aria-selected="true">
+          <div class="hv-bd-subs" data-bd-subs aria-label="Subsystems">
+            <article class="hv-bd-sub is-active" data-bd-sub="1" data-bd-id="req" role="button" tabindex="0" aria-pressed="true">
               <header class="hv-bd-sub__head">
                 <span class="hv-bd-sub__num">01</span>
                 <span class="hv-bd-sub__icon" aria-hidden="true">
@@ -81,7 +81,7 @@ custom_js_modules:
               <p class="hv-bd-sub__body">User journeys, edge cases, acceptance criteria.</p>
               <span class="hv-bd-sub__bar" role="presentation"><i></i></span>
             </article>
-            <article class="hv-bd-sub" data-bd-sub="2" data-bd-id="scr" role="tab" tabindex="0" aria-selected="false">
+            <article class="hv-bd-sub" data-bd-sub="2" data-bd-id="scr" role="button" tabindex="0" aria-pressed="false">
               <header class="hv-bd-sub__head">
                 <span class="hv-bd-sub__num">02</span>
                 <span class="hv-bd-sub__icon" aria-hidden="true">
@@ -93,7 +93,7 @@ custom_js_modules:
               <p class="hv-bd-sub__body">Wireframes linked directly to every requirement.</p>
               <span class="hv-bd-sub__bar" role="presentation"><i></i></span>
             </article>
-            <article class="hv-bd-sub" data-bd-sub="3" data-bd-id="data" role="tab" tabindex="0" aria-selected="false">
+            <article class="hv-bd-sub" data-bd-sub="3" data-bd-id="data" role="button" tabindex="0" aria-pressed="false">
               <header class="hv-bd-sub__head">
                 <span class="hv-bd-sub__num">03</span>
                 <span class="hv-bd-sub__icon" aria-hidden="true">
@@ -105,7 +105,7 @@ custom_js_modules:
               <p class="hv-bd-sub__body">Schema, endpoints, and offline conflict rules.</p>
               <span class="hv-bd-sub__bar" role="presentation"><i></i></span>
             </article>
-            <article class="hv-bd-sub" data-bd-sub="4" data-bd-id="task" role="tab" tabindex="0" aria-selected="false">
+            <article class="hv-bd-sub" data-bd-sub="4" data-bd-id="task" role="button" tabindex="0" aria-pressed="false">
               <header class="hv-bd-sub__head">
                 <span class="hv-bd-sub__num">04</span>
                 <span class="hv-bd-sub__icon" aria-hidden="true">
@@ -136,11 +136,11 @@ custom_js_modules:
         </div>
 
         <div class="hv-breakdown__controls">
-          <div class="hv-breakdown__dots" role="tablist" aria-label="Subsystem stages">
-            <button type="button" class="hv-bd-dot is-active" role="tab" data-bd-phase="1" aria-label="Stage 1: Requirements &amp; Flows" aria-selected="true"></button>
-            <button type="button" class="hv-bd-dot" role="tab" data-bd-phase="2" aria-label="Stage 2: Screens &amp; UI Map" aria-selected="false"></button>
-            <button type="button" class="hv-bd-dot" role="tab" data-bd-phase="3" aria-label="Stage 3: Data &amp; API Architecture" aria-selected="false"></button>
-            <button type="button" class="hv-bd-dot" role="tab" data-bd-phase="4" aria-label="Stage 4: Tasks &amp; Traceability" aria-selected="false"></button>
+          <div class="hv-breakdown__dots" aria-label="Subsystem stages">
+            <button type="button" class="hv-bd-dot is-active" role="button" data-bd-phase="1" aria-label="Stage 1: Requirements &amp; Flows" aria-pressed="true"></button>
+            <button type="button" class="hv-bd-dot" role="button" data-bd-phase="2" aria-label="Stage 2: Screens &amp; UI Map" aria-pressed="false"></button>
+            <button type="button" class="hv-bd-dot" role="button" data-bd-phase="3" aria-label="Stage 3: Data &amp; API Architecture" aria-pressed="false"></button>
+            <button type="button" class="hv-bd-dot" role="button" data-bd-phase="4" aria-label="Stage 4: Tasks &amp; Traceability" aria-pressed="false"></button>
           </div>
         </div>
       </div>

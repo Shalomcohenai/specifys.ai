@@ -13,6 +13,13 @@ test('homepage breakdown markup exposes stage detail panel and top sync header',
   assert.match(html, /Key highlights &amp; guardrails/);
   assert.match(html, /Synced to AI Agents/);
   assert.match(html, /hv-bd-sync__link/);
+  assert.match(html, /data-bd-sub="2"[^>]*role="button"/);
+  assert.match(html, /role="button"[^>]*data-bd-phase="2"|data-bd-phase="2"[^>]*role="button"/);
+  assert.match(html, /data-bd-sub="1"[^>]*aria-pressed="true"/);
+  assert.match(html, /data-bd-phase="1"[^>]*aria-pressed="true"/);
+  assert.doesNotMatch(html, /role="tablist"/);
+  assert.doesNotMatch(html, /role="tab"/);
+  assert.doesNotMatch(html, /aria-selected/);
   assert.doesNotMatch(html, /data-bd-toggle/);
   assert.doesNotMatch(html, /hv-bd-pulse/);
   assert.doesNotMatch(html, /Synced to your AI Agents/);

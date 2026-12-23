@@ -147,12 +147,16 @@ test.describe('Homepage App Development Control Plane', () => {
         await expect(plane.locator('[data-bd-phase]')).toHaveCount(4);
         await expect(plane.locator('[data-bd-toggle]')).toHaveCount(0);
         await expect(plane.getByRole('button', { name: 'Pause' })).toHaveCount(0);
+        await expect(plane.locator('[data-bd-sub][role="tab"]')).toHaveCount(0);
+        await expect(plane.locator('[data-bd-phase][role="tab"]')).toHaveCount(0);
+        await expect(plane.locator('[data-bd-sub="1"]')).toHaveAttribute('aria-pressed', 'true');
 
         await plane.locator('[data-bd-sub="2"]').click();
         await expect(plane.locator('[data-bd-tasks]')).toContainText('SCR-001');
         await expect(plane.locator('[data-bd-tasks]')).toContainText('Onboarding');
         await expect(plane.locator('[data-bd-highlights]')).toContainText('Every screen maps');
         await expect(plane.locator('[data-bd-sub="2"]')).toHaveClass(/is-active/);
+        await expect(plane.locator('[data-bd-sub="2"]')).toHaveAttribute('aria-pressed', 'true');
 
         const h1Align = await h1.evaluate((el) => getComputedStyle(el).textAlign);
         expect(h1Align).toBe('center');

@@ -131,14 +131,14 @@ function setStage(root, stage) {
   root.querySelectorAll('[data-bd-phase]').forEach((dot) => {
     const active = Number(dot.dataset.bdPhase) === next;
     dot.classList.toggle('is-active', active);
-    dot.setAttribute('aria-selected', active ? 'true' : 'false');
+    dot.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
 
   root.querySelectorAll('[data-bd-sub]').forEach((sub) => {
     const active = Number(sub.dataset.bdSub) === next;
     sub.classList.toggle('is-active', active);
     sub.classList.toggle('is-lit', true);
-    sub.setAttribute('aria-selected', active ? 'true' : 'false');
+    sub.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
 
   const coverageValue = root.querySelector('[data-bd-coverage-value]');
