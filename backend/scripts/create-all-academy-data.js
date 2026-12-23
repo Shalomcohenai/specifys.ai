@@ -253,7 +253,7 @@ function generateGuideContent(title, level) {
     <p>In this guide, we'll cover the essential concepts you need to know about ${title}, explained in simple terms without requiring coding knowledge.</p>
     
     <h2>Practical Applications</h2>
-    <p>We'll also explore how ${title} applies to real-world app development and how you can use this knowledge when working with AI tools like Specifys.ai.</p>
+    <p>We'll also explore how ${title} applies to real-world app development and how you can use this knowledge when working with AI tools like Specifys.AI.</p>
     
     <h2>Conclusion</h2>
     <p>By the end of this guide, you'll have a solid understanding of ${title} and how it fits into the bigger picture of app development.</p>

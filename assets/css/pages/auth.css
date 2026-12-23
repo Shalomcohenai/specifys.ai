@@ -43,7 +43,7 @@ body.page-default > footer {
   left: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #0F7A6C 0%, #0B6156 15%, #FF8C42 30%, #FF7F50 45%, #FFA07A 60%, #0B6156 75%, #FF8C42 90%, #0F7A6C 100%);
+  background: linear-gradient(135deg, #0F7A6C 0%, #0B5E53 35%, #14B8A6 65%, #0F7A6C 100%);
   background-size: 400% 400%;
   animation: gradientShift 10s ease infinite;
   z-index: 0;

@@ -479,7 +479,7 @@ async function detectDrift(input = {}) {
   try {
     const parsed = await createStructuredJson({
       instructions: [
-        'You are a software delivery drift detector for Specifys.ai workspaces.',
+        'You are a software delivery drift detector for Specifys.AI workspaces.',
         'Compare REQ-### requirements and acceptance criteria against linked TASK-### items,',
         'agent/dev notes, and PR summaries / changed files.',
         'Return ONLY JSON matching the schema. Use driftType values:',

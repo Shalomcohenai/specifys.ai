@@ -24,7 +24,7 @@ const { getAdminMarketingDraftTemplate } = require('./email-templates');
 logger.info('[admin-routes] Initializing admin routes...');
 
 /** English context for admin email-draft assistant (OpenAI). */
-const SITE_CONTEXT_EMAIL_DRAFT = `Specifys.ai helps teams turn app ideas into structured specs (requirements, research, diagrams). Main site: https://specifys-ai.com . Emails must be honest and easy to read: short sentences, plain words, no fake urgency, no hype, no misleading claims.`;
+const SITE_CONTEXT_EMAIL_DRAFT = `Specifys.AI helps teams turn app ideas into structured specs (requirements, research, diagrams). Main site: https://specifys-ai.com . Emails must be honest and easy to read: short sentences, plain words, no fake urgency, no hype, no misleading claims.`;
 
 function escapeHtmlForEmailHeader(text) {
   return String(text ?? '')
@@ -2994,12 +2994,12 @@ Return ONLY a valid JSON object with exactly these keys:
   • Optional short "How to try it" <p> with bold product names in <strong>...</strong> where helpful.
   • Exactly one primary button CTA at the end (before sign-off), centered: <p style="margin:18px 0 12px 0;padding:0;text-align:center"><a href="https://..." style="color:#0f0f10;text-decoration:none;background:#FF6A00;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:800;line-height:18px;padding:12px 16px;border-radius:12px;display:inline-block">Short button text</a></p>
   • Other in-body links (not the orange button): <a href="https://..." style="color:#067df7;text-decoration:underline;">...</a>
-  • Sign-off: brief <p style="margin:0;padding:0;">Thanks,<br />The Specifys.ai team</p> (match capitalization).
+  • Sign-off: brief <p style="margin:0;padding:0;">Thanks,<br />The Specifys.AI team</p> (match capitalization).
   • Use absolute https URLs only (specifys-ai.com or paths you infer). No tracking query params, no <script>, no iframes, no event handler attributes.`;
 
     const marketingUserMessage = `${SITE_CONTEXT_EMAIL_DRAFT}
 
-The admin wants a **general marketing** email for Specifys.ai: why someone should visit the site, try the product, or click through. This is **not** a single-feature changelog or release note.
+The admin wants a **general marketing** email for Specifys.AI: why someone should visit the site, try the product, or click through. This is **not** a single-feature changelog or release note.
 
 The admin brief may be in **Hebrew, English, or mixed**. Read it, infer tone and CTA, then write **every JSON string value in polished English** (subject, headline, body—no Hebrew left in the output).
 
@@ -3017,12 +3017,12 @@ Return ONLY a valid JSON object with exactly these keys:
   • Optional one mini section title <p style="margin:16px 0 8px 0;padding:0;color:#f2f2f2;font-weight:700;font-size:14px;line-height:22px;">Short label</p> then up to three benefit bullets: <ul style="margin:0 0 12px 0;padding-left:20px;"><li style="margin:0 0 6px 0;">...</li></ul>
   • Exactly one primary orange CTA button (same inline styles as product mode) pointing to https://specifys-ai.com/ unless the brief clearly names another path on that domain.
   • Other in-body links: <a href="https://..." style="color:#067df7;text-decoration:underline;">...</a>
-  • Sign-off: <p style="margin:0;padding:0;">Thanks,<br />The Specifys.ai team</p>
+  • Sign-off: <p style="margin:0;padding:0;">Thanks,<br />The Specifys.AI team</p>
   • No invented testimonials, awards, user counts, or discounts. No <script>, iframes, or event handlers. No tracking query params on URLs.`;
 
     const generalUserMessage = `${SITE_CONTEXT_EMAIL_DRAFT}
 
-The admin wants a **general team email** from Specifys.ai to **users** (one person or a broad audience). Examples: thank-you, incident or delay notice, policy or billing heads-up, support guidance, seasonal greeting with a light next step. This is **not** a product changelog, **not** a growth marketing blast, and **not** hard sales.
+The admin wants a **general team email** from Specifys.AI to **users** (one person or a broad audience). Examples: thank-you, incident or delay notice, policy or billing heads-up, support guidance, seasonal greeting with a light next step. This is **not** a product changelog, **not** a growth marketing blast, and **not** hard sales.
 
 The admin brief may be in **Hebrew, English, or mixed**. Read it, match the requested tone (apologetic, neutral, warm), then write **every JSON string value in polished English** (subject, headline, body—no Hebrew left in the output).
 
@@ -3033,14 +3033,14 @@ ${brief.trim()}
 
 Return ONLY a valid JSON object with exactly these keys:
 - "subject": string, plain text, no HTML. Short and clear (aim under ~70 characters). Professional, not clickbait.
-- "headerTitle": string, plain text, no HTML: one calm line for the card (e.g. "An update from Specifys.ai" or the core topic)—avoid shouty sales language.
+- "headerTitle": string, plain text, no HTML: one calm line for the card (e.g. "An update from Specifys.AI" or the core topic)—avoid shouty sales language.
 - "bodyHtml": string, HTML fragment only (no <html>, <head>, or <body>). Same dark-card styling (#c9cdd3 body text). Rules:
   • Length: about 55–100 words total. Short paragraphs. Respectful, plain English; no fake cheer, no guilt-tripping, no invented facts or legal advice.
   • Opening <p style="margin:0 0 12px 0;padding:0;">: state the situation clearly and courteously.
   • Optional short second <p> for what happens next or how to get help.
   • **Button:** include the orange primary button **only** if the brief clearly asks readers to take one concrete action (e.g. visit a page). If the email is purely informational, **omit** the orange button and use at most one discreet text link in a sentence if a URL truly helps: <a href="https://..." style="color:#067df7;text-decoration:underline;">...</a>
   • If you include the orange button, use the same inline styles as product mode and only one such button.
-  • Sign-off: <p style="margin:16px 0 0 0;padding:0;">Best regards,<br />The Specifys.ai team</p> (adjust "Best regards" / "Thank you" to fit the situation).
+  • Sign-off: <p style="margin:16px 0 0 0;padding:0;">Best regards,<br />The Specifys.AI team</p> (adjust "Best regards" / "Thank you" to fit the situation).
   • Use absolute https URLs only on specifys-ai.com when linking. No tracking query params, no <script>, no iframes, no event handler attributes.`;
 
     let userMessage;

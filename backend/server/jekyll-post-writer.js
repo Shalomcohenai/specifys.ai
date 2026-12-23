@@ -92,7 +92,7 @@ function formatJekyllPostMarkdown(articleFirebase, options = {}) {
     `description: ${escapeYamlString(description)}`,
     `date: ${dateIso}`,
     `tags:${formatTagsYaml(tags)}`,
-    'author: "Specifys.ai Team"',
+    'author: "Specifys.AI Team"',
     `canonical_url: ${permalink}`,
     'source: automation',
     '---',

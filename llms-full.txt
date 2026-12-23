@@ -3,13 +3,13 @@ permalink: /llms-full.txt
 layout: null
 sitemap: false
 ---
-# Specifys.ai — extended context for AI retrieval
+# Specifys.AI — extended context for AI retrieval
 
 > Machine-readable extended index. Start with /llms.txt for the curated short index.
 
 ## Entity
 
-- **Name:** Specifys.ai
+- **Name:** Specifys.AI
 - **Category:** AI Specification Workspace / Spec 2.0 + Workspace v2 Control Plane
 - **URL:** https://www.specifys-ai.com/
 - **Pricing:** Free tier; Specifys Pro $1.99/month (unlimited specs, editing, mockups, exports)
@@ -37,7 +37,7 @@ Vibe coding = building via natural language + AI code generation. Risk: skipping
 
 ## App specification (pillar)
 
-A strong app spec includes overview, user flows, technical/API/data models, security, and launch SEO/GEO checklist. Specifys.ai generates these sections automatically from a guided interview.
+A strong app spec includes overview, user flows, technical/API/data models, security, and launch SEO/GEO checklist. Specifys.AI generates these sections automatically from a guided interview.
 
 ## Living spec & Agent Packs
 

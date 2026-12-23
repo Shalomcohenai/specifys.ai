@@ -3447,7 +3447,7 @@ body:has(.side-menu) .thematic-header .header-right {
 .visibility-score-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #0F7A6C, #ff8e68);
+  background: linear-gradient(90deg, #0F7A6C, #14B8A6);
 }
 
 .visibility-source-pill {
@@ -4028,7 +4028,7 @@ body:has(.side-menu) .thematic-header .header-right {
 
 .score-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #f48c06, #0F7A6C);
+  background: linear-gradient(90deg, #0B5E53, #0F7A6C);
 }
 
 .gtm-timeline {

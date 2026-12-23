@@ -336,7 +336,7 @@
 .workspace-item-living-progress__bar > span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #c2410c, #0F7A6C);
+  background: linear-gradient(90deg, #0B5E53, #0F7A6C);
   border-radius: 999px;
 }
 

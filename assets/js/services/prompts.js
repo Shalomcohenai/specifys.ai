@@ -2,7 +2,7 @@
 // This file contains all the prompts for the planning-based specification system
 // The system now uses: App Description + Structured Cards (Pages, Workflows, Features, Design, Integrations, Target Audience, optional UI Screenshot References)
 
-// Shared specification prompt builders for Specifys.ai
+// Shared specification prompt builders for Specifys.AI
 // @see packages/spec-prompts
 
 function formatUserRequirements(answers) {

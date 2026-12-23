@@ -130,7 +130,7 @@ export class AnalyticsView {
     this.initChart('email-clicks-by-type-chart', 'bar', {
       label: 'Clicks by Email Type',
       backgroundColor: 'rgba(255, 107, 53, 0.8)',
-      borderColor: 'rgb(255, 107, 53)'
+      borderColor: 'rgb(15, 122, 108)'
     });
     
     this.initChart('email-clicks-by-link-chart', 'bar', {
