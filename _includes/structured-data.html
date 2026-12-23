@@ -182,22 +182,27 @@
     {
       "@type": "HowTo",
       "name": "How the AI Specification Workspace Works",
-      "description": "Learn how Specifys.AI turns an idea into a persistent Project Workspace with Agent Packs and Share Links",
+      "description": "See how Specifys.AI turns an idea into structured requirements, screens, and tasks, then keeps Cursor, Claude Code, and Codex aligned with drift detection.",
       "step": [
         {
           "@type": "HowToStep",
-          "name": "Fill the Brief",
-          "text": "Capture your product goals, target users, and must-have features through a focused questionnaire."
+          "name": "Plan — Spec 2.0 Brief",
+          "text": "Turn an idea into structured REQ-xxx requirements, target users, core outcomes, and acceptance criteria in a Visual Spec 2.0 brief."
         },
         {
           "@type": "HowToStep",
-          "name": "Approve the Overview",
-          "text": "Review the automatically generated overview, edit it before you commit, and align on scope before deep dives."
+          "name": "Design & Architect — Screens & System Graph",
+          "text": "Map every screen (SCR-xxx) with REQ-linked wireframes, user flows, and database/API architecture before writing code."
         },
         {
           "@type": "HowToStep",
-          "name": "Work in the Workspace",
-          "text": "Use Overview, structured REQ-### Requirements, Architecture, Dev Tasks, and AI Project Chat. Refine with AI, preview change impact, restore versions, Apply to Spec, export a 1-click Agent Pack, and share opt-in read-only links."
+          "name": "Execute & Track — Workspace Control Plane",
+          "text": "Break requirements into TASK-xxx items with a live Traceability Matrix (REQ → SCR → TASK), coverage tracking, and compiled agent prompts via Remote MCP and AGENTS.md."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Keep Code & Spec in Sync — Drift Detection",
+          "text": "When code diverges from the plan, Specifys.AI flags drift and opens a Change Proposal so the spec and AGENTS.md stay the living source of truth."
         }
       ]
     },
@@ -206,34 +211,42 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "How long does it take to generate a full spec?",
+          "name": "What is Free vs Pro ($1.99/mo)?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Most projects complete initial structured output in minutes, depending on project complexity and review depth."
+            "text": "Free includes 1 full Spec 2.0 and the live demo workspace. Specifys Pro is $1.99/mo for unlimited Spec 2.0 specs, Workspace v2 Control Plane, drift scan, agent prompts, IDE MCP sync, and full editing after approval."
           }
         },
         {
           "@type": "Question",
-          "name": "Do I need technical skills to use Specifys.AI?",
+          "name": "How do Remote MCP and AGENTS.md work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Non-technical founders can start from the guided brief and still receive technical architecture and implementation-ready prompts."
+            "text": "Specifys.AI exposes the approved Control Plane over Remote MCP. Your IDE reads living REQ / SCR / TASK context, and a repo-root AGENTS.md keeps session guardrails aligned to the current plan."
           }
         },
         {
           "@type": "Question",
-          "name": "Can I edit the generated specification?",
+          "name": "Can I edit after approval?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. You can edit an unapproved Overview for free before generating the full spec. After the full spec is generated, editing is included with Specifys Pro ($1.99/mo)."
+            "text": "Yes. You can refine an unapproved Spec 2.0 brief for free before generating the full spec. After approval, editing the living Control Plane is included with Specifys Pro ($1.99/mo)."
           }
         },
         {
           "@type": "Question",
-          "name": "Is Specifys.AI suitable for MVP planning?",
+          "name": "How does drift detection work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. The workflow is built to define MVP scope, technical direction, and market assumptions before development."
+            "text": "When implementation diverges from the approved plan, Specifys.AI flags drift and opens a Change Proposal with impact preview. You Approve or Dismiss — approved changes update the spec and AGENTS.md."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to freeze a markdown PRD first?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Spec 2.0 + Workspace v2 keep a single living plan with visual screens, bidirectional IDE sync, and drift detection so agents do not invent scope from stale chat history."
           }
         }
       ]

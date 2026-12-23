@@ -191,7 +191,7 @@
     {% if optimize_lcp == nil and page.permalink == '/' %}{% assign optimize_lcp = true %}{% endif %}
 
     <!-- CSS - Unified compiled CSS file (?v= busts CDN / browser cache for signed-in returning users) -->
-    {% assign css_bust = '20261223c' %}
+    {% assign css_bust = '20261223d' %}
     <link rel="stylesheet" href="{{ '/assets/css/main-compiled.css' | relative_url }}?v={{ css_bust }}">
     <!-- Components -->
     <link rel="stylesheet" href="{{ '/assets/css/components/buttons.css' | relative_url }}?v={{ css_bust }}">
