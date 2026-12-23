@@ -9,10 +9,20 @@ import {
   CONTROL_PLANE_SAMPLE,
   DEMO_STAGES,
   HOME_TEMPLATES,
+  IDE_AGENTS,
   TEMPLATE_PREVIEWS,
   openProductHref,
   productHref
 } from './homeDemoData.js';
+
+const EXPECTED_COVERAGE = {
+  'saas-crm': 86,
+  'habit-tracker-mobile': 92,
+  'ai-support-agent': 81,
+  'saas-mvp': 89,
+  'mobile-app': 84,
+  'ai-agent-tool': 94
+};
 
 test('homepage templates match UNIFIED_TEMPLATE_META ids and titles', () => {
   assert.equal(HOME_TEMPLATES.length, 6);
@@ -42,9 +52,31 @@ test('control plane sample uses Habitide DEMO DATA with coverage and drift', () 
   assert.deepEqual(CONTROL_PLANE_SAMPLE.ideTargets, ['Cursor', 'Claude Code', 'Codex']);
 });
 
-test('every template has a preview and live product href', () => {
+test('every template has unique rich preview panels and live product href', () => {
+  const briefs = new Set();
+  const drifts = new Set();
+  const traces = new Set();
+
   for (const template of HOME_TEMPLATES) {
-    assert.ok(TEMPLATE_PREVIEWS[template.id], `missing preview for ${template.id}`);
+    const preview = TEMPLATE_PREVIEWS[template.id];
+    assert.ok(preview, `missing preview for ${template.id}`);
+    assert.equal(preview.coverage, EXPECTED_COVERAGE[template.id]);
+
+    assert.equal(preview.brief.requirements.length, 4);
+    assert.equal(preview.brief.acceptance.length, 3);
+    assert.ok(preview.brief.targetUsers);
+    assert.ok(preview.brief.coreOutcome);
+    assert.ok(preview.brief.stack);
+    assert.equal(preview.screens.length, 3);
+    assert.equal(preview.traceability.length, 4);
+    assert.ok(preview.drift.screen && preview.drift.req);
+    assert.ok(preview.drift.codeSnippet && preview.drift.specSnippet);
+    assert.ok(preview.ide.agentsMd && preview.ide.mcpJson && preview.ide.taskPrompt);
+
+    briefs.add(preview.brief.summary);
+    drifts.add(preview.drift.summary);
+    traces.add(preview.traceability.map((r) => `${r.req}:${r.task}:${r.status}`).join('|'));
+
     const specHref = productHref(template, 'spec');
     const wsHref = productHref(template, 'workspace');
     assert.match(specHref, /\/pages\/spec-v2\.html\?demo=1&id=/);
@@ -52,4 +84,9 @@ test('every template has a preview and live product href', () => {
     assert.match(openProductHref(template, 'brief'), /spec-v2\.html/);
     assert.match(openProductHref(template, 'ide'), /workspace\.html/);
   }
+
+  assert.equal(briefs.size, 6);
+  assert.equal(drifts.size, 6);
+  assert.equal(traces.size, 6);
+  assert.deepEqual(IDE_AGENTS, ['Cursor', 'Claude Code', 'Codex']);
 });

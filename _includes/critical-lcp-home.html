@@ -6,27 +6,49 @@
     --ink: #0F172A;
     --body: #475569;
     --bg: #FFFFFF;
-    --font: "IBM Plex Sans", "Segoe UI", sans-serif;
+    --font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     color: var(--ink);
     font-family: var(--font);
     background: var(--bg);
   }
-  .home-v2 .hv-hero {
-    padding: 5.5rem 0 3rem;
+  .home-v2 .hv-hero.hv-section {
+    padding: 28px 0 1.75rem;
   }
-  .home-v2 .hv-hero h1 {
-    margin: 0 0 1rem;
-    font-size: clamp(2.25rem, 4vw, 3.5rem);
+  @media (min-width: 768px) {
+    .home-v2 .hv-hero.hv-section {
+      padding: 40px 0 2rem;
+    }
+  }
+  .home-v2 .hv-hero h1,
+  .home-v2 .hv-hero__copy h1 {
+    margin: 0 0 0.85rem;
+    font-family: var(--font);
+    font-size: clamp(2.25rem, 3.4vw, 3.15rem);
     font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    text-align: left;
+    max-width: none;
     color: var(--ink);
   }
+  .home-v2 .hv-hero__break { display: none; }
+  .home-v2 .hv-hero__line { white-space: normal; }
+  @media (min-width: 1280px) {
+    .home-v2 .hv-hero__break { display: inline; }
+    .home-v2 .hv-hero__line { white-space: nowrap; }
+    .home-v2 .hv-hero h1,
+    .home-v2 .hv-hero__copy h1 {
+      font-size: clamp(2.15rem, 2.7vw, 2.45rem);
+      max-width: none;
+    }
+  }
   .home-v2 .hv-hero__lede {
-    margin: 0 0 1.5rem;
-    font-size: 1.25rem;
+    margin: 0 0 1.15rem;
+    font-family: var(--font);
+    font-size: 1.125rem;
     line-height: 1.5;
     color: var(--body);
-    max-width: 42rem;
+    max-width: 38rem;
+    text-align: left;
   }
 </style>

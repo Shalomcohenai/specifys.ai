@@ -21,7 +21,7 @@ custom_js_modules:
         <p class="hv-eyebrow">
           <span class="hv-eyebrow__chip">APP DEVELOPMENT CONTROL PLANE FOR AI-BUILT APPS</span>
         </p>
-        <h1>Manage your app's development — from idea to shipped code.</h1>
+        <h1><span class="hv-hero__line">Manage your app's development —</span><br class="hv-hero__break"> <span class="hv-hero__line">from idea to</span><br class="hv-hero__break"> <span class="hv-hero__line">shipped code.</span></h1>
         <p class="hv-hero__lede">
           Specifys.AI turns your idea into requirements, screens and tasks, then keeps your AI coding agents — Cursor, Claude Code, Codex — building against the plan, and flags it when the code drifts.
         </p>
@@ -116,9 +116,6 @@ custom_js_modules:
                     <span>Local-first sync queue · In progress</span>
                   </div>
                 </div>
-                <pre class="hv-cp__prompt"><code>Agent prompt compiled from REQ-003 → SCR-002 → TASK-003
-Implement TASK-003 against SCR-002 · Honor REQ-003 offline habit logging
-AGENTS.md ✓</code></pre>
               </div>
             </div>
 
@@ -138,6 +135,11 @@ AGENTS.md ✓</code></pre>
                 </div>
               </div>
             </aside>
+
+            <div class="hv-cp__prompt-bar" aria-hidden="true">
+              <span class="hv-cp__prompt-bar-label">Agent prompt</span>
+              <code>REQ-003 → SCR-002 → TASK-003 · Honor offline habit logging · AGENTS.md ✓</code>
+            </div>
           </div>
 
           <div class="hv-cp__footer">
@@ -163,19 +165,19 @@ AGENTS.md ✓</code></pre>
         <div class="hv-compare__col hv-compare__col--before">
           <h3>Without a control plane</h3>
           <ul>
-            <li><span class="hv-compare__x" aria-hidden="true">✕</span> Requirements live in scattered prompts and chat history</li>
-            <li><span class="hv-compare__x" aria-hidden="true">✕</span> Each agent session forgets what you decided yesterday</li>
-            <li><span class="hv-compare__x" aria-hidden="true">✕</span> Code quietly drifts from the plan — you find out in QA</li>
-            <li><span class="hv-compare__x" aria-hidden="true">✕</span> You can't tell what's built, missing, or untested</li>
+            <li><span class="hv-compare__x" aria-hidden="true">✕</span><span>Requirements live in scattered prompts and chat history</span></li>
+            <li><span class="hv-compare__x" aria-hidden="true">✕</span><span>Each agent session forgets what you decided yesterday</span></li>
+            <li><span class="hv-compare__x" aria-hidden="true">✕</span><span>Code quietly drifts from the plan — you find out in QA</span></li>
+            <li><span class="hv-compare__x" aria-hidden="true">✕</span><span>You can't tell what's built, missing, or untested</span></li>
           </ul>
         </div>
         <div class="hv-compare__col hv-compare__col--after">
           <h3>With Specifys.AI</h3>
           <ul>
-            <li><span class="hv-compare__check" aria-hidden="true">✓</span> One living plan: requirements, screens, tasks linked by ID</li>
-            <li><span class="hv-compare__check" aria-hidden="true">✓</span> Agents get a compiled prompt + <code>AGENTS.md</code> from the current approved spec</li>
-            <li><span class="hv-compare__check" aria-hidden="true">✓</span> Drift Detection flags it; Change Proposals show the impact before you approve</li>
-            <li><span class="hv-compare__check" aria-hidden="true">✓</span> Traceability Matrix + Coverage KPI show it at a glance</li>
+            <li><span class="hv-compare__check" aria-hidden="true">✓</span><span>One living plan: requirements, screens, tasks linked by ID</span></li>
+            <li><span class="hv-compare__check" aria-hidden="true">✓</span><span>Agents get a compiled prompt + <code>AGENTS.md</code> from the current approved spec</span></li>
+            <li><span class="hv-compare__check" aria-hidden="true">✓</span><span>Drift Detection flags it; Change Proposals show the impact before you approve</span></li>
+            <li><span class="hv-compare__check" aria-hidden="true">✓</span><span>Traceability Matrix + Coverage KPI show it at a glance</span></li>
           </ul>
         </div>
       </div>
@@ -292,27 +294,15 @@ AGENTS.md ✓</code></pre>
       <div class="hv-stack__grid">
         <article class="hv-stack-card">
           <h3><span class="hv-trust__glyph" aria-hidden="true"></span> Cursor</h3>
-          <ul>
-            <li><strong>Remote MCP</strong> — agents read requirements, screens and tasks straight from Specifys.AI.</li>
-            <li><strong>AGENTS.md &amp; Cursor rules</strong> — exported from the live spec (Cursor rules via Export to Cursor).</li>
-            <li><strong>Drift &amp; Change Proposals</strong> — when code and plan diverge, you get a proposal, not a surprise.</li>
-          </ul>
+          <p>Connects via Remote MCP + repo-root <code>AGENTS.md</code> so Cursor Composer/Agent pulls the exact <code>REQ</code>, <code>SCR</code>, and <code>TASK</code> context before editing files.</p>
         </article>
         <article class="hv-stack-card">
           <h3><span class="hv-trust__glyph" aria-hidden="true"></span> Claude Code</h3>
-          <ul>
-            <li><strong>Remote MCP</strong> — agents read requirements, screens and tasks straight from Specifys.AI.</li>
-            <li><strong>AGENTS.md &amp; Cursor rules</strong> — exported from the live spec (Cursor rules via Export to Cursor).</li>
-            <li><strong>Drift &amp; Change Proposals</strong> — when code and plan diverge, you get a proposal, not a surprise.</li>
-          </ul>
+          <p>Reads compiled task prompts and acceptance criteria over MCP, executes terminal &amp; multi-file changes against the spec, and checks for drift before committing.</p>
         </article>
         <article class="hv-stack-card">
           <h3><span class="hv-trust__glyph" aria-hidden="true"></span> Codex</h3>
-          <ul>
-            <li><strong>Remote MCP</strong> — agents read requirements, screens and tasks straight from Specifys.AI.</li>
-            <li><strong>AGENTS.md &amp; Cursor rules</strong> — exported from the live spec (Cursor rules via Export to Cursor).</li>
-            <li><strong>Drift &amp; Change Proposals</strong> — when code and plan diverge, you get a proposal, not a surprise.</li>
-          </ul>
+          <p>Runs bounded, spec-verified coding tasks directly from structured <code>TASK-xxx</code> briefs and <code>AGENTS.md</code> guardrails with full traceability back to requirements.</p>
         </article>
       </div>
 

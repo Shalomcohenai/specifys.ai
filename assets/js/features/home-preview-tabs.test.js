@@ -7,11 +7,15 @@ test('the homepage mounts the control-plane demo and home-v2 styles', async () =
   const css = await readFile(new URL('../../css/home-v2/home-v2.css', import.meta.url), 'utf8');
   assert.match(html, /id="home-v2-demo"/);
   assert.match(html, /assets\/js\/home-v2\/home-v2\.js/);
-  assert.match(html, /Manage your app's development — from idea to shipped code\./);
+  assert.match(html, /Manage your app's development —/);
+  assert.match(html, /from idea to/);
+  assert.match(html, /shipped code\./);
   assert.match(html, /data-home-section="7"/);
   assert.match(html, /data-control-plane/);
   assert.match(css, /\.hv-demo-tab/);
   assert.match(css, /\.hv-hero/);
   assert.match(css, /\.hv-cp/);
+  assert.match(css, /\.hv-cp__prompt-bar/);
+  assert.match(css, /text-align:\s*left/);
   assert.doesNotMatch(css, /#ff6b35|#f97316|#ea580c/i);
 });
