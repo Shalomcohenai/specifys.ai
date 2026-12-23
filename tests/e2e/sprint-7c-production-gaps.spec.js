@@ -61,7 +61,8 @@ test.describe('Sprint 7C production gaps', () => {
     await page.getByRole('tab', { name: 'Screens' }).click();
     await expect(tabs).toHaveCount(5);
     await expect(page.getByRole('heading', { name: 'Screen map' })).toBeVisible();
-    const screenMap = page.locator('.hv-screen-map');
+    const screenMap = page.locator('.hv-screen-grid, .hv-screen-map').first();
+    await expect(screenMap).toBeVisible();
     const mapBox = await screenMap.boundingBox();
     expect(mapBox).toBeTruthy();
     expect(mapBox.x).toBeGreaterThanOrEqual(-0.5);

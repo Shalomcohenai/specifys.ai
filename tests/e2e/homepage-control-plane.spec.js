@@ -115,18 +115,51 @@ test.describe('Homepage App Development Control Plane', () => {
         await expect(plane.locator('.hv-cp__ide').filter({ hasText: 'Claude Code' })).toBeVisible();
         await expect(plane.locator('.hv-cp__ide').filter({ hasText: 'Codex' })).toBeVisible();
 
+        const h1Align = await h1.evaluate((el) => getComputedStyle(el).textAlign);
+        expect(h1Align).toBe('left');
+        const h1Font = await h1.evaluate((el) => getComputedStyle(el).fontFamily);
+        expect(h1Font.toLowerCase()).toContain('ibm plex sans');
+        const ledeFont = await page.locator('.hv-hero__lede').evaluate((el) => getComputedStyle(el).fontFamily);
+        expect(ledeFont.toLowerCase()).toContain('ibm plex sans');
+
         await waitForDemo(page);
         const templates = page.locator('[data-demo-template]');
         await expect(templates).toHaveCount(6);
+
+        const traceTexts = [];
         for (const id of TEMPLATE_IDS) {
           await page.getByTestId(`home-template-${id}`).click();
           await expect(page.getByTestId(`home-template-${id}`)).toHaveClass(/is-active/);
+          await page.locator('[data-demo-tab="traceability"]').click();
+          const matrix = page.locator('.hv-matrix tbody');
+          await expect(matrix.locator('tr')).toHaveCount(4);
+          traceTexts.push((await matrix.innerText()).trim());
         }
+        expect(new Set(traceTexts).size).toBe(6);
 
+        await page.locator('[data-demo-tab="brief"]').click();
         const openLinks = page.locator('.hv-demo-open a');
         await expect(openLinks.first()).toBeVisible();
         const href = await openLinks.first().getAttribute('href');
         expect(href).toMatch(/\/pages\/(spec-v2|workspace)\.html\?demo=1&id=/);
+
+        const stackCopy = await page.locator('.hv-stack-card').evaluateAll((cards) =>
+          cards.map((card) => (card.textContent || '').replace(/\s+/g, ' ').trim())
+        );
+        expect(stackCopy).toHaveLength(3);
+        expect(new Set(stackCopy).size).toBe(3);
+        expect(stackCopy[0]).toMatch(/Remote MCP/);
+        expect(stackCopy[1]).toMatch(/Claude Code|compiled task prompts/i);
+        expect(stackCopy[2]).toMatch(/TASK-xxx|Codex/i);
+
+        const scrollBtn = page.locator('#scrollToTop');
+        if (await scrollBtn.count()) {
+          const scrollPos = await scrollBtn.evaluate((el) => {
+            const s = getComputedStyle(el);
+            return { left: s.left, right: s.right };
+          });
+          expect(scrollPos.left === 'auto' || Number.parseFloat(scrollPos.left) > 200 || scrollPos.right !== 'auto').toBeTruthy();
+        }
 
         const badCopy = await page.evaluate(() => {
           const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
