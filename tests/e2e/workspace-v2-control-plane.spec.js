@@ -70,6 +70,7 @@ test.describe('Workspace v2 control plane', () => {
     baseURL
   }) => {
     await page.goto(`${baseURL}/pages/workspace.html?id=e2e-pack&e2e=1`);
+    await page.getByTestId('export-menu-toggle').click();
     await page.getByTestId('export-pack-btn').click();
     await expect(page.getByTestId('export-pack-modal')).toBeVisible();
     await expect(page.getByTestId('agents-token-meta')).toContainText(/AGENTS\.md \d+\/1800 tokens/);
@@ -78,6 +79,7 @@ test.describe('Workspace v2 control plane', () => {
 
   test('Share modal signed-out Enable share shows sign-in prompt', async ({ page, baseURL }) => {
     await page.goto(`${baseURL}/pages/workspace.html?id=e2e-share&e2e=1`);
+    await page.getByTestId('export-menu-toggle').click();
     await page.getByTestId('share-btn').click();
     await expect(page.getByTestId('share-modal')).toBeVisible();
     await expect(page.getByTestId('share-modal')).not.toContainText(/\/api\/specs/i);
