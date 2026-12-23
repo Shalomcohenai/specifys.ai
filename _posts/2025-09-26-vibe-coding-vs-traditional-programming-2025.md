@@ -391,5 +391,5 @@ The comparison between vibe coding and traditional programming reveals a nuanced
 The software development industry is at an inflection point, and those who successfully navigate this transition will be best positioned to thrive in the AI-powered future of software development.
 
 ---
-*This post was created as part of the Specifys.ai blog migration to provide comprehensive content for our readers.*
+*This post was created as part of the Specifys.AI blog migration to provide comprehensive content for our readers.*
 

@@ -1,4 +1,4 @@
-# Specifys.ai - Jekyll Site
+# Specifys.AI - Jekyll Site
 
 ## 🔴 Status: Migration Complete!
 
@@ -306,13 +306,13 @@ Edit `_includes/header.html`:
 
 For issues or questions:
 - Email: about@prd.it.com
-- LinkedIn: [Specifys.ai](https://www.linkedin.com/company/specifys-ai/)
+- LinkedIn: [Specifys.AI](https://www.linkedin.com/company/specifys-ai/)
 
 ---
 
 ## 📄 License
 
-© 2026 Specifys.ai. All rights reserved.
+© 2026 Specifys.AI. All rights reserved.
 
 ---
 

@@ -751,11 +751,11 @@
       "colors": {
         "primary": "#2563EB",
         "secondary": "#0F172A",
-        "accent": "#F59E0B",
+        "accent": "#0F7A6C",
         "background": "#F8FAFC",
         "text": "#0F172A",
         "success": "#16A34A",
-        "warning": "#D97706",
+        "warning": "#0B5E53",
         "danger": "#DC2626",
         "muted": "#64748B",
         "surface": "#FFFFFF",
@@ -1004,8 +1004,8 @@
       }
     ],
     "tokenExport": {
-      "cssVariables": ":root {\n  --color-primary: #E85D04;\n  --color-secondary: #1B1B1E;\n  --color-accent: #F48C06;\n  --color-bg: #F8FAFC;\n  --color-text: #1B1B1E;\n  --color-success: #2A9D8F;\n  --color-danger: #E63946;\n  --font-display: \"Source Serif 4\", Georgia, serif;\n  --font-body: \"IBM Plex Sans\", Helvetica, sans-serif;\n  --space-md: 16px;\n  --radius-md: 8px;\n}",
-      "jsonTokens": "{\n  \"color\": {\n    \"primary\": \"#E85D04\",\n    \"background\": \"#F8FAFC\",\n    \"text\": \"#1B1B1E\"\n  },\n  \"font\": {\n    \"display\": \"Source Serif 4\",\n    \"body\": \"IBM Plex Sans\"\n  },\n  \"space\": {\n    \"md\": 16\n  },\n  \"radius\": {\n    \"md\": 8\n  }\n}"
+      "cssVariables": ":root {\n  --color-primary: #0F7A6C;\n  --color-secondary: #1B1B1E;\n  --color-accent: #F48C06;\n  --color-bg: #F8FAFC;\n  --color-text: #1B1B1E;\n  --color-success: #2A9D8F;\n  --color-danger: #E63946;\n  --font-display: \"Source Serif 4\", Georgia, serif;\n  --font-body: \"IBM Plex Sans\", Helvetica, sans-serif;\n  --space-md: 16px;\n  --radius-md: 8px;\n}",
+      "jsonTokens": "{\n  \"color\": {\n    \"primary\": \"#0F7A6C\",\n    \"background\": \"#F8FAFC\",\n    \"text\": \"#1B1B1E\"\n  },\n  \"font\": {\n    \"display\": \"Source Serif 4\",\n    \"body\": \"IBM Plex Sans\"\n  },\n  \"space\": {\n    \"md\": 16\n  },\n  \"radius\": {\n    \"md\": 8\n  }\n}"
     }
   },
   "architecture": {

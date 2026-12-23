@@ -38,7 +38,7 @@ After evaluating multiple vibe coding platforms, we selected:
 
 - **Primary Platform**: Lovable (for core application development)
 - **Backend Services**: Firebase (authentication, database, hosting)
-- **Specification Tool**: Specifys.ai (for structured planning)
+- **Specification Tool**: Specifys.AI (for structured planning)
 - **Testing**: Built-in Lovable testing + manual QA
 - **Deployment**: Firebase Hosting
 
@@ -46,9 +46,9 @@ After evaluating multiple vibe coding platforms, we selected:
 
 ### Day 1: Planning and Setup
 
-**Morning (4 hours)**: Project Planning with Specifys.ai
+**Morning (4 hours)**: Project Planning with Specifys.AI
 
-We started by using Specifys.ai to create a comprehensive project specification:
+We started by using Specifys.AI to create a comprehensive project specification:
 
 ```yaml
 Project: TaskFlow - Collaborative Task Management
@@ -70,7 +70,7 @@ Features:
 - Configured authentication
 - Initial project structure
 
-**Key Learning**: The structured planning phase was crucial. Specifys.ai helped us identify potential challenges early and create a clear roadmap.
+**Key Learning**: The structured planning phase was crucial. Specifys.AI helped us identify potential challenges early and create a clear roadmap.
 
 ### Day 2-7: Development Progress
 
@@ -136,7 +136,7 @@ Features:
 
 - **Lovable Subscription**: $29/month
 - **Firebase Services**: $25/month
-- **Specifys.ai**: $19/month
+- **Specifys.AI**: $19/month
 - **Domain and SSL**: $15/year
 - **Total Monthly Cost**: $73
 
@@ -150,7 +150,7 @@ Features:
 
 ## Conclusion
 
-Our 7-day experiment with vibe coding was a resounding success. We built a production-ready task management application that would have taken months using traditional development methods. The combination of Lovable's AI-powered development, Firebase's backend services, and Specifys.ai's structured planning created a powerful development workflow that delivered exceptional results.
+Our 7-day experiment with vibe coding was a resounding success. We built a production-ready task management application that would have taken months using traditional development methods. The combination of Lovable's AI-powered development, Firebase's backend services, and Specifys.AI's structured planning created a powerful development workflow that delivered exceptional results.
 
 ### Key Takeaways
 
@@ -163,4 +163,4 @@ Our 7-day experiment with vibe coding was a resounding success. We built a produ
 **Final Result**: A fully functional, production-ready task management application built in 7 days, demonstrating the transformative power of vibe coding in modern software development.
 
 ---
-*This post was created as part of the Specifys.ai blog migration to provide comprehensive content for our readers.*
+*This post was created as part of the Specifys.AI blog migration to provide comprehensive content for our readers.*

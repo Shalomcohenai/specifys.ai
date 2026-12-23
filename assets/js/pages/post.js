@@ -1,4 +1,4 @@
-// Blog Post Functionality - Specifys.ai
+// Blog Post Functionality - Specifys.AI
 // Reading time, progress bar, table of contents, smooth scroll, share buttons
 
 document.addEventListener('DOMContentLoaded', function() {

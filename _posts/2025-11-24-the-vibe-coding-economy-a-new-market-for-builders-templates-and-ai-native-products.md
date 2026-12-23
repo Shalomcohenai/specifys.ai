@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2025/11/24/the-vibe-coding-economy-a-new-market-for-builders-templates-and-ai-native-products/
 source: automation
 ---

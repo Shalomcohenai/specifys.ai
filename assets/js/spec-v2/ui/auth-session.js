@@ -1,6 +1,6 @@
 /**
  * Lightweight Firebase Auth session for Spec 2.0 + Workspace v2 pages.
- * Uses the same Firebase project as the rest of Specifys.ai.
+ * Uses the same Firebase project as the rest of Specifys.AI.
  */
 
 const FIREBASE_CONFIG = Object.freeze({

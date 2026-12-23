@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/01/24/the-ascendancy-of-planning-tools-over-traditional-coding-instruments/
 source: automation
 ---

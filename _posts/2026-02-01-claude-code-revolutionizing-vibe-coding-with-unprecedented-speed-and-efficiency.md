@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/02/01/claude-code-revolutionizing-vibe-coding-with-unprecedented-speed-and-efficiency/
 source: automation
 ---

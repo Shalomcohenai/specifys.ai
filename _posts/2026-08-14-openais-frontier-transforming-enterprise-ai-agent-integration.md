@@ -12,7 +12,7 @@ tags:
   - integration
   - vibe-coding
   - ai-coding
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/08/14/openais-frontier-transforming-enterprise-ai-agent-integration/
 source: automation
 ---

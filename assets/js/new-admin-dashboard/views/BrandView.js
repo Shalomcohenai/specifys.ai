@@ -17,8 +17,8 @@ import { helpers } from '../utils/helpers.js';
 // ============================================================================
 
 const TOKENS = {
-  orange: '#FF6B35',
-  orangeLight: '#FF8551',
+  orange: '#0F7A6C',
+  orangeLight: '#14B8A6',
   cream: '#FFF4F0',
   white: '#FFFFFF',
   gray50: '#F5F5F5',

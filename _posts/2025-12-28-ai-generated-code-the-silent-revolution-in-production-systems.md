@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2025/12/28/ai-generated-code-the-silent-revolution-in-production-systems/
 source: automation
 ---

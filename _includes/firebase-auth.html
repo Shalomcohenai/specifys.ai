@@ -19,10 +19,11 @@
       const displayName = user.displayName || user.email.split('@')[0];
       const firstLetter = displayName.charAt(0).toUpperCase();
       
+      const safeName = String(displayName).replace(/[<>&"]/g, '');
       authButtons.innerHTML = `
-        <a href="{{ '/pages/profile.html' | relative_url }}" class="user-info" style="text-decoration: none;">
-          <div class="user-avatar">${firstLetter}</div>
-          <span>${displayName}</span>
+        <a href="{{ '/pages/profile.html' | relative_url }}" class="user-info" data-testid="header-user-pill" aria-label="Account: ${safeName}">
+          <div class="user-avatar" aria-hidden="true">${firstLetter}</div>
+          <span>${safeName}</span>
         </a>
       `;
       try {

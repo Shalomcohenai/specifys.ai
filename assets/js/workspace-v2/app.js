@@ -60,6 +60,7 @@ import {
   signOut,
   startSignIn
 } from '../spec-v2/ui/auth-session.js';
+import { brandLockupHtml } from '../brand/brand-lockup.js';
 
 function $(sel, root = document) {
   return root.querySelector(sel);
@@ -310,17 +311,23 @@ export async function bootWorkspaceApp(root, options = {}) {
       <div class="ws-shell">
         <header class="ws-topbar">
           <div class="ws-brand">
-            <a class="ws-brand__mark" href="/">Specifys</a>
+            ${brandLockupHtml({ className: 'ws-brand-lockup', testId: 'workspace-brand' })}
             <span class="ws-brand__sep" aria-hidden="true">/</span>
-            <h1 class="ws-brand__title" data-testid="workspace-title">${escapeHtml(ctx.workspace?.title || 'Workspace')}</h1>
-            <span class="ws-badge" data-testid="workspace-source">${escapeHtml(ctx.source)}</span>
+            <div class="ws-brand-context">
+              <span class="ws-brand__product">Workspace</span>
+              <span class="ws-context-dot" aria-hidden="true">·</span>
+              <h1 class="ws-brand__title" data-testid="workspace-title">${escapeHtml(ctx.workspace?.title || 'Workspace')}</h1>
+            </div>
+            ${forceDemo || String(ctx.source || '').toLowerCase().includes('demo')
+              ? `<span class="ws-demo-badge" data-testid="workspace-source">Demo</span>`
+              : `<span class="ws-demo-badge" data-testid="workspace-source" hidden>${escapeHtml(ctx.source || '')}</span>`}
           </div>
           <div class="ws-actions">
             <div class="ws-auth-slot" data-role="auth-slot">${renderAuthControlsHtml(ctx.authUser)}</div>
-            <a class="ws-btn ws-btn--link" data-testid="spec-v2-view-link" href="${escapeHtml(specV2Href())}">Spec 2.0 View</a>
+            <a class="ws-btn ws-btn--ghost" data-testid="spec-v2-view-link" href="${escapeHtml(specV2Href())}">Spec 2.0 View</a>
             <button type="button" class="ws-btn ws-btn--primary" data-action="connect-ide" data-testid="connect-ide-btn">Connect IDE</button>
-            <button type="button" class="ws-btn" data-action="export-pack" data-testid="export-pack-btn">Export Pack</button>
-            <button type="button" class="ws-btn" data-action="share" data-testid="share-btn">Share</button>
+            <button type="button" class="ws-btn ws-btn--ghost" data-action="export-pack" data-testid="export-pack-btn">Export Pack</button>
+            <button type="button" class="ws-btn ws-btn--ghost" data-action="share" data-testid="share-btn">Share</button>
           </div>
         </header>
         ${fallbackBannerHtml()}

@@ -317,5 +317,5 @@ No-code AI agent builders represent a fundamental shift in how artificial intell
 The future of business automation is increasingly AI-driven, and no-code platforms are making this future accessible to everyone. As these platforms continue to evolve, we can expect even more sophisticated capabilities that will further transform how businesses operate and compete in the digital economy.
 
 ---
-*This post was created as part of the Specifys.ai blog migration to provide comprehensive content for our readers.*
+*This post was created as part of the Specifys.AI blog migration to provide comprehensive content for our readers.*
 

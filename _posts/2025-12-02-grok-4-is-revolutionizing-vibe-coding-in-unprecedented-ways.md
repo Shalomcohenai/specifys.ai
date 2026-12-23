@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2025/12/02/grok-4-is-revolutionizing-vibe-coding-in-unprecedented-ways/
 source: automation
 ---

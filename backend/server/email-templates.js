@@ -1,5 +1,5 @@
 /**
- * Email Templates for Specifys.ai
+ * Email Templates for Specifys.AI
  * All templates use modern HTML/CSS and are responsive
  */
 
@@ -42,7 +42,7 @@ function getBaseTemplate(headerTitle, bodyContent, showUnsubscribe = false, unsu
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <title>Specifys.ai</title>
+  <title>Specifys.AI</title>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body {
@@ -59,7 +59,7 @@ function getBaseTemplate(headerTitle, bodyContent, showUnsubscribe = false, unsu
       background-color: #ffffff;
     }
     .email-header {
-      background: #FF6B35;
+      background: #0F7A6C;
       padding: 40px 30px;
       text-align: center;
       border-radius: 10px 10px 0 0;
@@ -99,15 +99,15 @@ function getBaseTemplate(headerTitle, bodyContent, showUnsubscribe = false, unsu
       border-radius: 0 0 10px 10px;
     }
     .email-footer a {
-      color: #FF6B35;
+      color: #0F7A6C;
       text-decoration: none;
     }
     .email-footer a:hover {
-      color: #FF8551;
+      color: #14B8A6;
     }
     .btn {
       display: inline-block;
-      background: #FF6B35;
+      background: #0F7A6C;
       color: #ffffff !important;
       padding: 15px 40px;
       text-decoration: none;
@@ -120,7 +120,7 @@ function getBaseTemplate(headerTitle, bodyContent, showUnsubscribe = false, unsu
       transition: background 0.3s ease;
     }
     .btn:hover {
-      background: #FF8551;
+      background: #14B8A6;
     }
     .btn-container {
       text-align: center;
@@ -172,7 +172,7 @@ function getBaseTemplate(headerTitle, bodyContent, showUnsubscribe = false, unsu
       ${bodyContent}
     </div>
     <div class="email-footer">
-      <p>This email was sent by <a href="https://specifys-ai.com">Specifys.ai</a></p>
+      <p>This email was sent by <a href="https://specifys-ai.com">Specifys.AI</a></p>
       ${showUnsubscribe && unsubscribeUrl ? `
       <p style="margin-top: 15px;">
         <a href="${unsubscribeUrl}">Unsubscribe from emails</a>
@@ -201,7 +201,7 @@ function getAdminMarketingDraftTemplate(headlineEscaped, bodyHtml, displayDateEs
   <meta name="x-apple-disable-message-reformatting" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no" />
-  <title>Specifys.ai</title>
+  <title>Specifys.AI</title>
 </head>
 <body style="background-color:#ffffff;margin:0;padding:0;">
   <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#ffffff;">
@@ -240,8 +240,8 @@ function getAdminMarketingDraftTemplate(headlineEscaped, bodyHtml, displayDateEs
                 <tr>
                   <td style="padding:14px 22px 18px 22px;border-top:1px solid #2a2a2d;background-color:#121214;">
                     <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#9aa0a6;">
-                      You are receiving this email because you subscribed to Specifys.ai updates.<br />
-                      © ${year} Specifys.ai
+                      You are receiving this email because you subscribed to Specifys.AI updates.<br />
+                      © ${year} Specifys.AI
                     </p>
                   </td>
                 </tr>
@@ -260,16 +260,16 @@ function getAdminMarketingDraftTemplate(headlineEscaped, bodyHtml, displayDateEs
  * Welcome email template for new users
  */
 function welcomeEmail(userName, getStartedUrl, creditsCount = 1) {
-  const headerTitle = 'Welcome to Specifys.ai';
+  const headerTitle = 'Welcome to Specifys.AI';
   const bodyContent = `
       <p class="content-text">
         Hello ${userName},
       </p>
       <p class="content-text">
-        We're thrilled to have you join Specifys.ai! You're now part of a community that's building the future of app development with AI-powered specifications.
+        We're thrilled to have you join Specifys.AI! You're now part of a community that's building the future of app development with AI-powered specifications.
       </p>
-      <div style="background: #FFF4E6; border-left: 4px solid #F59E0B; padding: 20px; margin: 25px 0; border-radius: 8px;">
-        <div class="content-title" style="color: #F59E0B; margin-top: 0;">🎉 You've Received ${creditsCount} Free Credit${creditsCount !== 1 ? 's' : ''}!</div>
+      <div style="background: #FFF4E6; border-left: 4px solid #0F7A6C; padding: 20px; margin: 25px 0; border-radius: 8px;">
+        <div class="content-title" style="color: #0F7A6C; margin-top: 0;">🎉 You've Received ${creditsCount} Free Credit${creditsCount !== 1 ? 's' : ''}!</div>
         <p class="content-text" style="margin: 10px 0;">
           As a welcome gift, we've added <strong>${creditsCount} specification credit${creditsCount !== 1 ? 's' : ''}</strong> to your account. You can use ${creditsCount === 1 ? 'it' : 'them'} to create your first comprehensive app specification right away!
         </p>
@@ -289,7 +289,7 @@ function welcomeEmail(userName, getStartedUrl, creditsCount = 1) {
       </p>
       <p class="content-text">
         Happy building,<br>
-        <strong>The Specifys.ai Team</strong>
+        <strong>The Specifys.AI Team</strong>
       </p>
   `;
   return getBaseTemplate(headerTitle, bodyContent);
@@ -312,7 +312,7 @@ function specReadyEmail(userName, specTitle, specLink) {
       </div>
       <p class="content-text" style="color: #666; font-size: 14px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6;">
         If the button doesn't work, copy and paste this link into your browser:<br>
-        <a href="${specLink}" style="color: #FF6B35; word-break: break-all;">${specLink}</a>
+        <a href="${specLink}" style="color: #0F7A6C; word-break: break-all;">${specLink}</a>
       </p>
   `;
   return getBaseTemplate(headerTitle, bodyContent);
@@ -335,7 +335,7 @@ function specReadyEmailSubsequent(userName, specTitle, specLink) {
       </div>
       <p class="content-text" style="color: #666; font-size: 14px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6;">
         If the button doesn't work, copy and paste this link into your browser:<br>
-        <a href="${specLink}" style="color: #FF6B35; word-break: break-all;">${specLink}</a>
+        <a href="${specLink}" style="color: #0F7A6C; word-break: break-all;">${specLink}</a>
       </p>
   `;
   return getBaseTemplate(headerTitle, bodyContent);
@@ -345,7 +345,7 @@ function specReadyEmailSubsequent(userName, specTitle, specLink) {
  * Newsletter email template
  */
 function newsletterEmail(userName, newsletterContent, unsubscribeUrl) {
-  const headerTitle = 'Specifys.ai Newsletter';
+  const headerTitle = 'Specifys.AI Newsletter';
   const bodyContent = `
       <p class="content-text">
         Hello ${userName},
@@ -373,21 +373,21 @@ function inactiveUserEmail(userName, returnUrl, baseUrl) {
         Hello ${userName},
       </p>
       <p class="content-text">
-        It's been a while since you last visited Specifys.ai. We wanted to check in and see if there's anything we can help you with.
+        It's been a while since you last visited Specifys.AI. We wanted to check in and see if there's anything we can help you with.
       </p>
       <div class="content-title">Continue Your Journey</div>
       <p class="content-text">
         Whether you're ready to create your first app specification or you have questions about our tools, we're here to help you bring your ideas to life.
       </p>
       <div class="btn-container">
-        <a href="${returnUrl}" class="btn">Return to Specifys.ai</a>
+        <a href="${returnUrl}" class="btn">Return to Specifys.AI</a>
       </div>
       <p class="content-text">
         If you need any assistance, don't hesitate to reach out!
       </p>
       <p class="content-text">
         Best regards,<br>
-        <strong>The Specifys.ai Team</strong>
+        <strong>The Specifys.AI Team</strong>
       </p>
   `;
   return getBaseTemplate(headerTitle, bodyContent, true, `${baseUrl}/pages/profile.html?action=unsubscribe`);
@@ -419,7 +419,7 @@ function purchaseConfirmationEmail(userName, productName, amount, currency, orde
       </p>
       <p class="content-text">
         Best regards,<br>
-        <strong>The Specifys.ai Team</strong>
+        <strong>The Specifys.AI Team</strong>
       </p>
   `;
   return getBaseTemplate(headerTitle, bodyContent);
@@ -442,7 +442,7 @@ function advancedSpecReadyEmail(userName, specTitle, specLink) {
       </div>
       <p class="content-text" style="color: #666; font-size: 14px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6;">
         If the button doesn't work, copy and paste this link into your browser:<br>
-        <a href="${specLink}" style="color: #FF6B35; word-break: break-all;">${specLink}</a>
+        <a href="${specLink}" style="color: #0F7A6C; word-break: break-all;">${specLink}</a>
       </p>
   `;
   return getBaseTemplate(headerTitle, bodyContent);
@@ -462,7 +462,7 @@ function toolFinderUsageEmail(userName, toolFinderUrl, createSpecUrl) {
       </p>
       <div class="content-title">Continue Exploring</div>
       <p class="content-text">
-        Ready to plan your app? Create a comprehensive specification with Specifys.ai to bring your idea to life!
+        Ready to plan your app? Create a comprehensive specification with Specifys.AI to bring your idea to life!
       </p>
       <div class="btn-container">
         <a href="${toolFinderUrl}" class="btn" style="margin-right: 10px;">Use Tool Finder Again</a>
@@ -473,7 +473,7 @@ function toolFinderUsageEmail(userName, toolFinderUrl, createSpecUrl) {
       </p>
       <p class="content-text">
         Best regards,<br>
-        <strong>The Specifys.ai Team</strong>
+        <strong>The Specifys.AI Team</strong>
       </p>
   `;
   return getBaseTemplate(headerTitle, bodyContent);
@@ -560,7 +560,7 @@ function promptsReadyMcpEmail(userName, specTitle, specUrl, mcpUrl) {
         <a href="${specUrl}" class="btn">Open prompts</a>
       </div>
       <p class="content-text" style="text-align:center;">
-        <a href="${mcpUrl}" style="color:#FF6B35;">Connect MCP setup</a>
+        <a href="${mcpUrl}" style="color:#0F7A6C;">Connect MCP setup</a>
       </p>
   `;
   return getBaseTemplate(headerTitle, bodyContent);

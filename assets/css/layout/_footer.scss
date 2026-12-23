@@ -1,7 +1,7 @@
 // ============================================
-// Footer - Specifys.ai
+// Footer - Specifys.AI
 // ============================================
-// Grouped links, social icons, copyright. Minimal on mobile.
+// Brand lockup, grouped links, social icons, copyright.
 
 footer.site-footer {
   padding: 24px 20px 16px;
@@ -10,6 +10,12 @@ footer.site-footer {
   flex-shrink: 0;
   background: var(--bg-primary);
   box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.08);
+}
+
+.footer-brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.25rem;
 }
 
 .footer-nav {

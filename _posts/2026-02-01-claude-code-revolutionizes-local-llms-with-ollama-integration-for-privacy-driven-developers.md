@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/02/01/claude-code-revolutionizes-local-llms-with-ollama-integration-for-privacy-driven-developers/
 source: automation
 ---

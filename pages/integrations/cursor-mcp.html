@@ -1,25 +1,25 @@
 ---
 layout: default
-title: "Connect Specifys.ai to Cursor via Remote MCP"
-description: "Install Specifys.ai Remote MCP v2 in Cursor with a 1-click deeplink, add .cursor/rules/specifys.mdc, and keep REQ-### requirements and Dev Tasks in sync."
+title: "Connect Specifys.AI to Cursor via Remote MCP"
+description: "Install Specifys.AI Remote MCP v2 in Cursor with a 1-click deeplink, add .cursor/rules/specifys.mdc, and keep REQ-### requirements and Dev Tasks in sync."
 permalink: /pages/integrations/cursor-mcp.html
 extra_css:
   - /assets/css/pages/ide-mcp-integrations.css
 extra_js:
   - /assets/js/pages/ide-mcp-integrations.js
-keywords: Cursor MCP, Remote MCP, Specifys.ai, .cursor/rules, specifys.mdc, REQ-###, Dev Tasks, AI Specification Workspace
+keywords: Cursor MCP, Remote MCP, Specifys.AI, .cursor/rules, specifys.mdc, REQ-###, Dev Tasks, AI Specification Workspace
 ---
 
 <div class="ide-mcp-page">
   <article>
-    <h1>Connect Specifys.ai to Cursor via Remote MCP &amp; <code>.cursor/rules/specifys.mdc</code></h1>
+    <h1>Connect Specifys.AI to Cursor via Remote MCP &amp; <code>.cursor/rules/specifys.mdc</code></h1>
     <p class="ide-lede">
-      Point Cursor at the Specifys.ai <strong>Remote MCP v2 Control Plane</strong>
+      Point Cursor at the Specifys.AI <strong>Remote MCP v2 Control Plane</strong>
       (<code>/api/v2/mcp</code>) so the agent can read living <code>REQ-###</code> requirements and Dev Tasks,
       update task status, and propose spec changes that land in Version History — without a local <code>npx</code> MCP process.
     </p>
     <p>
-      Specifys.ai is The AI Specification Workspace: Spec 2.0 visual specs, Workspace v2 Control Plane,
+      Specifys.AI is The AI Specification Workspace: Spec 2.0 visual specs, Workspace v2 Control Plane,
       Version History, and Agent Pack exports (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>PRD.md</code>, <code>tasks.md</code>).
       This page is the Cursor-specific install path. The MCP overview remains at
       <a href="/pages/mcp.html">/pages/mcp.html</a>.
@@ -37,7 +37,7 @@ keywords: Cursor MCP, Remote MCP, Specifys.ai, .cursor/rules, specifys.mdc, REQ-
           <a href="/pages/profile.html">Profile → MCP API Key</a> (or regenerate if you already have one).
         </li>
         <li>
-          Click the deeplink below to open Cursor’s MCP install flow for Specifys.ai Remote MCP v2.
+          Click the deeplink below to open Cursor’s MCP install flow for Specifys.AI Remote MCP v2.
           Replace <code>&lt;YOUR_TOKEN&gt;</code> in the installed config with your real Bearer token.
         </li>
         <li>
@@ -54,7 +54,7 @@ keywords: Cursor MCP, Remote MCP, Specifys.ai, .cursor/rules, specifys.mdc, REQ-
         href="cursor://anysphere.cursor-deeplink/mcp/install?name=specifys-ai&amp;config=eyJ1cmwiOiJodHRwczovL3NwZWNpZnlzLWFpLWJhY2tlbmQub25yZW5kZXIuY29tL2FwaS92Mi9tY3AiLCJoZWFkZXJzIjp7IkF1dGhvcml6YXRpb24iOiJCZWFyZXIgPFlPVVJfVE9LRU4%2BIn19"
         rel="noopener"
       >
-        Install Specifys.ai MCP in Cursor
+        Install Specifys.AI MCP in Cursor
       </a>
       <p class="ide-note">
         Deeplink target:
@@ -92,13 +92,13 @@ keywords: Cursor MCP, Remote MCP, Specifys.ai, .cursor/rules, specifys.mdc, REQ-
           <button type="button" class="ide-copy-btn" data-copy-target="cursor-mdc">Copy</button>
         </div>
         <pre><code id="cursor-mdc">---
-description: Specifys.ai living-spec rules for Cursor
+description: Specifys.AI living-spec rules for Cursor
 alwaysApply: true
 ---
 
-# Specifys.ai — source of truth
+# Specifys.AI — source of truth
 
-- Treat the Specifys.ai AI Specification Workspace as canonical for Overview, REQ-### requirements, Architecture, and Dev Tasks.
+- Treat the Specifys.AI AI Specification Workspace as canonical for Overview, REQ-### requirements, Architecture, and Dev Tasks.
 - Prefer Remote MCP tools against https://specifys-ai-backend.onrender.com/api/v2/mcp over inventing scope from chat memory.
 - Cite REQ-### IDs in plans, commits, and PR descriptions.
 - When finishing work, update Dev Task status through MCP (or mark the matching task in tasks.md if offline).
@@ -191,11 +191,11 @@ alwaysApply: true
   "@graph": [
     {
       "@type": "SoftwareApplication",
-      "name": "Specifys.ai Remote MCP for Cursor",
+      "name": "Specifys.AI Remote MCP for Cursor",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Cursor IDE",
       "url": "https://www.specifys-ai.com/pages/integrations/cursor-mcp.html",
-      "description": "Connect Specifys.ai AI Specification Workspace to Cursor via Remote MCP v2 and .cursor/rules/specifys.mdc for REQ-### and Dev Task sync.",
+      "description": "Connect Specifys.AI AI Specification Workspace to Cursor via Remote MCP v2 and .cursor/rules/specifys.mdc for REQ-### and Dev Task sync.",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -203,20 +203,20 @@ alwaysApply: true
       },
       "provider": {
         "@type": "Organization",
-        "name": "Specifys.ai",
+        "name": "Specifys.AI",
         "url": "https://www.specifys-ai.com/"
       }
     },
     {
       "@type": "HowTo",
-      "name": "Install Specifys.ai Remote MCP in Cursor",
-      "description": "Connect Cursor to Specifys.ai Remote MCP v2 with a deeplink and specifys.mdc rules file.",
+      "name": "Install Specifys.AI Remote MCP in Cursor",
+      "description": "Connect Cursor to Specifys.AI Remote MCP v2 with a deeplink and specifys.mdc rules file.",
       "totalTime": "PT5M",
       "step": [
         {
           "@type": "HowToStep",
           "name": "Create an API token",
-          "text": "Sign in to Specifys.ai and create an MCP API key in Profile."
+          "text": "Sign in to Specifys.AI and create an MCP API key in Profile."
         },
         {
           "@type": "HowToStep",

@@ -1229,7 +1229,7 @@ body:has(.side-menu) .thematic-header .header-right {
 }
 
 .circle-score.score-medium {
-  color: #d97706;
+  color: #0B5E53;
 }
 
 .circle-score.score-high {
@@ -1258,7 +1258,7 @@ body:has(.side-menu) .thematic-header .header-right {
 }
 
 .circle-level.score-medium {
-  color: #d97706;
+  color: #0B5E53;
   background: transparent;
 }
 
@@ -1290,7 +1290,7 @@ body:has(.side-menu) .thematic-header .header-right {
 }
 
 .legend-color.score-medium {
-  background: #F59E0B;
+  background: #0F7A6C;
 }
 
 .legend-color.score-high {
@@ -1364,7 +1364,7 @@ body:has(.side-menu) .thematic-header .header-right {
 }
 
 .metric-value.score-medium {
-  color: #F59E0B;
+  color: #0F7A6C;
 }
 
 .metric-value.score-high {
@@ -1387,7 +1387,7 @@ body:has(.side-menu) .thematic-header .header-right {
 }
 
 .metric-level.score-medium {
-  color: #F59E0B;
+  color: #0F7A6C;
   background: #fef3c7;
 }
 
@@ -1442,7 +1442,7 @@ body:has(.side-menu) .thematic-header .header-right {
 }
 
 .metric-fill.score-medium {
-  background: linear-gradient(90deg, #F59E0B, #fbbf24);
+  background: linear-gradient(90deg, #0F7A6C, #fbbf24);
 }
 
 .metric-fill.score-high {
@@ -3974,7 +3974,7 @@ body:has(.side-menu) .thematic-header .header-right {
 }
 
 .method-get { background: #2a9d8f; }
-.method-post { background: #e85d04; }
+.method-post { background: #0F7A6C; }
 .method-put { background: #457b9d; }
 .method-patch { background: #f4a261; }
 .method-delete { background: #e63946; }
@@ -4028,7 +4028,7 @@ body:has(.side-menu) .thematic-header .header-right {
 
 .score-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #f48c06, #e85d04);
+  background: linear-gradient(90deg, #f48c06, #0F7A6C);
 }
 
 .gtm-timeline {
@@ -4047,7 +4047,7 @@ body:has(.side-menu) .thematic-header .header-right {
 
 .gtm-days {
   font-weight: 800;
-  color: #e85d04;
+  color: #0F7A6C;
   margin-bottom: 6px;
 }
 
@@ -4069,7 +4069,7 @@ body:has(.side-menu) .thematic-header .header-right {
 
 .cal-week {
   font-weight: 700;
-  color: #e85d04;
+  color: #0F7A6C;
 }
 
 .checklist-progress {
@@ -4292,7 +4292,7 @@ h4:has(.spec-term:hover) {
 .spec-term:focus .spec-term-icon,
 .spec-term:focus-visible .spec-term-icon {
   opacity: 0.85;
-  color: #e85d04;
+  color: #0F7A6C;
 }
 
 .spec-term[data-tooltip]::after {

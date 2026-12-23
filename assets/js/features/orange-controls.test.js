@@ -22,10 +22,13 @@ test('filled controls with white text use the accessible teal token', async () =
   assert.doesNotMatch(headerScss, /#B33A00/);
 });
 
-test('logo dot uses the teal accent', async () => {
+test('brand mark and wordmark use the teal accent', async () => {
   const header = await read('assets/css/layout/_header.scss');
   assert.match(header, /\.logo-dot \{[^}]*color:\s*var\(--primary-color,\s*#0F7A6C\)/s);
+  assert.match(header, /\.brand-ai \{[^}]*color:\s*var\(--primary-color,\s*#0F7A6C\)/s);
+  assert.match(header, /\.brand-mark \{/s);
   const variables = await read('assets/css/core/_variables.scss');
   assert.match(variables, /--primary-color:\s*#0F7A6C/);
   assert.match(variables, /--orange-control:\s*#0F7A6C/);
+  assert.doesNotMatch(header, /#FF6B35|#B33A00|#F97316/);
 });

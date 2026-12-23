@@ -310,5 +310,5 @@ AI coding assistants have evolved from simple autocomplete tools to comprehensiv
 The future of software development is increasingly AI-assisted, and developers who embrace these tools will be best positioned to thrive in the evolving landscape of software creation. As AI coding assistants continue to evolve, we can expect even more sophisticated capabilities that will further enhance developer productivity and code quality.
 
 ---
-*This post was created as part of the Specifys.ai blog migration to provide comprehensive content for our readers.*
+*This post was created as part of the Specifys.AI blog migration to provide comprehensive content for our readers.*
 

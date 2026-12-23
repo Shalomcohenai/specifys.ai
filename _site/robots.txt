@@ -2,16 +2,18 @@ User-agent: *
 Allow: /
 Disallow: /pages/auth.html
 Disallow: /pages/profile.html
-Disallow: /pages/spec-viewer.html
+Disallow: /pages/spec-v2.html
 Disallow: /pages/unsubscribe.html
 Disallow: /pages/new-admin-dashboard.html
-Disallow: /pages/legacy-viewer.html
+Disallow: /admin/
+Disallow: /private/
+Disallow: /temp/
 
 # Sitemap
-Sitemap: https://specifys-ai.com/sitemap.xml
+Sitemap: https://www.specifys-ai.com/sitemap.xml
 
 # AI discovery index
-# https://specifys-ai.com/llms.txt
+# https://www.specifys-ai.com/llms.txt
 
 # Specific rules for major search engines
 User-agent: Googlebot
@@ -66,8 +68,3 @@ Allow: /
 
 User-agent: LinkedInBot
 Allow: /
-
-# Block access to admin areas (if any)
-Disallow: /admin/
-Disallow: /private/
-Disallow: /temp/

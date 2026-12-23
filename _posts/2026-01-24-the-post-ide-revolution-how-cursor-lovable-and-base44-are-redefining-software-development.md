@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/01/24/the-post-ide-revolution-how-cursor-lovable-and-base44-are-redefining-software-development/
 source: automation
 ---

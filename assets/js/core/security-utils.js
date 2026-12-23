@@ -1,5 +1,5 @@
 /**
- * Security Utilities for Specifys.ai
+ * Security Utilities for Specifys.AI
  * Provides safe HTML sanitization and security functions
  */
 

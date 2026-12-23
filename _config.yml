@@ -1,12 +1,12 @@
-# Jekyll Configuration for Specifys.ai Blog
+# Jekyll Configuration for Specifys.AI Blog
 # GitHub Pages compatible setup
 
 # Site settings
-title: "Specifys.ai"
+title: "Specifys.AI"
 description: "Generate comprehensive software requirement documents (PRD) in minutes. The ultimate AI tool for app spec creation."
 url: "https://www.specifys-ai.com"
 baseurl: ""
-author: "Specifys.ai"
+author: "Specifys.AI"
 keywords: "AI development tools, app specification generator, no-code platform, AI-powered planning, vibe coding"
 
 # Build settings

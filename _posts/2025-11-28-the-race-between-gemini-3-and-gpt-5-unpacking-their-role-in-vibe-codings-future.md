@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2025/11/28/the-race-between-gemini-3-and-gpt-5-unpacking-their-role-in-vibe-codings-future/
 source: automation
 ---

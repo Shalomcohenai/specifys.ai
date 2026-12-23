@@ -89,4 +89,4 @@ A developer from the vibe coding community, contributing under Ai-Automators, sh
 This comprehensive approach provides a solid foundation for success in modern development practices.
 
 ---
-*This post was created as part of the Specifys.ai blog migration to provide comprehensive content for our readers.*
+*This post was created as part of the Specifys.AI blog migration to provide comprehensive content for our readers.*

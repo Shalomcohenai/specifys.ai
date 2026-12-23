@@ -737,7 +737,7 @@
       "colors": {
         "primary": "#166534",
         "secondary": "#14532D",
-        "accent": "#EA580C",
+        "accent": "#0F7A6C",
         "background": "#F7FEE7",
         "text": "#14532D",
         "success": "#15803D",
@@ -990,8 +990,8 @@
       }
     ],
     "tokenExport": {
-      "cssVariables": ":root {\n  --color-primary: #E85D04;\n  --color-secondary: #1B1B1E;\n  --color-accent: #F48C06;\n  --color-bg: #F8FAFC;\n  --color-text: #1B1B1E;\n  --color-success: #2A9D8F;\n  --color-danger: #E63946;\n  --font-display: \"Source Serif 4\", Georgia, serif;\n  --font-body: \"IBM Plex Sans\", Helvetica, sans-serif;\n  --space-md: 16px;\n  --radius-md: 8px;\n}",
-      "jsonTokens": "{\n  \"color\": {\n    \"primary\": \"#E85D04\",\n    \"background\": \"#F8FAFC\",\n    \"text\": \"#1B1B1E\"\n  },\n  \"font\": {\n    \"display\": \"Source Serif 4\",\n    \"body\": \"IBM Plex Sans\"\n  },\n  \"space\": {\n    \"md\": 16\n  },\n  \"radius\": {\n    \"md\": 8\n  }\n}"
+      "cssVariables": ":root {\n  --color-primary: #0F7A6C;\n  --color-secondary: #1B1B1E;\n  --color-accent: #F48C06;\n  --color-bg: #F8FAFC;\n  --color-text: #1B1B1E;\n  --color-success: #2A9D8F;\n  --color-danger: #E63946;\n  --font-display: \"Source Serif 4\", Georgia, serif;\n  --font-body: \"IBM Plex Sans\", Helvetica, sans-serif;\n  --space-md: 16px;\n  --radius-md: 8px;\n}",
+      "jsonTokens": "{\n  \"color\": {\n    \"primary\": \"#0F7A6C\",\n    \"background\": \"#F8FAFC\",\n    \"text\": \"#1B1B1E\"\n  },\n  \"font\": {\n    \"display\": \"Source Serif 4\",\n    \"body\": \"IBM Plex Sans\"\n  },\n  \"space\": {\n    \"md\": 16\n  },\n  \"radius\": {\n    \"md\": 8\n  }\n}"
     }
   },
   "architecture": {

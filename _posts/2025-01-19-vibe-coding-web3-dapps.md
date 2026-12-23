@@ -479,5 +479,5 @@ Vibe coding is revolutionizing Web3 development by making it more accessible, fa
 The future of Web3 development is increasingly AI-assisted, and developers who embrace these tools will be best positioned to build the next generation of decentralized applications. As the technology continues to evolve, we can expect even more sophisticated capabilities that will further transform the Web3 landscape.
 
 ---
-*This post was created as part of the Specifys.ai blog migration to provide comprehensive content for our readers.*
+*This post was created as part of the Specifys.AI blog migration to provide comprehensive content for our readers.*
 

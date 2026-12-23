@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2025/12/15/the-rise-and-fall-of-vibe-coding-navigating-beyond-the-hype/
 source: automation
 ---

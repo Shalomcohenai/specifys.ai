@@ -1,20 +1,20 @@
 ---
 layout: default
-title: "Connect Specifys.ai to Claude Code via Remote MCP"
-description: "Add Specifys.ai Remote Streamable HTTP MCP to Claude Code with claude mcp add, drop in a CLAUDE.md template, and sync Dev Tasks back to REQ-###."
+title: "Connect Specifys.AI to Claude Code via Remote MCP"
+description: "Add Specifys.AI Remote Streamable HTTP MCP to Claude Code with claude mcp add, drop in a CLAUDE.md template, and sync Dev Tasks back to REQ-###."
 permalink: /pages/integrations/claude-code-mcp.html
 extra_css:
   - /assets/css/pages/ide-mcp-integrations.css
 extra_js:
   - /assets/js/pages/ide-mcp-integrations.js
-keywords: Claude Code MCP, Remote MCP, Streamable HTTP, CLAUDE.md, AGENTS.md, Specifys.ai, REQ-###, Dev Tasks
+keywords: Claude Code MCP, Remote MCP, Streamable HTTP, CLAUDE.md, AGENTS.md, Specifys.AI, REQ-###, Dev Tasks
 ---
 
 <div class="ide-mcp-page">
   <article>
-    <h1>Connect Specifys.ai to Claude Code via Remote Streamable HTTP MCP &amp; <code>CLAUDE.md</code></h1>
+    <h1>Connect Specifys.AI to Claude Code via Remote Streamable HTTP MCP &amp; <code>CLAUDE.md</code></h1>
     <p class="ide-lede">
-      Register Specifys.ai’s <strong>Remote MCP v2 Control Plane</strong> with Claude Code using
+      Register Specifys.AI’s <strong>Remote MCP v2 Control Plane</strong> with Claude Code using
       <code>claude mcp add --transport http</code>, then keep a short <code>CLAUDE.md</code> that forces every session
       to read living <code>REQ-###</code> requirements before writing code.
     </p>
@@ -69,7 +69,7 @@ keywords: Claude Code MCP, Remote MCP, Streamable HTTP, CLAUDE.md, AGENTS.md, Sp
           <span class="ide-code-block__label">CLAUDE.md</span>
           <button type="button" class="ide-copy-btn" data-copy-target="claude-md-template">Copy</button>
         </div>
-        <pre><code id="claude-md-template"># CLAUDE.md — Specifys.ai living spec
+        <pre><code id="claude-md-template"># CLAUDE.md — Specifys.AI living spec
 
 Before writing code:
 1. Use Specifys Remote MCP (specifys-ai) to read Overview, REQ-### requirements, and open Dev Tasks.
@@ -98,24 +98,24 @@ Never commit Bearer tokens or secrets.</code></pre>
         <thead>
           <tr>
             <th scope="col">Step</th>
-            <th scope="col">In Specifys.ai</th>
+            <th scope="col">In Specifys.AI</th>
             <th scope="col">In Claude Code</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td data-label="Step">1. Plan</td>
-            <td data-label="In Specifys.ai">Lock Overview, <code>REQ-###</code>, Architecture, and Dev Tasks in the AI Specification Workspace.</td>
+            <td data-label="In Specifys.AI">Lock Overview, <code>REQ-###</code>, Architecture, and Dev Tasks in the AI Specification Workspace.</td>
             <td data-label="In Claude Code">Pull the same artifacts over Remote MCP before touching files.</td>
           </tr>
           <tr>
             <td data-label="Step">2. Build</td>
-            <td data-label="In Specifys.ai">Keep the workspace as source of truth; refine with AI / impact preview when scope shifts.</td>
+            <td data-label="In Specifys.AI">Keep the workspace as source of truth; refine with AI / impact preview when scope shifts.</td>
             <td data-label="In Claude Code">Implement only open tasks; stop vibe-coding drift by refusing unscoped work.</td>
           </tr>
           <tr>
             <td data-label="Step">3. Sync</td>
-            <td data-label="In Specifys.ai">Dev Task status and Version History reflect reality; optional GitHub Action drift check on PRs.</td>
+            <td data-label="In Specifys.AI">Dev Task status and Version History reflect reality; optional GitHub Action drift check on PRs.</td>
             <td data-label="In Claude Code">Update task status and propose spec edits via MCP; link PRs back to <code>REQ-###</code>.</td>
           </tr>
         </tbody>
@@ -148,7 +148,7 @@ Never commit Bearer tokens or secrets.</code></pre>
         <dt>What about Cursor?</dt>
         <dd>
           Use the sibling guide:
-          <a href="/pages/integrations/cursor-mcp.html">Connect Specifys.ai to Cursor via Remote MCP</a>.
+          <a href="/pages/integrations/cursor-mcp.html">Connect Specifys.AI to Cursor via Remote MCP</a>.
         </dd>
       </dl>
     </section>
@@ -174,11 +174,11 @@ Never commit Bearer tokens or secrets.</code></pre>
   "@graph": [
     {
       "@type": "SoftwareApplication",
-      "name": "Specifys.ai Remote MCP for Claude Code",
+      "name": "Specifys.AI Remote MCP for Claude Code",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Claude Code",
       "url": "https://www.specifys-ai.com/pages/integrations/claude-code-mcp.html",
-      "description": "Connect Specifys.ai AI Specification Workspace to Claude Code via Remote Streamable HTTP MCP and CLAUDE.md for REQ-### and Dev Task sync.",
+      "description": "Connect Specifys.AI AI Specification Workspace to Claude Code via Remote Streamable HTTP MCP and CLAUDE.md for REQ-### and Dev Task sync.",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -186,20 +186,20 @@ Never commit Bearer tokens or secrets.</code></pre>
       },
       "provider": {
         "@type": "Organization",
-        "name": "Specifys.ai",
+        "name": "Specifys.AI",
         "url": "https://www.specifys-ai.com/"
       }
     },
     {
       "@type": "HowTo",
-      "name": "Install Specifys.ai Remote MCP in Claude Code",
-      "description": "Register the Specifys.ai Remote Streamable HTTP MCP server and add a CLAUDE.md template.",
+      "name": "Install Specifys.AI Remote MCP in Claude Code",
+      "description": "Register the Specifys.AI Remote Streamable HTTP MCP server and add a CLAUDE.md template.",
       "totalTime": "PT5M",
       "step": [
         {
           "@type": "HowToStep",
           "name": "Create an API token",
-          "text": "Sign in to Specifys.ai and create an MCP API key in Profile."
+          "text": "Sign in to Specifys.AI and create an MCP API key in Profile."
         },
         {
           "@type": "HowToStep",

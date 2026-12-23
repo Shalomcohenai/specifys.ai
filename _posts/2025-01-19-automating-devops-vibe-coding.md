@@ -345,5 +345,5 @@ AI-driven DevOps automation is revolutionizing how vibe coding projects are depl
 The future of DevOps is increasingly AI-driven, and developers who embrace these automated platforms will be best positioned to build, deploy, and scale applications efficiently. As AI technology continues to evolve, we can expect even more sophisticated automation that will further simplify the deployment and management of vibe coding projects.
 
 ---
-*This post was created as part of the Specifys.ai blog migration to provide comprehensive content for our readers.*
+*This post was created as part of the Specifys.AI blog migration to provide comprehensive content for our readers.*
 

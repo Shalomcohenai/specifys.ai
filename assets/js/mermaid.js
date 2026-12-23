@@ -1,5 +1,5 @@
 /**
- * Mermaid Charts Integration - Specifys.ai
+ * Mermaid Charts Integration - Specifys.AI
  * Provides comprehensive Mermaid chart support with dark theme and responsive design
  */
 
@@ -10,9 +10,9 @@ class MermaidManager {
         this.config = {
             theme: 'base',
             themeVariables: {
-                primaryColor: '#FF6B35',
+                primaryColor: '#0F7A6C',
                 primaryTextColor: '#333333',
-                primaryBorderColor: '#FF6B35',
+                primaryBorderColor: '#0F7A6C',
                 lineColor: '#333333',
                 secondaryColor: '#f5f5f5',
                 tertiaryColor: '#ffffff',
@@ -95,9 +95,9 @@ class MermaidManager {
         if (isDark) {
             this.config.theme = 'dark';
             this.config.themeVariables = {
-                primaryColor: '#FF6B35',
+                primaryColor: '#0F7A6C',
                 primaryTextColor: '#ffffff',
-                primaryBorderColor: '#FF6B35',
+                primaryBorderColor: '#0F7A6C',
                 lineColor: '#ffffff',
                 secondaryColor: '#2d2d2d',
                 tertiaryColor: '#333333',
@@ -109,9 +109,9 @@ class MermaidManager {
         } else {
             this.config.theme = 'base';
             this.config.themeVariables = {
-                primaryColor: '#FF6B35',
+                primaryColor: '#0F7A6C',
                 primaryTextColor: '#333333',
-                primaryBorderColor: '#FF6B35',
+                primaryBorderColor: '#0F7A6C',
                 lineColor: '#333333',
                 secondaryColor: '#f5f5f5',
                 tertiaryColor: '#ffffff',

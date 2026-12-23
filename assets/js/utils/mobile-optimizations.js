@@ -1,4 +1,4 @@
-// Mobile Optimizations - Specifys.ai
+// Mobile Optimizations - Specifys.AI
 // Touch gestures, swipe support, and mobile-specific enhancements
 
 (function() {

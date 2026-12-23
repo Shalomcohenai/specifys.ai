@@ -1,5 +1,5 @@
 /**
- * Library Loader Module - Specifys.ai
+ * Library Loader Module - Specifys.AI
  * Dynamically loads external libraries only when needed
  */
 
