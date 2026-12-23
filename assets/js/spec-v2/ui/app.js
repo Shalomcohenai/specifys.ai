@@ -28,7 +28,7 @@ import {
   startSignIn
 } from './auth-session.js';
 import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js';
-import { brandLockupHtml } from '../../brand/brand-lockup.js';
+import { brandLockupHtml, homeNavLinkHtml } from '../../brand/brand-lockup.js';
 import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
@@ -262,6 +262,7 @@ export function createSpecV2App(root, options = {}) {
         <header class="s2-topbar">
           <div class="s2-brand-block">
             ${brandLockupHtml({ className: 's2-brand-lockup', testId: 'spec-v2-brand' })}
+            ${homeNavLinkHtml({ className: 's2-home-link', testId: 'spec-v2-home-link' })}
             <span class="s2-brand-sep" aria-hidden="true">/</span>
             <div class="s2-brand-context">
               <h1 class="s2-page-title">Spec 2.0</h1>

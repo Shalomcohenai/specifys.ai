@@ -65,6 +65,9 @@ test('WP5: How page copy matches actual overview edit behavior', async () => {
   assert.equal(how.includes('versionable'), false);
   assert.equal(how.includes('iterate with feedback'), false);
   assert.match(how, /Visual Spec 2\.0/);
+  assert.match(how, /Spec 2\.0/);
   assert.match(how, /\/pages\/spec-v2\.html/);
   assert.match(how, /\/pages\/workspace\.html\?demo=1/);
+  assert.match(how, /Drift/);
+  assert.match(how, /AGENTS\.md/);
 });

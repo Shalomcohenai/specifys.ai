@@ -193,6 +193,19 @@ body.ws-page {
   text-decoration: none;
   color: inherit;
   flex-shrink: 0;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.ws-brand-lockup.brand-lockup:hover {
+  opacity: 0.85;
+  text-decoration: none;
+}
+
+.ws-brand-lockup.brand-lockup:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 .ws-brand-lockup .brand-mark {
@@ -213,6 +226,39 @@ body.ws-page {
 .ws-brand-lockup .brand-ai {
   color: var(--ws-accent);
   font-weight: 700;
+}
+
+.ws-home-link.app-home-link,
+.ws-home-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--ws-line);
+  border-radius: 8px;
+  background: var(--ws-surface);
+  color: var(--ws-ink);
+  font-family: var(--ws-font);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ws-home-link:hover {
+  background: var(--ws-accent-soft);
+  border-color: var(--ws-accent);
+  color: var(--ws-accent-strong);
+  text-decoration: none;
+}
+
+.ws-home-link:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 2px;
 }
 
 .ws-brand__mark {
@@ -1110,5 +1156,24 @@ body.ws-page {
 
   .ws-actions .ws-btn {
     flex: 1 1 auto;
+  }
+
+  .ws-brand-lockup .brand-wordmark {
+    font-size: 0.88rem;
+  }
+
+  .ws-home-link {
+    height: 32px;
+    padding: 0 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  .ws-brand__product {
+    display: none;
+  }
+
+  .ws-brand__sep,
+  .ws-context-dot {
+    display: none;
   }
 }

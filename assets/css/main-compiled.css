@@ -899,11 +899,20 @@ pre code {
   min-width: 0;
   position: relative;
   z-index: 2;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
 }
 
 .brand-lockup:hover {
   text-decoration: none;
   color: inherit;
+  opacity: 0.85;
+}
+
+.brand-lockup:focus-visible {
+  outline: 2px solid var(--primary-color, #0F7A6C);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 .brand-mark {

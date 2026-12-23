@@ -123,10 +123,16 @@ test.describe('SaaS brand foundation', () => {
 
       if (isApp) {
         const brandTestId = url.includes('workspace') ? 'workspace-brand' : 'spec-v2-brand';
+        const homeTestId = url.includes('workspace') ? 'workspace-home-link' : 'spec-v2-home-link';
         await page.waitForSelector(`[data-testid="${brandTestId}"]`, { timeout: 20000 });
         const brand = page.locator(`[data-testid="${brandTestId}"]`).first();
         await expect(brand).toHaveAttribute('href', '/');
+        await expect(brand).toHaveAttribute('aria-label', 'Specifys.AI — Back to Home');
         await expect(brand.locator('svg.brand-mark')).toBeVisible();
+        const home = page.locator(`[data-testid="${homeTestId}"]`).first();
+        await expect(home).toBeVisible();
+        await expect(home).toHaveAttribute('href', '/');
+        await expect(home).toContainText('Home');
       } else {
         await page.waitForSelector('[data-testid="brand-lockup"]');
         const headerBrand = page.locator('[data-testid="site-header"] [data-testid="brand-lockup"]').first();
@@ -164,67 +170,110 @@ test.describe('SaaS brand foundation', () => {
 
     await page.goto('/pages/spec-v2.html?demo=1&id=saas-crm');
     await page.waitForSelector('[data-testid="spec-v2-brand"]');
+    await expect(page.locator('[data-testid="spec-v2-brand"]')).toHaveAttribute(
+      'aria-label',
+      'Specifys.AI — Back to Home'
+    );
     await page.click('[data-testid="spec-v2-brand"]');
     await expect(page).toHaveURL(/\/$/);
 
     await page.goto('/pages/workspace.html?demo=1');
     await page.waitForSelector('[data-testid="workspace-brand"]');
+    await expect(page.locator('[data-testid="workspace-brand"]')).toHaveAttribute(
+      'aria-label',
+      'Specifys.AI — Back to Home'
+    );
     await page.click('[data-testid="workspace-brand"]');
     await expect(page).toHaveURL(/\/$/);
   });
 
+  test('explicit Home links on Spec 2.0 and Workspace navigate to /', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    await page.goto('/pages/spec-v2.html?demo=1&id=saas-crm');
+    await page.waitForSelector('[data-testid="spec-v2-home-link"]', { timeout: 20000 });
+    const specHome = page.locator('[data-testid="spec-v2-home-link"]');
+    await expect(specHome).toBeVisible();
+    await expect(specHome).toHaveAttribute('href', '/');
+    await expect(specHome).toContainText('Home');
+    await specHome.click();
+    await expect(page).toHaveURL(/\/$/);
+
+    await page.goto('/pages/workspace.html?demo=1');
+    await page.waitForSelector('[data-testid="workspace-home-link"]', { timeout: 20000 });
+    const wsHome = page.locator('[data-testid="workspace-home-link"]');
+    await expect(wsHome).toBeVisible();
+    await expect(wsHome).toHaveAttribute('href', '/');
+    await expect(wsHome).toContainText('Home');
+    await wsHome.click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
   test('app toolbars are cohesive (signed-out and signed-in) with screenshots', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-
-    for (const [url, brandId, shotPrefix] of [
-      ['/pages/spec-v2.html?demo=1&id=saas-crm', 'spec-v2-brand', 'spec-v2-toolbar'],
-      ['/pages/workspace.html?demo=1', 'workspace-brand', 'workspace-toolbar']
+    for (const [url, brandId, homeId, shotPrefix] of [
+      ['/pages/spec-v2.html?demo=1&id=saas-crm', 'spec-v2-brand', 'spec-v2-home-link', 'spec-v2-toolbar'],
+      ['/pages/workspace.html?demo=1', 'workspace-brand', 'workspace-home-link', 'workspace-toolbar']
     ]) {
-      await page.goto(url);
-      await page.waitForSelector(`[data-testid="${brandId}"]`, { timeout: 20000 });
+      for (const { width, height } of [
+        { width: 1440, height: 900 },
+        { width: 390, height: 844 }
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.goto(url);
+        await page.waitForSelector(`[data-testid="${brandId}"]`, { timeout: 20000 });
+        await page.waitForSelector(`[data-testid="${homeId}"]`, { timeout: 20000 });
 
-      for (const mode of ['signed-out', 'signed-in']) {
-        if (mode === 'signed-in') await injectSignedInAppToolbar(page);
+        for (const mode of ['signed-out', 'signed-in']) {
+          if (mode === 'signed-in') await injectSignedInAppToolbar(page);
 
-        const topbar = page.locator('.s2-topbar, .ws-topbar').first();
-        await expect(topbar).toBeVisible();
-        await expect(page.locator(`[data-testid="${brandId}"] svg.brand-mark`)).toBeVisible();
+          const topbar = page.locator('.s2-topbar, .ws-topbar').first();
+          await expect(topbar).toBeVisible();
+          await expect(page.locator(`[data-testid="${brandId}"] svg.brand-mark`)).toBeVisible();
+          await expect(page.locator(`[data-testid="${homeId}"]`)).toBeVisible();
+          await expect(page.locator(`[data-testid="${homeId}"]`)).toHaveAttribute('href', '/');
 
-        // No mono slug pill cluttering the Spec 2.0 action row
-        if (url.includes('spec-v2')) {
-          await expect(page.locator('.s2-topbar-meta [data-testid="spec-id"]')).toHaveCount(0);
-          const demo = page.locator('[data-testid="spec-source"]');
-          if (await demo.count()) {
-            const font = await demo.evaluate((el) => getComputedStyle(el).fontFamily);
-            expect(font.toLowerCase()).toContain('plex sans');
+          // No mono slug pill cluttering the Spec 2.0 action row
+          if (url.includes('spec-v2')) {
+            await expect(page.locator('.s2-topbar-meta [data-testid="spec-id"]')).toHaveCount(0);
+            const demo = page.locator('[data-testid="spec-source"]');
+            if (await demo.count()) {
+              const font = await demo.evaluate((el) => getComputedStyle(el).fontFamily);
+              expect(font.toLowerCase()).toContain('plex sans');
+            }
           }
-        }
 
-        const btnFonts = await page.evaluate(() => {
-          const btns = Array.from(document.querySelectorAll('.s2-topbar .s2-btn, .ws-topbar .ws-btn'));
-          return btns.map((el) => {
-            const s = getComputedStyle(el);
-            return {
-              fontFamily: s.fontFamily,
-              fontWeight: s.fontWeight,
-              height: Math.round(parseFloat(s.height)),
-              radius: s.borderRadius
-            };
+          const btnFonts = await page.evaluate(() => {
+            const btns = Array.from(
+              document.querySelectorAll(
+                '.s2-topbar .s2-btn, .ws-topbar .ws-btn, .s2-topbar .s2-home-link, .ws-topbar .ws-home-link'
+              )
+            );
+            return btns.map((el) => {
+              const s = getComputedStyle(el);
+              return {
+                fontFamily: s.fontFamily,
+                fontWeight: s.fontWeight,
+                height: Math.round(parseFloat(s.height)),
+                radius: s.borderRadius,
+                color: s.color
+              };
+            });
           });
-        });
-        for (const b of btnFonts) {
-          expect(b.fontFamily.toLowerCase()).toContain('plex sans');
-          expect(b.height).toBeGreaterThanOrEqual(34);
-          expect(b.height).toBeLessThanOrEqual(40);
-          expect(b.radius).toMatch(/^8px/);
-          const weight = Number(b.fontWeight);
-          expect(weight === 500 || weight === 600 || b.fontWeight === '500' || b.fontWeight === '600').toBeTruthy();
-        }
+          for (const b of btnFonts) {
+            expect(b.fontFamily.toLowerCase()).toContain('plex sans');
+            expect(b.height).toBeGreaterThanOrEqual(30);
+            expect(b.height).toBeLessThanOrEqual(40);
+            expect(b.radius).toMatch(/^8px/);
+            const weight = Number(b.fontWeight);
+            expect(weight === 500 || weight === 600 || b.fontWeight === '500' || b.fontWeight === '600').toBeTruthy();
+            expect(b.color).not.toMatch(ORANGE_RE);
+          }
 
-        await page.screenshot({
-          path: path.join(ARTIFACTS, `${shotPrefix}-${mode}-1440.png`),
-          fullPage: false
-        });
+          await page.screenshot({
+            path: path.join(ARTIFACTS, `${shotPrefix}-${mode}-${width}.png`),
+            fullPage: false
+          });
+        }
       }
     }
   });
