@@ -119,7 +119,7 @@
 
 .demo-header__link:hover {
   color: #0B6156;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .demo-example-switcher {

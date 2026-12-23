@@ -197,7 +197,7 @@ body #credits-display * {
 }
 
 .mcp-point a:hover {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 /* ===== ROTATING EXAMPLES (search-bar style) ===== */
@@ -433,7 +433,7 @@ body #credits-display * {
 }
 
 .mcp-faq .faq-answer a:hover {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .mcp-faq .faq-answer code {

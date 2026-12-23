@@ -197,7 +197,7 @@
 
 .article-body a {
   color: var(--primary-color, #0F7A6C);
-  text-decoration: underline;
+  text-decoration: none;
   transition: color var(--transition-normal, 0.3s ease);
 }
 
@@ -352,7 +352,7 @@
 
 .related-article-link:hover {
   color: #C53030;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .related-article-link i {

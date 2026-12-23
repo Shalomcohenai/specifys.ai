@@ -387,7 +387,7 @@
 }
 
 .paywall-aside-links .pricing-link:hover {
-  text-decoration: underline;
+  text-decoration: none;
   color: var(--primary-hover, #0B6156);
 }
 

@@ -762,7 +762,8 @@ body.spec-v2-page {
 .s2-screen-switcher {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 10px;
+  align-items: center;
 }
 
 .s2-screen-switch {
@@ -771,12 +772,15 @@ body.spec-v2-page {
   background: var(--s2-surface);
   color: var(--s2-ink-soft);
   border-radius: 8px;
-  padding: 0.35rem 0.55rem;
+  padding: 6px 12px;
+  margin: 0;
   font: inherit;
   font-family: var(--s2-mono);
   font-size: 0.78rem;
+  line-height: 1.2;
   cursor: pointer;
   white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .s2-screen-switch.is-active {

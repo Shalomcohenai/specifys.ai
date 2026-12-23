@@ -31,6 +31,13 @@
   color-scheme: light;
 }
 
+.how-v2 a,
+.how-v2 a:hover,
+.how-v2 a:focus,
+.how-v2 a:active {
+  text-decoration: none;
+}
+
 .how-v2 *,
 .how-v2 *::before,
 .how-v2 *::after {
@@ -687,8 +694,7 @@
 
 .how-terminal__foot a:hover,
 .how-terminal__foot a:focus-visible {
-  text-decoration: underline;
-  color: var(--teal-700);
+  color: #0B5F54;
 }
 
 /* ——— FAQ ——— */

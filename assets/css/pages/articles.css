@@ -199,7 +199,7 @@
 
 .carousel-slide-link:hover {
   color: #C53030;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .carousel-slide-link i {
@@ -428,7 +428,7 @@
 
 .article-card-link:hover {
   color: #C53030;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .article-card-link i {

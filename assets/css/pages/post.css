@@ -273,7 +273,7 @@
 
 .post-body a {
   color: var(--primary-color, #0F7A6C);
-  text-decoration: underline;
+  text-decoration: none;
   transition: color var(--transition-normal, 0.3s ease);
 }
 
