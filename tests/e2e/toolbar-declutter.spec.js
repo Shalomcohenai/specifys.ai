@@ -40,7 +40,7 @@ test.describe('Decluttered Spec 2.0 + Workspace toolbars', () => {
     await expect(toolsPanel).toContainText('Start a fresh Spec 2.0 from your product idea');
     await expect(toolsPanel).toContainText('Regenerate Wireframe');
     await expect(toolsPanel).toContainText('Refresh the current screen wireframe with AI');
-    await expect(toolsPanel).toContainText('Generate GTM Add-On');
+    await expect(toolsPanel).toContainText('Generate Launch & Marketing');
     await expect(toolsPanel.getByTestId('new-spec-btn')).toBeVisible();
 
     // Menu stays inside viewport

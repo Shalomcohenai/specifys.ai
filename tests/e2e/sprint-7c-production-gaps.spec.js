@@ -88,7 +88,7 @@ test.describe('Sprint 7C production gaps', () => {
       await page.getByTestId('example-switcher-picker-toggle').click();
       await page.getByTestId(`example-${id}`).click();
       await expect(page.getByTestId('spec-id')).toHaveText(new RegExp(id));
-      await page.getByRole('tab', { name: 'Architecture' }).click();
+      await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
       await expect(page.locator('.s2-arch-canvas')).toBeVisible();
 
       const collisions = await page.evaluate(() => {

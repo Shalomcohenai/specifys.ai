@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 const EXAMPLES = ['saas-crm', 'habit-tracker-mobile', 'ai-support-agent'];
 
 test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
-  test('Spec 2.0 loads cleanly in demo mode with Brief + Screen Map', async ({ page, baseURL }) => {
+  test('Spec 2.0 loads cleanly in demo mode with Overview & Goals', async ({ page, baseURL }) => {
     await page.goto(`${baseURL}/pages/spec-v2.html?id=saas-crm&e2e=1`);
 
     await expect(page.getByTestId('spec-v2-root')).toBeVisible();
@@ -13,6 +13,9 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await expect(page.getByRole('heading', { name: 'What we are building' })).toBeVisible();
     await expect(page.locator('.s2-screen-map, [data-pan-root]').first()).toBeVisible();
     await expect(page.getByTestId('example-switcher')).toBeVisible();
+    await expect(page.getByTestId('example-switcher-picker-toggle')).toContainText(/Example App/i);
+    await expect(page.getByTestId('quick-add-bar')).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Overview & Goals/i })).toBeVisible();
     await expect(page.locator('body')).not.toContainText(/relaydesk/i);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /index,\s*follow/i);
   });
@@ -29,13 +32,13 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await expect(page.locator('body')).not.toContainText(/relaydesk/i);
   });
 
-  test('wireframe screen switcher, REQ auto-select, architecture, and API explorer', async ({
+  test('wireframe screen switcher, REQ auto-select, system view, and API explorer', async ({
     page,
     baseURL
   }) => {
     await page.goto(`${baseURL}/pages/spec-v2.html?id=saas-crm&e2e=1`);
 
-    await page.getByRole('tab', { name: 'Wireframes' }).click();
+    await page.getByRole('tab', { name: /App Screens/i }).click();
     await expect(page.getByTestId('regenerate-wireframe')).toBeVisible();
     await expect(page.getByTestId('wireframe-screen-switcher')).toBeVisible();
     await expect(page.locator('.s2-wf-inspector')).toContainText(/REQ-/);
@@ -51,15 +54,14 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await page.getByTestId('wireframe-screen-SCR-002').click();
     await expect(page.locator('.s2-wf-inspector')).toContainText(/REQ-/);
 
-    await page.getByRole('tab', { name: 'Architecture' }).click();
+    await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
     await expect(page.locator('.s2-architecture')).toBeVisible();
-
-    await page.getByRole('tab', { name: 'API' }).click();
+    await expect(page.getByTestId('integrations-section')).toBeVisible();
     await expect(page.locator('.s2-api-explorer')).toBeVisible();
     await expect(page.locator('body')).toContainText(/API-/);
   });
 
-  test('legacy upgrade UI is retired; GTM has distinct pillars and tactics', async ({
+  test('legacy upgrade UI is retired; Launch & Marketing has distinct pillars and tactics', async ({
     page,
     baseURL
   }) => {
@@ -67,9 +69,9 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
 
     await expect(page.locator('.s2-upgrade-banner')).toHaveCount(0);
 
-    await page.getByRole('tab', { name: 'GTM Add-On' }).click();
+    await page.getByRole('tab', { name: /Launch & Marketing/i }).click();
     await page.locator('.s2-main [data-action="generate-gtm"]').click();
-    await expect(page.getByTestId('spec-v2-toast')).toContainText(/GTM/i);
+    await expect(page.getByTestId('spec-v2-toast')).toContainText(/Launch|Marketing|GTM/i);
     await expect(page.locator('.s2-gtm')).toContainText(/Go-To-Market|Channels|GEO|Content pillars/i);
     await expect(page.locator('.s2-gtm')).toContainText(/Tactics:/);
     await expect(page.locator('.s2-gtm')).not.toContainText(/Tactics:\s*$/);
@@ -109,7 +111,7 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
 
     await page.goto(`${baseURL}/pages/spec-v2.html?id=saas-crm&e2e=1&tab=tasks`);
 
-    await page.getByRole('tab', { name: 'Tasks' }).click();
+    await page.getByRole('tab', { name: /Build Plan/i }).click();
     const openWorkspace = page.getByTestId('open-control-plane').first();
     await expect(openWorkspace).toHaveAttribute('href', /\/pages\/workspace\.html\?id=saas-crm/);
     await expect(openWorkspace).toHaveAttribute('href', /e2e=1/);

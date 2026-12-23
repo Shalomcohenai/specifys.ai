@@ -86,7 +86,7 @@ test.describe('Visual polish — Workspace matrix + System Graph', () => {
       await page.getByTestId('example-switcher-picker-toggle').click();
       await page.getByTestId(`example-${id}`).click();
       await expect(page.getByTestId('spec-id')).toHaveText(new RegExp(id));
-      await page.getByRole('tab', { name: 'Architecture' }).click();
+      await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
       await expect(page.locator('.s2-arch-canvas')).toBeVisible();
       // Allow fitArchitectureCanvas ResizeObserver to apply.
       await page.waitForTimeout(50);
@@ -191,7 +191,7 @@ test.describe('Visual polish — Workspace matrix + System Graph', () => {
     for (const width of [390, 768]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`${baseURL}/pages/spec-v2.html?demo=1&id=saas-crm`);
-      await page.getByRole('tab', { name: 'Architecture' }).click();
+      await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
       await expect(page.locator('.s2-arch-canvas')).toBeVisible();
       const box = await page.locator('.s2-arch-canvas').boundingBox();
       expect(box, `canvas missing at ${width}`).toBeTruthy();
