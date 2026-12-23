@@ -4,138 +4,282 @@ title: "How the AI Specification Workspace Works"
 description: "Idea → Visual Spec 2.0 → Workspace v2 Control Plane → Live IDE MCP Sync. See how Specifys.AI keeps Cursor, Claude Code, and Codex aligned to a living source of truth."
 permalink: /pages/how.html
 extra_css:
-  - /assets/css/pages/how.css
-  - /assets/css/home-v2/home-v2.css
+  - /assets/css/how-v2.css
 ---
 
-<div class="how-page home-v2 page-top-spacer pt-8">
-  <article>
-    <h1>How the AI Specification Workspace Works</h1>
-    <p class="how-intro">
-      Specifys.AI is the AI Specification Workspace — Spec 2.0 for visual product briefs, screen maps, and REQ-linked wireframes;
-      Workspace v2 Control Plane for traceability, drift, and agent prompts; Remote MCP so Cursor, Claude Code, and Codex stay in sync.
-    </p>
+<a href="#main-content" class="skip-to-main" aria-label="Skip to main content">Skip to main content</a>
 
-    <section class="how-overview" aria-labelledby="how-what-you-get">
-      <h2 id="how-what-you-get">The 4-step workflow</h2>
-      <p>
-        Move from a raw idea to IDE-ready agent context without freezing a markdown PRD that ages out after the first sprint.
-        Spec 2.0 captures the visual product shape; Workspace v2 keeps it living; MCP syncs it into your coding tools.
+<div class="how-v2" data-page="how-control-plane">
+  <!-- 1. Hero -->
+  <section class="how-section how-hero" id="how-hero" aria-label="How Specifys.AI works">
+    <div class="how-shell how-hero__inner">
+      <p class="how-eyebrow">
+        <span class="how-eyebrow__chip">HOW SPECIFYS.AI WORKS</span>
       </p>
-    </section>
-
-    <section class="process-flow" aria-label="Four-step Specifys workflow" role="region">
-      <div class="process-step">
-        <div class="step-icon" aria-hidden="true"><i class="fas fa-lightbulb"></i></div>
-        <h3>1. Idea</h3>
-        <p>Capture problem, users, goals, and non-goals in a structured brief — the seed for Spec 2.0.</p>
-      </div>
-      <div class="process-connector" aria-hidden="true">
-        <span class="connector-line"></span>
-        <i class="fas fa-angle-right"></i>
-        <span class="connector-line"></span>
-      </div>
-      <div class="process-step">
-        <div class="step-icon" aria-hidden="true"><i class="fas fa-map"></i></div>
-        <h3>2. Visual Spec 2.0</h3>
-        <p>Screen map (<code>SCR-###</code>), REQ-linked wireframes, and acceptance criteria you can click and review.</p>
-      </div>
-      <div class="process-connector" aria-hidden="true">
-        <span class="connector-line"></span>
-        <i class="fas fa-angle-right"></i>
-        <span class="connector-line"></span>
-      </div>
-      <div class="process-step">
-        <div class="step-icon" aria-hidden="true"><i class="fas fa-satellite-dish"></i></div>
-        <h3>3. Workspace v2 Control Plane</h3>
-        <p>Traceability matrix, AI Drift Scan, Change Proposal impact, and Agent Prompt Compiler in Mission Control.</p>
-      </div>
-      <div class="process-connector" aria-hidden="true">
-        <span class="connector-line"></span>
-        <i class="fas fa-angle-right"></i>
-        <span class="connector-line"></span>
-      </div>
-      <div class="process-step">
-        <div class="step-icon" aria-hidden="true"><i class="fas fa-plug"></i></div>
-        <h3>4. Live IDE MCP Sync</h3>
-        <p>Export <code>AGENTS.md</code>, Cursor rules, and Claude MCP — agents implement against the current approved spec.</p>
-      </div>
-    </section>
-
-    <section class="how-outcomes" aria-labelledby="how-outcomes-title" style="margin-top:2rem;">
-      <h2 id="how-outcomes-title">Why this beats static markdown PRDs</h2>
-      <p>
-        Static PRDs fork the moment coding starts. Spec 2.0 + Workspace v2 keep a single living source of truth:
-        visual-first screens, bidirectional IDE sync, and drift detection so agents do not invent scope from stale chat history.
+      <h1>From rough idea to a managed app build — in four steps.</h1>
+      <p class="how-hero__lede">
+        Specifys.AI turns an idea into structured requirements, screens, and tasks, then syncs compiled agent prompts into Cursor, Claude Code, and Codex — with drift detection so the plan stays the living source of truth.
       </p>
-      <div class="hv-cta-row" style="margin-top:1.25rem;">
-        <a class="hv-btn hv-btn--primary" href="/pages/spec-v2.html">Try Spec 2.0 Live</a>
-        <a class="hv-btn hv-btn--secondary" href="/pages/workspace.html?demo=1">Explore Workspace Control Plane</a>
+      <div class="how-cta-row">
+        <a class="how-btn how-btn--primary" href="/pages/workspace.html?demo=1">Try Live Workspace — Free</a>
+        <a class="how-btn how-btn--secondary" href="/pages/spec-v2.html">Open Spec 2.0</a>
       </div>
-    </section>
 
-    <section class="how-audience" aria-labelledby="how-who-its-for">
-      <h2 id="how-who-its-for">Who it is for</h2>
-      <p>
-        Founders keep MVP scope explicit while agents implement. Product managers align screens, requirements, and tasks without spreadsheet drift.
-        Developers connect Cursor or Claude Code via MCP so coding always reads the current Control Plane.
-      </p>
-    </section>
-  </article>
+      <ol class="how-pipeline" aria-label="Four-step Specifys.AI pipeline">
+        <li class="how-pipeline__step">
+          <span class="how-pipeline__num">01</span>
+          <span class="how-pipeline__label">Plan</span>
+        </li>
+        <li class="how-pipeline__arrow" aria-hidden="true">→</li>
+        <li class="how-pipeline__step">
+          <span class="how-pipeline__num">02</span>
+          <span class="how-pipeline__label">Design &amp; Architect</span>
+        </li>
+        <li class="how-pipeline__arrow" aria-hidden="true">→</li>
+        <li class="how-pipeline__step">
+          <span class="how-pipeline__num">03</span>
+          <span class="how-pipeline__label">Execute &amp; Track</span>
+        </li>
+        <li class="how-pipeline__arrow" aria-hidden="true">→</li>
+        <li class="how-pipeline__step">
+          <span class="how-pipeline__num">04</span>
+          <span class="how-pipeline__label">Keep Code &amp; Spec in Sync</span>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 2. Four detailed lifecycle stages -->
+  <section class="how-section how-stages" id="stages" aria-labelledby="how-stages-title">
+    <div class="how-shell">
+      <header class="how-section-head how-section-head--center">
+        <p class="how-eyebrow"><span class="how-eyebrow__chip">APP DEVELOPMENT LIFECYCLE</span></p>
+        <h2 id="how-stages-title">Four stages from idea to IDE-synced code.</h2>
+        <p class="how-lead">
+          Spec 2.0 captures the visual product shape. Workspace v2 keeps it living. Remote MCP keeps agents pinned to the current approved plan.
+        </p>
+      </header>
+
+      <div class="how-stage how-stage--copy-left" id="stage-plan">
+        <div class="how-stage__copy">
+          <span class="how-stage__num">01</span>
+          <h3>Plan — Spec 2.0 Brief</h3>
+          <p>
+            Turn an idea into structured <code>REQ-xxx</code> requirements, target users, core outcomes, and acceptance criteria — a Visual Spec 2.0 brief agents and humans can share.
+          </p>
+          <ul class="how-stage__bullets">
+            <li>Product brief with users &amp; outcomes</li>
+            <li>Requirements as <code>REQ-xxx</code></li>
+            <li>Acceptance criteria before any code</li>
+          </ul>
+        </div>
+        <div class="how-stage__visual" aria-hidden="true">
+          <div class="how-mini how-mini--brief">
+            <div class="how-mini__chrome">
+              <span class="how-mini__dots"><i></i><i></i><i></i></span>
+              <span class="how-mini__title">Spec 2.0 · Product brief</span>
+            </div>
+            <div class="how-mini__body">
+              <div class="how-mini__row"><span class="how-pill">REQ-001</span><span>Habit logging</span></div>
+              <div class="how-mini__row"><span class="how-pill">REQ-002</span><span>Streak reminders</span></div>
+              <div class="how-mini__row"><span class="how-pill">REQ-003</span><span>Weekly review</span></div>
+              <div class="how-mini__meta">Users · Outcomes · Acceptance</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="how-stage how-stage--copy-right" id="stage-design">
+        <div class="how-stage__copy">
+          <span class="how-stage__num">02</span>
+          <h3>Design &amp; Architect — Screens &amp; System Graph</h3>
+          <p>
+            Map every screen (<code>SCR-xxx</code>) with REQ-linked wireframes, user flows, and database/API architecture before writing code.
+          </p>
+          <ul class="how-stage__bullets">
+            <li>Screen map with <code>SCR-xxx</code> IDs</li>
+            <li>REQ-linked wireframes</li>
+            <li>System Graph for API &amp; data</li>
+          </ul>
+        </div>
+        <div class="how-stage__visual" aria-hidden="true">
+          <div class="how-mini how-mini--screens">
+            <div class="how-mini__chrome">
+              <span class="how-mini__dots"><i></i><i></i><i></i></span>
+              <span class="how-mini__title">Screen map · System Graph</span>
+            </div>
+            <div class="how-mini__body how-mini__body--grid">
+              <div class="how-mini__card"><span class="how-pill">SCR-001</span><span>Onboarding</span></div>
+              <div class="how-mini__card"><span class="how-pill">SCR-002</span><span>Dashboard</span></div>
+              <div class="how-mini__card"><span class="how-pill">SCR-003</span><span>Settings</span></div>
+              <div class="how-mini__link">REQ-003 → SCR-002</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="how-stage how-stage--copy-left" id="stage-execute">
+        <div class="how-stage__copy">
+          <span class="how-stage__num">03</span>
+          <h3>Execute &amp; Track — Workspace Control Plane</h3>
+          <p>
+            Break requirements into <code>TASK-xxx</code> items with a live Traceability Matrix (<code>REQ → SCR → TASK</code>), coverage tracking, and compiled agent prompts for Cursor, Claude Code, and Codex via Remote MCP &amp; <code>AGENTS.md</code>.
+          </p>
+          <ul class="how-stage__bullets">
+            <li>Tasks as <code>TASK-xxx</code></li>
+            <li>Traceability Matrix + coverage KPI</li>
+            <li>Agent Prompt Compiler + MCP sync</li>
+          </ul>
+        </div>
+        <div class="how-stage__visual" aria-hidden="true">
+          <div class="how-mini how-mini--matrix">
+            <div class="how-mini__chrome">
+              <span class="how-mini__dots"><i></i><i></i><i></i></span>
+              <span class="how-mini__title">Workspace · Traceability</span>
+            </div>
+            <div class="how-mini__body">
+              <div class="how-mini__trace"><code>REQ-003 → SCR-002 → TASK-003</code></div>
+              <div class="how-mini__bar"><span class="how-mini__bar-fill"></span></div>
+              <div class="how-mini__meta">Coverage 86% · Prompt ready</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="how-stage how-stage--copy-right" id="stage-sync">
+        <div class="how-stage__copy">
+          <span class="how-stage__num">04</span>
+          <h3>Keep Code &amp; Spec in Sync — Drift Detection</h3>
+          <p>
+            When code diverges from the plan, Specifys.AI flags drift and opens a Change Proposal (<strong>Approve</strong> / <strong>Dismiss</strong>) so the spec and <code>AGENTS.md</code> stay the living source of truth.
+          </p>
+          <ul class="how-stage__bullets">
+            <li>AI Drift Scan against approved REQ/SCR</li>
+            <li>Change Proposals with impact preview</li>
+            <li>Approve or dismiss — then re-sync agents</li>
+          </ul>
+        </div>
+        <div class="how-stage__visual" aria-hidden="true">
+          <div class="how-mini how-mini--drift">
+            <div class="how-mini__chrome">
+              <span class="how-mini__dots"><i></i><i></i><i></i></span>
+              <span class="how-mini__title">Drift · Change Proposal</span>
+            </div>
+            <div class="how-mini__body">
+              <div class="how-mini__alert">Drift detected · REQ-003</div>
+              <div class="how-mini__actions">
+                <span class="how-mini__btn how-mini__btn--ok">Approve</span>
+                <span class="how-mini__btn">Dismiss</span>
+              </div>
+              <div class="how-mini__meta">AGENTS.md updates on approve</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. IDE Integration Strip -->
+  <section class="how-section how-ide" id="ide" aria-labelledby="how-ide-title">
+    <div class="how-shell">
+      <header class="how-section-head how-section-head--center">
+        <p class="how-eyebrow"><span class="how-eyebrow__chip">WORKS WITH YOUR TOOLS</span></p>
+        <h2 id="how-ide-title">Your agents build from the plan, not from memory.</h2>
+        <p class="how-lead">
+          Connect Cursor, Claude Code, or Codex once. Every session starts from the current approved Spec 2.0 + Workspace Control Plane.
+        </p>
+      </header>
+
+      <div class="how-ide__grid">
+        <article class="how-ide-card">
+          <h3><span class="how-ide-card__dot" aria-hidden="true"></span> Cursor</h3>
+          <p>
+            Connects via Remote MCP + repo-root <code>AGENTS.md</code> so Cursor Composer/Agent pulls the exact <code>REQ</code>, <code>SCR</code>, and <code>TASK</code> context before editing files.
+          </p>
+        </article>
+        <article class="how-ide-card">
+          <h3><span class="how-ide-card__dot" aria-hidden="true"></span> Claude Code</h3>
+          <p>
+            Reads compiled task prompts and acceptance criteria over MCP, executes terminal &amp; multi-file changes against the spec, and checks for drift before committing.
+          </p>
+        </article>
+        <article class="how-ide-card">
+          <h3><span class="how-ide-card__dot" aria-hidden="true"></span> Codex</h3>
+          <p>
+            Runs bounded, spec-verified coding tasks directly from structured <code>TASK-xxx</code> briefs and <code>AGENTS.md</code> guardrails with full traceability back to requirements.
+          </p>
+        </article>
+      </div>
+
+      <div class="how-terminal" aria-label="Illustrative MCP session">
+        <div class="how-terminal__label">Illustrative session</div>
+        <pre class="how-terminal__panel"><code># agent session starts
+&gt; Read spec via Remote MCP … REQ-003, SCR-002, TASK-003
+&gt; AGENTS.md  ✓ current (approved)
+&gt; Implement TASK-003 against SCR-002
+&gt; Drift scan → 1 change proposal (REQ-003)</code></pre>
+        <p class="how-terminal__foot">
+          <a href="/pages/mcp.html">MCP setup guide →</a>
+          <span>Built on open standards: MCP and AGENTS.md.</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Practical FAQ -->
+  <section class="how-section how-faq" id="faq" aria-labelledby="how-faq-title">
+    <div class="how-shell how-faq__inner">
+      <header class="how-section-head how-section-head--center">
+        <p class="how-eyebrow"><span class="how-eyebrow__chip">FAQ</span></p>
+        <h2 id="how-faq-title">Practical answers for builders.</h2>
+      </header>
+
+      <div class="how-faq__list">
+        <details class="how-faq__item">
+          <summary>What is Free vs Pro ($1.99/mo)?</summary>
+          <p>
+            Free includes 1 full Spec 2.0 (visual brief, screen map, REQ-linked wireframes) and the live demo workspace. Specifys Pro is $1.99/mo for unlimited Spec 2.0 specs, Workspace v2 Control Plane, drift scan, agent prompts, IDE MCP sync, and full editing after approval. Cancel anytime · 30-day money-back.
+          </p>
+        </details>
+        <details class="how-faq__item">
+          <summary>How do Remote MCP and AGENTS.md work?</summary>
+          <p>
+            Specifys.AI exposes the approved Control Plane over Remote MCP. Your IDE (Cursor, Claude Code, Codex) reads living <code>REQ</code> / <code>SCR</code> / <code>TASK</code> context, and a repo-root <code>AGENTS.md</code> keeps session guardrails aligned to the current plan.
+          </p>
+        </details>
+        <details class="how-faq__item">
+          <summary>Can I edit after approval?</summary>
+          <p>
+            Yes. You can refine an unapproved Spec 2.0 brief for free before generating the full spec. After approval, editing the living Control Plane is included with Specifys Pro ($1.99/mo).
+          </p>
+        </details>
+        <details class="how-faq__item">
+          <summary>How does drift detection work?</summary>
+          <p>
+            When implementation diverges from the approved plan, Specifys.AI flags drift and opens a Change Proposal with impact preview. You Approve or Dismiss — approved changes update the spec and <code>AGENTS.md</code> so agents stay on the living source of truth.
+          </p>
+        </details>
+        <details class="how-faq__item">
+          <summary>Do I need to freeze a markdown PRD first?</summary>
+          <p>
+            No. Spec 2.0 + Workspace v2 keep a single living plan — visual screens, bidirectional IDE sync, and drift detection — so agents do not invent scope from stale chat history or a PRD that aged out after sprint one.
+          </p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Full-bleed dark final CTA -->
+  <section class="how-section how-final" id="final-cta" aria-labelledby="how-final-title">
+    <div class="how-shell">
+      <div class="how-final__box">
+        <h2 id="how-final-title">Give your AI agents a plan to build from.</h2>
+        <p>Start with one free Spec 2.0. Run the whole build in one control plane.</p>
+        <div class="how-cta-row">
+          <a class="how-btn how-btn--on-dark" href="/pages/workspace.html?demo=1">Try Live Workspace — Free</a>
+          <a class="how-btn how-btn--outline-light" href="/pages/pricing.html">See pricing</a>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
-
-<section class="tracks-container" aria-label="Primary product entry points">
-  <article class="track-card" role="article" aria-labelledby="spec-track-title">
-    <h2 id="spec-track-title">Start in Spec 2.0</h2>
-    <p>Open the visual specification experience — brief, screen map, and REQ-linked wireframes.</p>
-    <ul role="list">
-      <li>Structured product brief instead of freeform chat.</li>
-      <li>SCR-### screen map with linked requirements.</li>
-      <li>Clickable REQ chips mapped to acceptance criteria.</li>
-      <li>One-click jump into Workspace Control Plane.</li>
-    </ul>
-    <a href="/pages/spec-v2.html" class="btn" aria-label="Try Spec 2.0 Live">Try Spec 2.0 Live</a>
-  </article>
-  <article class="track-card" role="article" aria-labelledby="workspace-track-title">
-    <h2 id="workspace-track-title">Run Workspace Control Plane</h2>
-    <p>Mission Control for traceability, drift, change proposals, and IDE agent prompts.</p>
-    <ul role="list">
-      <li>REQ ↔ Screen ↔ Task matrix that stays current.</li>
-      <li>AI Drift Scan and Change Proposal impact analysis.</li>
-      <li>Agent Prompt Compiler for Cursor, Claude Code, Codex.</li>
-      <li>1-click Remote MCP sync into your IDE.</li>
-    </ul>
-    <a href="/pages/workspace.html?demo=1" class="btn" aria-label="Explore Workspace Control Plane">Explore Workspace Control Plane</a>
-  </article>
-</section>
-
-<section class="tools-section" aria-label="Related surfaces">
-  <h2>Related surfaces</h2>
-  <p>Explore examples, MCP setup, and supporting tools that feed the Spec 2.0 + Workspace workflow.</p>
-  <ul class="tools-grid">
-    <li class="tool-card tools-map">
-      <div class="tool-icon tools-map-icon" aria-hidden="true"><i class="fas fa-layer-group"></i></div>
-      <h3>Flagship examples</h3>
-      <p>Pipeflow CRM, Streakly, Aether Assist Specs plus LaunchPad, Habitide, ReviewerMCP Control Plane templates.</p>
-      <a href="/pages/example-specs.html" class="btn" aria-label="Browse examples">Browse examples</a>
-    </li>
-    <li class="tool-card tool-finder">
-      <div class="tool-icon tool-finder-icon" aria-hidden="true"><i class="fas fa-plug"></i></div>
-      <h3>MCP for Cursor &amp; Claude</h3>
-      <p>Connect Remote MCP so IDEs read and update the living Control Plane.</p>
-      <a href="/pages/mcp.html" class="btn" aria-label="Open MCP docs">Open MCP docs</a>
-    </li>
-    <li class="tool-card spec-generator">
-      <div class="tool-icon spec-generator-icon" aria-hidden="true"><i class="fas fa-map-marked-alt"></i></div>
-      <h3>Vibe Coding Tools Map</h3>
-      <p>Curated landscape of AI development tools that pair with Specifys.</p>
-      <a href="/tools/map/vibe-coding-tools-map.html" class="btn" aria-label="Explore Tools Map">Explore Tools Map</a>
-    </li>
-    <li class="tool-card market-research">
-      <div class="tool-icon market-research-icon" aria-hidden="true"><i class="fas fa-search-plus"></i></div>
-      <h3>AI Tool Finder</h3>
-      <p>Match project needs to vibe-coding tools after you lock the Spec 2.0 brief.</p>
-      <a href="/pages/ToolPicker.html" class="btn" aria-label="Find Your Tools">Find Your Tools</a>
-    </li>
-  </ul>
-</section>

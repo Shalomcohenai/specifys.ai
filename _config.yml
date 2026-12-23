@@ -110,6 +110,8 @@ include:
   - assets/css/pages/blog.css
   - assets/css/pages/demo-spec.css
   - assets/css/pages/how.css
+  - assets/css/how-v2.css
+  - assets/css/home-v2/home-v2.css
   - assets/css/pages/post.css
   - assets/css/pages/pricing.css
   - assets/css/pages/profile.css

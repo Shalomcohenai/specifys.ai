@@ -343,9 +343,10 @@ function renderStage(root, state) {
     tab.setAttribute('aria-selected', active ? 'true' : 'false');
   });
 
-  root.querySelectorAll('[data-demo-template]').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.demoTemplate === state.templateId);
-  });
+  const select = root.querySelector('[data-demo-template-select]');
+  if (select && select.value !== state.templateId) {
+    select.value = state.templateId;
+  }
 
   const openLink = root.querySelector('[data-demo-open-live]');
   if (openLink) {
@@ -379,10 +380,24 @@ export function mountInteractiveDemo(root) {
   root.innerHTML = `
     ${headHtml}
     <div class="hv-demo-shell" data-demo-shell>
-      <div class="hv-demo-templates" role="group" aria-label="Demo templates">
-        ${HOME_TEMPLATES.map(
-          (t) => `<button type="button" class="hv-demo-template${t.id === state.templateId ? ' is-active' : ''}" data-demo-template="${escapeHtml(t.id)}" data-testid="home-template-${escapeHtml(t.id)}">${escapeHtml(t.shortTitle)}</button>`
-        ).join('')}
+      <div class="hv-demo-templates">
+        <label class="hv-demo-select-label" for="home-demo-app-select">Demo app:</label>
+        <select
+          id="home-demo-app-select"
+          class="hv-demo-select"
+          data-demo-template-select
+          data-testid="home-demo-app-select"
+          aria-label="Demo app"
+        >
+          ${HOME_TEMPLATES.map(
+            (t) => `<option
+              value="${escapeHtml(t.id)}"
+              data-demo-template="${escapeHtml(t.id)}"
+              data-testid="home-template-${escapeHtml(t.id)}"
+              ${t.id === state.templateId ? 'selected' : ''}
+            >${escapeHtml(t.shortTitle)}</option>`
+          ).join('')}
+        </select>
       </div>
       <div class="hv-demo-tabs" role="tablist" aria-label="Homepage product demo stages">
         ${DEMO_STAGES.map(
@@ -395,6 +410,14 @@ export function mountInteractiveDemo(root) {
 
   renderStage(root, state);
 
+  const templateSelect = root.querySelector('[data-demo-template-select]');
+  templateSelect?.addEventListener('change', () => {
+    state.templateId = templateSelect.value;
+    state.driftState = 'pending';
+    state.screenId = null;
+    renderStage(root, state);
+  });
+
   root.addEventListener('click', async (event) => {
     const target = event.target instanceof Element ? event.target.closest('button') : null;
     if (!target) return;
@@ -402,15 +425,6 @@ export function mountInteractiveDemo(root) {
     const tab = target.closest('[data-demo-tab]');
     if (tab?.dataset.demoTab) {
       state.stage = tab.dataset.demoTab;
-      state.driftState = 'pending';
-      state.screenId = null;
-      renderStage(root, state);
-      return;
-    }
-
-    const templateBtn = target.closest('[data-demo-template]');
-    if (templateBtn?.dataset.demoTemplate) {
-      state.templateId = templateBtn.dataset.demoTemplate;
       state.driftState = 'pending';
       state.screenId = null;
       renderStage(root, state);

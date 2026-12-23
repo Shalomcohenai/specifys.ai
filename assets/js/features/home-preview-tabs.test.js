@@ -12,10 +12,15 @@ test('the homepage mounts the control-plane demo and home-v2 styles', async () =
   assert.match(html, /shipped code\./);
   assert.match(html, /data-home-section="7"/);
   assert.match(html, /data-control-plane/);
+  assert.match(html, /data-breakdown/);
+  assert.match(html, /Your App Idea/);
+  assert.match(html, /Subsystem|Requirements &amp; Flows|Screens &amp; UI Map/);
   assert.match(css, /\.hv-demo-tab/);
+  assert.match(css, /\.hv-demo-select/);
   assert.match(css, /\.hv-hero/);
-  assert.match(css, /\.hv-cp/);
-  assert.match(css, /\.hv-cp__prompt-bar/);
-  assert.match(css, /text-align:\s*left/);
+  assert.match(css, /\.hv-breakdown/);
+  assert.match(css, /\.hv-bd-sub/);
+  assert.match(css, /text-align:\s*center/);
+  assert.match(css, /margin-bottom:\s*20px/);
   assert.doesNotMatch(css, /#ff6b35|#f97316|#ea580c/i);
 });

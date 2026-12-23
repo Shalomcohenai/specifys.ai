@@ -44,7 +44,7 @@ async function injectSignedInHeader(page) {
 
 async function waitForDemo(page) {
   await page.waitForSelector('.hv-demo-shell', { timeout: 10000 });
-  await page.waitForSelector('[data-demo-template]', { timeout: 10000 });
+  await page.waitForSelector('[data-demo-template-select]', { timeout: 10000 });
 }
 
 test.describe('Homepage App Development Control Plane', () => {
@@ -84,6 +84,22 @@ test.describe('Homepage App Development Control Plane', () => {
             path: path.join(ARTIFACTS, `home-control-plane-${mode}-${viewport.width}.png`),
             fullPage: false
           });
+          if (viewport.width === 1440 && mode === 'signed-out') {
+            await page.waitForTimeout(3200);
+            await page.screenshot({
+              path: path.join(ARTIFACTS, 'home-breakdown-in-motion-1440.png'),
+              fullPage: false
+            });
+            await page.locator('#demo').scrollIntoViewIfNeeded();
+            await page.screenshot({
+              path: path.join(ARTIFACTS, 'home-demo-section-1440.png'),
+              fullPage: false
+            });
+            await page.screenshot({
+              path: path.join(ARTIFACTS, 'home-full-page-1440.png'),
+              fullPage: true
+            });
+          }
         }
 
         const sections = page.locator('[data-home-section]');
@@ -105,31 +121,40 @@ test.describe('Homepage App Development Control Plane', () => {
 
         const plane = page.locator('[data-control-plane]');
         await expect(plane).toBeVisible();
-        await expect(plane.locator('.hv-cp__step')).toHaveCount(5);
-        await expect(plane.locator('.hv-cp__demo')).toHaveText('DEMO DATA');
-        await expect(plane.locator('.hv-cp__thread-row code').filter({ hasText: 'REQ-003' })).toBeVisible();
-        await expect(plane.locator('.hv-cp__thread-row code').filter({ hasText: 'SCR-002' })).toBeVisible();
-        await expect(plane.locator('.hv-cp__thread-row code').filter({ hasText: 'TASK-003' })).toBeVisible();
-        await expect(plane.locator('.hv-cp__drift-chip')).toHaveText('Drift detected');
+        await expect(plane.locator('.hv-bd-sub')).toHaveCount(4);
+        await expect(plane.locator('[data-bd-node="idea"]')).toContainText('Your App Idea');
+        await expect(plane.locator('[data-bd-node="idea"]')).toContainText('Habitide');
+        await expect(plane.locator('code').filter({ hasText: 'REQ-001 → REQ-012' })).toBeVisible();
+        await expect(plane.locator('code').filter({ hasText: 'SCR-001 → SCR-008' })).toBeVisible();
+        await expect(plane.locator('code').filter({ hasText: 'TASK-001 → TASK-021' })).toBeVisible();
+        await expect(plane.locator('[data-bd-node="ide"]')).toContainText('Synced to your AI Agents');
         await expect(plane.locator('.hv-cp__ide').filter({ hasText: 'Cursor' })).toBeVisible();
         await expect(plane.locator('.hv-cp__ide').filter({ hasText: 'Claude Code' })).toBeVisible();
         await expect(plane.locator('.hv-cp__ide').filter({ hasText: 'Codex' })).toBeVisible();
+        await expect(plane.locator('.hv-cp__drift-chip')).toHaveText('Drift detected');
+        await expect(plane.locator('[data-bd-phase]')).toHaveCount(4);
+        await expect(plane.locator('[data-bd-toggle]')).toBeVisible();
 
         const h1Align = await h1.evaluate((el) => getComputedStyle(el).textAlign);
-        expect(h1Align).toBe('left');
+        expect(h1Align).toBe('center');
         const h1Font = await h1.evaluate((el) => getComputedStyle(el).fontFamily);
         expect(h1Font.toLowerCase()).toContain('ibm plex sans');
-        const ledeFont = await page.locator('.hv-hero__lede').evaluate((el) => getComputedStyle(el).fontFamily);
+        const ledeFont = await page.locator('.hv-hero__lede p').first().evaluate((el) => getComputedStyle(el).fontFamily);
         expect(ledeFont.toLowerCase()).toContain('ibm plex sans');
 
+        await expect(page.locator('.hv-hero .hv-btn--primary')).toHaveAttribute('href', '/pages/workspace.html?demo=1');
+        await expect(page.locator('.hv-hero .hv-btn--secondary')).toHaveAttribute('href', '/pages/how.html');
+
         await waitForDemo(page);
-        const templates = page.locator('[data-demo-template]');
-        await expect(templates).toHaveCount(6);
+        const templateSelect = page.locator('[data-demo-template-select]');
+        await expect(templateSelect).toBeVisible();
+        await expect(page.locator('[data-demo-template]')).toHaveCount(6);
+        await expect(page.locator('.hv-demo-tab')).toHaveCount(5);
 
         const traceTexts = [];
         for (const id of TEMPLATE_IDS) {
-          await page.getByTestId(`home-template-${id}`).click();
-          await expect(page.getByTestId(`home-template-${id}`)).toHaveClass(/is-active/);
+          await templateSelect.selectOption(id);
+          await expect(templateSelect).toHaveValue(id);
           await page.locator('[data-demo-tab="traceability"]').click();
           const matrix = page.locator('.hv-matrix tbody');
           await expect(matrix.locator('tr')).toHaveCount(4);
@@ -197,7 +222,8 @@ test.describe('Homepage App Development Control Plane', () => {
         if (viewport.width === 390) {
           const clipped = await page.evaluate(() => {
             const vw = 390;
-            const root = document.querySelector('[data-control-plane] .hv-cp');
+            const root = document.querySelector('[data-control-plane] .hv-breakdown__stage')
+              || document.querySelector('[data-control-plane]');
             if (!root) return [{ missing: true }];
             const hits = [];
             const walk = (el) => {
@@ -232,7 +258,8 @@ test.describe('Homepage App Development Control Plane', () => {
 
     const paths = new Set([
       '/pages/workspace.html?demo=1',
-      '/pages/spec-v2.html?demo=1'
+      '/pages/spec-v2.html?demo=1',
+      '/pages/how.html'
     ]);
     for (const id of TEMPLATE_IDS) {
       paths.add(`/pages/spec-v2.html?demo=1&id=${id}`);
