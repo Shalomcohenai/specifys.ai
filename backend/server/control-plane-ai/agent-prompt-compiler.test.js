@@ -95,7 +95,7 @@ describe('agent-prompt-compiler deterministic compile', () => {
     assert.ok(result.rulesFile.content.startsWith('---\n'));
     assert.match(result.rulesFile.content, /alwaysApply: false/);
     assert.match(result.rulesFile.content, /globs:/);
-    assert.match(result.rulesFile.mdcContent, /Specifys\.ai alignment/);
+    assert.match(result.rulesFile.mdcContent, /Specifys\.AI alignment/);
   });
 
   test('claude-code variant includes tool header and companion mdc block', () => {
