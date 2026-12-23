@@ -22,6 +22,7 @@ test.describe('Visual polish — Workspace matrix + System Graph', () => {
       await expect(page.getByTestId('template-switcher')).toBeVisible();
 
       for (const id of SPEC_TEMPLATES) {
+        await page.getByTestId('template-switcher-picker-toggle').click();
         await page.getByTestId(`template-${id}`).click();
         await expect(page.getByTestId(`template-${id}`)).toHaveClass(/is-active/);
 
@@ -82,6 +83,7 @@ test.describe('Visual polish — Workspace matrix + System Graph', () => {
     await expect(page.getByTestId('spec-v2-app')).toBeVisible();
 
     for (const id of SPEC_TEMPLATES) {
+      await page.getByTestId('example-switcher-picker-toggle').click();
       await page.getByTestId(`example-${id}`).click();
       await expect(page.getByTestId('spec-id')).toHaveText(new RegExp(id));
       await page.getByRole('tab', { name: 'Architecture' }).click();

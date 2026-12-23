@@ -85,6 +85,7 @@ test.describe('Sprint 7C production gaps', () => {
     await expect(page.getByTestId('spec-v2-app')).toBeVisible();
 
     for (const id of SPEC_TEMPLATES) {
+      await page.getByTestId('example-switcher-picker-toggle').click();
       await page.getByTestId(`example-${id}`).click();
       await expect(page.getByTestId('spec-id')).toHaveText(new RegExp(id));
       await page.getByRole('tab', { name: 'Architecture' }).click();
