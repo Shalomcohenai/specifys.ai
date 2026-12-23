@@ -53,9 +53,11 @@ test('WP5: homepage and pricing FAQ align on free unapproved Overview edit + Pro
   assert.match(pricing, /unapproved Spec 2\.0 brief for free/i);
   assert.match(pricing, /Unapproved brief only/);
   assert.equal(/450\+|550\+|70%\s*<\/p>\s*<p class="value-number-label">Fewer prompt iterations/s.test(index), false);
-  assert.match(index, /REQ-###/);
-  assert.match(index, /AGENTS\.md|Agent Pack/);
-  assert.match(index, /Try Spec 2\.0 Live/);
+  assert.match(index, /SCR-###|REQ-###|TASK-###/);
+  assert.match(index, /AGENTS\.md/);
+  assert.match(index, /Try Live Workspace — Free/);
+  assert.match(index, /\$1\.99/);
+  assert.match(index, /1 full Spec 2\.0|1 full spec/i);
 });
 
 test('WP5: How page copy matches actual overview edit behavior', async () => {

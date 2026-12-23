@@ -1,9 +1,10 @@
 ---
 layout: default
-title: "The AI Specification Workspace"
-description: "Specifys.AI turns an idea into a visual Spec 2.0 and a living AI Workspace synced directly to Cursor, Claude Code & Codex — Spec 2.0 + Workspace v2 Control Plane + IDE MCP Sync."
+title: "Manage Your App's Development, From Idea to Shipped Code"
+description: "Plan requirements, screens and tasks, keep Cursor, Claude Code and Codex building from the plan, and catch drift. Free to start, Pro $1.99/mo."
 permalink: /
 optimize_lcp: true
+full_title: "Specifys.AI — Manage Your App's Development, From Idea to Shipped Code"
 extra_css:
   - /assets/css/home-v2/home-v2.css
 custom_js_modules:
@@ -12,171 +13,373 @@ custom_js_modules:
 
 <a href="#main-content" class="skip-to-main" aria-label="Skip to main content">Skip to main content</a>
 
-<div class="home-v2">
-  <section class="hv-hero" aria-label="Hero">
+<div class="home-v2" data-page="home-control-plane">
+  <!-- Section 1 — Hero -->
+  <section class="hv-section hv-hero" id="hero" aria-label="Hero" data-home-section="1">
     <div class="home-v2-shell hv-hero__grid">
-      <div>
-        <p class="hv-brand" aria-label="Specifys.AI">Specifys<span>.AI</span></p>
-        <h1>Turn an idea into a visual Spec 2.0 and a living AI Workspace synced directly to Cursor, Claude Code &amp; Codex.</h1>
+      <div class="hv-hero__copy">
+        <p class="hv-eyebrow">
+          <span class="hv-eyebrow__chip">APP DEVELOPMENT CONTROL PLANE FOR AI-BUILT APPS</span>
+        </p>
+        <h1>Manage your app's development — from idea to shipped code.</h1>
         <p class="hv-hero__lede">
-          The AI Specification Workspace — Spec 2.0 for visual briefs, screens, and REQ-linked wireframes;
-          Workspace v2 Control Plane for traceability, drift, and agent prompts; Remote MCP to keep IDEs in sync.
+          Specifys.AI turns your idea into requirements, screens and tasks, then keeps your AI coding agents — Cursor, Claude Code, Codex — building against the plan, and flags it when the code drifts.
         </p>
         <div class="hv-cta-row">
-          <a class="hv-btn hv-btn--primary" href="/pages/spec-v2.html">Try Spec 2.0 Live</a>
-          <a class="hv-btn hv-btn--secondary" href="/pages/workspace.html?demo=1">Explore Workspace Control Plane</a>
+          <a class="hv-btn hv-btn--primary" href="/pages/workspace.html?demo=1">Try Live Workspace — Free</a>
+          <a class="hv-btn hv-btn--secondary" href="#lifecycle" data-scroll-to="lifecycle">
+            <span class="hv-btn__play" aria-hidden="true">▶</span>
+            See How It Works
+          </a>
+        </div>
+        <p class="hv-micro">Free plan includes 1 full spec · Pro is $1.99/mo · 30-day money-back</p>
+        <div class="hv-trust" aria-label="Works with AI coding tools">
+          <span class="hv-trust__label">Works with</span>
+          <span class="hv-trust__chip"><span class="hv-trust__glyph" aria-hidden="true"></span>Cursor</span>
+          <span class="hv-trust__chip"><span class="hv-trust__glyph" aria-hidden="true"></span>Claude Code</span>
+          <span class="hv-trust__chip"><span class="hv-trust__glyph" aria-hidden="true"></span>Codex</span>
+          <span class="hv-trust__via">via Remote MCP and AGENTS.md</span>
         </div>
       </div>
-      <div class="hv-hero__visual" aria-hidden="true">
-        <div class="hv-hero__visual-inner">
-          <div class="hv-hero-chip-row">
-            <span class="hv-chip hv-chip--accent">Spec 2.0</span>
-            <span class="hv-chip">Workspace v2</span>
-            <span class="hv-chip">IDE MCP Sync</span>
+
+      <div
+        class="hv-hero__visual"
+        id="control-plane"
+        role="img"
+        aria-label="Sample app dashboard: requirements linked to screens and tasks, with drift detection and sync to Cursor, Claude Code and Codex"
+        data-control-plane
+      >
+        <div class="hv-cp" aria-hidden="true">
+          <div class="hv-cp__chrome">
+            <span class="hv-cp__dots"><i></i><i></i><i></i></span>
+            <span class="hv-cp__title">Habitide — app in development</span>
+            <span class="hv-cp__demo">DEMO DATA</span>
           </div>
-          <div class="hv-hero-flow">
-            <div class="hv-hero-flow__step"><strong>01</strong>Idea → visual brief</div>
-            <div class="hv-hero-flow__step"><strong>02</strong>Screens + REQ wireframes</div>
-            <div class="hv-hero-flow__step"><strong>03</strong>Mission Control plane</div>
-            <div class="hv-hero-flow__step"><strong>04</strong>Cursor / Claude / Codex</div>
+
+          <div class="hv-cp__body">
+            <aside class="hv-cp__rail" data-cp-rail>
+              <ol class="hv-cp__steps">
+                <li class="hv-cp__step" data-step="1">
+                  <span class="hv-cp__step-num">①</span>
+                  <span class="hv-cp__step-label">Requirements</span>
+                  <span class="hv-cp__step-meta">✓ 12</span>
+                </li>
+                <li class="hv-cp__step" data-step="2">
+                  <span class="hv-cp__step-num">②</span>
+                  <span class="hv-cp__step-label">Screens</span>
+                  <span class="hv-cp__step-meta">✓ 8</span>
+                </li>
+                <li class="hv-cp__step is-active" data-step="3">
+                  <span class="hv-cp__step-num">③</span>
+                  <span class="hv-cp__step-label">Tasks</span>
+                  <span class="hv-cp__step-meta">● 14 / 21 done</span>
+                </li>
+                <li class="hv-cp__step is-alert" data-step="4">
+                  <span class="hv-cp__step-num">④</span>
+                  <span class="hv-cp__step-label">Drift &amp; Proposals</span>
+                  <span class="hv-cp__step-meta">! 2</span>
+                </li>
+                <li class="hv-cp__step" data-step="5">
+                  <span class="hv-cp__step-num">⑤</span>
+                  <span class="hv-cp__step-label">Synced to IDE</span>
+                  <span class="hv-cp__step-meta">✓</span>
+                </li>
+              </ol>
+            </aside>
+
+            <div class="hv-cp__center">
+              <div class="hv-cp__card">
+                <div class="hv-cp__card-head">
+                  <span>Traceability · Coverage 86%</span>
+                  <span class="hv-cp__progress" role="presentation"><span class="hv-cp__progress-fill hv-cp__progress-fill--86"></span></span>
+                </div>
+                <div class="hv-cp__thread">
+                  <div class="hv-cp__thread-row">
+                    <code>REQ-003</code>
+                    <span>Offline habit logging</span>
+                  </div>
+                  <div class="hv-cp__thread-arrow">↓</div>
+                  <div class="hv-cp__thread-row hv-cp__thread-row--screen">
+                    <code>SCR-002</code>
+                    <span>Today view</span>
+                    <div class="hv-cp__miniwire" aria-hidden="true">
+                      <span class="hv-cp__miniwire-bar"></span>
+                      <span class="hv-cp__miniwire-row"></span>
+                      <span class="hv-cp__miniwire-row"></span>
+                      <span class="hv-cp__miniwire-row"></span>
+                      <span class="hv-cp__miniwire-fab"></span>
+                    </div>
+                  </div>
+                  <div class="hv-cp__thread-arrow">↓</div>
+                  <div class="hv-cp__thread-row">
+                    <code>TASK-003</code>
+                    <span>Local-first sync queue · In progress</span>
+                  </div>
+                </div>
+                <pre class="hv-cp__prompt"><code>Agent prompt compiled from REQ-003 → SCR-002 → TASK-003
+Implement TASK-003 against SCR-002 · Honor REQ-003 offline habit logging
+AGENTS.md ✓</code></pre>
+              </div>
+            </div>
+
+            <aside class="hv-cp__drift">
+              <span class="hv-cp__drift-chip" data-drift-chip>Drift detected</span>
+              <p class="hv-cp__drift-summary">SCR-002 changed in code, REQ-003 not updated</p>
+              <div class="hv-cp__proposal">
+                <strong>Change Proposal #2</strong>
+                <p>Update REQ-003 to include sync-conflict state</p>
+                <div class="hv-cp__impact">
+                  <span>1 screen</span>
+                  <span>2 tasks</span>
+                </div>
+                <div class="hv-cp__proposal-actions">
+                  <button type="button" class="hv-btn hv-btn--primary hv-btn--sm" tabindex="-1">Approve</button>
+                  <button type="button" class="hv-btn hv-btn--ghost hv-btn--sm" tabindex="-1">Dismiss</button>
+                </div>
+              </div>
+            </aside>
           </div>
-          <div class="hv-hero-panel">
-            <div class="hv-hero-panel__label">Living source of truth</div>
-            <code>REQ-003 → SCR-002 → TASK-003 → AGENTS.md</code>
+
+          <div class="hv-cp__footer">
+            <span class="hv-cp__footer-label">Synced to</span>
+            <span class="hv-cp__ide"><i></i>Cursor</span>
+            <span class="hv-cp__ide"><i></i>Claude Code</span>
+            <span class="hv-cp__ide"><i></i>Codex</span>
+            <span class="hv-cp__footer-status">● Remote MCP connected · AGENTS.md up to date</span>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="hv-demo" aria-label="Interactive product demo">
+  <!-- Section 2 — Problem -->
+  <section class="hv-section hv-problem" id="problem" aria-labelledby="hv-problem-title" data-home-section="2">
     <div class="home-v2-shell">
-      <div id="home-v2-demo">
+      <p class="hv-eyebrow"><span class="hv-eyebrow__chip">WHY AI-BUILT APPS FALL APART</span></p>
+      <h2 id="hv-problem-title">Why AI-built apps fall apart after day 3.</h2>
+      <p class="hv-lead">The first prompt works. Then context is lost, and every agent session starts from zero.</p>
+
+      <div class="hv-compare">
+        <div class="hv-compare__col hv-compare__col--before">
+          <h3>Without a control plane</h3>
+          <ul>
+            <li><span class="hv-compare__x" aria-hidden="true">✕</span> Requirements live in scattered prompts and chat history</li>
+            <li><span class="hv-compare__x" aria-hidden="true">✕</span> Each agent session forgets what you decided yesterday</li>
+            <li><span class="hv-compare__x" aria-hidden="true">✕</span> Code quietly drifts from the plan — you find out in QA</li>
+            <li><span class="hv-compare__x" aria-hidden="true">✕</span> You can't tell what's built, missing, or untested</li>
+          </ul>
+        </div>
+        <div class="hv-compare__col hv-compare__col--after">
+          <h3>With Specifys.AI</h3>
+          <ul>
+            <li><span class="hv-compare__check" aria-hidden="true">✓</span> One living plan: requirements, screens, tasks linked by ID</li>
+            <li><span class="hv-compare__check" aria-hidden="true">✓</span> Agents get a compiled prompt + <code>AGENTS.md</code> from the current approved spec</li>
+            <li><span class="hv-compare__check" aria-hidden="true">✓</span> Drift Detection flags it; Change Proposals show the impact before you approve</li>
+            <li><span class="hv-compare__check" aria-hidden="true">✓</span> Traceability Matrix + Coverage KPI show it at a glance</li>
+          </ul>
+        </div>
+      </div>
+      <p class="hv-closing"><strong>You don't need a better prompt. You need a control plane.</strong></p>
+    </div>
+  </section>
+
+  <!-- Section 3 — Lifecycle -->
+  <section class="hv-section hv-lifecycle" id="lifecycle" aria-labelledby="hv-lifecycle-title" data-home-section="3">
+    <div class="home-v2-shell">
+      <p class="hv-eyebrow"><span class="hv-eyebrow__chip">HOW IT WORKS</span></p>
+      <h2 id="hv-lifecycle-title">Run your whole app build in four stages.</h2>
+
+      <div class="hv-lifecycle__grid">
+        <article class="hv-life-card">
+          <span class="hv-life-card__num">01</span>
+          <h3>Plan</h3>
+          <p>Turn the idea into a structured brief.</p>
+          <ul class="hv-chips">
+            <li>Product brief</li>
+            <li>Users &amp; outcomes</li>
+            <li>Screen map (SCR-###)</li>
+            <li>Acceptance criteria</li>
+          </ul>
+          <div class="hv-life-card__crop" aria-hidden="true">
+            <span class="hv-life-card__crop-line"></span>
+            <span class="hv-life-card__crop-line hv-life-card__crop-line--short"></span>
+            <span class="hv-life-card__crop-pill">SCR-002</span>
+          </div>
+        </article>
+        <article class="hv-life-card">
+          <span class="hv-life-card__num">02</span>
+          <h3>Design &amp; Architect</h3>
+          <p>See the app before anyone codes it.</p>
+          <ul class="hv-chips">
+            <li>REQ-linked wireframes</li>
+            <li>System Graph</li>
+            <li>API design</li>
+            <li>Requirements</li>
+          </ul>
+          <div class="hv-life-card__crop" aria-hidden="true">
+            <span class="hv-life-card__crop-box"></span>
+            <span class="hv-life-card__crop-box"></span>
+            <span class="hv-life-card__crop-box"></span>
+          </div>
+        </article>
+        <article class="hv-life-card">
+          <span class="hv-life-card__num">03</span>
+          <h3>Execute &amp; Track</h3>
+          <p>Know what's built, what's missing, what's next.</p>
+          <ul class="hv-chips">
+            <li>Tasks (TASK-###)</li>
+            <li>Traceability Matrix</li>
+            <li>Coverage KPI</li>
+            <li>Agent prompt compiler</li>
+          </ul>
+          <div class="hv-life-card__crop" aria-hidden="true">
+            <span class="hv-life-card__crop-bar hv-cp__progress-fill--86"></span>
+            <span class="hv-life-card__crop-meta">Coverage 86%</span>
+          </div>
+        </article>
+        <article class="hv-life-card">
+          <span class="hv-life-card__num">04</span>
+          <h3>Keep Code &amp; Spec in Sync</h3>
+          <p>Catch drift before it ships.</p>
+          <ul class="hv-chips">
+            <li>AI Drift Scan</li>
+            <li>Change Proposals</li>
+            <li>Impact preview</li>
+            <li>Remote MCP sync</li>
+          </ul>
+          <div class="hv-life-card__crop" aria-hidden="true">
+            <span class="hv-life-card__crop-alert">Drift detected</span>
+          </div>
+        </article>
+      </div>
+
+      <p class="hv-trace-line">
+        <code>REQ-003 → SCR-002 → TASK-003 → AGENTS.md</code>
+        <span>Every requirement stays traceable from idea to code.</span>
+      </p>
+      <p class="hv-loop">
+        <span class="hv-loop__arrow" aria-hidden="true">↻</span>
+        Spec changes flow back into the plan
+      </p>
+      <p class="hv-jargon-note">Spec 2.0 — our visual specification format — is the structured brief agents and humans share.</p>
+    </div>
+  </section>
+
+  <!-- Section 4 — Interactive Live Demo -->
+  <section class="hv-section hv-demo" id="demo" aria-labelledby="hv-demo-title" data-home-section="4">
+    <div class="home-v2-shell">
+      <div id="home-v2-demo" data-home-demo>
         <div class="hv-section-head">
-          <h2>Interactive product walkthrough</h2>
-          <p>Click through Spec 2.0 → REQ-linked wireframes → Workspace Control Plane → IDE MCP sync without leaving the homepage.</p>
+          <p class="hv-eyebrow"><span class="hv-eyebrow__chip">LIVE PRODUCT</span></p>
+          <h2 id="hv-demo-title">Click through a real app in development.</h2>
+          <p class="hv-lead">Six demo apps, fully interactive. No signup to look around.</p>
         </div>
+      </div>
+      <div class="hv-cta-row hv-demo__ctas">
+        <a class="hv-btn hv-btn--primary" href="/pages/workspace.html?demo=1">Try Live Workspace — Free</a>
+        <a class="hv-btn hv-btn--secondary" href="/pages/spec-v2.html?demo=1">Open Spec 2.0 viewer</a>
       </div>
     </div>
   </section>
 
-  <section class="hv-how" id="how-it-works" aria-labelledby="hv-how-title">
+  <!-- Section 5 — Stack -->
+  <section class="hv-section hv-stack" id="stack" aria-labelledby="hv-stack-title" data-home-section="5">
     <div class="home-v2-shell">
-      <div class="hv-section-head">
-        <h2 id="hv-how-title">How the new system works</h2>
-        <p>Four steps from idea to IDE — a single living source of truth instead of static markdown PRDs that drift the moment coding starts.</p>
-      </div>
-      <div class="hv-how-grid">
-        <article class="hv-how-card">
-          <span class="hv-how-card__num">1</span>
-          <h3>Idea</h3>
-          <p>Capture the problem, users, and outcomes in a structured product brief — not a chat dump.</p>
+      <p class="hv-eyebrow"><span class="hv-eyebrow__chip">WORKS WITH YOUR TOOLS</span></p>
+      <h2 id="hv-stack-title">Your agents build from the plan, not from memory.</h2>
+      <p class="hv-lead">Connect Cursor, Claude Code, or Codex once. Every session starts from the current approved spec.</p>
+
+      <div class="hv-stack__grid">
+        <article class="hv-stack-card">
+          <h3><span class="hv-trust__glyph" aria-hidden="true"></span> Cursor</h3>
+          <ul>
+            <li><strong>Remote MCP</strong> — agents read requirements, screens and tasks straight from Specifys.AI.</li>
+            <li><strong>AGENTS.md &amp; Cursor rules</strong> — exported from the live spec (Cursor rules via Export to Cursor).</li>
+            <li><strong>Drift &amp; Change Proposals</strong> — when code and plan diverge, you get a proposal, not a surprise.</li>
+          </ul>
         </article>
-        <article class="hv-how-card">
-          <span class="hv-how-card__num">2</span>
-          <h3>Visual Spec 2.0</h3>
-          <p>Screen map (SCR-###), REQ-### linked wireframes, and acceptance criteria you can click and review.</p>
+        <article class="hv-stack-card">
+          <h3><span class="hv-trust__glyph" aria-hidden="true"></span> Claude Code</h3>
+          <ul>
+            <li><strong>Remote MCP</strong> — agents read requirements, screens and tasks straight from Specifys.AI.</li>
+            <li><strong>AGENTS.md &amp; Cursor rules</strong> — exported from the live spec (Cursor rules via Export to Cursor).</li>
+            <li><strong>Drift &amp; Change Proposals</strong> — when code and plan diverge, you get a proposal, not a surprise.</li>
+          </ul>
         </article>
-        <article class="hv-how-card">
-          <span class="hv-how-card__num">3</span>
-          <h3>Workspace v2 Control Plane</h3>
-          <p>Traceability matrix, AI Drift Scan, Change Proposal impact, and Agent Prompt Compiler in one Mission Control.</p>
-        </article>
-        <article class="hv-how-card">
-          <span class="hv-how-card__num">4</span>
-          <h3>Live IDE MCP Sync</h3>
-          <p>Push <code>AGENTS.md</code>, Cursor rules, and Claude MCP so agents implement against the current approved spec.</p>
+        <article class="hv-stack-card">
+          <h3><span class="hv-trust__glyph" aria-hidden="true"></span> Codex</h3>
+          <ul>
+            <li><strong>Remote MCP</strong> — agents read requirements, screens and tasks straight from Specifys.AI.</li>
+            <li><strong>AGENTS.md &amp; Cursor rules</strong> — exported from the live spec (Cursor rules via Export to Cursor).</li>
+            <li><strong>Drift &amp; Change Proposals</strong> — when code and plan diverge, you get a proposal, not a surprise.</li>
+          </ul>
         </article>
       </div>
 
-      <div class="hv-why">
-        <h3>Why Spec 2.0 + Workspace v2 beats static markdown PRDs</h3>
-        <div class="hv-why-grid">
-          <div class="hv-why-item">
-            <strong>Single living source of truth</strong>
-            <p>Requirements, screens, and tasks stay linked — no forked Notion docs or stale paste into the IDE.</p>
-          </div>
-          <div class="hv-why-item">
-            <strong>Visual-first screens &amp; wireframes</strong>
-            <p>Builders see SCR-### layouts with REQ chips instead of walls of unstructured prose.</p>
-          </div>
-          <div class="hv-why-item">
-            <strong>Bidirectional IDE sync</strong>
-            <p>Remote MCP keeps Cursor, Claude Code, and Codex reading and updating the Control Plane.</p>
-          </div>
-          <div class="hv-why-item">
-            <strong>Zero drift by design</strong>
-            <p>Drift Scan and Change Proposal impact analysis catch gaps before agents invent scope.</p>
-          </div>
-        </div>
+      <div class="hv-stack__session">
+        <div class="hv-stack__session-label">Illustrative session</div>
+        <pre class="hv-code-panel"><code># agent session starts
+&gt; Read spec via Remote MCP … REQ-003, SCR-002, TASK-003
+&gt; AGENTS.md  ✓ current (approved)
+&gt; Implement TASK-003 against SCR-002
+&gt; Drift scan → 1 change proposal (REQ-003)</code></pre>
+        <p class="hv-stack__foot">
+          <a href="/pages/mcp.html">Setup guide →</a>
+          <span>Built on open standards: MCP and AGENTS.md.</span>
+        </p>
       </div>
     </div>
   </section>
 
-  <section class="hv-showcase" id="example-specs" aria-labelledby="hv-showcase-title">
+  <!-- Section 6 — Pricing -->
+  <section class="hv-section hv-pricing" id="pricing" aria-labelledby="hv-pricing-title" data-home-section="6">
     <div class="home-v2-shell">
-      <div class="hv-section-head">
-        <h2 id="hv-showcase-title">Flagship Spec 2.0 &amp; Control Plane templates</h2>
-        <p>Open a full Spec 2.0 example or launch a Workspace Control Plane template in one click.</p>
-      </div>
-      <div class="hv-showcase-grid">
-        <article class="hv-showcase-card">
-          <h3>Pipeflow CRM</h3>
-          <p>B2B pipeline Spec 2.0 with SCR-001–SCR-005 and REQ-linked wireframes.</p>
-          <a class="hv-btn hv-btn--secondary" href="/pages/spec-v2.html?id=saas-crm&demo=1">Open Spec 2.0</a>
+      <h2 id="hv-pricing-title">Start free. Upgrade when your app is real.</h2>
+      <div class="hv-pricing__grid">
+        <article class="hv-price-card">
+          <h3>Free</h3>
+          <p class="hv-price-card__price"><span>$0</span></p>
+          <ul>
+            <li>1 full Spec 2.0 (visual brief, screen map, REQ-linked wireframes)</li>
+            <li>Review before approving</li>
+            <li>Live demo workspace</li>
+          </ul>
+          <a class="hv-btn hv-btn--secondary" href="/pages/auth.html">Start free</a>
         </article>
-        <article class="hv-showcase-card">
-          <h3>Streakly</h3>
-          <p>Mobile habit product brief, screens, and acceptance-mapped wireframes.</p>
-          <a class="hv-btn hv-btn--secondary" href="/pages/spec-v2.html?id=habit-tracker-mobile&demo=1">Open Spec 2.0</a>
-        </article>
-        <article class="hv-showcase-card">
-          <h3>Aether Assist</h3>
-          <p>AI support agent Spec 2.0 with knowledge-base flows and escalation screens.</p>
-          <a class="hv-btn hv-btn--secondary" href="/pages/spec-v2.html?id=ai-support-agent&demo=1">Open Spec 2.0</a>
-        </article>
-        <article class="hv-showcase-card">
-          <h3>LaunchPad</h3>
-          <p>B2B SaaS MVP Control Plane — auth, billing, analytics, IDE-synced REQ/TASK state.</p>
-          <a class="hv-btn hv-btn--secondary" href="/pages/workspace.html?demo=1&template=saas-mvp">Launch Workspace</a>
-        </article>
-        <article class="hv-showcase-card">
-          <h3>Habitide</h3>
-          <p>Habit &amp; health companion Control Plane with offline-first requirements.</p>
-          <a class="hv-btn hv-btn--secondary" href="/pages/workspace.html?demo=1&template=mobile-app">Launch Workspace</a>
-        </article>
-        <article class="hv-showcase-card">
-          <h3>ReviewerMCP</h3>
-          <p>AI code-review MCP agent tool template with drift detection and task launcher.</p>
-          <a class="hv-btn hv-btn--secondary" href="/pages/workspace.html?demo=1&template=ai-agent-tool">Launch Workspace</a>
+        <article class="hv-price-card hv-price-card--pro">
+          <span class="hv-price-card__badge">Full control plane</span>
+          <h3>Pro</h3>
+          <p class="hv-price-card__price"><span>$1.99</span> / month</p>
+          <ul>
+            <li>Unlimited Spec 2.0 specifications</li>
+            <li>Workspace v2 Control Plane</li>
+            <li>Traceability, drift scan &amp; agent prompts</li>
+            <li>IDE MCP sync (Cursor, Claude Code, Codex)</li>
+            <li>Database Design</li>
+            <li>Export to Cursor, AGENTS.md &amp; Cursor rules</li>
+            <li>Full editing after approval</li>
+          </ul>
+          <a class="hv-btn hv-btn--primary" href="/pages/pricing.html">Get Pro — $1.99/mo</a>
         </article>
       </div>
-      <p style="margin-top:1rem;">
-        <a class="hv-btn hv-btn--ghost" href="/pages/example-specs.html">Browse all examples</a>
-        <a class="hv-btn hv-btn--ghost" href="/pages/mcp.html">MCP overview</a>
+      <p class="hv-pricing__note">
+        Cancel anytime · 30-day money-back guarantee · Secure checkout (cards, PayPal)
+        · <a href="/pages/pricing.html">Compare plans in detail →</a>
       </p>
     </div>
   </section>
 
-  <section class="hv-final" aria-label="Final call to action">
+  <!-- Section 7 — Final CTA -->
+  <section class="hv-section hv-final" id="final-cta" aria-labelledby="hv-final-title" data-home-section="7">
     <div class="home-v2-shell">
       <div class="hv-final__box">
-        <div>
-          <h2>Ship with agents against a living spec</h2>
-          <p>Start in Spec 2.0, run Mission Control in Workspace v2, and sync Cursor or Claude Code in one flow.</p>
-        </div>
+        <h2 id="hv-final-title">Give your AI agents a plan to build from.</h2>
+        <p>Start with one free spec. See your whole app in one control plane.</p>
         <div class="hv-cta-row">
-          <a class="hv-btn hv-btn--primary" href="/pages/spec-v2.html">Try Spec 2.0 Live</a>
-          <a class="hv-btn hv-btn--secondary" href="/pages/workspace.html?demo=1">Explore Workspace</a>
+          <a class="hv-btn hv-btn--on-dark" href="/pages/workspace.html?demo=1">Try Live Workspace — Free</a>
+          <a class="hv-btn hv-btn--outline-light" href="/pages/pricing.html">See pricing</a>
         </div>
       </div>
     </div>
-  </section>
-
-  <section class="hv-seo home-v2-shell home-seo-intro" aria-label="About Specifys.AI">
-    <p>
-      Specifys.AI is the AI Specification Workspace: visual Spec 2.0, Workspace v2 Control Plane, and Remote MCP sync for Cursor, Claude Code, and Codex.
-      Explore <a href="/pages/how.html">how it works</a>, <a href="/pages/example-specs.html">examples</a>, <a href="/pages/mcp.html">MCP</a>, and <a href="/pages/pricing.html">pricing</a>.
-    </p>
   </section>
 </div>

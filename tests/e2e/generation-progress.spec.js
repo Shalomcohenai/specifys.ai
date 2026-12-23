@@ -2,7 +2,13 @@ import { test, expect } from '@playwright/test';
 
 test('homepage states honest generation time and legacy viewer pages are gone', async ({ page, baseURL }) => {
   await page.goto(`${baseURL}/`);
-  await expect(page.getByRole('link', { name: 'Try Spec 2.0 Live' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    "Manage your app's development — from idea to shipped code."
+  );
+  await expect(page.getByRole('link', { name: 'Try Live Workspace — Free' }).first()).toHaveAttribute(
+    'href',
+    '/pages/workspace.html?demo=1'
+  );
   await expect(page.locator('body')).not.toContainText('8 to 10 min');
   await expect(page.locator('body')).not.toContainText('~4 min');
 

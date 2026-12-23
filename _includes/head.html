@@ -107,7 +107,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Specifys.AI">
-    {% if page.title %}
+    {% if page.full_title %}
+    {% assign page_title_clean = page.full_title %}
+    {% assign document_title = page.full_title %}
+    {% elsif page.title %}
     {% assign page_title_clean = page.title | replace: ' - Specifys.AI', '' | replace: ' - Specifys.AI', '' | strip %}
     {% assign document_title = page_title_clean | append: ' - ' | append: site.title %}
     {% else %}
@@ -188,7 +191,7 @@
     {% if optimize_lcp == nil and page.permalink == '/' %}{% assign optimize_lcp = true %}{% endif %}
 
     <!-- CSS - Unified compiled CSS file (?v= busts CDN / browser cache for signed-in returning users) -->
-    {% assign css_bust = '20261223' %}
+    {% assign css_bust = '20261223b' %}
     <link rel="stylesheet" href="{{ '/assets/css/main-compiled.css' | relative_url }}?v={{ css_bust }}">
     <!-- Components -->
     <link rel="stylesheet" href="{{ '/assets/css/components/buttons.css' | relative_url }}?v={{ css_bust }}">
@@ -223,19 +226,19 @@
       {% for css in page.extra_css %}
         {% if optimize_lcp %}
           {% if css contains 'index-value' or css contains 'paywall.css' %}
-        <link rel="preload" href="{{ css | relative_url }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-        <noscript><link rel="stylesheet" href="{{ css | relative_url }}"></noscript>
+        <link rel="preload" href="{{ css | relative_url }}?v={{ css_bust }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+        <noscript><link rel="stylesheet" href="{{ css | relative_url }}?v={{ css_bust }}"></noscript>
           {% else %}
-        <link rel="stylesheet" href="{{ css | relative_url }}">
+        <link rel="stylesheet" href="{{ css | relative_url }}?v={{ css_bust }}">
           {% endif %}
         {% else %}
-        <link rel="stylesheet" href="{{ css | relative_url }}">
+        <link rel="stylesheet" href="{{ css | relative_url }}?v={{ css_bust }}">
         {% endif %}
       {% endfor %}
     {% endif %}
     {% if layout.extra_css %}
       {% for css in layout.extra_css %}
-        <link rel="stylesheet" href="{{ css | relative_url }}">
+        <link rel="stylesheet" href="{{ css | relative_url }}?v={{ css_bust }}">
       {% endfor %}
     {% endif %}
     

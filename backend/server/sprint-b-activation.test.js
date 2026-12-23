@@ -42,7 +42,12 @@ console.log('\n=== B1 Paywall / Pro messaging ===');
   assert('pricing tabs include Export to Cursor', pricingHtml.includes('Export to Cursor'));
 
   const home = read('index.html');
-  assert('homepage points visitors to Spec 2.0', home.includes('/pages/spec-v2.html') && home.includes('Try Spec 2.0 Live'));
+  assert(
+    'homepage points visitors to Spec 2.0 and Workspace',
+    home.includes('/pages/spec-v2.html') &&
+      home.includes('/pages/workspace.html?demo=1') &&
+      home.includes('Try Live Workspace — Free')
+  );
 }
 
 console.log('\n=== B2 Lifecycle email call sites ===');

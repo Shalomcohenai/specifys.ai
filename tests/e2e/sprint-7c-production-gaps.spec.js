@@ -16,25 +16,29 @@ test.describe('Sprint 7C production gaps', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${baseURL}/`);
+    await page.waitForSelector('.hv-demo-shell', { timeout: 10000 });
     const shell = page.locator('.hv-demo-shell');
     await expect(shell).toBeVisible();
 
     // Exercise every stage so overflow cannot hide behind an inactive panel.
     const tabs = page.locator('.hv-demo-tab');
-    await expect(tabs).toHaveCount(4);
-    for (let i = 0; i < 4; i += 1) {
+    await expect(tabs).toHaveCount(5);
+    for (let i = 0; i < 5; i += 1) {
       await tabs.nth(i).click();
       const report = await page.evaluate(() => {
         const vw = 390;
         const root = document.querySelector('.hv-demo-shell');
         if (!root) return { missing: true, clipped: [] };
         const clipped = [];
+        const inScrollRail = (el) =>
+          Boolean(el.closest('.hv-demo-tabs, .hv-demo-templates'));
         const walk = (el) => {
           const style = getComputedStyle(el);
           if (style.display === 'none' || style.visibility === 'hidden') return;
           const rect = el.getBoundingClientRect();
           if (rect.width < 1 || rect.height < 1) return;
-          if (rect.left < -0.5 || rect.right > vw + 0.5) {
+          // Horizontal scroll-snap rails are intentional; page overflow is checked separately.
+          if (!inScrollRail(el) && (rect.left < -0.5 || rect.right > vw + 0.5)) {
             clipped.push({
               tag: el.tagName,
               cls: String(el.className || '').slice(0, 80),
@@ -52,26 +56,22 @@ test.describe('Sprint 7C production gaps', () => {
       expect(report.clipped, `clipped at stage ${i}: ${JSON.stringify(report.clipped)}`).toEqual([]);
     }
 
-    // Stage tabs + Screen map must be fully in view on the brief stage.
-    await tabs.first().click();
-    const tabBoxes = await tabs.evaluateAll((nodes) =>
-      nodes.map((n) => {
-        const r = n.getBoundingClientRect();
-        return { left: r.left, right: r.right, text: n.textContent.trim().slice(0, 48) };
-      })
-    );
-    expect(tabBoxes).toHaveLength(4);
-    for (const box of tabBoxes) {
-      expect(box.left).toBeGreaterThanOrEqual(-0.5);
-      expect(box.right).toBeLessThanOrEqual(390.5);
-    }
-
+    // Template switcher + Screens panel stay on-page; tab rail may scroll horizontally.
+    await expect(page.locator('[data-demo-template]')).toHaveCount(6);
+    await page.getByRole('tab', { name: 'Screens' }).click();
+    await expect(tabs).toHaveCount(5);
     await expect(page.getByRole('heading', { name: 'Screen map' })).toBeVisible();
     const screenMap = page.locator('.hv-screen-map');
     const mapBox = await screenMap.boundingBox();
     expect(mapBox).toBeTruthy();
     expect(mapBox.x).toBeGreaterThanOrEqual(-0.5);
     expect(mapBox.x + mapBox.width).toBeLessThanOrEqual(390.5);
+
+    const pageOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth
+    }));
+    expect(pageOverflow.scrollWidth).toBeLessThanOrEqual(pageOverflow.clientWidth + 1);
   });
 
   test('System Graph has zero label↔label and label↔node overlaps across all 6 templates', async ({
