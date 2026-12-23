@@ -1,0 +1,237 @@
+/**
+ * Read-only Ask AI panel — answers grounded in the loaded Spec 2.0 document.
+ * Never mutates the spec.
+ */
+
+import { el, escapeHtml } from './dom.js';
+
+export const ASK_AI_STARTERS = Object.freeze([
+  {
+    id: 'explain',
+    label: 'Explain what this app does in plain English'
+  },
+  {
+    id: 'integrations',
+    label: 'Which 3rd-party integrations does this app need?'
+  },
+  {
+    id: 'mvp',
+    label: 'What should we build first for an MVP?'
+  },
+  {
+    id: 'counts',
+    label: 'How many screens and features are in this plan?'
+  }
+]);
+
+/**
+ * Build a grounded plain-English answer from the live spec document.
+ * @param {object|null|undefined} spec
+ * @param {string} question
+ * @returns {{ title: string, body: string, bullets: string[] }}
+ */
+export function answerSpecQuestion(spec, question) {
+  const q = String(question || '').trim().toLowerCase();
+  const title = spec?.title || 'This app';
+  const brief = spec?.brief || {};
+  const screens = Array.isArray(spec?.screens) ? spec.screens : [];
+  const requirements = Array.isArray(spec?.requirements) ? spec.requirements : [];
+  const tasks = Array.isArray(spec?.tasks) ? spec.tasks : [];
+  const integrations = Array.isArray(spec?.integrations) ? spec.integrations : [];
+  const architectureNodes = Array.isArray(spec?.architecture?.nodes) ? spec.architecture.nodes : [];
+  const externalNodes = architectureNodes.filter((n) =>
+    /external|integration|third|stripe|openai|sendgrid|slack|auth|email|analytics/i.test(
+      `${n.layer || ''} ${n.label || ''} ${n.tech || ''} ${n.description || ''}`
+    )
+  );
+
+  if (!spec) {
+    return {
+      title: 'No spec loaded',
+      body: 'Load an example app or generate a Spec first, then ask again.',
+      bullets: []
+    };
+  }
+
+  if (/integrat|3rd|third|service|stripe|slack|email/i.test(q)) {
+    const names = [
+      ...integrations.map((i) => i.name || i.label),
+      ...externalNodes.map((n) => n.label)
+    ].filter(Boolean);
+    const unique = [...new Set(names)];
+    if (!unique.length) {
+      return {
+        title: 'Integrations in this plan',
+        body: `${title} does not list third-party services yet. Use + Add Integration to name the services you need (payments, sign-in, email, AI, and so on).`,
+        bullets: architectureNodes.slice(0, 4).map((n) => `${n.label}${n.tech ? ` (${n.tech})` : ''}`)
+      };
+    }
+    return {
+      title: 'Integrations in this plan',
+      body: `${title} connects to these services based on the current Spec:`,
+      bullets: unique.map((name) => {
+        const detail =
+          integrations.find((i) => (i.name || i.label) === name)?.purpose ||
+          externalNodes.find((n) => n.label === name)?.description ||
+          '';
+        return detail ? `${name} — ${detail}` : name;
+      })
+    };
+  }
+
+  if (/mvp|first|build first|priority|start/i.test(q)) {
+    const musts = requirements.filter((r) => /must/i.test(String(r.priority || '')));
+    const ordered = (musts.length ? musts : requirements).slice(0, 5);
+    const earlyTasks = tasks
+      .filter((t) => !/done|complete/i.test(String(t.status || '')))
+      .slice(0, 4);
+    return {
+      title: 'Build this first (MVP)',
+      body: `For an MVP of ${title}, focus on the must-have goals and the earliest unfinished build steps.`,
+      bullets: [
+        ...ordered.map((r) => `${r.id}: ${r.title}`),
+        ...earlyTasks.map((t) => `Next task — ${t.id}: ${t.title}`)
+      ].slice(0, 8)
+    };
+  }
+
+  if (/how many|count|screens|features|requirements|size/i.test(q)) {
+    const must = requirements.filter((r) => /must/i.test(String(r.priority || ''))).length;
+    const nice = requirements.filter((r) => /nice|should|could/i.test(String(r.priority || ''))).length;
+    return {
+      title: 'Plan size at a glance',
+      body: `${title} currently includes ${screens.length} screen${screens.length === 1 ? '' : 's'} and ${requirements.length} feature${requirements.length === 1 ? '' : 's'} (requirements).`,
+      bullets: [
+        `Screens: ${screens.length}${screens.length ? ` — ${screens.map((s) => s.name || s.id).slice(0, 6).join(', ')}${screens.length > 6 ? '…' : ''}` : ''}`,
+        `Features: ${requirements.length}${must ? ` (${must} must-have)` : ''}${nice ? ` · ${nice} nice-to-have` : ''}`,
+        `Build tasks: ${tasks.length}`,
+        `Integrations: ${integrations.length || externalNodes.length}`
+      ]
+    };
+  }
+
+  // Default / explain
+  const value = brief.valueProposition || brief.coreValue || brief.vision || '';
+  const problem = brief.problem || '';
+  const users = brief.targetUsers || '';
+  const goals = Array.isArray(brief.coreGoals) ? brief.coreGoals.slice(0, 5) : [];
+  return {
+    title: `What ${title} does`,
+    body: [
+      value || `${title} is described in this Spec as a product plan for non-technical builders.`,
+      problem ? `Problem it solves: ${problem}` : '',
+      users ? `Who it’s for: ${users}` : ''
+    ]
+      .filter(Boolean)
+      .join(' '),
+    bullets: [
+      ...goals.map((g) => `Goal: ${g}`),
+      screens.length ? `${screens.length} screens planned` : null,
+      requirements.length ? `${requirements.length} features / requirements` : null
+    ].filter(Boolean)
+  };
+}
+
+/**
+ * @param {object|null} spec
+ * @param {{
+ *   question?: string,
+ *   answer?: { title: string, body: string, bullets: string[] } | null,
+ *   busy?: boolean
+ * }} [opts]
+ */
+export function renderAskAiHtml(spec, opts = {}) {
+  const starters = ASK_AI_STARTERS.map((s) =>
+    el(
+      'button',
+      {
+        type: 'button',
+        class: 's2-ask-chip',
+        'data-action': 'ask-ai-starter',
+        'data-starter-id': s.id,
+        'data-testid': `ask-ai-starter-${s.id}`
+      },
+      escapeHtml(s.label)
+    )
+  ).join('');
+
+  const answer = opts.answer
+    ? el('article', { class: 's2-ask-answer', 'data-testid': 'ask-ai-answer' }, [
+        el('h3', { class: 's2-ask-answer__title' }, escapeHtml(opts.answer.title || 'Answer')),
+        el('p', { class: 's2-ask-answer__body' }, escapeHtml(opts.answer.body || '')),
+        Array.isArray(opts.answer.bullets) && opts.answer.bullets.length
+          ? el(
+              'ul',
+              { class: 's2-ask-answer__list' },
+              opts.answer.bullets.map((b) => el('li', {}, escapeHtml(b)))
+            )
+          : ''
+      ])
+    : el('p', { class: 's2-muted s2-ask-placeholder', 'data-testid': 'ask-ai-placeholder' }, [
+        'Pick a starter question or type your own. Answers stay read-only — they never edit this Spec.'
+      ]);
+
+  return el('section', { class: 's2-ask', 'aria-label': 'Ask AI', 'data-testid': 'ask-ai-panel' }, [
+    el('div', { class: 's2-ask-banner', 'data-testid': 'ask-ai-banner', role: 'status' }, [
+      el('div', {}, [
+        el('p', { class: 's2-kicker' }, 'Read-Only AI Assistant'),
+        el(
+          'p',
+          { class: 's2-ask-banner__text' },
+          'Ask anything about this Spec in plain English. Asking questions here will never edit or overwrite your Spec.'
+        )
+      ]),
+      el('span', { class: 's2-ask-badge' }, 'Read-only')
+    ]),
+    el('header', { class: 's2-section-header' }, [
+      el('h2', { class: 's2-section-title' }, `Ask about ${escapeHtml(spec?.title || 'this Spec')}`),
+      el(
+        'p',
+        { class: 's2-section-sub' },
+        'Answers are grounded in the screens, features, integrations, and build plan currently loaded.'
+      )
+    ]),
+    el('div', { class: 's2-ask-starters', 'data-testid': 'ask-ai-starters' }, starters),
+    el(
+      'form',
+      {
+        class: 's2-ask-form',
+        'data-action': 'submit-ask-ai',
+        'data-testid': 'ask-ai-form',
+        novalidate: true
+      },
+      [
+        el('label', { class: 's2-field' }, [
+          el('span', {}, 'Your question'),
+          el('textarea', {
+            name: 'question',
+            rows: '3',
+            placeholder: 'e.g. What should customers do on the first screen?',
+            'data-testid': 'ask-ai-input'
+          }, escapeHtml(opts.question || ''))
+        ]),
+        el('footer', { class: 's2-ask-form__footer' }, [
+          el(
+            'button',
+            {
+              type: 'submit',
+              class: 's2-btn s2-btn-primary',
+              'data-testid': 'ask-ai-send',
+              disabled: opts.busy ? true : undefined
+            },
+            opts.busy ? 'Thinking…' : 'Send'
+          )
+        ])
+      ]
+    ),
+    answer
+  ]);
+}
+
+/**
+ * Resolve a starter chip into a full question string.
+ * @param {string} starterId
+ */
+export function starterQuestionText(starterId) {
+  return ASK_AI_STARTERS.find((s) => s.id === starterId)?.label || '';
+}

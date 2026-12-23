@@ -12,7 +12,7 @@ test('filterRequirements supports status lifecycle and query', () => {
 
 test('renderRequirementsHtml includes acceptance checklist and jump links', () => {
   const html = renderRequirementsHtml(createDemoSpecV2().requirements, { selectedId: 'REQ-001' });
-  assert.match(html, /Living REQ catalog/);
+  assert.match(html, /What the product must deliver/);
   assert.match(html, /Acceptance criteria/);
   assert.match(html, /data-action="select-screen"/);
   assert.match(html, /data-action="select-api"/);

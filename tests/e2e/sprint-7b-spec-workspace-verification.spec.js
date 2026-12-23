@@ -99,19 +99,19 @@ for (const scheme of COLOR_SCHEMES) {
             '.s2-app',
             '.s2-tab',
             '.s2-btn',
-            '.s2-example-btn',
+            '[data-testid="example-switcher-picker-toggle"]',
             '.s2-brief-card',
             '.s2-brief-text',
             '[data-testid="top-open-workspace"]',
             '[data-testid="spec-not-found-banner"]'
           ]);
-          await expect(page.getByRole('tab', { name: 'GTM Add-On' })).toBeVisible();
-          const gtmTabBox = await page.getByRole('tab', { name: 'GTM Add-On' }).boundingBox();
+          await expect(page.getByRole('tab', { name: /Launch & Marketing/i })).toBeVisible();
+          const gtmTabBox = await page.getByRole('tab', { name: /Launch & Marketing/i }).boundingBox();
           expect(gtmTabBox).toBeTruthy();
           expect(gtmTabBox.x + gtmTabBox.width).toBeLessThanOrEqual(vp.width + 2);
         }
 
-        await page.getByRole('tab', { name: 'Architecture' }).click();
+        await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
         const entityCards = page.locator('.s2-entity-card');
         await expect(entityCards.first()).toBeVisible();
         const blankFields = await page.locator('.s2-entity-fields li code').evaluateAll((nodes) =>
@@ -149,23 +149,23 @@ for (const scheme of COLOR_SCHEMES) {
         });
         expect(labelCollisions, `edge label overlaps node: ${JSON.stringify(labelCollisions)}`).toEqual([]);
 
-        await page.getByRole('tab', { name: 'API' }).click();
+        await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
         await expect(page.getByTestId('api-expand-cue').first()).toBeVisible();
         const publicAuth = page.locator('.s2-api-card').filter({ hasText: '/public/lead-forms' });
         if (await publicAuth.count()) {
           await expect(publicAuth.first().getByTestId('api-auth')).toContainText(/Public \/ No Auth/i);
         }
 
-        await page.getByRole('tab', { name: 'Requirements' }).click();
+        await page.getByRole('tab', { name: /Overview & Goals/i }).click();
         await expect(page.getByTestId('req-priority').first()).toBeVisible();
 
-        await page.getByRole('tab', { name: 'Tasks' }).click();
+        await page.getByRole('tab', { name: /Build Plan/i }).click();
         await expect(page.getByTestId('task-estimate').first()).toBeVisible();
 
-        await page.getByRole('tab', { name: 'Wireframes' }).click();
+        await page.getByRole('tab', { name: /App Screens/i }).click();
         await expect(page.locator('.s2-wf-label-chip, .s2-wf-cta-block--labeled, .s2-wf-metric--labeled').first()).toBeVisible();
 
-        await page.getByRole('tab', { name: 'GTM Add-On' }).click();
+        await page.getByRole('tab', { name: /Launch & Marketing/i }).click();
         await expect(page.getByTestId('gtm-icp')).toBeVisible();
         await expect(page.getByTestId('gtm-icp')).toContainText(/Founder-led|Buyer persona|Firmographics/i);
       });
@@ -351,21 +351,21 @@ test.describe('Sprint 7B handoff + edge cases', () => {
       await expect(page.locator('[data-brief-key="nonGoals"]')).toContainText(item.nonGoal);
       await expect(page.locator('[data-brief-key="nonGoals"]')).not.toContainText(/^—$|\n—\n/);
 
-      await page.getByRole('tab', { name: 'Tasks' }).click();
+      await page.getByRole('tab', { name: /Build Plan/i }).click();
       const estimates = await page.getByTestId('task-estimate').allTextContents();
       expect(estimates.length).toBeGreaterThan(0);
       expect(estimates.every((t) => /\d/.test(t))).toBeTruthy();
 
-      await page.getByRole('tab', { name: 'Architecture' }).click();
+      await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
       const modelNames = await page.locator('.s2-entity-card h3').allTextContents();
       expect(modelNames.join(' ')).not.toMatch(/^Requirement\s*Task$/);
       expect(modelNames.length).toBeGreaterThanOrEqual(3);
 
-      await page.getByRole('tab', { name: 'API' }).click();
+      await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
       const apiCount = await page.locator('.s2-api-card').count();
       expect(apiCount).toBeGreaterThanOrEqual(6);
 
-      await page.getByRole('tab', { name: 'GTM Add-On' }).click();
+      await page.getByRole('tab', { name: /Launch & Marketing/i }).click();
       await expect(page.getByTestId('gtm-icp')).toBeVisible();
       await expect(page.getByTestId('gtm-icp')).toContainText(/Buyer persona|Firmographics/i);
     }

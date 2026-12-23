@@ -155,8 +155,10 @@ test('readBootOptions parses legacy demo and tab', () => {
   const opts = readBootOptions(new URLSearchParams('specId=abc&legacy=1&tab=api'));
   assert.equal(opts.specId, 'abc');
   assert.equal(opts.legacyDemo, true);
-  assert.equal(opts.tab, 'api');
+  assert.equal(opts.tab, 'system');
   assert.ok(TABS.some((t) => t.id === 'wireframes'));
+  assert.ok(TABS.some((t) => t.label === 'Overview & Goals'));
+  assert.ok(TABS.some((t) => t.label === 'Ask AI'));
 });
 
 test('brief and architecture renderers cover Spec 2.0 opening surfaces', () => {
@@ -225,5 +227,5 @@ test('createSpecV2App switches to wireframes when a screen is selected', async (
   assert.equal(app.getState().activeTab, 'wireframes');
   assert.equal(app.getState().activeScreenId, 'SCR-002');
   const main = root.querySelector('[data-role="main"]');
-  assert.match(main.innerHTML, /Wireframes|SCR-002|Pipeline/);
+  assert.match(main.innerHTML, /App Screens|SCR-002|Pipeline/);
 });

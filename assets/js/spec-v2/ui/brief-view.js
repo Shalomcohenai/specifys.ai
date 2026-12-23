@@ -53,7 +53,7 @@ export function renderBriefHtml(brief = {}) {
 
   return el('section', { class: 's2-brief', 'aria-label': 'Product Brief' }, [
     el('header', { class: 's2-brief-header' }, [
-      el('p', { class: 's2-kicker' }, 'Product Brief'),
+      el('p', { class: 's2-kicker' }, 'Overview & Goals'),
       el('h2', { class: 's2-section-title' }, 'What we are building')
     ]),
     el('div', { class: 's2-brief-grid' }, cardHtml)
