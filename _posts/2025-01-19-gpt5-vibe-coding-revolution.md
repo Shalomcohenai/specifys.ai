@@ -343,5 +343,5 @@ GPT-5 represents a revolutionary advancement in vibe coding, transforming how so
 The future of software development is being written today, and GPT-5 is the pen. As this technology continues to evolve, we can expect even more sophisticated capabilities that will further transform how we build, deploy, and maintain software applications.
 
 ---
-*This post was created as part of the Specifys.ai blog migration to provide comprehensive content for our readers.*
+*This post was created as part of the Specifys.AI blog migration to provide comprehensive content for our readers.*
 

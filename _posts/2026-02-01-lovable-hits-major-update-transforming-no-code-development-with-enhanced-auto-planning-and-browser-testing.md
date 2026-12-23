@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/02/01/lovable-hits-major-update-transforming-no-code-development-with-enhanced-auto-planning-and-browser-testing/
 source: automation
 ---

@@ -444,5 +444,5 @@ Vibe coding is revolutionizing game development by making it more accessible, fa
 The future of game development is increasingly AI-assisted, and developers who embrace these tools will be best positioned to create innovative, engaging, and successful games. As AI technology continues to evolve, we can expect even more sophisticated capabilities that will further transform the gaming industry.
 
 ---
-*This post was created as part of the Specifys.ai blog migration to provide comprehensive content for our readers.*
+*This post was created as part of the Specifys.AI blog migration to provide comprehensive content for our readers.*
 

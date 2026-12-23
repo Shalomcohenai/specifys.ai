@@ -1250,7 +1250,7 @@ class AcademyApp {
 
     updateMetaTags(title, description, keywords) {
         // Update title
-        document.title = `${title} - Specifys.ai`;
+        document.title = `${title} - Specifys.AI`;
 
         // Update or create meta description
         let metaDesc = document.querySelector('meta[name="description"]');
@@ -1448,12 +1448,12 @@ class AcademyApp {
             "url": this.absoluteGuideUrl(guide),
             "author": {
                 "@type": "Organization",
-                "name": "Specifys.ai",
+                "name": "Specifys.AI",
                 "url": "https://www.specifys-ai.com"
             },
             "publisher": {
                 "@type": "Organization",
-                "name": "Specifys.ai",
+                "name": "Specifys.AI",
                 "logo": {
                     "@type": "ImageObject",
                     "url": "https://www.specifys-ai.com/favicon.ico"

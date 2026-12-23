@@ -521,7 +521,7 @@ Built with @SpecifysAI`;
       }
 
       .share-prompt-banner-btn-primary {
-        background: linear-gradient(135deg, #FF6B35 0%, #FF8551 100%);
+        background: linear-gradient(135deg, #0F7A6C 0%, #14B8A6 100%);
         color: white;
       }
 
@@ -656,7 +656,7 @@ Built with @SpecifysAI`;
 
       .share-text-input:focus {
         outline: none;
-        border-color: #FF6B35;
+        border-color: #0F7A6C;
         background: #ffffff;
       }
 
@@ -706,15 +706,15 @@ Built with @SpecifysAI`;
 
       .share-platform-btn:hover {
         background: #f3f4f6;
-        border-color: #FF6B35;
-        color: #FF6B35;
+        border-color: #0F7A6C;
+        color: #0F7A6C;
         transform: translateY(-2px);
       }
 
       .share-close-btn {
         width: 100%;
         padding: 14px;
-        background: linear-gradient(135deg, #FF6B35 0%, #FF8551 100%);
+        background: linear-gradient(135deg, #0F7A6C 0%, #14B8A6 100%);
         border: none;
         border-radius: 10px;
         color: white;

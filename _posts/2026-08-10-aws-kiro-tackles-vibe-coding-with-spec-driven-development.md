@@ -12,7 +12,7 @@ tags:
   - spec-driven
   - vibe-coding
   - ai-coding
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/08/10/aws-kiro-tackles-vibe-coding-with-spec-driven-development/
 source: automation
 ---

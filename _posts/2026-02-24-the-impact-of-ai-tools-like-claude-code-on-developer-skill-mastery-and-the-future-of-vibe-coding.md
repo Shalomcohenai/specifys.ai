@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/02/24/the-impact-of-ai-tools-like-claude-code-on-developer-skill-mastery-and-the-future-of-vibe-coding/
 source: automation
 ---

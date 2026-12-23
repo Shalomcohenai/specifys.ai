@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/01/24/the-silent-shift-vibe-coding-is-moving-power-from-engineers-to-product-thinkers/
 source: automation
 ---

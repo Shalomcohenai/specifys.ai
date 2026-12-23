@@ -131,7 +131,7 @@ function buildCursorRulesFrontmatter({ description, globs, alwaysApply = false }
   const globList = normalizeGlobs(globs);
   const lines = [
     '---',
-    `description: ${yamlQuote(description || 'Specifys.ai workspace alignment rules')}`,
+    `description: ${yamlQuote(description || 'Specifys.AI workspace alignment rules')}`,
     'globs:'
   ];
   for (const g of globList) {
@@ -334,9 +334,9 @@ function applyTokenBudget(critical, secondary, tokenBudget) {
 function buildRulesBody({ task, linkedReqs, uniqueAc, architectureSummary, codingTool }) {
   const reqIds = linkedReqs.map((r) => r.id).join(', ') || 'linked REQ-###';
   const lines = [
-    `# Specifys.ai alignment — ${task.id}`,
+    `# Specifys.AI alignment — ${task.id}`,
     '',
-    'You are implementing a scoped Specifys.ai workspace task.',
+    'You are implementing a scoped Specifys.AI workspace task.',
     `Coding tool target: ${codingTool}.`,
     '',
     '## Hard rules',
@@ -510,7 +510,7 @@ async function compileAgentPrompt(input = {}) {
   try {
     const enhanced = await createStructuredJson({
       instructions: [
-        'You enhance Specifys.ai agent execution briefs.',
+        'You enhance Specifys.AI agent execution briefs.',
         'Keep ALL requirement IDs (REQ-###), task IDs (TASK-###), and acceptance criteria verbatim.',
         'Tighten wording for the target coding tool. Do not invent new scope.',
         'Return JSON with executionBrief and rulesBody strings only.'

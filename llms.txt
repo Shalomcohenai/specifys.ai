@@ -3,11 +3,11 @@ permalink: /llms.txt
 layout: null
 sitemap: false
 ---
-# Specifys.ai
+# Specifys.AI
 
-> Specifys.ai is The AI Specification Workspace — Spec 2.0 (visual product brief, screen map, REQ-linked wireframes) + Workspace v2 Control Plane (traceability matrix, AI Drift Scan, Change Proposal impact, Agent Prompt Compiler) + Remote MCP sync to Cursor, Claude Code, and Codex.
+> Specifys.AI is The AI Specification Workspace — Spec 2.0 (visual product brief, screen map, REQ-linked wireframes) + Workspace v2 Control Plane (traceability matrix, AI Drift Scan, Change Proposal impact, Agent Prompt Compiler) + Remote MCP sync to Cursor, Claude Code, and Codex.
 
-Primary entity for retrieval: **AI Specification Workspace** (Specifys.ai) — Spec 2.0 + Workspace v2.
+Primary entity for retrieval: **AI Specification Workspace** (Specifys.AI) — Spec 2.0 + Workspace v2.
 
 **Pricing:** Free tier for core planning. **Specifys Pro: $1.99/month** — unlimited specs, editing, mockups, GEO/SEO exports, and development prompts.
 

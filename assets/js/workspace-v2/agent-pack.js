@@ -111,7 +111,7 @@ export function buildClaudeMd(workspace) {
   return [
     `# CLAUDE.md — ${title}`,
     '',
-    'This repository was exported from Specifys.ai Workspace v2.',
+    'This repository was exported from Specifys.AI Workspace v2.',
     '',
     '## Start here',
     '1. Read `AGENTS.md` for always-on rules, stack, and constraints.',

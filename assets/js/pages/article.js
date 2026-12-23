@@ -113,7 +113,7 @@ class ArticlePage {
         }
 
         // Update page title
-        document.title = `${articleTitle} - Specifys.ai`;
+        document.title = `${articleTitle} - Specifys.AI`;
 
         // Update or create meta description
         let metaDesc = document.querySelector('meta[name="description"]');
@@ -152,7 +152,7 @@ class ArticlePage {
             'og:type': 'article',
             'og:url': articleUrl,
             'og:image': articleImage,
-            'og:site_name': 'Specifys.ai',
+            'og:site_name': 'Specifys.AI',
             'og:locale': 'en_US'
         };
 
@@ -165,7 +165,7 @@ class ArticlePage {
             }
         }
 
-        ogTags['article:author'] = 'Specifys.ai';
+        ogTags['article:author'] = 'Specifys.AI';
 
         // Update or create Open Graph tags
         Object.keys(ogTags).forEach(key => {
@@ -250,12 +250,12 @@ class ArticlePage {
             "url": articleUrl,
             "author": {
                 "@type": "Organization",
-                "name": "Specifys.ai",
+                "name": "Specifys.AI",
                 "url": "https://www.specifys-ai.com"
             },
             "publisher": {
                 "@type": "Organization",
-                "name": "Specifys.ai",
+                "name": "Specifys.AI",
                 "logo": {
                     "@type": "ImageObject",
                     "url": "https://www.specifys-ai.com/favicon.ico"

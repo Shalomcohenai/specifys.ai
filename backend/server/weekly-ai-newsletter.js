@@ -172,11 +172,11 @@ async function writeNewsletterCopy(client, items) {
       {
         role: 'system',
         content:
-          'You are Specifys.ai\'s weekly AI briefing editor. Write fluent, detailed, well-structured English newsletter copy. Never use em dashes or en dashes - only the short hyphen (-). Reply with ONLY valid JSON.'
+          'You are Specifys.AI\'s weekly AI briefing editor. Write fluent, detailed, well-structured English newsletter copy. Never use em dashes or en dashes - only the short hyphen (-). Reply with ONLY valid JSON.'
       },
       {
         role: 'user',
-        content: `Write Specifys.ai's weekly AI news newsletter.
+        content: `Write Specifys.AI's weekly AI news newsletter.
 
 Research / story inputs (may be empty - if empty, cover the most important widely known AI developments from the past week without inventing URLs):
 ${itemsJson}
@@ -193,7 +193,7 @@ Return JSON with keys:
     <div class="btn-container"><a href="${baseUrl}/" class="btn">Build your next app spec</a></div>
   • Optional second CTA:
     <div class="btn-container"><a href="${baseUrl}/pages/pricing.html" class="btn">Try Specifys Pro - $1.99/mo</a></div>
-  • Sign-off centered: Best regards, The Specifys.ai Team
+  • Sign-off centered: Best regards, The Specifys.AI Team
   • Do NOT include a Hello greeting (added by the template)
   • Do NOT include unsubscribe link
   • No <script>, iframes, or event handlers

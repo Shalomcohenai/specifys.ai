@@ -6,7 +6,7 @@
 /* Variables matching site design */
 :root {
   --primary: #0F7A6C;
-  --primary-hover: #e85a26;
+  --primary-hover: #0B5E53;
   --primary-light: rgba(15, 122, 108, 0.1);
   --text: #1a1a1a;
   --text-muted: #666;
@@ -2275,7 +2275,7 @@
 }
 
 .pipeline-canary-bar.is-orange {
-  background: #f97316;
+  background: #64748B;
   min-height: 48px;
 }
 

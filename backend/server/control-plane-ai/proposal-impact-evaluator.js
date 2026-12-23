@@ -452,7 +452,7 @@ async function evaluateProposalImpact(input = {}) {
   try {
     const parsed = await createStructuredJson({
       instructions: [
-        'You evaluate Specifys.ai workspace_propose_requirement_change proposals.',
+        'You evaluate Specifys.AI workspace_propose_requirement_change proposals.',
         'Compare the proposal to approved REQ-### requirements and TASK-### Dev Tasks.',
         'Return ONLY JSON with: summary, affectedTaskIds, riskLevel (low|medium|high),',
         'breakingChange (boolean), recommendation (approve|approve_with_changes|reject).',

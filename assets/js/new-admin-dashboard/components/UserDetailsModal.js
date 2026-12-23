@@ -234,7 +234,7 @@ export class UserDetailsModal {
         }
         
         .user-details-modal-header {
-          background: linear-gradient(135deg, #FF6B35 0%, #FF8551 100%);
+          background: linear-gradient(135deg, #0F7A6C 0%, #14B8A6 100%);
           padding: 28px 32px;
           display: flex;
           align-items: center;
@@ -299,7 +299,7 @@ export class UserDetailsModal {
         .user-details-loading i {
           font-size: 3.5rem;
           margin-bottom: 20px;
-          color: #FF6B35;
+          color: #0F7A6C;
         }
         
         .user-details-loading p {
@@ -351,7 +351,7 @@ export class UserDetailsModal {
         }
         
         .user-details-section-title i {
-          color: #FF6B35;
+          color: #0F7A6C;
           font-size: 1.1rem;
         }
         
@@ -385,7 +385,7 @@ export class UserDetailsModal {
         .user-details-value-large {
           font-size: 1.75rem;
           font-weight: 700;
-          color: #FF6B35;
+          color: #0F7A6C;
         }
         
         .user-details-value-monospace {
@@ -408,7 +408,7 @@ export class UserDetailsModal {
         }
         
         .plan-badge.plan-pro {
-          background: linear-gradient(135deg, #FF6B35 0%, #FF8551 100%);
+          background: linear-gradient(135deg, #0F7A6C 0%, #14B8A6 100%);
           color: white;
         }
         
@@ -452,7 +452,7 @@ export class UserDetailsModal {
         }
         
         .data-source-badge.v2 {
-          background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+          background: linear-gradient(135deg, #0F7A6C 0%, #0B5E53 100%);
           color: white;
         }
         
@@ -472,7 +472,7 @@ export class UserDetailsModal {
         }
         
         .subscription-status-renewing {
-          color: #FF6B35;
+          color: #0F7A6C;
           font-weight: 600;
         }
         
@@ -506,7 +506,7 @@ export class UserDetailsModal {
           padding: 12px 16px;
           background: #f9fafb;
           border-radius: 10px;
-          border-left: 3px solid #FF6B35;
+          border-left: 3px solid #0F7A6C;
           transition: all 0.2s ease;
         }
         
@@ -549,7 +549,7 @@ export class UserDetailsModal {
           background: #f9fafb;
           border-radius: 12px;
           padding: 20px;
-          border-left: 4px solid #FF6B35;
+          border-left: 4px solid #0F7A6C;
           transition: all 0.2s ease;
         }
         
@@ -569,7 +569,7 @@ export class UserDetailsModal {
         
         .session-number {
           font-weight: 700;
-          color: #FF6B35;
+          color: #0F7A6C;
           font-size: 1rem;
         }
         
@@ -600,7 +600,7 @@ export class UserDetailsModal {
         .session-pages i,
         .session-entry i,
         .session-exit i {
-          color: #FF6B35;
+          color: #0F7A6C;
         }
         
         /* Page Journey */
@@ -638,7 +638,7 @@ export class UserDetailsModal {
           padding: 14px 16px;
           background: #f9fafb;
           border-radius: 10px;
-          border-left: 3px solid #FF6B35;
+          border-left: 3px solid #0F7A6C;
           transition: all 0.2s ease;
         }
         
@@ -651,7 +651,7 @@ export class UserDetailsModal {
           width: 32px;
           height: 32px;
           border-radius: 50%;
-          background: linear-gradient(135deg, #FF6B35 0%, #FF8551 100%);
+          background: linear-gradient(135deg, #0F7A6C 0%, #14B8A6 100%);
           color: white;
           display: flex;
           align-items: center;
@@ -771,7 +771,7 @@ export class UserDetailsModal {
         
         /* Buttons */
         .refresh-subscription-btn {
-          background: linear-gradient(135deg, #FF6B35 0%, #FF8551 100%);
+          background: linear-gradient(135deg, #0F7A6C 0%, #14B8A6 100%);
           color: white;
           border: none;
           padding: 8px 16px;
@@ -797,7 +797,7 @@ export class UserDetailsModal {
         }
         
         .btn-modern {
-          background: linear-gradient(135deg, #FF6B35 0%, #FF8551 100%);
+          background: linear-gradient(135deg, #0F7A6C 0%, #14B8A6 100%);
           color: white;
           border: none;
           padding: 10px 20px;

@@ -113,7 +113,7 @@ export class UnsubscribeView {
             'Write a short creative brief in Hebrew or English (angle, audience, desired CTA). You get a conversion-focused marketing email in English in the same HTML layout—not tied to one product release. Copy into Resend or your ESP—nothing is sent from here.';
         } else if (kind === 'general') {
           introEl.textContent =
-            'Describe what the Specifys.ai team should say to users (Hebrew or English is fine). You get a respectful, professional email in English in the same layout—thanks, heads-up, support note, or similar—not a sales blast. Copy into Resend or your ESP—nothing is sent from here.';
+            'Describe what the Specifys.AI team should say to users (Hebrew or English is fine). You get a respectful, professional email in English in the same layout—thanks, heads-up, support note, or similar—not a sales blast. Copy into Resend or your ESP—nothing is sent from here.';
         } else {
           introEl.textContent =
             'Describe the update in English (a few bullet points are enough). You get a short subject line and full HTML in a compact dark layout suited for newsletters. Copy into Resend or your ESP—nothing is sent from here.';

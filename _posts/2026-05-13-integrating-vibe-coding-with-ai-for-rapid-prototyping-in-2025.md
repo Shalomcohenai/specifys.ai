@@ -9,7 +9,7 @@ tags:
   - Rapid Prototyping
   - 2025 Development
   - Developer Tools
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/05/13/integrating-vibe-coding-with-ai-for-rapid-prototyping-in-2025/
 source: automation
 ---

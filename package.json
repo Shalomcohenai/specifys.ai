@@ -36,9 +36,9 @@
     "app-planning",
     "vibe-coding"
   ],
-  "author": "Specifys.ai",
+  "author": "Specifys.AI",
   "license": "ISC",
-  "description": "Clean Specifys.ai website - ready for user system integration",
+  "description": "Clean Specifys.AI website - ready for user system integration",
   "dependencies": {
     "@vercel/functions": "^3.10.6",
     "dotenv": "^16.6.1",

@@ -1,5 +1,5 @@
 /**
- * Paywall Module - Specifys.ai
+ * Paywall Module - Specifys.AI
  * Handles entitlement checks and paywall display
  */
 

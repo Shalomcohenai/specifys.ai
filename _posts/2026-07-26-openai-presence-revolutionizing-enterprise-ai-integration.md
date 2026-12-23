@@ -12,7 +12,7 @@ tags:
   - introduces
   - vibe-coding
   - ai-coding
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/07/26/openai-presence-revolutionizing-enterprise-ai-integration/
 source: automation
 ---

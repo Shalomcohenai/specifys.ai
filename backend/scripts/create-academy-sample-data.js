@@ -41,7 +41,7 @@ async function createSampleData() {
       ],
       content: `
         <h2>Introduction</h2>
-        <p>When you're building apps with AI tools like Specifys.ai, it helps to understand the basic structure of how apps work. Even if you're not writing code yourself, knowing the difference between frontend and backend will help you communicate better with AI tools and understand what's happening behind the scenes.</p>
+        <p>When you're building apps with AI tools like Specifys.AI, it helps to understand the basic structure of how apps work. Even if you're not writing code yourself, knowing the difference between frontend and backend will help you communicate better with AI tools and understand what's happening behind the scenes.</p>
         
         <p>This guide is designed for "vibe coders" - people who want to build apps without diving deep into technical details. We'll explain everything in simple terms.</p>
         
@@ -56,7 +56,7 @@ async function createSampleData() {
           <li><strong>Client-Side Logic:</strong> Simple validations, animations, and immediate feedback</li>
         </ul>
         
-        <p>When you use Specifys.ai to generate a spec, the frontend is what you see in your browser - the forms, buttons, and the generated specification document.</p>
+        <p>When you use Specifys.AI to generate a spec, the frontend is what you see in your browser - the forms, buttons, and the generated specification document.</p>
         
         <h2>What is the Backend?</h2>
         <p>The backend is the "brain" of your app. Users never see it directly, but it's working behind the scenes to make everything function. It's like the engine of a car - you don't see it, but without it, nothing works.</p>
@@ -70,7 +70,7 @@ async function createSampleData() {
           <li><strong>Third-Party Integrations:</strong> Connecting to external services like payment processors, email services, etc.</li>
         </ul>
         
-        <p>In Specifys.ai, the backend is what processes your input, generates the specification using AI, stores your specs, and manages your account.</p>
+        <p>In Specifys.AI, the backend is what processes your input, generates the specification using AI, stores your specs, and manages your account.</p>
         
         <h2>How They Work Together</h2>
         <p>Here's a simple example of how frontend and backend work together:</p>
@@ -179,7 +179,7 @@ async function createSampleData() {
         </ul>
         
         <h2>How It Works: Step by Step</h2>
-        <p>Let's trace through a real example - when you view your specs in Specifys.ai:</p>
+        <p>Let's trace through a real example - when you view your specs in Specifys.AI:</p>
         
         <ol>
           <li><strong>User Action:</strong> You click "My Specs" in the frontend</li>
@@ -223,7 +223,7 @@ async function createSampleData() {
           <li><strong>Weather Apps:</strong> They call weather APIs to get current conditions</li>
           <li><strong>Social Media:</strong> When you scroll your feed, the app calls APIs to load new posts</li>
           <li><strong>Maps:</strong> Google Maps uses APIs to get location data and directions</li>
-          <li><strong>Specifys.ai:</strong> When you generate a spec, the frontend calls backend APIs that use AI services</li>
+          <li><strong>Specifys.AI:</strong> When you generate a spec, the frontend calls backend APIs that use AI services</li>
         </ul>
         
         <h2>API Authentication</h2>
@@ -234,7 +234,7 @@ async function createSampleData() {
           <li><strong>OAuth:</strong> A secure way to let users log in with their existing accounts (like "Sign in with Google")</li>
         </ul>
         
-        <p>In Specifys.ai, when you log in, you get a token that proves you're authenticated. Every API request includes this token so the backend knows it's really you.</p>
+        <p>In Specifys.AI, when you log in, you get a token that proves you're authenticated. Every API request includes this token so the backend knows it's really you.</p>
         
         <h2>Common API Patterns</h2>
         <p>Most APIs follow similar patterns:</p>

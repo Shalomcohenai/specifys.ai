@@ -28,6 +28,7 @@ import {
   startSignIn
 } from './auth-session.js';
 import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js';
+import { brandLockupHtml } from '../../brand/brand-lockup.js';
 import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
@@ -260,16 +261,20 @@ export function createSpecV2App(root, options = {}) {
       <div class="s2-app" data-testid="spec-v2-app">
         <header class="s2-topbar">
           <div class="s2-brand-block">
-            <p class="s2-product-name">Specifys.ai</p>
-            <h1 class="s2-page-title">Spec 2.0</h1>
-            <p class="s2-page-sub" data-role="spec-title">Loading…</p>
+            ${brandLockupHtml({ className: 's2-brand-lockup', testId: 'spec-v2-brand' })}
+            <span class="s2-brand-sep" aria-hidden="true">/</span>
+            <div class="s2-brand-context">
+              <h1 class="s2-page-title">Spec 2.0</h1>
+              <span class="s2-context-dot" aria-hidden="true">·</span>
+              <p class="s2-page-sub" data-role="spec-title">Loading…</p>
+              <span class="s2-meta-id" data-role="spec-id" data-testid="spec-id" hidden></span>
+            </div>
+            <span class="s2-demo-badge" data-role="source-pill" data-testid="spec-source" hidden>Demo</span>
           </div>
           <div class="s2-topbar-meta">
-            <span class="s2-pill" data-role="source-pill" data-testid="spec-source">source</span>
-            <span class="s2-pill s2-pill-muted" data-role="spec-id" data-testid="spec-id"></span>
             <div class="s2-auth-slot" data-role="auth-slot">${renderAuthControlsHtml(authUser)}</div>
             <button type="button" class="s2-btn s2-btn-ghost" data-action="open-new-spec" data-testid="new-spec-btn">New Spec 2.0</button>
-            <a class="s2-btn s2-btn-primary" data-action="open-control-plane" data-testid="top-open-workspace" href="${escapeHtml(workspaceHref())}">Open in Control Plane Workspace</a>
+            <a class="s2-btn s2-btn-primary" data-action="open-control-plane" data-testid="top-open-workspace" href="${escapeHtml(workspaceHref())}">Open in Workspace</a>
           </div>
         </header>
         <div data-role="fallback-slot">${fallbackBannerHtml()}</div>
@@ -363,10 +368,22 @@ export function createSpecV2App(root, options = {}) {
 
     if (title) title.textContent = spec?.title || 'Untitled Spec 2.0';
     if (sourcePill) {
-      sourcePill.textContent =
-        sourceLabel === 'api' ? 'Live API' : spec?.preview ? 'Interactive preview' : 'Demo mode';
+      const isLive = sourceLabel === 'api';
+      const isPreview = Boolean(spec?.preview);
+      if (isLive) {
+        sourcePill.hidden = true;
+        sourcePill.textContent = 'Live';
+      } else {
+        sourcePill.hidden = false;
+        sourcePill.textContent = isPreview ? 'Preview' : 'Demo';
+      }
     }
-    if (specIdEl) specIdEl.textContent = spec?.id || '';
+    if (specIdEl) {
+      const id = spec?.id || '';
+      specIdEl.textContent = id;
+      specIdEl.hidden = true;
+      if (title && id) title.setAttribute('title', id);
+    }
     if (topWorkspace) topWorkspace.setAttribute('href', workspaceHref());
     if (authSlot) setHtml(authSlot, renderAuthControlsHtml(authUser));
     if (fallbackSlot) setHtml(fallbackSlot, fallbackBannerHtml());

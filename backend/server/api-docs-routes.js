@@ -13,7 +13,7 @@ const router = express.Router();
 // Swagger UI options
 const swaggerUiOptions = {
   customCss: '.swagger-ui .topbar { display: none }',
-  customSiteTitle: 'Specifys.ai API Documentation',
+  customSiteTitle: 'Specifys.AI API Documentation',
   customfavIcon: '/favicon.ico',
   swaggerOptions: {
     persistAuthorization: true,
@@ -43,9 +43,9 @@ router.get('/swagger.yaml', (req, res) => {
 // API documentation info endpoint
 router.get('/info', (req, res) => {
   res.json({
-    title: 'Specifys.ai API Documentation',
+    title: 'Specifys.AI API Documentation',
     version: '2.0.0',
-    description: 'API documentation for Specifys.ai',
+    description: 'API documentation for Specifys.AI',
     endpoints: {
       swaggerUI: '/api-docs/swagger',
       openAPIJSON: '/api-docs/swagger.json',

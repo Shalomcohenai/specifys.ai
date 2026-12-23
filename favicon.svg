@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" preserveAspectRatio="xMidYMid meet">
-  <rect width="100" height="100" rx="22" ry="22" fill="#0F7A6C"/>
-  <text x="50" y="52" text-anchor="middle" dominant-baseline="central"
-        font-family="'Inter', 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
-        font-size="78" font-weight="900" letter-spacing="-3" fill="#FFFFFF">S</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <rect width="32" height="32" rx="8" fill="#0F7A6C"/>
+  <rect x="7" y="8" width="18" height="3.5" rx="1.5" fill="#FFFFFF"/>
+  <rect x="7" y="14.25" width="14" height="3.5" rx="1.5" fill="#ECFDF5"/>
+  <rect x="7" y="20.5" width="10" height="3.5" rx="1.5" fill="#D1FAE5"/>
 </svg>

@@ -344,5 +344,5 @@ Open-source vibe coding agents represent a powerful alternative to proprietary s
 The open-source vibe coding movement is reshaping the AI-assisted development landscape, providing developers with powerful, transparent, and customizable tools that put them in control of their AI-assisted development experience. As this ecosystem continues to grow and mature, we can expect even more innovative solutions that will further democratize AI-assisted development.
 
 ---
-*This post was created as part of the Specifys.ai blog migration to provide comprehensive content for our readers.*
+*This post was created as part of the Specifys.AI blog migration to provide comprehensive content for our readers.*
 

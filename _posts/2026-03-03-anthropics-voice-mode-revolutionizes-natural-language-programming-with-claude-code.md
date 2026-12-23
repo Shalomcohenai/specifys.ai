@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/03/03/anthropics-voice-mode-revolutionizes-natural-language-programming-with-claude-code/
 source: automation
 ---

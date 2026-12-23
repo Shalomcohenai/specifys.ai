@@ -16,7 +16,7 @@
   --admin-text: #1f2937;
   --admin-text-muted: #6b7280;
   --admin-accent: #0F7A6C;
-  --admin-accent-strong: #e85a26;
+  --admin-accent-strong: #0B5E53;
   --admin-critical: #dc3545;
   --admin-success: #18b47d;
   --admin-warning: #f39c3d;
@@ -2339,7 +2339,7 @@ button.admin-shell .action-btn.grid,
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
-  background: #f97316;
+  background: #0F7A6C;
   color: white;
   border: none;
   border-radius: 6px;
@@ -2348,7 +2348,7 @@ button.admin-shell .action-btn.grid,
 }
 
 .admin-shell .update-btn:hover {
-  background: #ea580c;
+  background: #0B5E53;
   transform: translateY(-1px);
 }
 

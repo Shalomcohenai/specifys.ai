@@ -742,9 +742,10 @@ pre code {
 }
 
 .header-inner {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
   gap: 1rem;
   height: 100%;
   width: 100%;
@@ -758,6 +759,7 @@ pre code {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  flex: 0 0 auto;
   min-width: 0;
   z-index: 1;
 }
@@ -766,7 +768,8 @@ pre code {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.15rem 1.1rem;
+  gap: 0.15rem 1rem;
+  flex: 1 1 auto;
   flex-wrap: nowrap;
   min-width: 0;
 }
@@ -796,13 +799,14 @@ pre code {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  padding: 0.45rem 0.95rem;
+  height: 36px;
+  padding: 0 0.95rem;
   border-radius: 8px;
   background: var(--primary-color, #0F7A6C);
   color: #FFFFFF;
   font-family: var(--font-ui, var(--font-primary));
   font-size: 0.8125rem;
-  font-weight: var(--font-weight-semibold, 600);
+  font-weight: 600;
   letter-spacing: 0.01em;
   text-decoration: none;
   white-space: nowrap;
@@ -810,7 +814,7 @@ pre code {
 }
 
 .header-nav-cta:hover {
-  background: var(--primary-hover, #0B6156);
+  background: var(--primary-hover, #0B5E53);
   color: #FFFFFF;
   text-decoration: none;
 }
@@ -877,12 +881,63 @@ pre code {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.5rem;
   justify-content: flex-end;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
   min-width: 0;
   z-index: 1;
 }
 
+/* ——— Brand lockup (shared header / footer) ——— */
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.brand-lockup:hover {
+  text-decoration: none;
+  color: inherit;
+}
+
+.brand-mark {
+  display: block;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+}
+
+.brand-wordmark {
+  font-family: var(--font-display, var(--font-primary));
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-color, #0F172A);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.brand-ai {
+  color: var(--primary-color, #0F7A6C);
+  font-weight: 700;
+}
+
+.brand-lockup--sm .brand-mark {
+  width: 24px;
+  height: 24px;
+}
+
+.brand-lockup--sm .brand-wordmark {
+  font-size: 0.95rem;
+}
+
+/* Legacy logo classes kept for tests / older fixtures */
 .logo a,
 .logo-text {
   font-family: var(--font-display, var(--font-primary));
@@ -892,19 +947,10 @@ pre code {
   text-decoration: none;
   letter-spacing: -0.02em;
   white-space: nowrap;
-  transition: color var(--transition-fast);
 }
 
 .logo-dot {
   color: var(--primary-color, #0F7A6C);
-}
-
-.logo a:hover {
-  color: var(--text-color, #0F172A);
-}
-
-.logo a:hover .logo-dot {
-  color: var(--primary-hover, #0B6156);
 }
 
 .auth-buttons {
@@ -917,17 +963,21 @@ pre code {
 }
 
 .auth-btn {
-  padding: 0.4rem 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 0.75rem;
   border: none;
-  border-radius: var(--border-radius-md, 0.5rem);
+  border-radius: 8px;
   text-decoration: none;
   font-size: 0.875rem;
-  font-weight: var(--font-weight-medium, 500);
+  font-weight: 500;
   transition: color var(--transition-fast), background var(--transition-fast);
   cursor: pointer;
   background: transparent;
   color: var(--text-secondary, #475569);
   font-family: var(--font-ui, var(--font-primary));
+  white-space: nowrap;
 }
 
 .auth-btn:hover {
@@ -940,21 +990,27 @@ pre code {
 }
 
 .auth-btn.primary:hover {
-  background: var(--primary-hover, #0B6156);
+  background: var(--primary-hover, #0B5E53);
   color: #FFFFFF;
 }
 
 .user-info {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.3rem 0.7rem;
+  gap: 0.45rem;
+  height: 36px;
+  max-width: 11rem;
+  padding: 0 0.65rem 0 0.35rem;
   background: var(--bg-secondary, #F8FAFC);
   border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: var(--border-radius-md, 0.5rem);
-  font-size: 0.875rem;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
   cursor: pointer;
   transition: background var(--transition-fast);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .user-info:hover {
@@ -963,37 +1019,47 @@ pre code {
 }
 
 .user-info span {
-  font-weight: var(--font-weight-medium, 500);
+  font-weight: 500;
   color: var(--text-color, #0F172A);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 7.5rem;
 }
 
 .user-avatar {
   width: 24px;
   height: 24px;
+  flex-shrink: 0;
   background: var(--primary-color, #0F7A6C);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 0.75rem;
-  font-weight: bold;
+  font-weight: 600;
   color: #FFFFFF;
 }
 
 .credits-display {
-  display: flex;
+  display: none;
   align-items: center;
   flex-shrink: 0;
+}
+
+.credits-display:not(.hidden):not([hidden]) {
+  display: flex;
 }
 
 .credits-container {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 10px;
+  height: 36px;
+  padding: 0 10px;
   background: var(--primary-color, #0F7A6C);
   color: #FFFFFF;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -1001,11 +1067,12 @@ pre code {
   min-width: 50px;
   text-align: center;
   letter-spacing: 0.02em;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-ui, var(--font-primary));
+  white-space: nowrap;
 }
 
 .credits-container:hover {
-  background: var(--primary-hover, #0B6156);
+  background: var(--primary-hover, #0B5E53);
 }
 
 .credits-container i {
@@ -1017,8 +1084,8 @@ pre code {
   color: #FFFFFF;
 }
 
-/* Mobile / tablet drawer */
-@media (max-width: 900px) {
+/* Mobile / tablet drawer — below desktop SaaS breakpoint */
+@media (max-width: 1023px) {
   .header-nav {
     display: none;
   }
@@ -1026,7 +1093,6 @@ pre code {
     display: inline-flex;
   }
   .header-inner {
-    grid-template-columns: 1fr auto;
     gap: 0.5rem;
     padding: 0 0.75rem;
   }
@@ -1039,6 +1105,7 @@ pre code {
     left: 0;
     right: 0;
     width: 100%;
+    flex: none;
     gap: 0;
     margin: 0;
     padding: 8px;
@@ -1055,18 +1122,16 @@ pre code {
     font-size: 1rem;
     opacity: 1;
   }
-  .logo a,
-  .logo-text {
-    font-size: 1.05rem;
+  .brand-wordmark {
+    font-size: 0.95rem;
   }
   .header-nav-cta {
-    padding: 0.4rem 0.75rem;
+    padding: 0 0.75rem;
     font-size: 0.75rem;
   }
   .auth-btn {
-    padding: 8px 10px;
+    padding: 0 10px;
     font-size: 0.875rem;
-    min-height: 40px;
   }
 }
 @media (max-width: 480px) {
@@ -1076,18 +1141,16 @@ pre code {
   }
   .header-left {
     gap: 0.4rem;
-    min-width: 0;
   }
   .header-right {
     gap: 0.3rem;
-    min-width: 0;
   }
-  .logo {
-    min-width: 0;
+  .brand-wordmark {
+    font-size: 0.875rem;
   }
-  .logo a,
-  .logo-text {
-    font-size: 0.9rem;
+  .brand-mark {
+    width: 24px;
+    height: 24px;
   }
   .auth-label-full {
     display: none;
@@ -1096,30 +1159,24 @@ pre code {
     display: inline;
   }
   .auth-btn {
-    padding: 6px 8px;
+    padding: 0 8px;
     font-size: 0.8rem;
-    min-height: 36px;
   }
   .header-nav-cta {
-    padding: 0.3rem 0.5rem;
-    font-size: 0.65rem;
+    padding: 0 0.5rem;
+    font-size: 0.7rem;
   }
-  /* Keep right cluster from colliding with brand on narrow phones */
-  .credits-display:not(.hidden) {
+  .credits-display:not(.hidden):not([hidden]) {
     display: none;
   }
-  .credits-container {
-    padding: 4px 8px;
-    font-size: 10px;
+  .user-info span {
+    display: none;
   }
-  .header-menu-toggle {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+  .user-info {
+    padding: 0 0.25rem;
+    max-width: none;
   }
 }
-/* Ensure main content clears fixed header */
 .main-content {
   padding-top: var(--header-height, 64px);
 }
@@ -1131,6 +1188,12 @@ footer.site-footer {
   flex-shrink: 0;
   background: var(--bg-primary);
   box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.08);
+}
+
+.footer-brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.25rem;
 }
 
 .footer-nav {

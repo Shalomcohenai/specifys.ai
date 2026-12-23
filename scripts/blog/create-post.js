@@ -33,7 +33,7 @@ function formatDate(date) {
 }
 
 async function createNewPost() {
-  console.log('\n🚀 Specifys.ai Blog Post Creator\n');
+  console.log('\n🚀 Specifys.AI Blog Post Creator\n');
   console.log('This will create a new Jekyll blog post in the _posts directory.\n');
 
   try {
@@ -106,7 +106,7 @@ Wrap up your post with key takeaways and a call to action.
 
 ---
 
-*This post was created using the Specifys.ai blog post creator.*
+*This post was created using the Specifys.AI blog post creator.*
 `;
 
     // Ensure _posts directory exists

@@ -3,27 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#0F7A6C">
+    <link rel="mask-icon" href="/favicon.svg" color="#0F7A6C">
     <title>Login to Specifys.AI | Access Your Dashboard</title>
     <meta name="description" content="Secure login or sign up to create and manage your app specs with AI.">
     <meta name="keywords" content="AI development tools, app specification generator, no-code platform, AI-powered planning, vibe coding, AI app builder, specification generator, market research tool, app planning tool, development tools, AI tools">
-    <meta name="author" content="Specifys.ai">
-    <meta name="robots" content="noindex, follow">
+    <meta name="author" content="Specifys.AI">
+    <meta name="robots" content="index, follow">
     
     <!-- Content Security Policy - Removed to fix Google Analytics/Ads issues -->
     
     <!-- Canonical URL -->
     
-    <link rel="canonical" href="https://specifys-ai.com/pages/auth.html">
+    <link rel="canonical" href="https://www.specifys-ai.com/pages/auth.html">
     
     
     <!-- Open Graph -->
-    <meta property="og:site_name" content="Specifys.ai">
+    <meta property="og:site_name" content="Specifys.AI">
     <meta property="og:title" content="Login to Specifys.AI | Access Your Dashboard">
     <meta property="og:description" content="Secure login or sign up to create and manage your app specs with AI.">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://specifys-ai.com/pages/auth.html">
-    <meta property="og:image" content="https://specifys-ai.com/assets/images/og-image.png">
+    <meta property="og:url" content="https://www.specifys-ai.com/pages/auth.html">
+    <meta property="og:image" content="https://www.specifys-ai.com/assets/images/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:locale" content="en_US">
@@ -35,7 +36,7 @@
     <meta name="twitter:creator" content="@specifysai">
     <meta name="twitter:title" content="Login to Specifys.AI | Access Your Dashboard">
     <meta name="twitter:description" content="Secure login or sign up to create and manage your app specs with AI.">
-    <meta name="twitter:image" content="https://specifys-ai.com/assets/images/og-image.png">
+    <meta name="twitter:image" content="https://www.specifys-ai.com/assets/images/og-image.png">
     
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -80,15 +81,30 @@
     
     <!-- Removed heavy libraries: Mermaid, Marked, Highlight.js, jsPDF (not needed on auth page) -->
     
-    <!-- Google Analytics - Deferred for better performance -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-RWBT69JCM7"></script>
+    <!-- Google Analytics
+         The stub queues every gtag() call, including config and later conversion events.
+         gtag.js itself loads on the first pointer, key, or touch, or after 5s of idle,
+         then drains dataLayer. Page views and conversions are not dropped; they wait in the queue. -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      window.gtag = gtag;
       gtag('js', new Date());
-      gtag('config', 'G-RWBT69JCM7', {
-        'send_page_view': true
+      gtag('config', 'G-RWBT69JCM7', { 'send_page_view': true });
+      gtag('config', 'G-4YR9LK63MR');
+      function loadGtag() {
+        if (window.__gtagLoaded) return;
+        window.__gtagLoaded = true;
+        var script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-RWBT69JCM7';
+        document.head.appendChild(script);
+      }
+      ['pointerdown', 'keydown', 'touchstart'].forEach(function (type) {
+        window.addEventListener(type, loadGtag, { once: true, passive: true });
       });
+      if (window.requestIdleCallback) requestIdleCallback(loadGtag, { timeout: 5000 });
+      else setTimeout(loadGtag, 5000);
     </script>
     <!-- Analytics Events functions are available via includes/analytics-events.html -->
 <!-- Structured Data (JSON-LD) for SEO -->
@@ -98,9 +114,9 @@
   "@graph": [
     {
       "@type": "Organization",
-      "name": "Specifys.ai",
-      "url": "https://specifys-ai.com",
-      "logo": "https://specifys-ai.com/favicon.ico",
+      "name": "Specifys.AI",
+      "url": "https://www.specifys-ai.com",
+      "logo": "https://www.specifys-ai.com/favicon.ico",
       "description": "AI-powered app planning and specification generation platform",
       "sameAs": [
         "https://www.linkedin.com/company/specifys-ai/"
@@ -113,18 +129,18 @@
     },
     {
       "@type": "WebSite",
-      "name": "Specifys.ai",
-      "url": "https://specifys-ai.com",
+      "name": "Specifys.AI",
+      "url": "https://www.specifys-ai.com",
       "description": "Plan your app smarter with AI-driven insights and tools",
       "potentialAction": {
         "@type": "SearchAction",
-        "target": "https://specifys-ai.com/pages/ToolPicker.html?q={search_term_string}",
+        "target": "https://www.specifys-ai.com/pages/ToolPicker.html?q={search_term_string}",
         "query-input": "required name=search_term_string"
       }
     },
     {
       "@type": "SoftwareApplication",
-      "name": "Specifys.ai",
+      "name": "Specifys.AI",
       "applicationCategory": "DevelopmentApplication",
       "operatingSystem": "Web",
       "offers": {
@@ -164,7 +180,7 @@
             <div class="compact-login-container">
                 <!-- Logo - Inside Container -->
                 <div class="auth-logo">
-                    <a href="../index.html">Specifys.ai</a>
+                    <a href="../index.html">Specifys.AI</a>
                 </div>
                 <div class="compact-login-header">
                     <h1>Continue with Specifys</h1>
@@ -172,15 +188,16 @@
                 </div>
 
                 <div class="auth-tabs" role="tablist" aria-label="Authentication tabs">
-                    <button class="auth-tab active" data-tab="login" role="tab" aria-selected="true" aria-controls="login-form" id="login-tab">Login</button>
-                    <button class="auth-tab" data-tab="register" role="tab" aria-selected="false" aria-controls="register-form" id="register-tab">Register</button>
+                    <button class="auth-tab active" data-tab="login" role="tab" aria-selected="true" aria-controls="login-panel" id="login-tab">Login</button>
+                    <button class="auth-tab" data-tab="register" role="tab" aria-selected="false" aria-controls="register-panel" id="register-tab">Register</button>
                 </div>
 
                 <div id="error-message" class="error-message hidden" role="alert" aria-live="assertive" aria-atomic="true"></div>
                 <div id="success-message" class="success-message hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
                 <!-- Login Form -->
-                <form id="login-form" class="auth-form active" role="tabpanel" aria-labelledby="login-tab">
+                <div id="login-panel" role="tabpanel" aria-labelledby="login-tab">
+                <form id="login-form" class="auth-form active">
                     <div class="compact-form-group">
                         <label for="login-email">Email</label>
                         <input type="email" id="login-email" required autocomplete="email" aria-required="true" aria-describedby="login-email-error login-email-help">
@@ -193,13 +210,15 @@
                         <span id="login-password-error" class="visually-hidden" role="alert"></span>
                         <span id="login-password-help" class="visually-hidden">Enter your password</span>
                     </div>
-                    <button type="submit" class="compact-btn compact-btn-primary" id="login-btn" aria-label="Sign in to your account">
+                    <button type="submit" class="compact-btn compact-btn-primary" id="login-btn">
                         <span id="login-btn-text">Sign In</span>
                     </button>
                 </form>
+                </div>
 
                 <!-- Register Form -->
-                <form id="register-form" class="auth-form" role="tabpanel" aria-labelledby="register-tab">
+                <div id="register-panel" role="tabpanel" aria-labelledby="register-tab" hidden>
+                <form id="register-form" class="auth-form">
                     <div class="compact-form-group">
                         <label for="register-email">Email</label>
                         <input type="email" id="register-email" required autocomplete="email" aria-required="true" aria-describedby="register-email-error register-email-help">
@@ -222,7 +241,7 @@
                     <!-- Newsletter Subscription Checkbox -->
                     <div class="checkbox-group">
                         <label class="checkbox-label">
-                            <input type="checkbox" id="newsletter-subscription" checked aria-label="Subscribe to newsletter for updates about new AI tools">
+                            <input type="checkbox" id="newsletter-subscription">
                             <span class="checkmark" aria-hidden="true"></span>
                             Send me updates about new AI tools
                         </label>
@@ -231,24 +250,25 @@
                     <!-- Privacy Policy Checkbox -->
                     <div class="checkbox-group" id="privacy-policy-group">
                         <label class="checkbox-label">
-                            <input type="checkbox" id="privacy-policy-agreement" required checked aria-describedby="privacy-policy-error">
+                            <input type="checkbox" id="privacy-policy-agreement" required aria-describedby="privacy-policy-error">
                             <span class="checkmark" aria-hidden="true"></span>
-                            I have read and agree to the <a href="#" class="privacy-link" id="privacy-policy-link" aria-label="Read privacy policy"> privacy policy</a>
+                            I have read and agree to the <a href="/pages/privacy.html" class="privacy-link" id="privacy-policy-link" target="_blank" rel="noopener noreferrer" aria-label="Read privacy policy">privacy policy</a>
                         </label>
                     </div>
                     <div id="privacy-policy-error" class="checkbox-error" role="alert" aria-live="assertive"></div>
                     
-                    <button type="submit" class="compact-btn compact-btn-primary" id="register-btn" aria-label="Create a new account">
+                    <button type="submit" class="compact-btn compact-btn-primary" id="register-btn">
                         <span id="register-btn-text">Sign Up</span>
                     </button>
                 </form>
+                </div>
 
                 <div class="compact-divider">
                     <span>or</span>
                 </div>
 
-                <button class="compact-btn compact-btn-google" id="google-login-btn" type="button" aria-label="Continue with Google authentication">
-                    <span aria-hidden="true">G</span> Continue with Google
+                <button class="compact-btn compact-btn-google" id="google-login-btn" type="button">
+                    Continue with Google
                 </button>
 
             </div>
@@ -382,10 +402,46 @@
         }
 
         function redirectAfterAuth(message, preferProfile) {
-            showSuccess(message || 'Success! Taking you to your workspace...');
+            const text = message || 'Success! Taking you to your workspace...';
+            showSuccess(text);
+            const successMsg = document.getElementById('success-message');
+            if (successMsg) {
+                successMsg.textContent = text;
+                successMsg.classList.remove('hidden');
+                // switchTab() writes an inline display:none. Clear it so the
+                // status region is actually on screen before we leave.
+                successMsg.style.display = 'block';
+            }
             setTimeout(() => {
                 window.location.href = getPostAuthRedirect({ preferProfile: !!preferProfile });
             }, 1200);
+        }
+
+        // While signup is creating the account and calling /api/users/initialize,
+        // the global onAuthStateChanged listener must not navigate away.
+        let suppressAuthRedirect = false;
+        const SIGNUP_INIT_TIMEOUT_MS = 8000;
+
+        function awaitWithTimeout(promise, ms) {
+            return new Promise((resolve) => {
+                let done = false;
+                const timer = setTimeout(() => {
+                    if (done) return;
+                    done = true;
+                    resolve(null);
+                }, ms);
+                Promise.resolve(promise).then((value) => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    resolve(value);
+                }, () => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    resolve(null);
+                });
+            });
         }
 
         /**
@@ -530,6 +586,15 @@
                 if (isNewUser !== null) {
                     requestBody.isNewUser = isNewUser;
                 }
+                try {
+                    const anonId = (window.analyticsTracker && typeof window.analyticsTracker.getAnonId === 'function')
+                        ? window.analyticsTracker.getAnonId()
+                        : (localStorage.getItem('specifys_analytics_anon_id') || null);
+                    if (anonId) {
+                        requestBody.anonId = anonId;
+                        requestBody.anon_id = anonId;
+                    }
+                } catch (_) { /* ignore */ }
                 
                 const response = await fetch(initUrl, {
                     method: 'POST',
@@ -554,6 +619,15 @@
 
                 const result = await response.json();
                 console.log('[Auth] createUserDocument: success', result?.created ? 'created' : 'existing');
+                try {
+                    const isSignup = isNewUser === true || result?.created === true;
+                    if (isSignup && user?.uid && window.analyticsTracker && typeof window.analyticsTracker.trackSignupCompleted === 'function') {
+                        window.analyticsTracker.trackSignupCompleted(user.uid, {
+                            method: requestBody.method || 'email',
+                            stitched: true
+                        });
+                    }
+                } catch (_) { /* ignore analytics */ }
                 return result;
             } catch (error) {
                 console.log('[Auth] createUserDocument: error', error?.message, 'retryCount=', retryCount);
@@ -593,25 +667,29 @@
             // Update forms
             document.querySelectorAll('.auth-form').forEach(form => {
                 form.classList.remove('active');
-                form.setAttribute('aria-hidden', 'true');
+            });
+            document.querySelectorAll('[role="tabpanel"]').forEach(panel => {
+                panel.hidden = true;
             });
             const activeForm = document.getElementById(`${tab}-form`);
             if (activeForm) {
                 activeForm.classList.add('active');
-                activeForm.setAttribute('aria-hidden', 'false');
+                const panel = document.getElementById(`${tab}-panel`);
+                if (panel) panel.hidden = false;
             }
             
             // Clear messages
             hideMessages();
-            
-            // Ensure privacy policy checkbox is checked when switching to register tab
-            if (tab === 'register') {
-                const privacyCheckbox = document.getElementById('privacy-policy-agreement');
-                if (privacyCheckbox && !privacyCheckbox.checked) {
-                    privacyCheckbox.checked = true;
-                    hidePrivacyPolicyError();
-                }
+
+            if (tab === 'signup') {
+                try {
+                    if (window.analyticsTracker && typeof window.analyticsTracker.trackSignupStarted === 'function') {
+                        window.analyticsTracker.trackSignupStarted('email');
+                    }
+                } catch (_) { /* ignore analytics */ }
             }
+            
+            // Privacy agreement stays unchecked until the person checks it.
         }
         
         // Setup tab event listeners
@@ -624,16 +702,19 @@
                         switchTab(tab);
                     }
                 });
+                btn.addEventListener('keydown', function(event) {
+                    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+                    event.preventDefault();
+                    const tabs = Array.from(tabButtons);
+                    const index = tabs.indexOf(this);
+                    const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
+                    tabs[next].focus();
+                    const tab = tabs[next].getAttribute('data-tab');
+                    if (tab) switchTab(tab);
+                });
             });
             
-            // Setup privacy policy link
-            const privacyLink = document.getElementById('privacy-policy-link');
-            if (privacyLink) {
-                privacyLink.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    openPrivacyModal();
-                });
-            }
+            // The privacy link opens /pages/privacy.html. Do not intercept the click.
             
             // Setup privacy modal close button
             const privacyModalClose = document.getElementById('privacy-modal-close');
@@ -768,11 +849,17 @@
 
         // Auth functions
         async function registerWithEmail(email, password) {
+            suppressAuthRedirect = true;
             try {
                 const userCredential = await createUserWithEmailAndPassword(auth, email, password);
 
-                // createUserWithEmailAndPassword always creates a new user, so this is always a new user
-                const initResult = await createUserDocument(userCredential.user, true);
+                // createUserWithEmailAndPassword always creates a new user, so this is always a new user.
+                // Wait for initialize (bounded) so the request is not aborted by the redirect,
+                // then the caller shows success before leaving the page.
+                const initResult = await awaitWithTimeout(
+                    createUserDocument(userCredential.user, true),
+                    SIGNUP_INIT_TIMEOUT_MS
+                );
 
                 // Persist welcome-credit signal for the next page using the server-reported count
                 // (falls back to 1 when initResult is null, e.g. on 404/network).
@@ -780,6 +867,7 @@
 
                 return userCredential.user;
             } catch (error) {
+                suppressAuthRedirect = false;
                 throw new Error(getAuthErrorMessage(error.code));
             }
         }
@@ -911,6 +999,12 @@
             }
 
             hidePrivacyPolicyError();
+
+            try {
+                if (window.analyticsTracker && typeof window.analyticsTracker.trackSignupStarted === 'function') {
+                    window.analyticsTracker.trackSignupStarted('email');
+                }
+            } catch (_) { /* ignore analytics */ }
             
             const btn = document.getElementById('register-btn');
             const btnText = document.getElementById('register-btn-text');
@@ -953,6 +1047,7 @@
             console.log('[Auth] loginWithGoogle: called, origin=', window.location.origin, 'calling signInWithPopup at', Date.now());
             checkBrowserCompatibility();
             googlePopupInProgress = true;
+            suppressAuthRedirect = true;
 
             const popupPromise = signInWithPopup(auth, googleProvider);
 
@@ -962,8 +1057,18 @@
                     console.log('[Auth] signInWithPopup: resolved', result?.user?.uid);
                     const additionalUserInfo = getAdditionalUserInfo(result);
                     const isNewUser = additionalUserInfo?.isNewUser === true;
+                    if (isNewUser) {
+                        try {
+                            if (window.analyticsTracker && typeof window.analyticsTracker.trackSignupStarted === 'function') {
+                                window.analyticsTracker.trackSignupStarted('google');
+                            }
+                        } catch (_) { /* ignore analytics */ }
+                    }
                     console.log('[Auth] signInWithPopup: createUserDocument start');
-                    const createResult = await createUserDocument(result.user, isNewUser);
+                    const createResult = await awaitWithTimeout(
+                        createUserDocument(result.user, isNewUser),
+                        SIGNUP_INIT_TIMEOUT_MS
+                    );
                     console.log('[Auth] signInWithPopup: createUserDocument done, redirecting in 1.5s');
                     if (isNewUser || (createResult && createResult.isNewUser)) {
                         persistWelcomeCreditSignal(createResult);
@@ -974,6 +1079,7 @@
                 })
                 .catch((error) => {
                     googlePopupInProgress = false;
+                    suppressAuthRedirect = false;
                     const currentUser = auth.currentUser;
                     console.error('[Auth] signInWithPopup: rejected', error?.code, error?.message, error);
                     console.log('[Auth] signInWithPopup: on reject auth.currentUser=', currentUser ? { uid: currentUser.uid, email: currentUser.email } : null, '(if set, sign-in may have succeeded but postMessage failed)');
@@ -1053,7 +1159,7 @@
             } else {
                 // User is not logged in
                 authButtons.innerHTML = `
-                    <button class="auth-btn" onclick="showLoginModal()">Log in/Sign up</button>
+                    <button class="auth-btn" onclick="showLoginModal()"><span class="auth-label-full">Log in/Sign up</span><span class="auth-label-short">Log in</span></button>
                     <button class="auth-btn primary" onclick="showRegisterModal()">Register</button>
                 `;
             }
@@ -1085,28 +1191,15 @@
 
         // Redirect if already logged in (skip when popup in progress to avoid "Sign-in cancelled" race)
         onAuthStateChanged(auth, (user) => {
-            console.log('[Auth] onAuthStateChanged(2): user=', user ? { uid: user.uid, email: user.email } : null, 'googlePopupInProgress=', googlePopupInProgress, 'willRedirect=', !!(user && !googlePopupInProgress));
-            if (user && !googlePopupInProgress) {
+            console.log('[Auth] onAuthStateChanged(2): user=', user ? { uid: user.uid, email: user.email } : null, 'googlePopupInProgress=', googlePopupInProgress, 'suppressAuthRedirect=', suppressAuthRedirect, 'willRedirect=', !!(user && !googlePopupInProgress && !suppressAuthRedirect));
+            if (user && !googlePopupInProgress && !suppressAuthRedirect) {
                 console.log('[Auth] onAuthStateChanged(2): redirecting to index');
                 window.location.href = getPostAuthRedirect();
             }
         });
 
-        // Ensure privacy policy checkbox is checked on page load
-        function ensurePrivacyCheckboxChecked() {
-            const privacyCheckbox = document.getElementById('privacy-policy-agreement');
-            if (privacyCheckbox && !privacyCheckbox.checked) {
-                privacyCheckbox.checked = true;
-                hidePrivacyPolicyError();
-            }
-        }
-        
-        // Run on DOM ready
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', ensurePrivacyCheckboxChecked);
-        } else {
-            ensurePrivacyCheckboxChecked();
-        }
+        // Privacy agreement is required and starts unchecked. Signup still
+        // refuses to submit until the person checks it.
     </script>
 
 
@@ -1122,7 +1215,7 @@
             const authButtons = document.getElementById('auth-buttons');
             if (authButtons && !authButtons.innerHTML.trim()) {
                 authButtons.innerHTML = `
-                    <button class="auth-btn login-btn">Log in/Sign up</button>
+                    <button class="auth-btn login-btn"><span class="auth-label-full">Log in/Sign up</span><span class="auth-label-short">Log in</span></button>
                 `;
                 
                 const loginBtn = authButtons.querySelector('.login-btn');

@@ -91,11 +91,11 @@ function buildHtml({ userName, userId, campaignId }) {
         <a href="${startUrl}" class="btn">Try Living Brief free</a>
       </div>
       <p class="content-text" style="text-align:center;">
-        Want unlimited specs? <a href="${proUrl}" style="color:#FF6B35;font-weight:600;text-decoration:none;">Go Pro for $1.99/mo</a>
+        Want unlimited specs? <a href="${proUrl}" style="color:#0F7A6C;font-weight:600;text-decoration:none;">Go Pro for $1.99/mo</a>
       </p>
       <p class="content-text" style="text-align:center;">
         Happy building,<br>
-        <strong>The Specifys.ai Team</strong>
+        <strong>The Specifys.AI Team</strong>
       </p>
   `;
 

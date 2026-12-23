@@ -53,7 +53,7 @@
 
   async function renderPost(post) {
     // Update page title
-    document.title = `${post.title} - Specifys.ai Blog`;
+    document.title = `${post.title} - Specifys.AI Blog`;
     
     // Update meta description
     const metaDesc = document.querySelector('meta[name="description"]');

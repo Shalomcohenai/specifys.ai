@@ -400,5 +400,5 @@ Security in vibe coding presents unique challenges that require a comprehensive,
 The future of secure vibe coding depends on our ability to balance development velocity with security requirements, leveraging both human expertise and AI capabilities to create secure, reliable software systems. As the field continues to evolve, maintaining a security-first mindset will be crucial for the long-term success and adoption of vibe coding technologies.
 
 ---
-*This post was created as part of the Specifys.ai blog migration to provide comprehensive content for our readers.*
+*This post was created as part of the Specifys.AI blog migration to provide comprehensive content for our readers.*
 

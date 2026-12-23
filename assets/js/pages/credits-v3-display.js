@@ -1,6 +1,7 @@
 /**
- * Credits V3 Display Module - Specifys.ai
- * Handles updating the credits display in the header using the new unified system
+ * Credits V3 Display Module - Specifys.AI
+ * Handles updating the credits display in the header using the new unified system.
+ * Guests never see a duplicate Pricing button in the header (nav already has Pricing).
  */
 
 (function() {
@@ -50,14 +51,29 @@
     return { creditsDisplay, creditsText };
   }
 
+  function hideCreditsDisplay() {
+    const elements = getCreditsElements();
+    if (!elements) return;
+    const { creditsDisplay } = elements;
+    creditsDisplay.classList.add('hidden');
+    creditsDisplay.setAttribute('hidden', '');
+    creditsDisplay.style.display = 'none';
+  }
+
   function applyCreditsState(state) {
     const elements = getCreditsElements();
     if (!elements) return;
 
     const { creditsDisplay, creditsText } = elements;
-    
-    // Remove hidden class to show the element
+
+    // Never surface a guest "Pricing" CTA in the header — nav already links Pricing.
+    if (!state || state.hide || state.variant === 'guest') {
+      hideCreditsDisplay();
+      return;
+    }
+
     creditsDisplay.classList.remove('hidden');
+    creditsDisplay.removeAttribute('hidden');
     creditsDisplay.style.display = 'flex';
     creditsText.textContent = state.text || '';
     creditsText.title = state.title || '';
@@ -81,12 +97,6 @@
     text: 'Loading credits…',
     title: 'Retrieving latest credits',
     variant: 'loading'
-  };
-
-  const GUEST_PRICING_STATE = {
-    text: 'Pricing',
-    title: 'View pricing plans',
-    variant: 'credits'
   };
 
   let isUpdating = false;
@@ -186,7 +196,7 @@
       // If we're mid-welcome-grant the absence of auth is almost certainly transient
       // (Firebase compat still hydrating from IndexedDB). Don't trash the optimistic UI.
       if (!applyOptimisticWelcomeCreditsIfNeeded()) {
-        applyCreditsState(GUEST_PRICING_STATE);
+        hideCreditsDisplay();
       }
       return;
     }
@@ -194,7 +204,7 @@
     const user = auth.currentUser;
     if (!user) {
       if (!applyOptimisticWelcomeCreditsIfNeeded()) {
-        applyCreditsState(GUEST_PRICING_STATE);
+        hideCreditsDisplay();
       }
       return;
     }
@@ -429,7 +439,7 @@
       position: fixed;
       top: 80px;
       right: 20px;
-      background: #F59E0B;
+      background: #0F7A6C;
       color: white;
       padding: 12px 20px;
       border-radius: 8px;
@@ -503,13 +513,13 @@
               updateCreditsDisplay();
             }
           } else if (getOptimisticWelcomeCount() <= 0) {
-            applyCreditsState(GUEST_PRICING_STATE);
+            hideCreditsDisplay();
           }
         });
       }
-      // Show Pricing for guests while auth loads — only if we're not in the welcome flow.
+      // Guests: keep credits widget hidden (nav already has Pricing).
       if (getOptimisticWelcomeCount() <= 0) {
-        applyCreditsState(GUEST_PRICING_STATE);
+        hideCreditsDisplay();
       }
       return;
     }
@@ -541,10 +551,9 @@
     // the new-user handling inside this callback for when auth eventually hydrates.
     auth.onAuthStateChanged((user) => {
       if (!user) {
-        // Don't overwrite an optimistic Credits: N with "Pricing" — that would happen
-        // briefly during initial hydration if we trusted the first (null) fire.
+        // Don't overwrite an optimistic Credits: N during auth hydration.
         if (getOptimisticWelcomeCount() <= 0) {
-          applyCreditsState(GUEST_PRICING_STATE);
+          hideCreditsDisplay();
         }
         return;
       }
@@ -579,7 +588,7 @@
     if (currentUser) {
       updateCreditsDisplay();
     } else {
-      applyCreditsState(GUEST_PRICING_STATE);
+      hideCreditsDisplay();
     }
   }
 

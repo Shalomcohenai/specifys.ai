@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2025/11/24/inside-the-ai-pair-programming-room-when-cursor-claude-and-gpt-work-together/
 source: automation
 ---

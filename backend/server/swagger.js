@@ -10,11 +10,11 @@ const options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'Specifys.ai API',
+      title: 'Specifys.AI API',
       version: '2.0.0',
-      description: 'API documentation for Specifys.ai - AI-powered app planning platform',
+      description: 'API documentation for Specifys.AI - AI-powered app planning platform',
       contact: {
-        name: 'Specifys.ai Support',
+        name: 'Specifys.AI Support',
         email: 'support@specifys-ai.com',
       },
       license: {

@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/01/24/security-in-the-age-of-vibe-coding-who-holds-the-reins/
 source: automation
 ---

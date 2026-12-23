@@ -286,5 +286,5 @@ As the industry continues to evolve, we can expect to see continued innovation i
 The Windsurf acquisitions mark the beginning of a new chapter in the development of AI-powered tools, one that will be characterized by increased corporate involvement, accelerated innovation, and fundamental changes in how software is developed and deployed.
 
 ---
-*This post was created as part of the Specifys.ai blog migration to provide comprehensive content for our readers.*
+*This post was created as part of the Specifys.AI blog migration to provide comprehensive content for our readers.*
 

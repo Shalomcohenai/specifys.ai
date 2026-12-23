@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2025/11/24/how-google-antigravity-is-revolutionizing-agent-first-ides/
 source: automation
 ---

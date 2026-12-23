@@ -8,7 +8,7 @@ tags:
   - AI development
   - LLMs
   - software future
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/02/10/the-high-stakes-duel-openai-and-anthropics-battle-with-gpt-53-codex-and-opus-46/
 source: automation
 ---

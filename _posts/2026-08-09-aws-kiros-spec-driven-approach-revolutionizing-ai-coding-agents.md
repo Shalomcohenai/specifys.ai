@@ -9,7 +9,7 @@ tags:
   - spec-driven development
   - software development
   - developer tools
-author: "Specifys.ai Team"
+author: "Specifys.AI Team"
 canonical_url: https://www.specifys-ai.com/2026/08/09/aws-kiros-spec-driven-approach-revolutionizing-ai-coding-agents/
 source: automation
 ---

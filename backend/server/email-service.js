@@ -236,13 +236,13 @@ class EmailService {
       const result = await this._send({
         from: this.fromEmail,
         to: userEmail,
-        subject: 'Welcome to Specifys.ai - You\'ve Received 1 Free Credit!',
+        subject: 'Welcome to Specifys.AI - You\'ve Received 1 Free Credit!',
         html: html
       });
 
       // Record email sent for analytics
       if (result.id) {
-        emailTracking.recordEmailSent(userId, userEmail, 'Welcome to Specifys.ai - You\'ve Received 1 Free Credit!', 'welcome', 'user_registered', { messageId: result.id, creditsCount }).catch(err => {
+        emailTracking.recordEmailSent(userId, userEmail, 'Welcome to Specifys.AI - You\'ve Received 1 Free Credit!', 'welcome', 'user_registered', { messageId: result.id, creditsCount }).catch(err => {
           logger.warn({ error: err.message }, '[EmailService] Failed to record welcome email sent');
         });
       }
@@ -501,7 +501,7 @@ class EmailService {
 
     try {
       const html = emailTemplates.getBaseTemplate(
-        'New Feedback from Specifys.ai',
+        'New Feedback from Specifys.AI',
         `
           <p class="content-text"><strong>User Email:</strong> ${escapeHtml(safeEmail)}</p>
           <p class="content-text"><strong>Type:</strong> ${escapeHtml(safeType)}</p>
@@ -515,7 +515,7 @@ class EmailService {
       const result = await this._send({
         from: this.fromEmail,
         to: recipient,
-        subject: 'New Feedback from Specifys.ai',
+        subject: 'New Feedback from Specifys.AI',
         html
       });
 
@@ -560,13 +560,13 @@ class EmailService {
       const result = await this._send({
         from: this.fromEmail,
         to: userEmail,
-        subject: 'We Miss You at Specifys.ai',
+        subject: 'We Miss You at Specifys.AI',
         html: html
       });
 
       // Record email sent for analytics
       if (result.id) {
-        emailTracking.recordEmailSent(userId, userEmail, 'We Miss You at Specifys.ai', 'inactive-user', 'inactive_user_30_days', { messageId: result.id }).catch(err => {
+        emailTracking.recordEmailSent(userId, userEmail, 'We Miss You at Specifys.AI', 'inactive-user', 'inactive_user_30_days', { messageId: result.id }).catch(err => {
           logger.warn({ error: err.message }, '[EmailService] Failed to record inactive user email sent');
         });
       }
@@ -962,13 +962,13 @@ class EmailService {
       );
 
       const testHtml = emailTemplates.getBaseTemplate(
-        'Test Email from Specifys.ai',
+        'Test Email from Specifys.AI',
         `
           <p class="content-text">
             Hello,
           </p>
           <p class="content-text">
-            This is a test email from Specifys.ai email system. If you received this email, it means the Resend integration is working correctly.
+            This is a test email from Specifys.AI email system. If you received this email, it means the Resend integration is working correctly.
           </p>
           <div class="content-title">Email System Status</div>
           <p class="content-text">
@@ -977,14 +977,14 @@ class EmailService {
             <strong>Sent At:</strong> ${new Date().toLocaleString()}
           </p>
           <div class="btn-container">
-            <a href="${trackedHomeUrl}" class="btn">Visit Specifys.ai</a>
+            <a href="${trackedHomeUrl}" class="btn">Visit Specifys.AI</a>
           </div>
           <p class="content-text">
             This is an automated test message. No action is required.
           </p>
           <p class="content-text">
             Best regards,<br>
-            <strong>The Specifys.ai Team</strong>
+            <strong>The Specifys.AI Team</strong>
           </p>
         `
       );
@@ -992,7 +992,7 @@ class EmailService {
       const result = await this._send({
         from: this.fromEmail,
         to: toEmail,
-        subject: 'Test Email - Specifys.ai Email System',
+        subject: 'Test Email - Specifys.AI Email System',
         html: testHtml
       });
 
@@ -1000,7 +1000,7 @@ class EmailService {
         emailTracking.recordEmailSent(
           null,
           toEmail,
-          'Test Email - Specifys.ai Email System',
+          'Test Email - Specifys.AI Email System',
           'test',
           'email_system_verify',
           { messageId: result.id }
@@ -1078,13 +1078,13 @@ class EmailService {
       }
       
       const html = emailTemplates.getBaseTemplate(
-        'Weekly Error Summary - Specifys.ai',
+        'Weekly Error Summary - Specifys.AI',
         `
           <p class="content-text">
             Hello,
           </p>
           <p class="content-text">
-            This is your weekly error summary report from Specifys.ai.
+            This is your weekly error summary report from Specifys.AI.
           </p>
           <div class="content-title">Summary Period</div>
           <p class="content-text">
@@ -1102,7 +1102,7 @@ class EmailService {
           </p>
           <p class="content-text">
             Best regards,<br>
-            <strong>The Specifys.ai Error Monitoring System</strong>
+            <strong>The Specifys.AI Error Monitoring System</strong>
           </p>
         `
       );
@@ -1189,7 +1189,7 @@ class EmailService {
       }
       
       const html = emailTemplates.getBaseTemplate(
-        `Daily Report - ${date} - Specifys.ai`,
+        `Daily Report - ${date} - Specifys.AI`,
         `
           <p class="content-text">
             Hello,
@@ -1270,7 +1270,7 @@ class EmailService {
           </p>
           <p class="content-text">
             Best regards,<br>
-            <strong>The Specifys.ai Monitoring System</strong>
+            <strong>The Specifys.AI Monitoring System</strong>
           </p>
         `
       );
@@ -1278,7 +1278,7 @@ class EmailService {
       const result = await this._send({
         from: this.fromEmail,
         to: adminEmail,
-        subject: `Daily Report - ${date} - Specifys.ai`,
+        subject: `Daily Report - ${date} - Specifys.AI`,
         html: html
       });
 
@@ -1374,7 +1374,7 @@ class EmailService {
       }
       
       const html = emailTemplates.getBaseTemplate(
-        `Weekly Report - ${weekStart} to ${weekEnd} - Specifys.ai`,
+        `Weekly Report - ${weekStart} to ${weekEnd} - Specifys.AI`,
         `
           <p class="content-text">
             Hello,
@@ -1455,7 +1455,7 @@ class EmailService {
           </p>
           <p class="content-text">
             Best regards,<br>
-            <strong>The Specifys.ai Monitoring System</strong>
+            <strong>The Specifys.AI Monitoring System</strong>
           </p>
         `
       );
@@ -1463,7 +1463,7 @@ class EmailService {
       const result = await this._send({
         from: this.fromEmail,
         to: adminEmail,
-        subject: `Weekly Report - ${weekStart} to ${weekEnd} - Specifys.ai`,
+        subject: `Weekly Report - ${weekStart} to ${weekEnd} - Specifys.AI`,
         html: html
       });
 

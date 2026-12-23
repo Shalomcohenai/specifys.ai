@@ -83,7 +83,7 @@ export function buildCursorRulesMdc(workspace) {
 
   return [
     '---',
-    `description: Specifys.ai living spec rules for ${title}`,
+    `description: Specifys.AI living spec rules for ${title}`,
     'globs:',
     'alwaysApply: true',
     '---',
