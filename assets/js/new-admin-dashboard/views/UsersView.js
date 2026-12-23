@@ -300,7 +300,7 @@ export class UsersView {
           </td>
           <td>
             <div class="user-info">
-              <div class="user-name clickable" data-user-id="${user.id}" style="cursor: pointer; color: var(--admin-accent); text-decoration: underline;">${this.escapeHtml(user.displayName)}</div>
+              <div class="user-name clickable" data-user-id="${user.id}" style="cursor: pointer; color: var(--admin-accent); text-decoration: none;">${this.escapeHtml(user.displayName)}</div>
               <div class="user-email">${this.escapeHtml(user.email)}</div>
             </div>
           </td>

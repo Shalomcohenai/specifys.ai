@@ -32,6 +32,7 @@ test('wireframe components expose clickable REQ chips and inspector', () => {
   assert.match(html, /Acceptance criteria/);
   assert.match(html, /s2-wf-visual/);
   assert.match(html, /wireframe-screen-switcher|SCR-001/);
+  assert.match(html, /REQ-linked wireframe/);
   assert.doesNotMatch(html, /<script>/);
 });
 

@@ -247,7 +247,7 @@ export function renderWireframeHtml(screen, state = 'default', inspectorRequirem
   return el('section', { class: 's2-wireframes', 'data-screen-id': screen.id }, [
     el('header', { class: 's2-wf-header' }, [
       el('div', {}, [
-        el('p', { class: 's2-kicker' }, 'Wireframes'),
+        el('p', { class: 's2-kicker' }, 'REQ-linked wireframe'),
         el('h2', { class: 's2-section-title' }, escapeHtml(`${screen.id} · ${screen.name}`)),
         el('p', { class: 's2-section-sub' }, escapeHtml(screen.description || ''))
       ]),

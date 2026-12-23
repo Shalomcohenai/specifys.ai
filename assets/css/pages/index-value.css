@@ -422,7 +422,7 @@
 }
 
 .deliverable-sample a:hover {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .deliverable-sample a:focus-visible {
@@ -650,7 +650,7 @@
 }
 
 .example-specs-footer a:hover {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 @media (max-width: 390px) {
@@ -690,7 +690,7 @@
 }
 
 .mcp-bridge-text a:hover {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 /* ----- Quiet SEO intro ----- */

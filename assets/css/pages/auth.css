@@ -536,7 +536,7 @@ body.page-default > footer {
 
 .privacy-link {
   color: var(--primary-color, #0F7A6C);
-  text-decoration: underline;
+  text-decoration: none;
   font-weight: var(--font-weight-semibold, 600);
   transition: color var(--transition-normal, 0.3s ease);
 }
@@ -708,7 +708,7 @@ body.page-default > footer {
 
 .modal-body a:hover {
   color: var(--primary-hover, #0B6156);
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 /* ============================================

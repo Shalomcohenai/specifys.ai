@@ -38,8 +38,38 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await page.getByRole('tab', { name: 'Wireframes' }).click();
     await expect(page.getByTestId('regenerate-wireframe')).toBeVisible();
     await expect(page.getByTestId('wireframe-screen-switcher')).toBeVisible();
+    await expect(page.locator('.s2-kicker').filter({ hasText: 'REQ-linked wireframe' })).toBeVisible();
     await expect(page.locator('.s2-wf-inspector')).toContainText(/REQ-/);
     await expect(page.locator('.s2-wf-visual').first()).toBeVisible();
+
+    const switcher = page.getByTestId('wireframe-screen-switcher');
+    const switcherStyle = await switcher.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { display: s.display, gap: s.gap || s.columnGap };
+    });
+    expect(switcherStyle.display).toBe('flex');
+    expect(Number.parseFloat(switcherStyle.gap)).toBeGreaterThanOrEqual(10);
+
+    const scrButtons = switcher.locator('.s2-screen-switch');
+    const scrCount = await scrButtons.count();
+    expect(scrCount).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < Math.min(scrCount, 5); i += 1) {
+      const pad = await scrButtons.nth(i).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return {
+          paddingInline: Number.parseFloat(s.paddingLeft) + Number.parseFloat(s.paddingRight),
+          whiteSpace: s.whiteSpace
+        };
+      });
+      expect(pad.paddingInline).toBeGreaterThanOrEqual(20);
+      expect(pad.whiteSpace).toBe('nowrap');
+    }
+    if (scrCount >= 2) {
+      const boxes = await Promise.all([0, 1].map(async (i) => scrButtons.nth(i).boundingBox()));
+      expect(boxes[0]).toBeTruthy();
+      expect(boxes[1]).toBeTruthy();
+      expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width + 4);
+    }
 
     for (const state of ['default', 'loading', 'empty', 'error']) {
       await page.locator(`[data-action="wireframe-state"][data-state="${state}"]`).click();

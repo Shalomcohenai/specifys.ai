@@ -85,7 +85,7 @@ test.describe('Homepage App Development Control Plane', () => {
             fullPage: false
           });
           if (viewport.width === 1440 && mode === 'signed-out') {
-            await page.waitForTimeout(3200);
+            await page.waitForSelector('[data-bd-tasks] .hv-bd-task');
             await page.screenshot({
               path: path.join(ARTIFACTS, 'home-breakdown-in-motion-1440.png'),
               fullPage: false
@@ -98,6 +98,13 @@ test.describe('Homepage App Development Control Plane', () => {
             await page.screenshot({
               path: path.join(ARTIFACTS, 'home-full-page-1440.png'),
               fullPage: true
+            });
+          }
+          if (viewport.width === 390 && mode === 'signed-out') {
+            await page.waitForSelector('[data-bd-tasks] .hv-bd-task');
+            await page.screenshot({
+              path: path.join(ARTIFACTS, 'home-breakdown-mobile-390.png'),
+              fullPage: false
             });
           }
         }
@@ -127,13 +134,25 @@ test.describe('Homepage App Development Control Plane', () => {
         await expect(plane.locator('code').filter({ hasText: 'REQ-001 → REQ-012' })).toBeVisible();
         await expect(plane.locator('code').filter({ hasText: 'SCR-001 → SCR-008' })).toBeVisible();
         await expect(plane.locator('code').filter({ hasText: 'TASK-001 → TASK-021' })).toBeVisible();
-        await expect(plane.locator('[data-bd-node="ide"]')).toContainText('Synced to your AI Agents');
+        await expect(plane.locator('[data-bd-node="ide"]')).toContainText('Synced to AI Agents');
         await expect(plane.locator('.hv-cp__ide').filter({ hasText: 'Cursor' })).toBeVisible();
         await expect(plane.locator('.hv-cp__ide').filter({ hasText: 'Claude Code' })).toBeVisible();
         await expect(plane.locator('.hv-cp__ide').filter({ hasText: 'Codex' })).toBeVisible();
-        await expect(plane.locator('.hv-cp__drift-chip')).toHaveText('Drift detected');
+        await expect(plane.locator('[data-bd-detail]')).toBeVisible();
+        await expect(plane.locator('[data-bd-tasks] .hv-bd-task')).toHaveCount(3);
+        await expect(plane.locator('[data-bd-highlights] li')).toHaveCount(3);
+        await expect(plane.locator('[data-bd-tasks]')).toContainText('REQ-001');
+        await expect(plane.locator('[data-bd-highlights]')).toContainText('Every requirement gets a stable REQ ID');
+        await expect(plane.locator('.hv-bd-pulse')).toHaveCount(0);
         await expect(plane.locator('[data-bd-phase]')).toHaveCount(4);
-        await expect(plane.locator('[data-bd-toggle]')).toBeVisible();
+        await expect(plane.locator('[data-bd-toggle]')).toHaveCount(0);
+        await expect(plane.getByRole('button', { name: 'Pause' })).toHaveCount(0);
+
+        await plane.locator('[data-bd-sub="2"]').click();
+        await expect(plane.locator('[data-bd-tasks]')).toContainText('SCR-001');
+        await expect(plane.locator('[data-bd-tasks]')).toContainText('Onboarding');
+        await expect(plane.locator('[data-bd-highlights]')).toContainText('Every screen maps');
+        await expect(plane.locator('[data-bd-sub="2"]')).toHaveClass(/is-active/);
 
         const h1Align = await h1.evaluate((el) => getComputedStyle(el).textAlign);
         expect(h1Align).toBe('center');

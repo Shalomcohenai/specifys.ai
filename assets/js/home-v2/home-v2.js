@@ -4,17 +4,82 @@
 
 import { mountInteractiveDemo } from './interactive-demo.js';
 
-const PHASE_MS = Object.freeze({
-  1: 2500,
-  2: 5000,
-  3: 3000,
-  4: 2500
+const STAGE_MS = 6000;
+const STAGE_COUNT = 4;
+
+const STAGE_DETAILS = Object.freeze({
+  1: Object.freeze({
+    coverage: 86,
+    tasks: Object.freeze([
+      Object.freeze({ id: 'REQ-001', title: 'Define offline habit logging rules', status: 'Approved' }),
+      Object.freeze({ id: 'REQ-002', title: 'Map streak recovery edge cases', status: 'Approved' }),
+      Object.freeze({ id: 'REQ-003', title: 'Set sync conflict acceptance criteria', status: 'Active' })
+    ]),
+    highlights: Object.freeze([
+      'Every requirement gets a stable REQ ID',
+      'Edge cases caught before coding starts',
+      'Acceptance criteria compiled directly for AI agents'
+    ])
+  }),
+  2: Object.freeze({
+    coverage: 88,
+    tasks: Object.freeze([
+      Object.freeze({ id: 'SCR-001', title: 'Onboarding & permissions wireframe', status: 'Linked to REQ-001' }),
+      Object.freeze({ id: 'SCR-002', title: 'Today habit checklist view', status: 'Linked to REQ-003' }),
+      Object.freeze({ id: 'SCR-003', title: 'Conflict resolution modal', status: 'Linked to REQ-003' })
+    ]),
+    highlights: Object.freeze([
+      'Every screen maps to one or more REQ IDs',
+      'Wireframes stay clickable and agent-readable',
+      'UI flows validated before any implementation'
+    ])
+  }),
+  3: Object.freeze({
+    coverage: 91,
+    tasks: Object.freeze([
+      Object.freeze({ id: 'DB-001', title: 'Local SQLite habit log schema', status: 'Ready' }),
+      Object.freeze({ id: 'API-002', title: 'Idempotent sync queue endpoint', status: 'Ready' }),
+      Object.freeze({ id: 'AUTH-003', title: 'Device token refresh flow', status: 'Verified' })
+    ]),
+    highlights: Object.freeze([
+      'Schema and endpoints named before coding',
+      'Offline conflict rules pinned in the plan',
+      'Auth and sync contracts stay agent-visible'
+    ])
+  }),
+  4: Object.freeze({
+    coverage: 94,
+    tasks: Object.freeze([
+      Object.freeze({ id: 'TASK-003', title: 'Implement local-first sync queue', status: 'In progress' }),
+      Object.freeze({ id: 'TASK-005', title: 'Wire SCR-002 conflict banner', status: 'Queued' }),
+      Object.freeze({ id: 'DRIFT-002', title: 'Change Proposal #2: update REQ-003', status: 'Needs review' })
+    ]),
+    highlights: Object.freeze([
+      'Every task traces REQ → SCR → TASK',
+      'Coverage meter shows what is still missing',
+      'Drift opens a Change Proposal instead of silent drift'
+    ])
+  })
 });
-const CYCLE_MS = PHASE_MS[1] + PHASE_MS[2] + PHASE_MS[3] + PHASE_MS[4];
-const PROMPT_FULL = 'TASK-003 -> Implementing SCR-002 against REQ-003';
 
 function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function statusTone(status) {
+  const key = String(status || '').toLowerCase();
+  if (key.includes('progress') || key.includes('active') || key.includes('review')) return 'info';
+  if (key.includes('queued') || key.includes('linked')) return 'muted';
+  return 'ok';
 }
 
 function clearTimers(controller) {
@@ -26,110 +91,90 @@ function clearTimers(controller) {
   }
 }
 
-function setPhase(root, phase) {
-  root.dataset.phase = String(phase);
+function renderStageDetail(root, stage) {
+  const detail = STAGE_DETAILS[stage] || STAGE_DETAILS[1];
+  const tasksEl = root.querySelector('[data-bd-tasks]');
+  const highlightsEl = root.querySelector('[data-bd-highlights]');
+  const panel = root.querySelector('[data-bd-detail]');
+
+  if (tasksEl) {
+    tasksEl.innerHTML = detail.tasks
+      .map(
+        (task) => `<li class="hv-bd-task">
+          <code class="hv-bd-task__id">${escapeHtml(task.id)}</code>
+          <span class="hv-bd-task__title">${escapeHtml(task.title)}</span>
+          <span class="hv-bd-task__status hv-bd-task__status--${statusTone(task.status)}">${escapeHtml(task.status)}</span>
+        </li>`
+      )
+      .join('');
+  }
+
+  if (highlightsEl) {
+    highlightsEl.innerHTML = detail.highlights
+      .map((item) => `<li>${escapeHtml(item)}</li>`)
+      .join('');
+  }
+
+  if (panel) {
+    panel.classList.remove('is-updating');
+    // Force reflow so the enter animation retriggers when stage changes.
+    void panel.offsetWidth;
+    panel.classList.add('is-updating');
+  }
+}
+
+function setStage(root, stage) {
+  const next = Math.min(STAGE_COUNT, Math.max(1, Number(stage) || 1));
+  root.dataset.stage = String(next);
+  root.dataset.phase = String(next);
+
   root.querySelectorAll('[data-bd-phase]').forEach((dot) => {
-    const active = Number(dot.dataset.bdPhase) === phase;
+    const active = Number(dot.dataset.bdPhase) === next;
     dot.classList.toggle('is-active', active);
     dot.setAttribute('aria-selected', active ? 'true' : 'false');
   });
 
-  const subs = [...root.querySelectorAll('[data-bd-sub]')];
-  subs.forEach((sub) => sub.classList.remove('is-lit'));
+  root.querySelectorAll('[data-bd-sub]').forEach((sub) => {
+    const active = Number(sub.dataset.bdSub) === next;
+    sub.classList.toggle('is-active', active);
+    sub.classList.toggle('is-lit', true);
+    sub.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
 
   const coverageValue = root.querySelector('[data-bd-coverage-value]');
   const coverageBar = root.querySelector('[data-bd-coverage-bar]');
-  const prompt = root.querySelector('[data-bd-prompt]');
-  const promptWrap = root.querySelector('.hv-bd-ide__prompt');
-  const chip = root.querySelector('[data-drift-chip]');
-  const linkCodes = root.querySelectorAll('[data-bd-link]');
+  const detail = STAGE_DETAILS[next] || STAGE_DETAILS[1];
+  if (coverageValue) coverageValue.textContent = `${detail.coverage}%`;
+  if (coverageBar) coverageBar.style.width = `${detail.coverage}%`;
 
-  linkCodes.forEach((el) => el.classList.remove('is-pulse'));
-  chip?.classList.remove('is-pulse');
-  promptWrap?.classList.remove('is-typing');
-
-  if (phase >= 2) {
-    const litCount = phase === 2 ? Math.min(4, Math.max(1, Number(root.dataset.subProgress || 4))) : 4;
-    subs.forEach((sub, index) => {
-      if (index < litCount) sub.classList.add('is-lit');
-    });
-  }
-
-  if (phase >= 3) {
-    if (coverageValue) coverageValue.textContent = '94%';
-    if (coverageBar) coverageBar.style.width = '94%';
-    if (prompt) prompt.textContent = PROMPT_FULL;
-    promptWrap?.classList.add('is-typing');
-  } else {
-    if (coverageValue) coverageValue.textContent = '86%';
-    if (coverageBar) coverageBar.style.width = '86%';
-    if (prompt) prompt.textContent = PROMPT_FULL;
-  }
-
-  if (phase >= 4) {
-    promptWrap?.classList.remove('is-typing');
-    linkCodes.forEach((el) => el.classList.add('is-pulse'));
-    chip?.classList.add('is-pulse');
-  }
+  renderStageDetail(root, next);
 }
 
-function runPhaseTwoReveal(root, controller) {
-  const subs = [...root.querySelectorAll('[data-bd-sub]')];
-  const step = PHASE_MS[2] / 4;
-  subs.forEach((sub, index) => {
-    const id = window.setTimeout(() => {
-      root.dataset.subProgress = String(index + 1);
-      subs.forEach((node, i) => node.classList.toggle('is-lit', i <= index));
-      if (index === 3) {
-        const coverageValue = root.querySelector('[data-bd-coverage-value]');
-        const coverageBar = root.querySelector('[data-bd-coverage-bar]');
-        if (coverageValue) coverageValue.textContent = '94%';
-        if (coverageBar) coverageBar.style.width = '94%';
-      }
-    }, index * step);
-    controller.timers.push(id);
-  });
-}
-
-function scheduleCycle(root, controller, startPhase = 1) {
+function scheduleCycle(root, controller, startStage = 1) {
   clearTimers(controller);
   if (!controller.playing) return;
 
-  let elapsed = 0;
-  for (let p = 1; p < startPhase; p += 1) elapsed += PHASE_MS[p];
+  setStage(root, startStage);
 
-  const applyAt = (phase, delay) => {
-    const id = window.setTimeout(() => {
-      if (!controller.playing) return;
-      root.dataset.subProgress = phase === 2 ? '0' : '4';
-      setPhase(root, phase);
-      if (phase === 2) runPhaseTwoReveal(root, controller);
-    }, delay);
-    controller.timers.push(id);
-  };
-
-  for (let phase = startPhase; phase <= 4; phase += 1) {
-    let delay = 0;
-    for (let p = startPhase; p < phase; p += 1) delay += PHASE_MS[p];
-    applyAt(phase, delay);
-  }
-
-  const remaining = CYCLE_MS - elapsed;
-  const loopId = window.setTimeout(() => {
+  let stage = startStage;
+  controller.intervalId = window.setInterval(() => {
     if (!controller.playing) return;
-    scheduleCycle(root, controller, 1);
-  }, remaining);
-  controller.timers.push(loopId);
+    stage = stage >= STAGE_COUNT ? 1 : stage + 1;
+    setStage(root, stage);
+  }, STAGE_MS);
 }
 
 function showReduced(root) {
   root.classList.add('is-reduced');
   root.classList.remove('is-animating');
-  root.dataset.subProgress = '4';
-  setPhase(root, 4);
-  const toggle = root.querySelector('[data-bd-toggle]');
-  if (toggle) {
-    toggle.hidden = true;
+  setStage(root, 1);
+}
+
+function jumpToStage(root, controller, stage) {
+  const next = Math.min(STAGE_COUNT, Math.max(1, Number(stage) || 1));
+  setStage(root, next);
+  if (controller.playing) {
+    scheduleCycle(root, controller, next);
   }
 }
 
@@ -148,43 +193,21 @@ function mountBreakdown(root) {
   }
 
   root.classList.add('is-animating');
-  root.dataset.subProgress = '0';
-  setPhase(root, 1);
   scheduleCycle(root, controller, 1);
-
-  const toggle = root.querySelector('[data-bd-toggle]');
-  toggle?.addEventListener('click', () => {
-    controller.playing = !controller.playing;
-    toggle.textContent = controller.playing ? 'Pause' : 'Play';
-    toggle.setAttribute('aria-pressed', controller.playing ? 'false' : 'true');
-    toggle.setAttribute('aria-label', controller.playing ? 'Pause animation' : 'Play animation');
-    if (controller.playing) {
-      root.classList.add('is-animating');
-      const phase = Number(root.dataset.phase || 1);
-      scheduleCycle(root, controller, phase);
-    } else {
-      root.classList.remove('is-animating');
-      clearTimers(controller);
-    }
-  });
 
   root.querySelectorAll('[data-bd-phase]').forEach((dot) => {
     dot.addEventListener('click', () => {
-      const phase = Number(dot.dataset.bdPhase || 1);
-      root.dataset.subProgress = phase >= 2 ? '4' : '0';
-      setPhase(root, phase);
-      if (phase === 2) {
-        root.dataset.subProgress = '0';
-        setPhase(root, 2);
-        if (controller.playing) runPhaseTwoReveal(root, controller);
-        else {
-          root.dataset.subProgress = '4';
-          root.querySelectorAll('[data-bd-sub]').forEach((sub) => sub.classList.add('is-lit'));
-        }
-      }
-      if (controller.playing) {
-        clearTimers(controller);
-        scheduleCycle(root, controller, phase);
+      jumpToStage(root, controller, Number(dot.dataset.bdPhase || 1));
+    });
+  });
+
+  root.querySelectorAll('[data-bd-sub]').forEach((sub) => {
+    const activate = () => jumpToStage(root, controller, Number(sub.dataset.bdSub || 1));
+    sub.addEventListener('click', activate);
+    sub.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        activate();
       }
     });
   });

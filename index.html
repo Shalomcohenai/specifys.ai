@@ -38,38 +38,38 @@ custom_js_modules:
         id="control-plane"
         data-control-plane
         data-breakdown
+        data-stage="1"
         aria-label="Live animation: Specifys.AI decomposes an app idea into subsystems, syncs them to AI coding agents, and catches drift"
       >
-        <div class="hv-breakdown__stage" aria-hidden="true">
-          <svg class="hv-breakdown__svg" viewBox="0 0 1100 540" preserveAspectRatio="xMidYMid meet" role="presentation">
-            <defs>
-              <linearGradient id="hv-bd-stroke" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#0F7A6C" stop-opacity="0.95"/>
-                <stop offset="100%" stop-color="#0F7A6C" stop-opacity="0.35"/>
-              </linearGradient>
-            </defs>
-            <path class="hv-bd-path" data-bd-path="1" d="M550 78 C550 120, 160 120, 160 168" fill="none" stroke="url(#hv-bd-stroke)" stroke-width="2"/>
-            <path class="hv-bd-path" data-bd-path="2" d="M550 78 C550 120, 400 120, 400 168" fill="none" stroke="url(#hv-bd-stroke)" stroke-width="2"/>
-            <path class="hv-bd-path" data-bd-path="3" d="M550 78 C550 120, 700 120, 700 168" fill="none" stroke="url(#hv-bd-stroke)" stroke-width="2"/>
-            <path class="hv-bd-path" data-bd-path="4" d="M550 78 C550 120, 940 120, 940 168" fill="none" stroke="url(#hv-bd-stroke)" stroke-width="2"/>
-            <path class="hv-bd-path hv-bd-path--down" data-bd-path="d1" d="M160 292 C160 340, 320 360, 550 390" fill="none" stroke="#0F7A6C" stroke-width="1.75" stroke-opacity="0.55"/>
-            <path class="hv-bd-path hv-bd-path--down" data-bd-path="d2" d="M400 292 C400 340, 480 360, 550 390" fill="none" stroke="#0F7A6C" stroke-width="1.75" stroke-opacity="0.55"/>
-            <path class="hv-bd-path hv-bd-path--down" data-bd-path="d3" d="M700 292 C700 340, 620 360, 550 390" fill="none" stroke="#0F7A6C" stroke-width="1.75" stroke-opacity="0.55"/>
-            <path class="hv-bd-path hv-bd-path--down" data-bd-path="d4" d="M940 292 C940 340, 780 360, 550 390" fill="none" stroke="#0F7A6C" stroke-width="1.75" stroke-opacity="0.55"/>
-            <circle class="hv-bd-pulse" data-bd-pulse="1" r="4" cx="550" cy="78" fill="#0F7A6C"/>
-            <circle class="hv-bd-pulse" data-bd-pulse="2" r="4" cx="550" cy="78" fill="#0F7A6C"/>
-            <circle class="hv-bd-pulse" data-bd-pulse="3" r="4" cx="550" cy="78" fill="#0F7A6C"/>
-            <circle class="hv-bd-pulse" data-bd-pulse="4" r="4" cx="550" cy="78" fill="#0F7A6C"/>
-          </svg>
+        <div class="hv-breakdown__stage">
+          <header class="hv-bd-header" data-bd-node="idea">
+            <div class="hv-bd-header__title">
+              <span class="hv-bd-header__eyebrow">Your App Idea</span>
+              <strong class="hv-bd-header__name">Habitide</strong>
+              <span class="hv-bd-header__sep" aria-hidden="true">—</span>
+              <span class="hv-bd-header__desc">Offline-first habit tracker</span>
+            </div>
+            <div class="hv-bd-sync" data-bd-node="ide" aria-label="Synced to AI Agents">
+              <span class="hv-bd-sync__icon" aria-hidden="true">
+                <svg class="hv-bd-sync__link" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9.5 14.5l5-5"/>
+                  <path d="M13.2 16.8l-1.4 1.4a3.5 3.5 0 01-5-5l1.4-1.4"/>
+                  <path d="M10.8 7.2l1.4-1.4a3.5 3.5 0 015 5L15.8 12"/>
+                </svg>
+                <span class="hv-bd-sync__pulse"></span>
+              </span>
+              <span class="hv-bd-sync__label">Synced to AI Agents</span>
+              <span class="hv-bd-sync__agents">
+                <span class="hv-cp__ide hv-cp__ide--light"><i></i>Cursor</span>
+                <span class="hv-cp__ide hv-cp__ide--light"><i></i>Claude Code</span>
+                <span class="hv-cp__ide hv-cp__ide--light"><i></i>Codex</span>
+              </span>
+              <span class="hv-bd-sync__via">Remote MCP &amp; AGENTS.md</span>
+            </div>
+          </header>
 
-          <div class="hv-bd-root" data-bd-node="idea">
-            <span class="hv-bd-root__label">Your App Idea</span>
-            <strong class="hv-bd-root__title">Habitide</strong>
-            <span class="hv-bd-root__desc">Offline-first habit tracker with sync &amp; streaks</span>
-          </div>
-
-          <div class="hv-bd-subs" data-bd-subs>
-            <article class="hv-bd-sub" data-bd-sub="1" data-bd-id="req">
+          <div class="hv-bd-subs" data-bd-subs role="tablist" aria-label="Subsystems">
+            <article class="hv-bd-sub is-active" data-bd-sub="1" data-bd-id="req" role="tab" tabindex="0" aria-selected="true">
               <header class="hv-bd-sub__head">
                 <span class="hv-bd-sub__num">01</span>
                 <span class="hv-bd-sub__icon" aria-hidden="true">
@@ -81,7 +81,7 @@ custom_js_modules:
               <p class="hv-bd-sub__body">User journeys, edge cases, acceptance criteria.</p>
               <span class="hv-bd-sub__bar" role="presentation"><i></i></span>
             </article>
-            <article class="hv-bd-sub" data-bd-sub="2" data-bd-id="scr">
+            <article class="hv-bd-sub" data-bd-sub="2" data-bd-id="scr" role="tab" tabindex="0" aria-selected="false">
               <header class="hv-bd-sub__head">
                 <span class="hv-bd-sub__num">02</span>
                 <span class="hv-bd-sub__icon" aria-hidden="true">
@@ -93,7 +93,7 @@ custom_js_modules:
               <p class="hv-bd-sub__body">Wireframes linked directly to every requirement.</p>
               <span class="hv-bd-sub__bar" role="presentation"><i></i></span>
             </article>
-            <article class="hv-bd-sub" data-bd-sub="3" data-bd-id="data">
+            <article class="hv-bd-sub" data-bd-sub="3" data-bd-id="data" role="tab" tabindex="0" aria-selected="false">
               <header class="hv-bd-sub__head">
                 <span class="hv-bd-sub__num">03</span>
                 <span class="hv-bd-sub__icon" aria-hidden="true">
@@ -105,7 +105,7 @@ custom_js_modules:
               <p class="hv-bd-sub__body">Schema, endpoints, and offline conflict rules.</p>
               <span class="hv-bd-sub__bar" role="presentation"><i></i></span>
             </article>
-            <article class="hv-bd-sub" data-bd-sub="4" data-bd-id="task">
+            <article class="hv-bd-sub" data-bd-sub="4" data-bd-id="task" role="tab" tabindex="0" aria-selected="false">
               <header class="hv-bd-sub__head">
                 <span class="hv-bd-sub__num">04</span>
                 <span class="hv-bd-sub__icon" aria-hidden="true">
@@ -123,43 +123,24 @@ custom_js_modules:
             </article>
           </div>
 
-          <div class="hv-bd-ide" data-bd-node="ide">
-            <div class="hv-bd-ide__top">
-              <span class="hv-bd-ide__label">Synced to your AI Agents</span>
-              <span class="hv-bd-ide__agents">
-                <span class="hv-cp__ide"><i></i>Cursor</span>
-                <span class="hv-cp__ide"><i></i>Claude Code</span>
-                <span class="hv-cp__ide"><i></i>Codex</span>
-              </span>
+          <div class="hv-bd-detail" data-bd-detail aria-live="polite">
+            <div class="hv-bd-detail__col">
+              <h4 class="hv-bd-detail__heading">Tasks generated in this stage</h4>
+              <ul class="hv-bd-tasks" data-bd-tasks></ul>
             </div>
-            <p class="hv-bd-ide__via">via Remote MCP &amp; AGENTS.md</p>
-            <div class="hv-bd-ide__prompt">
-              <span class="hv-bd-ide__prompt-label">Compiled task</span>
-              <code data-bd-prompt>TASK-003 -&gt; Implementing SCR-002 against REQ-003</code>
+            <div class="hv-bd-detail__col">
+              <h4 class="hv-bd-detail__heading">Key highlights &amp; guardrails</h4>
+              <ul class="hv-bd-highlights" data-bd-highlights></ul>
             </div>
-          </div>
-
-          <div class="hv-bd-drift" data-bd-node="drift">
-            <span class="hv-cp__drift-chip" data-drift-chip>Drift detected</span>
-            <p class="hv-bd-drift__flow">
-              <code data-bd-link="scr">SCR-002</code>
-              <span aria-hidden="true">↔</span>
-              <code data-bd-link="req">REQ-003</code>
-              <span class="hv-bd-drift__arrow" aria-hidden="true">→</span>
-              <strong>Change Proposal #2</strong>
-              <span class="hv-bd-drift__arrow" aria-hidden="true">→</span>
-              <span>Plan updated</span>
-            </p>
           </div>
         </div>
 
         <div class="hv-breakdown__controls">
-          <button type="button" class="hv-bd-toggle" data-bd-toggle aria-pressed="false" aria-label="Pause animation">Pause</button>
-          <div class="hv-breakdown__dots" role="tablist" aria-label="Animation phases">
-            <button type="button" class="hv-bd-dot is-active" role="tab" data-bd-phase="1" aria-label="Phase 1: App idea" aria-selected="true"></button>
-            <button type="button" class="hv-bd-dot" role="tab" data-bd-phase="2" aria-label="Phase 2: Subsystem breakdown" aria-selected="false"></button>
-            <button type="button" class="hv-bd-dot" role="tab" data-bd-phase="3" aria-label="Phase 3: IDE sync" aria-selected="false"></button>
-            <button type="button" class="hv-bd-dot" role="tab" data-bd-phase="4" aria-label="Phase 4: Drift resolved" aria-selected="false"></button>
+          <div class="hv-breakdown__dots" role="tablist" aria-label="Subsystem stages">
+            <button type="button" class="hv-bd-dot is-active" role="tab" data-bd-phase="1" aria-label="Stage 1: Requirements &amp; Flows" aria-selected="true"></button>
+            <button type="button" class="hv-bd-dot" role="tab" data-bd-phase="2" aria-label="Stage 2: Screens &amp; UI Map" aria-selected="false"></button>
+            <button type="button" class="hv-bd-dot" role="tab" data-bd-phase="3" aria-label="Stage 3: Data &amp; API Architecture" aria-selected="false"></button>
+            <button type="button" class="hv-bd-dot" role="tab" data-bd-phase="4" aria-label="Stage 4: Tasks &amp; Traceability" aria-selected="false"></button>
           </div>
         </div>
       </div>

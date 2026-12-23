@@ -1115,7 +1115,7 @@ body .panel-action-btn:hover {
   color: #0F7A6C !important;
   font-weight: 600 !important;
   cursor: pointer !important;
-  text-decoration: underline !important;
+  text-decoration: none;
   padding: 8px 0 !important;
 }
 

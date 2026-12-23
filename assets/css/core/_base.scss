@@ -52,16 +52,18 @@ p {
   font-size: var(--font-size-base);
 }
 
-/* Links */
+/* Links — never underline (including hover); color + focus-visible for feedback */
 a {
   color: var(--orange-text);
   text-decoration: none;
   transition: color var(--transition-fast);
 }
 
-a:hover {
+a:hover,
+a:focus,
+a:active {
   color: var(--orange-text-hover);
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 a:focus-visible,
