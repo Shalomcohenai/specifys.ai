@@ -3,6 +3,8 @@
  * Always links to `/`.
  */
 
+export const BRAND_HOME_ARIA = 'Specifys.AI — Back to Home';
+
 export const BRAND_MARK_SVG = `
   <svg class="brand-mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
     <rect width="32" height="32" rx="8" fill="#0F7A6C"/>
@@ -20,5 +22,18 @@ export function brandLockupHtml(opts = {}) {
   const className = opts.className ? `brand-lockup ${opts.className}` : 'brand-lockup';
   const testId = opts.testId || 'brand-lockup';
   const href = opts.href || '/';
-  return `<a href="${href}" class="${className}" aria-label="Specifys.AI Home" data-testid="${testId}">${BRAND_MARK_SVG}<span class="brand-wordmark">Specifys<span class="brand-ai">.AI</span></span></a>`;
+  return `<a href="${href}" class="${className}" aria-label="${BRAND_HOME_ARIA}" data-testid="${testId}">${BRAND_MARK_SVG}<span class="brand-wordmark">Specifys<span class="brand-ai">.AI</span></span></a>`;
+}
+
+/**
+ * Explicit Home control for app toolbars (pairs with the brand lockup).
+ * @param {{ className?: string, testId?: string, href?: string, label?: string }} [opts]
+ * @returns {string}
+ */
+export function homeNavLinkHtml(opts = {}) {
+  const className = opts.className ? `app-home-link ${opts.className}` : 'app-home-link';
+  const testId = opts.testId || 'app-home-link';
+  const href = opts.href || '/';
+  const label = opts.label || '← Home';
+  return `<a href="${href}" class="${className}" data-testid="${testId}" aria-label="Back to Home">${label}</a>`;
 }
