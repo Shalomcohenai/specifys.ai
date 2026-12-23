@@ -60,7 +60,7 @@ import {
   signOut,
   startSignIn
 } from '../spec-v2/ui/auth-session.js';
-import { brandLockupHtml } from '../brand/brand-lockup.js';
+import { brandLockupHtml, homeNavLinkHtml } from '../brand/brand-lockup.js';
 
 function $(sel, root = document) {
   return root.querySelector(sel);
@@ -312,6 +312,7 @@ export async function bootWorkspaceApp(root, options = {}) {
         <header class="ws-topbar">
           <div class="ws-brand">
             ${brandLockupHtml({ className: 'ws-brand-lockup', testId: 'workspace-brand' })}
+            ${homeNavLinkHtml({ className: 'ws-home-link', testId: 'workspace-home-link' })}
             <span class="ws-brand__sep" aria-hidden="true">/</span>
             <div class="ws-brand-context">
               <span class="ws-brand__product">Workspace</span>

@@ -107,7 +107,7 @@ jobs:
           bundle exec jekyll build
 
       - name: Run frontend unit tests
-        run: node --test assets/js/features/*.test.js assets/js/home-v2/*.test.js assets/js/spec-v2/ui/*.test.js assets/js/workspace-v2/*.test.js
+        run: node --test assets/js/brand/*.test.js assets/js/features/*.test.js assets/js/home-v2/*.test.js assets/js/spec-v2/ui/*.test.js assets/js/workspace-v2/*.test.js
 
       - name: Run backend unit tests
         run: node --test backend/server/*.test.js backend/server/control-plane/*.test.js backend/server/control-plane-ai/*.test.js backend/server/spec-v2/*.test.js backend/server/spec-v2-ai/*.test.js
