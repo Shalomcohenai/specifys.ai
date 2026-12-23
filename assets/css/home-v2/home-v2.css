@@ -494,8 +494,11 @@
 
 .hv-cp__step {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 0.35rem;
+  /* Stack label above meta so narrow 2-col mobile chips never collide */
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+  row-gap: 4px;
   align-items: center;
   padding: 0.55rem 0.6rem;
   border: 1px solid var(--line);
@@ -522,22 +525,28 @@
 }
 
 .hv-cp__step-num {
+  grid-row: 1 / span 2;
+  align-self: center;
   font-family: var(--mono);
   font-weight: 500;
   color: var(--teal);
 }
 
 .hv-cp__step-label {
+  grid-column: 2;
   font-weight: 600;
   color: var(--ink);
   min-width: 0;
 }
 
 .hv-cp__step-meta {
+  grid-column: 2;
   font-family: var(--mono);
   font-size: 0.6875rem;
   color: var(--body);
   white-space: nowrap;
+  justify-self: start;
+  margin-left: 0;
 }
 
 .hv-cp__card {
@@ -663,7 +672,10 @@
 
 .hv-cp__prompt code {
   font-family: inherit;
-  color: inherit;
+  background: transparent;
+  background-color: transparent;
+  color: #F8FAFC;
+  padding: 0;
 }
 
 .hv-cp__prompt-bar {
@@ -674,7 +686,7 @@
   gap: 0.4rem 0.55rem;
   padding: 0.35rem 0.55rem;
   background: var(--ink);
-  color: #E2E8F0;
+  color: #F8FAFC;
   border-radius: var(--radius-sm);
   font-family: var(--mono);
   font-size: 0.625rem;
@@ -694,7 +706,12 @@
 
 .hv-cp__prompt-bar code {
   font-family: inherit;
-  color: inherit;
+  font-size: inherit;
+  background: rgba(255, 255, 255, 0.08);
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #F8FAFC;
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -857,14 +874,18 @@
   }
 
   .hv-cp__step {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: auto auto;
+    column-gap: 6px;
+    row-gap: 2px;
     padding: 0.35rem 0.4rem;
     font-size: 0.6875rem;
   }
 
   .hv-cp__step-meta {
     grid-column: 2;
+    justify-self: start;
+    margin-left: 0;
   }
 
   .hv-cp__prompt-bar {
@@ -1705,7 +1726,8 @@
   margin: 0;
   padding: 0.75rem;
   background: var(--ink);
-  color: #E2E8F0;
+  background-color: var(--ink);
+  color: #F8FAFC;
   border-radius: var(--radius-sm);
   font-family: var(--mono);
   font-size: 0.75rem;
@@ -1713,6 +1735,26 @@
   line-height: 1.45;
   overflow-x: auto;
   white-space: pre-wrap;
+}
+
+.hv-code code,
+.home-v2 .hv-code code,
+.home-v2 pre.hv-code code,
+.home-v2 .hv-code-panel code,
+.home-v2 pre.hv-code-panel code,
+.home-v2 .hv-cp__footer code,
+.home-v2 .hv-cp__prompt code,
+.home-v2 .hv-cp__prompt-bar code {
+  background: transparent;
+  background-color: transparent;
+  color: #F8FAFC;
+  padding: 0;
+}
+
+.home-v2 .hv-cp__prompt-bar code {
+  background: rgba(255, 255, 255, 0.08);
+  background-color: rgba(255, 255, 255, 0.08);
+  padding: 0.15rem 0.35rem;
 }
 
 /* ——— Stack ——— */
@@ -1789,7 +1831,8 @@
   margin: 0;
   padding: 1rem 1.1rem;
   background: var(--ink);
-  color: #E2E8F0;
+  background-color: var(--ink);
+  color: #F8FAFC;
   border-radius: var(--radius);
   font-family: var(--mono);
   font-size: 0.8125rem;
@@ -1800,7 +1843,10 @@
 
 .hv-code-panel code {
   font-family: inherit;
-  color: inherit;
+  background: transparent;
+  background-color: transparent;
+  color: #F8FAFC;
+  padding: 0;
 }
 
 .hv-stack__foot {
