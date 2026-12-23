@@ -21,6 +21,7 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await page.goto(`${baseURL}/pages/spec-v2.html?e2e=1&id=saas-crm`);
 
     for (const id of EXAMPLES) {
+      await page.getByTestId('example-switcher-picker-toggle').click();
       await page.getByTestId(`example-${id}`).click();
       await expect(page.getByTestId('spec-id')).toHaveText(id);
       await expect(page.getByTestId(`example-${id}`)).toHaveClass(/is-active/);
@@ -67,7 +68,7 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await expect(page.locator('.s2-upgrade-banner')).toHaveCount(0);
 
     await page.getByRole('tab', { name: 'GTM Add-On' }).click();
-    await page.locator('[data-action="generate-gtm"]').click();
+    await page.locator('.s2-main [data-action="generate-gtm"]').click();
     await expect(page.getByTestId('spec-v2-toast')).toContainText(/GTM/i);
     await expect(page.locator('.s2-gtm')).toContainText(/Go-To-Market|Channels|GEO|Content pillars/i);
     await expect(page.locator('.s2-gtm')).toContainText(/Tactics:/);
@@ -79,6 +80,7 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     baseURL
   }) => {
     await page.goto(`${baseURL}/pages/spec-v2.html?id=saas-crm&e2e=1`);
+    await page.getByTestId('tools-menu-toggle').click();
     await page.getByTestId('new-spec-btn').click();
     await page.getByTestId('new-spec-idea').fill('A meditation timer for remote teams');
     await page.getByTestId('new-spec-title-input').fill('Stillpoint');
@@ -120,6 +122,7 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await expect(page.locator('body')).not.toContainText(/relaydesk/i);
     await expect(page.getByTestId('workspace-title')).not.toContainText(/relaydesk/i);
 
+    await page.getByTestId('tools-menu-toggle').click();
     const specLink = page.getByTestId('spec-v2-view-link');
     await expect(specLink).toHaveAttribute('href', /\/pages\/spec-v2\.html\?id=saas-crm.*e2e=1/);
     await expect(specLink).toHaveCSS('text-decoration-line', 'none');
@@ -147,12 +150,15 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await expect(page.getByTestId('proposal-risk').first()).toBeVisible();
 
     await page.getByTestId('template-switcher').waitFor({ state: 'visible' });
+    await page.getByTestId('template-switcher-picker-toggle').click();
     await page.getByTestId('template-saas-mvp').click();
     await expect(page.getByTestId('workspace-title')).toContainText(/LaunchPad|SaaS/i);
 
+    await page.getByTestId('template-switcher-picker-toggle').click();
     await page.getByTestId('template-mobile-app').click();
     await expect(page.getByTestId('workspace-title')).toContainText(/Habitide|Habit/i);
 
+    await page.getByTestId('template-switcher-picker-toggle').click();
     await page.getByTestId('template-ai-agent-tool').click();
     await expect(page.getByTestId('workspace-title')).toContainText(/ReviewerMCP|Review/i);
 
@@ -181,6 +187,7 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
   }) => {
     await page.goto(`${baseURL}/pages/workspace.html?id=template-saas-mvp&e2e=1`);
 
+    await page.getByTestId('export-menu-toggle').click();
     await page.getByTestId('export-pack-btn').click();
     await expect(page.getByTestId('export-pack-modal')).toBeVisible();
     await expect(page.getByTestId('export-pack-modal')).toContainText('AGENTS.md');

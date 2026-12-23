@@ -29,6 +29,12 @@ import {
 } from './auth-session.js';
 import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js';
 import { brandLockupHtml, homeNavLinkHtml } from '../../brand/brand-lockup.js';
+import {
+  toolbarMenuHtml,
+  templatePickerHtml,
+  TOOLBAR_ICONS,
+  bindToolbarMenus
+} from '../../brand/toolbar-menu.js';
 import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
@@ -167,17 +173,120 @@ export function createSpecV2App(root, options = {}) {
   function exampleSwitcherHtml() {
     if (!boot.demo || !examples.length) return '';
     const activeId = canonicalizeProjectId(spec?.exampleId || spec?.templateId || spec?.id) || spec?.id;
-    const buttons = examples
-      .map((ex) => {
-        const active = activeId === ex.id ? ' is-active' : '';
-        return `<button type="button" class="s2-example-btn${active}" data-action="load-example" data-example-id="${escapeHtml(ex.id)}" data-testid="example-${escapeHtml(ex.id)}">${escapeHtml(ex.title || ex.id)}</button>`;
-      })
-      .join('');
+    const active = examples.find((ex) => ex.id === activeId) || examples[0];
+    const items = examples.map((ex) => ({
+      id: ex.id,
+      title: ex.title || ex.id,
+      active: activeId === ex.id,
+      attrs: {
+        'data-action': 'load-example',
+        'data-example-id': ex.id,
+        'data-testid': `example-${ex.id}`
+      }
+    }));
     return `
       <div class="s2-example-switcher" data-testid="example-switcher" role="group" aria-label="Spec 2.0 templates">
-        <span class="s2-example-label">Templates</span>
-        ${buttons}
+        ${templatePickerHtml({
+          id: 's2-templates',
+          label: 'Template',
+          activeLabel: active?.title || active?.id || 'Select…',
+          testId: 'example-switcher-picker',
+          btnClass: 's2-btn s2-btn-ghost',
+          items
+        })}
       </div>`;
+  }
+
+  function toolsMenuHtml() {
+    const taskId =
+      (selection?.type === 'task' && selection.id) ||
+      spec?.tasks?.find((t) => t.status !== 'done')?.id ||
+      spec?.tasks?.[0]?.id ||
+      '';
+    const screenId = activeScreenId || spec?.screens?.[0]?.id || '';
+    return toolbarMenuHtml({
+      id: 'tools-menu',
+      label: 'Tools',
+      testId: 'tools-menu-toggle',
+      btnClass: 's2-btn s2-btn-ghost',
+      items: [
+        {
+          title: 'New Spec 2.0',
+          subtitle: 'Start a fresh Spec 2.0 from your product idea',
+          icon: TOOLBAR_ICONS.spark,
+          testId: 'new-spec-btn',
+          attrs: { 'data-action': 'open-new-spec' }
+        },
+        {
+          title: 'Regenerate Wireframe',
+          subtitle: 'Refresh the current screen wireframe with AI',
+          icon: TOOLBAR_ICONS.refresh,
+          testId: 'tools-regenerate-wireframe',
+          attrs: {
+            'data-action': 'regenerate-wireframe',
+            'data-screen-id': screenId
+          }
+        },
+        {
+          title: 'Generate GTM Add-On',
+          subtitle: 'Create or refresh go-to-market positioning for this spec',
+          icon: TOOLBAR_ICONS.megaphone,
+          testId: 'tools-generate-gtm',
+          attrs: { 'data-action': 'generate-gtm' }
+        },
+        {
+          title: 'Browse Templates',
+          subtitle: 'Switch between demo Spec 2.0 product templates',
+          icon: TOOLBAR_ICONS.grid,
+          testId: 'tools-browse-templates',
+          attrs: { 'data-action': 'focus-templates' }
+        },
+        {
+          title: 'Copy Agent Brief',
+          subtitle: 'Copy a ready-to-paste brief for the selected or next task',
+          icon: TOOLBAR_ICONS.brief,
+          testId: 'tools-copy-agent-brief',
+          attrs: {
+            'data-action': 'copy-agent-brief',
+            'data-task-id': taskId
+          }
+        }
+      ]
+    });
+  }
+
+  function exportMenuHtml() {
+    return toolbarMenuHtml({
+      id: 'export-menu',
+      label: 'Export / Sync',
+      testId: 'export-menu-toggle',
+      btnClass: 's2-btn s2-btn-ghost',
+      items: [
+        {
+          title: 'Open in Workspace',
+          subtitle: 'Continue in Mission Control for drift, prompts, and IDE sync',
+          icon: TOOLBAR_ICONS.view,
+          tag: 'a',
+          href: workspaceHref(),
+          testId: 'export-open-workspace',
+          attrs: { 'data-action': 'open-control-plane' }
+        },
+        {
+          title: 'Copy Agent Brief',
+          subtitle: 'Download-ready text for Cursor, Claude Code, or Codex',
+          icon: TOOLBAR_ICONS.copy,
+          testId: 'export-copy-agent-brief',
+          attrs: {
+            'data-action': 'copy-agent-brief',
+            'data-task-id':
+              (selection?.type === 'task' && selection.id) ||
+              spec?.tasks?.find((t) => t.status !== 'done')?.id ||
+              spec?.tasks?.[0]?.id ||
+              ''
+          }
+        }
+      ]
+    });
   }
 
   function fallbackBannerHtml() {
@@ -274,8 +383,9 @@ export function createSpecV2App(root, options = {}) {
           </div>
           <div class="s2-topbar-meta">
             <div class="s2-auth-slot" data-role="auth-slot">${renderAuthControlsHtml(authUser)}</div>
-            <button type="button" class="s2-btn s2-btn-ghost" data-action="open-new-spec" data-testid="new-spec-btn">New Spec 2.0</button>
-            <a class="s2-btn s2-btn-primary" data-action="open-control-plane" data-testid="top-open-workspace" href="${escapeHtml(workspaceHref())}">Open in Workspace</a>
+            <div data-role="tools-menu-slot">${toolsMenuHtml()}</div>
+            <div data-role="export-menu-slot">${exportMenuHtml()}</div>
+            <a class="s2-btn s2-btn-primary" data-action="open-control-plane" data-testid="top-open-workspace" href="${escapeHtml(workspaceHref())}">Open Workspace</a>
           </div>
         </header>
         <div data-role="fallback-slot">${fallbackBannerHtml()}</div>
@@ -391,12 +501,26 @@ export function createSpecV2App(root, options = {}) {
     if (previewSlot) setHtml(previewSlot, previewBannerHtml());
     if (modalSlot) setHtml(modalSlot, modalHtml());
 
+    const toolsSlot = qs(root, '[data-role="tools-menu-slot"]');
+    if (toolsSlot) setHtml(toolsSlot, toolsMenuHtml());
+    const exportSlot = qs(root, '[data-role="export-menu-slot"]');
+    if (exportSlot) setHtml(exportSlot, exportMenuHtml());
+    const exportWorkspace = qs(root, '[data-testid="export-open-workspace"]');
+    if (exportWorkspace) exportWorkspace.setAttribute('href', workspaceHref());
+
     const switcher = qs(root, '[data-testid="example-switcher"]');
     if (switcher) {
-      qsa(switcher, '[data-example-id]').forEach((btn) => {
-        const id = btn.getAttribute('data-example-id');
-        btn.classList.toggle('is-active', (spec?.exampleId || spec?.id) === id);
-      });
+      const html = exampleSwitcherHtml();
+      if (html) {
+        const wrap = globalThis.document?.createElement?.('div');
+        if (wrap) {
+          wrap.innerHTML = html.trim();
+          const next = wrap.firstElementChild;
+          if (next) switcher.replaceWith(next);
+        }
+      } else {
+        switcher.remove();
+      }
     }
 
     qsa(root, '.s2-tab').forEach((tab) => {
@@ -656,10 +780,17 @@ export function createSpecV2App(root, options = {}) {
         onGenerateGtm();
         break;
       case 'regenerate-wireframe':
-        onRegenerateWireframe(target.getAttribute('data-screen-id'));
+        onRegenerateWireframe(
+          target.getAttribute('data-screen-id') || activeScreenId || selectedScreen()?.id
+        );
         break;
       case 'copy-agent-brief':
-        copyAgentBrief(target.getAttribute('data-task-id'));
+        copyAgentBrief(
+          target.getAttribute('data-task-id') ||
+            (selection?.type === 'task' && selection.id) ||
+            spec?.tasks?.find((t) => t.status !== 'done')?.id ||
+            spec?.tasks?.[0]?.id
+        );
         break;
       case 'open-new-spec':
         modalOpen = true;
@@ -677,7 +808,11 @@ export function createSpecV2App(root, options = {}) {
       case 'focus-templates': {
         const switcher = qs(root, '[data-testid="example-switcher"]');
         switcher?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
-        showToast('Pick a template below');
+        const pickerToggle = qs(root, '[data-testid="example-switcher-picker-toggle"]');
+        if (pickerToggle && pickerToggle.getAttribute('aria-expanded') !== 'true') {
+          pickerToggle.click();
+        }
+        showToast('Pick a template');
         break;
       }
       case 'sign-in':
@@ -735,6 +870,8 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function bindEvents() {
+    bindToolbarMenus(root);
+
     root.addEventListener('click', (event) => {
       const target = event.target?.closest?.('[data-action]');
       if (!target || !root.contains(target)) return;

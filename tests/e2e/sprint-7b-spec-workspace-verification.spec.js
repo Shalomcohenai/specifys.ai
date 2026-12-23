@@ -227,6 +227,7 @@ test.describe('Sprint 7B handoff + edge cases', () => {
     await page.goto(`${baseURL}/pages/spec-v2.html?demo=1&id=saas-crm`);
     await expect(page.getByTestId('example-switcher')).toBeVisible();
     for (const id of SPEC_TEMPLATES) {
+      await page.getByTestId('example-switcher-picker-toggle').click();
       await page.getByTestId(`example-${id}`).click();
       await expect(page.getByTestId('spec-id')).toHaveText(new RegExp(id));
       await expect(page.getByTestId(`example-${id}`)).toHaveClass(/is-active/);
@@ -235,6 +236,7 @@ test.describe('Sprint 7B handoff + edge cases', () => {
     await page.goto(`${baseURL}/pages/workspace.html?demo=1&id=saas-crm`);
     await expect(page.getByTestId('template-switcher')).toBeVisible();
     for (const id of SPEC_TEMPLATES) {
+      await page.getByTestId('template-switcher-picker-toggle').click();
       await page.getByTestId(`template-${id}`).click();
       await expect(page.getByTestId(`template-${id}`)).toHaveClass(/is-active/);
       await expect(page.getByTestId('workspace-title')).not.toHaveText('');
@@ -278,6 +280,7 @@ test.describe('Sprint 7B handoff + edge cases', () => {
 
   test('1-char New Spec keeps modal open with validation', async ({ page, baseURL }) => {
     await page.goto(`${baseURL}/pages/spec-v2.html?demo=1&id=saas-crm`);
+    await page.getByTestId('tools-menu-toggle').click();
     await page.getByTestId('new-spec-btn').click();
     await expect(page.getByTestId('new-spec-modal')).toBeVisible();
     await page.getByTestId('new-spec-idea').fill('a');
@@ -309,6 +312,7 @@ test.describe('Sprint 7B handoff + edge cases', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('connect-ide-drawer')).toBeHidden();
 
+    await page.getByTestId('export-menu-toggle').click();
     await page.getByTestId('share-btn').click();
     await expect(page.getByTestId('share-modal')).toBeVisible();
     await expect(page.getByTestId('share-modal')).not.toContainText(/\/api\/specs/i);

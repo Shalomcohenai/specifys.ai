@@ -61,6 +61,12 @@ import {
   startSignIn
 } from '../spec-v2/ui/auth-session.js';
 import { brandLockupHtml, homeNavLinkHtml } from '../brand/brand-lockup.js';
+import {
+  toolbarMenuHtml,
+  templatePickerHtml,
+  TOOLBAR_ICONS,
+  bindToolbarMenus
+} from '../brand/toolbar-menu.js';
 
 function $(sel, root = document) {
   return root.querySelector(sel);
@@ -271,17 +277,122 @@ export async function bootWorkspaceApp(root, options = {}) {
     const activeId =
       canonicalizeProjectId(ctx.workspace?.templateId || ctx.templateId || ctx.specId) ||
       ctx.specId;
-    const buttons = templates
-      .map((t) => {
-        const active = activeId === t.id ? ' is-active' : '';
-        return `<button type="button" class="ws-template-btn${active}" data-load-template="${escapeHtml(t.id)}" data-testid="template-${escapeHtml(t.id)}">${escapeHtml(t.title || t.name || t.id)}</button>`;
-      })
-      .join('');
+    const active = templates.find((t) => t.id === activeId) || templates[0];
+    const items = templates.map((t) => ({
+      id: t.id,
+      title: t.title || t.name || t.id,
+      active: activeId === t.id,
+      attrs: {
+        'data-load-template': t.id,
+        'data-testid': `template-${t.id}`
+      }
+    }));
     return `
       <div class="ws-template-switcher" data-testid="template-switcher" role="group" aria-label="Workspace templates">
-        <span class="ws-template-label">Templates</span>
-        ${buttons}
+        ${templatePickerHtml({
+          id: 'ws-templates',
+          label: 'Template',
+          activeLabel: active?.title || active?.name || active?.id || 'Select…',
+          testId: 'template-switcher-picker',
+          btnClass: 'ws-btn ws-btn--ghost',
+          items
+        })}
       </div>`;
+  }
+
+  function nextTaskId() {
+    return selectNextTaskForAgent(ctx.workspace)?.id || ctx.workspace?.tasks?.[0]?.id || '';
+  }
+
+  function toolsMenuHtml() {
+    const taskId = nextTaskId();
+    return toolbarMenuHtml({
+      id: 'tools-menu',
+      label: 'Tools',
+      testId: 'tools-menu-toggle',
+      btnClass: 'ws-btn ws-btn--ghost',
+      items: [
+        {
+          title: 'Compile Agent Prompt',
+          subtitle: 'Generate a ready-to-run prompt for Cursor or Claude',
+          icon: TOOLBAR_ICONS.compile,
+          testId: 'tools-compile-agent-prompt',
+          attrs: {
+            'data-compile-prompt': taskId,
+            'data-ide': 'cursor'
+          }
+        },
+        {
+          title: 'Drift Scan',
+          subtitle: 'Compare code against spec and flag mismatches',
+          icon: TOOLBAR_ICONS.scan,
+          testId: 'tools-run-drift-scan',
+          attrs: { 'data-drift-scan': true }
+        },
+        {
+          title: 'Traceability Matrix',
+          subtitle: 'Check which requirements have screens and tasks',
+          icon: TOOLBAR_ICONS.matrix,
+          testId: 'tools-traceability',
+          attrs: { 'data-action': 'focus-traceability' }
+        },
+        {
+          title: 'Change Proposals',
+          subtitle: 'Review and approve suggested spec updates',
+          icon: TOOLBAR_ICONS.inbox,
+          testId: 'tools-proposals',
+          attrs: { 'data-action': 'focus-proposals' }
+        },
+        {
+          title: 'Spec 2.0 View',
+          subtitle: 'Open the visual Spec 2.0 for this project',
+          icon: TOOLBAR_ICONS.view,
+          tag: 'a',
+          href: specV2Href(),
+          testId: 'spec-v2-view-link',
+          attrs: {}
+        }
+      ]
+    });
+  }
+
+  function exportMenuHtml() {
+    return toolbarMenuHtml({
+      id: 'export-menu',
+      label: 'Export / Sync',
+      testId: 'export-menu-toggle',
+      btnClass: 'ws-btn ws-btn--ghost',
+      items: [
+        {
+          title: 'Export AGENTS.md Pack',
+          subtitle: 'Download repo guardrails for AI coding agents',
+          icon: TOOLBAR_ICONS.export,
+          testId: 'export-pack-btn',
+          attrs: { 'data-action': 'export-pack' }
+        },
+        {
+          title: 'Share Link',
+          subtitle: 'Copy a link so teammates can open this workspace',
+          icon: TOOLBAR_ICONS.share,
+          testId: 'share-btn',
+          attrs: { 'data-action': 'share' }
+        },
+        {
+          title: 'Copy Agent Prompt',
+          subtitle: 'Copy the next-task prompt to your clipboard',
+          icon: TOOLBAR_ICONS.copy,
+          testId: 'export-copy-agent-prompt',
+          attrs: { 'data-copy-next-prompt': true }
+        },
+        {
+          title: 'Copy Remote MCP Config',
+          subtitle: 'Connect Cursor, Claude Code, or Codex directly',
+          icon: TOOLBAR_ICONS.mcp,
+          testId: 'export-copy-mcp',
+          attrs: { 'data-action': 'connect-ide' }
+        }
+      ]
+    });
   }
 
   function fallbackBannerHtml() {
@@ -325,10 +436,9 @@ export async function bootWorkspaceApp(root, options = {}) {
           </div>
           <div class="ws-actions">
             <div class="ws-auth-slot" data-role="auth-slot">${renderAuthControlsHtml(ctx.authUser)}</div>
-            <a class="ws-btn ws-btn--ghost" data-testid="spec-v2-view-link" href="${escapeHtml(specV2Href())}">Spec 2.0 View</a>
+            <div data-role="tools-menu-slot">${toolsMenuHtml()}</div>
+            <div data-role="export-menu-slot">${exportMenuHtml()}</div>
             <button type="button" class="ws-btn ws-btn--primary" data-action="connect-ide" data-testid="connect-ide-btn">Connect IDE</button>
-            <button type="button" class="ws-btn ws-btn--ghost" data-action="export-pack" data-testid="export-pack-btn">Export Pack</button>
-            <button type="button" class="ws-btn ws-btn--ghost" data-action="share" data-testid="share-btn">Share</button>
           </div>
         </header>
         ${fallbackBannerHtml()}
@@ -1028,6 +1138,8 @@ export async function bootWorkspaceApp(root, options = {}) {
   }
 
   function bindShellEvents() {
+    bindToolbarMenus(root);
+
     root.onclick = async (event) => {
       const t = event.target.closest('[data-nav], [data-action], [data-close-drawer], [data-close-modal], [data-drawer-backdrop], [data-jump-req], [data-ack-drift], [data-approve-proposal], [data-reject-proposal], [data-copy-next-prompt], [data-add-req], [data-save-req], [data-refine-req], [data-impact-req], [data-save-arch], [data-add-task], [data-toggle-task], [data-copy-task-prompt], [data-apply-action], [data-restore-version], [data-ide-tab], [data-create-token], [data-use-token], [data-delete-token], [data-copy-from], [data-download-file], [data-pack-file], [data-copy-pack], [data-download-pack], [data-download-all-pack], [data-enable-share], [data-revoke-share], [data-copy-share], [data-load-template], [data-drift-scan], [data-compile-prompt], [data-compile-target], [data-copy-compile], [data-download-compile], [data-testid="cursor-deeplink"]');
       if (!t) return;
@@ -1391,7 +1503,31 @@ export async function bootWorkspaceApp(root, options = {}) {
       if (t.matches('[data-focus-templates]')) {
         const switcher = root.querySelector('[data-testid="template-switcher"]');
         switcher?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
-        toast('Pick a template below');
+        const pickerToggle = root.querySelector('[data-testid="template-switcher-picker-toggle"]');
+        if (pickerToggle && pickerToggle.getAttribute('aria-expanded') !== 'true') {
+          pickerToggle.click();
+        }
+        toast('Pick a template');
+        return;
+      }
+      if (t.matches('[data-action="focus-traceability"]')) {
+        setView('mission-control');
+        requestAnimationFrame(() => {
+          root.querySelector('[data-testid="traceability-matrix"]')?.scrollIntoView?.({
+            behavior: 'smooth',
+            block: 'start'
+          });
+        });
+        return;
+      }
+      if (t.matches('[data-action="focus-proposals"]')) {
+        setView('mission-control');
+        requestAnimationFrame(() => {
+          root.querySelector('[data-testid="proposals-inbox"]')?.scrollIntoView?.({
+            behavior: 'smooth',
+            block: 'start'
+          });
+        });
         return;
       }
       if (t.matches('[data-revoke-share]')) {
