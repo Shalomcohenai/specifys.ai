@@ -1,0 +1,214 @@
+import { test, expect } from '@playwright/test';
+import path from 'node:path';
+
+const ARTIFACTS = '/opt/cursor/artifacts';
+const H1 = "Manage your app's development — from idea to shipped code.";
+const VIEWPORTS = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 800 },
+  { width: 768, height: 1024 },
+  { width: 390, height: 844 }
+];
+
+const ORANGE_RE =
+  /#(ff6b35|b33a00|c2410c|ea580c|f97316|d97706|9a3412|8f2e00|e85d04|ff5722|f59e0b|ff8551)|rgb\(\s*(255\s*,\s*107|179\s*,\s*58|194\s*,\s*65|234\s*,\s*88|249\s*,\s*115)/i;
+
+const TEMPLATE_IDS = [
+  'saas-crm',
+  'habit-tracker-mobile',
+  'ai-support-agent',
+  'saas-mvp',
+  'mobile-app',
+  'ai-agent-tool'
+];
+
+async function injectSignedInHeader(page) {
+  await page.evaluate(() => {
+    const authButtons = document.getElementById('auth-buttons');
+    if (authButtons) {
+      authButtons.innerHTML = `
+        <a href="/pages/profile.html" class="user-info" data-testid="header-user-pill" aria-label="Account: specifys-ai">
+          <div class="user-avatar" aria-hidden="true">S</div>
+          <span>specifys-ai</span>
+        </a>
+      `;
+    }
+    const credits = document.getElementById('credits-display');
+    if (credits) {
+      credits.classList.add('hidden');
+      credits.setAttribute('hidden', '');
+      credits.style.display = 'none';
+    }
+  });
+}
+
+async function waitForDemo(page) {
+  await page.waitForSelector('.hv-demo-shell', { timeout: 10000 });
+  await page.waitForSelector('[data-demo-template]', { timeout: 10000 });
+}
+
+test.describe('Homepage App Development Control Plane', () => {
+  for (const viewport of VIEWPORTS) {
+    for (const mode of ['signed-out', 'signed-in']) {
+      test(`structure + craft @${viewport.width} ${mode}`, async ({ page }) => {
+        const consoleErrors = [];
+        const ignoreConsole = (text) =>
+          /Failed to load resource|ERR_CONNECTION_REFUSED|net::ERR_|\/_vercel\/insights|firebase|googleapis|googletagmanager|ResizeObserver/i.test(
+            text
+          );
+        page.on('console', (msg) => {
+          if (msg.type() !== 'error') return;
+          const text = msg.text();
+          if (ignoreConsole(text)) return;
+          consoleErrors.push(text);
+        });
+        page.on('pageerror', (err) => {
+          const text = String(err);
+          if (ignoreConsole(text)) return;
+          consoleErrors.push(text);
+        });
+
+        await page.setViewportSize(viewport);
+        await page.goto('/');
+        await page.waitForSelector('[data-testid="site-header"]');
+        if (mode === 'signed-in') await injectSignedInHeader(page);
+
+        const h1 = page.locator('h1');
+        await expect(h1).toHaveCount(1);
+        await expect(h1).toHaveText(H1);
+        await expect(h1).not.toContainText(/Spec 2\.0|Workspace v2|MCP|Mission Control/i);
+
+        if (viewport.width === 1440 || viewport.width === 390) {
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.screenshot({
+            path: path.join(ARTIFACTS, `home-control-plane-${mode}-${viewport.width}.png`),
+            fullPage: false
+          });
+        }
+
+        const sections = page.locator('[data-home-section]');
+        await expect(sections).toHaveCount(7);
+        const order = await sections.evaluateAll((nodes) =>
+          nodes.map((n) => n.getAttribute('data-home-section'))
+        );
+        expect(order).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+
+        const header = page.locator('[data-testid="site-header"]');
+        const box = await header.boundingBox();
+        expect(box?.height ?? 999).toBeLessThanOrEqual(72);
+
+        const brand = page.locator('[data-testid="site-header"] [data-testid="brand-lockup"]');
+        await expect(brand.locator('svg.brand-mark')).toBeVisible();
+        await expect(brand).toHaveAttribute('href', '/');
+
+        await expect(page.locator('.header-right >> text=Pricing')).toHaveCount(0);
+
+        const plane = page.locator('[data-control-plane]');
+        await expect(plane).toBeVisible();
+        await expect(plane.locator('.hv-cp__step')).toHaveCount(5);
+        await expect(plane.locator('.hv-cp__demo')).toHaveText('DEMO DATA');
+        await expect(plane.locator('.hv-cp__thread-row code').filter({ hasText: 'REQ-003' })).toBeVisible();
+        await expect(plane.locator('.hv-cp__thread-row code').filter({ hasText: 'SCR-002' })).toBeVisible();
+        await expect(plane.locator('.hv-cp__thread-row code').filter({ hasText: 'TASK-003' })).toBeVisible();
+        await expect(plane.locator('.hv-cp__drift-chip')).toHaveText('Drift detected');
+        await expect(plane.locator('.hv-cp__ide').filter({ hasText: 'Cursor' })).toBeVisible();
+        await expect(plane.locator('.hv-cp__ide').filter({ hasText: 'Claude Code' })).toBeVisible();
+        await expect(plane.locator('.hv-cp__ide').filter({ hasText: 'Codex' })).toBeVisible();
+
+        await waitForDemo(page);
+        const templates = page.locator('[data-demo-template]');
+        await expect(templates).toHaveCount(6);
+        for (const id of TEMPLATE_IDS) {
+          await page.getByTestId(`home-template-${id}`).click();
+          await expect(page.getByTestId(`home-template-${id}`)).toHaveClass(/is-active/);
+        }
+
+        const openLinks = page.locator('.hv-demo-open a');
+        await expect(openLinks.first()).toBeVisible();
+        const href = await openLinks.first().getAttribute('href');
+        expect(href).toMatch(/\/pages\/(spec-v2|workspace)\.html\?demo=1&id=/);
+
+        const badCopy = await page.evaluate(() => {
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          const hits = [];
+          let node;
+          while ((node = walker.nextNode())) {
+            const text = node.textContent || '';
+            if (/Specifys\.ai/.test(text)) hits.push(text.trim().slice(0, 80));
+          }
+          return hits;
+        });
+        expect(badCopy).toEqual([]);
+
+        const colors = await page.evaluate(() => {
+          const nodes = Array.from(document.querySelectorAll('.home-v2 *, .thematic-header *'));
+          return nodes.flatMap((el) => {
+            const s = getComputedStyle(el);
+            return [s.color, s.backgroundColor, s.borderColor];
+          });
+        });
+        for (const value of colors) {
+          if (!value) continue;
+          expect(value, `unexpected orange: ${value}`).not.toMatch(ORANGE_RE);
+        }
+
+        const overflow = await page.evaluate(() => {
+          const doc = document.documentElement;
+          return {
+            scrollWidth: doc.scrollWidth,
+            clientWidth: doc.clientWidth
+          };
+        });
+        expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1);
+
+        if (viewport.width === 390) {
+          const clipped = await page.evaluate(() => {
+            const vw = 390;
+            const root = document.querySelector('[data-control-plane] .hv-cp');
+            if (!root) return [{ missing: true }];
+            const hits = [];
+            const walk = (el) => {
+              const style = getComputedStyle(el);
+              if (style.display === 'none' || style.visibility === 'hidden') return;
+              const rect = el.getBoundingClientRect();
+              if (rect.width < 1 || rect.height < 1) return;
+              if (rect.left < -0.5 || rect.right > vw + 0.5) {
+                hits.push({
+                  cls: String(el.className || '').slice(0, 80),
+                  left: Math.round(rect.left),
+                  right: Math.round(rect.right)
+                });
+              }
+              for (const child of el.children) walk(child);
+            };
+            walk(root);
+            return hits;
+          });
+          expect(clipped).toEqual([]);
+        }
+
+        expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);
+      });
+    }
+  }
+
+  test('demo CTAs resolve with 200', async ({ page, request, baseURL }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await waitForDemo(page);
+
+    const paths = new Set([
+      '/pages/workspace.html?demo=1',
+      '/pages/spec-v2.html?demo=1'
+    ]);
+    for (const id of TEMPLATE_IDS) {
+      paths.add(`/pages/spec-v2.html?demo=1&id=${id}`);
+      paths.add(`/pages/workspace.html?demo=1&id=${id}`);
+    }
+
+    for (const rel of paths) {
+      const res = await request.get(`${baseURL}${rel}`);
+      expect(res.status(), rel).toBeLessThan(400);
+    }
+  });
+});
