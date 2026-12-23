@@ -33,7 +33,7 @@
 
 {% assign perf_shell = page.perf_shell | default: layout.perf_shell %}
 {% assign skip_credits_flag = page.skip_credits | default: layout.skip_credits %}
-{% assign asset_bust = '20261223c' %}
+{% assign asset_bust = '20261223e' %}
 <script src="{{ '/assets/js/header-menu.js' | relative_url }}?v={{ asset_bust }}" defer></script>
 {% unless skip_credits_flag %}
 <script defer src="/assets/js/pages/credits-v3-manager.js?v={{ asset_bust }}"></script>

@@ -31,7 +31,7 @@ test.describe('Sprint 7C production gaps', () => {
         if (!root) return { missing: true, clipped: [] };
         const clipped = [];
         const inScrollRail = (el) =>
-          Boolean(el.closest('.hv-demo-tabs, .hv-demo-templates'));
+          Boolean(el.closest('.hv-demo-tabs, .hv-demo-templates, .hv-demo-select'));
         const walk = (el) => {
           const style = getComputedStyle(el);
           if (style.display === 'none' || style.visibility === 'hidden') return;
@@ -57,6 +57,7 @@ test.describe('Sprint 7C production gaps', () => {
     }
 
     // Template switcher + Screens panel stay on-page; tab rail may scroll horizontally.
+    await expect(page.locator('[data-demo-template-select]')).toBeVisible();
     await expect(page.locator('[data-demo-template]')).toHaveCount(6);
     await page.getByRole('tab', { name: 'Screens' }).click();
     await expect(tabs).toHaveCount(5);
