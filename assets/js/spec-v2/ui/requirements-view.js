@@ -119,8 +119,8 @@ export function renderRequirementsHtml(requirements = [], opts = {}) {
   return el('section', { class: 's2-requirements' }, [
     el('header', { class: 's2-section-header s2-section-header-row' }, [
       el('div', {}, [
-        el('p', { class: 's2-kicker' }, 'Requirements'),
-        el('h2', { class: 's2-section-title' }, 'Living REQ catalog')
+        el('p', { class: 's2-kicker' }, 'Features & Goals'),
+        el('h2', { class: 's2-section-title' }, 'What the product must deliver')
       ]),
       el('div', { class: 's2-filters' }, [
         el('input', {

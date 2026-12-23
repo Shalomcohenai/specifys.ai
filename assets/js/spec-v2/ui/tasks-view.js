@@ -112,8 +112,8 @@ export function renderTasksHtml(tasks = [], opts = {}) {
 
   return el('section', { class: 's2-tasks' }, [
     el('header', { class: 's2-section-header' }, [
-      el('p', { class: 's2-kicker' }, 'Tasks'),
-      el('h2', { class: 's2-section-title' }, 'Execution board'),
+      el('p', { class: 's2-kicker' }, 'Build Plan'),
+      el('h2', { class: 's2-section-title' }, 'Step-by-step build order'),
       el(
         'p',
         { class: 's2-section-sub' },

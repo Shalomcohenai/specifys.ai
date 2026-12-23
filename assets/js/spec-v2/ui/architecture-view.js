@@ -319,7 +319,7 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
 
   return el('section', { class: 's2-architecture' }, [
     el('header', { class: 's2-section-header' }, [
-      el('p', { class: 's2-kicker' }, 'Architecture'),
+      el('p', { class: 's2-kicker' }, 'How It Works'),
       el('h2', { class: 's2-section-title' }, 'System graph & data model')
     ]),
     el(

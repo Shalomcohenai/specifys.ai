@@ -36,28 +36,73 @@ import {
   bindToolbarMenus
 } from '../../brand/toolbar-menu.js';
 import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js';
+import { tabIconHtml } from './tab-icons.js';
+import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js';
+import {
+  renderQuickAddBarHtml,
+  renderQuickAddModalHtml,
+  renderContextualAddCta,
+  renderIntegrationsHtml,
+  addScreenToSpec,
+  addIntegrationToSpec,
+  addFeatureToSpec
+} from './quick-add.js';
+import {
+  renderAskAiHtml,
+  answerSpecQuestion,
+  starterQuestionText
+} from './ask-ai-view.js';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 
+/** Friendly tabs for non-technical founders (internal ids keep telemetry stable). */
 export const TABS = [
-  { id: 'overview', label: 'Brief + Map' },
-  { id: 'wireframes', label: 'Wireframes' },
-  { id: 'architecture', label: 'Architecture' },
-  { id: 'api', label: 'API' },
-  { id: 'requirements', label: 'Requirements' },
-  { id: 'tasks', label: 'Tasks' },
-  { id: 'gtm', label: 'GTM Add-On' }
+  { id: 'overview', label: 'Overview & Goals', icon: 'overview' },
+  { id: 'wireframes', label: 'App Screens', icon: 'screens' },
+  { id: 'system', label: 'How It Works & Integrations', icon: 'system' },
+  { id: 'tasks', label: 'Build Plan', icon: 'tasks' },
+  { id: 'gtm', label: 'Launch & Marketing', icon: 'gtm' },
+  { id: 'ask', label: 'Ask AI', icon: 'ask', badge: 'Read-only' }
 ];
+
+/** Map legacy URL/tab ids onto the consolidated founder-facing tabs. */
+const TAB_ALIASES = Object.freeze({
+  overview: 'overview',
+  brief: 'overview',
+  'brief-map': 'overview',
+  requirements: 'overview',
+  wireframes: 'wireframes',
+  screens: 'wireframes',
+  architecture: 'system',
+  api: 'system',
+  system: 'system',
+  tasks: 'tasks',
+  build: 'tasks',
+  gtm: 'gtm',
+  launch: 'gtm',
+  ask: 'ask',
+  'ask-ai': 'ask'
+});
 
 const TAB_TO_TELEMETRY_VIEW = Object.freeze({
   overview: 'brief_map',
   wireframes: 'wireframes',
+  system: 'architecture',
   architecture: 'architecture',
   api: 'api',
   requirements: 'requirements',
   tasks: 'tasks',
-  gtm: 'gtm'
+  gtm: 'gtm',
+  ask: 'brief_map'
 });
+
+/**
+ * @param {string|null|undefined} raw
+ */
+export function resolveTabId(raw) {
+  const key = String(raw || 'overview').toLowerCase();
+  return TAB_ALIASES[key] || (TABS.some((t) => t.id === key) ? key : 'overview');
+}
 
 /**
  * @param {URLSearchParams|object} params
@@ -78,7 +123,7 @@ export function readBootOptions(params) {
     specId: get('specId') || get('id') || 'saas-crm',
     legacyDemo,
     demo,
-    tab: get('tab') || 'overview'
+    tab: resolveTabId(get('tab') || 'overview')
   };
 }
 
@@ -110,7 +155,7 @@ export function createSpecV2App(root, options = {}) {
 
   /** @type {object|null} */
   let spec = null;
-  let activeTab = TABS.some((t) => t.id === boot.tab) ? boot.tab : 'overview';
+  let activeTab = resolveTabId(boot.tab);
   /** @type {{type: string, id: string}|null} */
   let selection = null;
   /** @type {string|null} */
@@ -125,7 +170,7 @@ export function createSpecV2App(root, options = {}) {
   let generateBusy = false;
   let wireframeBusy = false;
   let modalOpen = false;
-  /** @type {'form'|'signin'} */
+  /** @type {'form'|'signin'|'screen'|'integration'|'feature'} */
   let modalMode = 'form';
   /** @type {{idea: string, title: string}|null} */
   let pendingNewSpec = null;
@@ -142,6 +187,15 @@ export function createSpecV2App(root, options = {}) {
   let detachArchFit = null;
   /** @type {(() => void)|null} */
   let detachAuth = null;
+  /** @type {string} */
+  let integrationPresetId = 'stripe';
+  /** @type {string} */
+  let askQuestion = '';
+  /** @type {{ title: string, body: string, bullets: string[] } | null} */
+  let askAnswer = null;
+  let askBusy = false;
+  /** @type {Record<string, boolean>} */
+  let launchChecks = {};
 
   function trackSafe(fn) {
     try {
@@ -176,7 +230,8 @@ export function createSpecV2App(root, options = {}) {
     const active = examples.find((ex) => ex.id === activeId) || examples[0];
     const items = examples.map((ex) => ({
       id: ex.id,
-      title: ex.title || ex.id,
+      title: exampleMenuLabel(ex.id, ex.title),
+      subtitle: exampleCategoryTag(ex.id),
       active: activeId === ex.id,
       attrs: {
         'data-action': 'load-example',
@@ -185,11 +240,11 @@ export function createSpecV2App(root, options = {}) {
       }
     }));
     return `
-      <div class="s2-example-switcher" data-testid="example-switcher" role="group" aria-label="Spec 2.0 templates">
+      <div class="s2-example-switcher" data-testid="example-switcher" role="group" aria-label="Example apps">
         ${templatePickerHtml({
           id: 's2-templates',
-          label: 'Template',
-          activeLabel: active?.title || active?.id || 'Select…',
+          label: 'Example App',
+          activeLabel: exampleShortTitle(active?.id || '', active?.title || ''),
           testId: 'example-switcher-picker',
           btnClass: 's2-btn s2-btn-ghost',
           items
@@ -228,18 +283,25 @@ export function createSpecV2App(root, options = {}) {
           }
         },
         {
-          title: 'Generate GTM Add-On',
-          subtitle: 'Create or refresh go-to-market positioning for this spec',
+          title: 'Generate Launch & Marketing',
+          subtitle: 'Create or refresh audience, pitch, channels, and launch checklist',
           icon: TOOLBAR_ICONS.megaphone,
           testId: 'tools-generate-gtm',
           attrs: { 'data-action': 'generate-gtm' }
         },
         {
-          title: 'Browse Templates',
-          subtitle: 'Switch between demo Spec 2.0 product templates',
+          title: 'Browse Example Apps',
+          subtitle: 'Switch between demo Spec 2.0 product examples',
           icon: TOOLBAR_ICONS.grid,
           testId: 'tools-browse-templates',
           attrs: { 'data-action': 'focus-templates' }
+        },
+        {
+          title: 'Ask AI (Read-only)',
+          subtitle: 'Ask questions about this Spec — never edits your plan',
+          icon: TOOLBAR_ICONS.spark,
+          testId: 'tools-ask-ai',
+          attrs: { 'data-action': 'open-ask-ai' }
         },
         {
           title: 'Copy Agent Brief',
@@ -306,6 +368,12 @@ export function createSpecV2App(root, options = {}) {
 
   function modalHtml() {
     if (!modalOpen) return '';
+    if (modalMode === 'screen' || modalMode === 'integration' || modalMode === 'feature') {
+      return renderQuickAddModalHtml(modalMode, {
+        busy: generateBusy,
+        selectedPreset: integrationPresetId
+      });
+    }
     if (modalMode === 'signin') {
       return `
       <div class="s2-modal" data-testid="new-spec-modal" role="dialog" aria-modal="true" aria-labelledby="s2-new-spec-title">
@@ -361,10 +429,12 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function renderShell() {
-    const tabs = TABS.map(
-      (tab) =>
-        `<button type="button" class="s2-tab${tab.id === activeTab ? ' is-active' : ''}" data-action="set-tab" data-tab="${tab.id}" role="tab" aria-selected="${tab.id === activeTab ? 'true' : 'false'}">${escapeHtml(tab.label)}</button>`
-    ).join('');
+    const tabs = TABS.map((tab) => {
+      const badge = tab.badge
+        ? `<span class="s2-tab-badge">${escapeHtml(tab.badge)}</span>`
+        : '';
+      return `<button type="button" class="s2-tab${tab.id === activeTab ? ' is-active' : ''}" data-action="set-tab" data-tab="${tab.id}" role="tab" aria-selected="${tab.id === activeTab ? 'true' : 'false'}"><span class="s2-tab-inner">${tabIconHtml(tab.icon)}<span class="s2-tab-label">${escapeHtml(tab.label)}</span>${badge}</span></button>`;
+    }).join('');
 
     root.innerHTML = `
       <div class="s2-app" data-testid="spec-v2-app">
@@ -389,9 +459,12 @@ export function createSpecV2App(root, options = {}) {
           </div>
         </header>
         <div data-role="fallback-slot">${fallbackBannerHtml()}</div>
-        ${exampleSwitcherHtml()}
+        <div class="s2-subheader" data-testid="spec-subheader">
+          ${exampleSwitcherHtml()}
+          ${renderQuickAddBarHtml({ activeTab })}
+        </div>
         <div data-role="preview-slot"></div>
-        <nav class="s2-tabs" role="tablist" aria-label="Spec 2.0 views">${tabs}</nav>
+        <nav class="s2-tabs" role="tablist" aria-label="Spec views">${tabs}</nav>
         <div class="s2-main" data-role="main" role="tabpanel" data-testid="spec-v2-main"></div>
         <div class="s2-toast" data-role="toast" data-testid="spec-v2-toast" hidden></div>
         <div data-role="modal-slot">${modalHtml()}</div>
@@ -416,7 +489,29 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function renderOverview() {
-    return `${renderBriefHtml(spec.brief)}${renderScreenMapHtml(spec, selectedScreen()?.id || null)}`;
+    return [
+      renderBriefHtml(spec.brief),
+      renderContextualAddCta('feature'),
+      renderRequirementsHtml(spec.requirements, {
+        query: reqQuery,
+        status: reqStatus,
+        selectedId: selection?.type === 'requirement' ? selection.id : null
+      }),
+      renderScreenMapHtml(spec, selectedScreen()?.id || null)
+    ].join('');
+  }
+
+  function renderSystemView() {
+    return [
+      renderArchitectureHtml(spec.architecture, spec.dataModels),
+      renderIntegrationsHtml(spec.integrations || []),
+      renderContextualAddCta('integration'),
+      renderApiExplorerHtml(spec.apis, {
+        query: apiQuery,
+        method: apiMethod,
+        selectedId: selection?.type === 'api' ? selection.id : null
+      })
+    ].join('');
   }
 
   function renderActive() {
@@ -425,24 +520,19 @@ export function createSpecV2App(root, options = {}) {
     }
     switch (activeTab) {
       case 'wireframes':
-        return renderWireframeHtml(selectedScreen(), wireframeState, selectedRequirement(), {
-          regenerating: wireframeBusy,
-          screens: spec.screens || []
-        });
+        return [
+          renderContextualAddCta('screen'),
+          renderWireframeHtml(selectedScreen(), wireframeState, selectedRequirement(), {
+            regenerating: wireframeBusy,
+            screens: spec.screens || []
+          })
+        ].join('');
+      case 'system':
       case 'architecture':
-        return renderArchitectureHtml(spec.architecture, spec.dataModels);
       case 'api':
-        return renderApiExplorerHtml(spec.apis, {
-          query: apiQuery,
-          method: apiMethod,
-          selectedId: selection?.type === 'api' ? selection.id : null
-        });
+        return renderSystemView();
       case 'requirements':
-        return renderRequirementsHtml(spec.requirements, {
-          query: reqQuery,
-          status: reqStatus,
-          selectedId: selection?.type === 'requirement' ? selection.id : null
-        });
+        return renderOverview();
       case 'tasks':
         return renderTasksHtml(spec.tasks, {
           selectedId: selection?.type === 'task' ? selection.id : null,
@@ -450,7 +540,17 @@ export function createSpecV2App(root, options = {}) {
           workspaceHref: workspaceHref()
         });
       case 'gtm':
-        return renderGtmAddonHtml(spec.goToMarket, { busy: gtmBusy, source: sourceLabel });
+        return renderGtmAddonHtml(spec.goToMarket, {
+          busy: gtmBusy,
+          source: sourceLabel,
+          checked: launchChecks
+        });
+      case 'ask':
+        return renderAskAiHtml(spec, {
+          question: askQuestion,
+          answer: askAnswer,
+          busy: askBusy
+        });
       case 'overview':
       default:
         return renderOverview();
@@ -523,6 +623,16 @@ export function createSpecV2App(root, options = {}) {
       }
     }
 
+    const quickAdd = qs(root, '[data-testid="quick-add-bar"]');
+    if (quickAdd) {
+      const wrap = globalThis.document?.createElement?.('div');
+      if (wrap) {
+        wrap.innerHTML = renderQuickAddBarHtml({ activeTab }).trim();
+        const next = wrap.firstElementChild;
+        if (next) quickAdd.replaceWith(next);
+      }
+    }
+
     qsa(root, '.s2-tab').forEach((tab) => {
       const id = tab.getAttribute('data-tab');
       const on = id === activeTab;
@@ -587,7 +697,95 @@ export function createSpecV2App(root, options = {}) {
     gtmBusy = false;
     activeTab = 'gtm';
     paint();
-    showToast(result.source === 'demo' ? 'GTM generated (demo fallback)' : 'GTM generated');
+    showToast(
+      result.source === 'demo'
+        ? 'Launch & Marketing plan ready (demo)'
+        : 'Launch & Marketing plan ready'
+    );
+  }
+
+  function ensureIntegrationsArray() {
+    if (!spec) return;
+    if (!Array.isArray(spec.integrations)) {
+      spec = { ...spec, integrations: [] };
+    }
+  }
+
+  function runAskAi(question) {
+    const q = String(question || '').trim();
+    if (!q || !spec) return;
+    askQuestion = q;
+    askBusy = true;
+    askAnswer = null;
+    activeTab = 'ask';
+    paint();
+    // Instant grounded responder (always works offline / demo). Live AI optional later.
+    askAnswer = answerSpecQuestion(spec, q);
+    askBusy = false;
+    paint();
+  }
+
+  function onAddScreen(form) {
+    if (!spec || !form) return;
+    const data = new FormData(form);
+    const name = String(data.get('name') || '').trim();
+    const purpose = String(data.get('purpose') || '').trim();
+    if (!name || !purpose) {
+      showToast('Please fill in both fields');
+      return;
+    }
+    ensureIntegrationsArray();
+    spec = addScreenToSpec(spec, { name, purpose });
+    api.seedCache(spec);
+    const added = spec.screens[spec.screens.length - 1];
+    activeScreenId = added.id;
+    selection = { type: 'screen', id: added.id };
+    activeTab = 'wireframes';
+    modalOpen = false;
+    modalMode = 'form';
+    paint();
+    showToast(`Added ${added.id} — ${added.name}`);
+  }
+
+  function onAddIntegration(form) {
+    if (!spec || !form) return;
+    const data = new FormData(form);
+    const presetId = String(data.get('presetId') || integrationPresetId || 'stripe');
+    const purpose = String(data.get('purpose') || '').trim();
+    if (!purpose) {
+      showToast('Describe what this integration should do');
+      return;
+    }
+    ensureIntegrationsArray();
+    spec = addIntegrationToSpec(spec, { presetId, purpose });
+    api.seedCache(spec);
+    const added = spec.integrations[spec.integrations.length - 1];
+    activeTab = 'system';
+    modalOpen = false;
+    modalMode = 'form';
+    paint();
+    showToast(`Added ${added.name}`);
+  }
+
+  function onAddFeature(form) {
+    if (!spec || !form) return;
+    const data = new FormData(form);
+    const title = String(data.get('title') || '').trim();
+    const priority = String(data.get('priority') || 'must');
+    if (!title) {
+      showToast('Describe the feature or goal');
+      return;
+    }
+    ensureIntegrationsArray();
+    spec = addFeatureToSpec(spec, { title, priority });
+    api.seedCache(spec);
+    const added = spec.requirements[spec.requirements.length - 1];
+    selection = { type: 'requirement', id: added.id };
+    activeTab = 'overview';
+    modalOpen = false;
+    modalMode = 'form';
+    paint();
+    showToast(`Added ${added.id}`);
   }
 
   async function onRegenerateWireframe(screenId) {
@@ -662,10 +860,10 @@ export function createSpecV2App(root, options = {}) {
       ? adaptSpecV2Example(example)
       : getWorkspaceTemplateAsSpec(canonical) || getWorkspaceTemplateAsSpec(exampleId);
     if (!adapted) {
-      showToast('Template not found');
+      showToast('Example not found');
       return;
     }
-    spec = adapted;
+    spec = { ...adapted, integrations: Array.isArray(adapted.integrations) ? adapted.integrations : [] };
     notFoundFallback = false;
     requestedMissingId = null;
     sourceLabel = 'demo';
@@ -673,6 +871,9 @@ export function createSpecV2App(root, options = {}) {
     selection = null;
     wireframeState = 'default';
     activeTab = 'overview';
+    launchChecks = {};
+    askAnswer = null;
+    askQuestion = '';
     const url = new URL(globalThis.location?.href || `http://local/pages/spec-v2.html?id=${canonical}`);
     url.searchParams.set('id', canonical);
     if (boot.demo && !url.searchParams.get('e2e') && !url.searchParams.get('demo')) {
@@ -697,7 +898,7 @@ export function createSpecV2App(root, options = {}) {
   function onAction(action, target, event) {
     switch (action) {
       case 'set-tab': {
-        activeTab = target.getAttribute('data-tab') || 'overview';
+        activeTab = resolveTabId(target.getAttribute('data-tab') || 'overview');
         if (activeTab === 'wireframes') {
           ensureWireframeSelection();
         }
@@ -725,7 +926,6 @@ export function createSpecV2App(root, options = {}) {
       case 'select-requirement': {
         const id = target.getAttribute('data-entity-id');
         selection = { type: 'requirement', id };
-        if (activeTab === 'overview') activeTab = 'requirements';
         if (activeTab === 'wireframes') {
           trackSafe(() =>
             telemetry.trackSpecV2WireframeReqClicked({
@@ -734,6 +934,8 @@ export function createSpecV2App(root, options = {}) {
               screen_id: selectedScreen()?.id
             })
           );
+        } else {
+          activeTab = 'overview';
         }
         paint();
         break;
@@ -743,7 +945,7 @@ export function createSpecV2App(root, options = {}) {
           target.closest('[data-entity-id]')?.getAttribute('data-entity-id') ||
           target.getAttribute('data-entity-id');
         selection = { type: 'api', id };
-        activeTab = 'api';
+        activeTab = 'system';
         paint();
         break;
       }
@@ -799,6 +1001,44 @@ export function createSpecV2App(root, options = {}) {
         modalValidationError = '';
         paint();
         break;
+      case 'open-add-screen':
+        modalOpen = true;
+        modalMode = 'screen';
+        paint();
+        break;
+      case 'open-add-integration':
+        modalOpen = true;
+        modalMode = 'integration';
+        integrationPresetId = 'stripe';
+        paint();
+        break;
+      case 'open-add-feature':
+        modalOpen = true;
+        modalMode = 'feature';
+        paint();
+        break;
+      case 'open-ask-ai':
+        activeTab = 'ask';
+        paint();
+        break;
+      case 'select-integration-preset': {
+        integrationPresetId = target.getAttribute('data-preset-id') || 'stripe';
+        paint();
+        break;
+      }
+      case 'ask-ai-starter': {
+        const starterId = target.getAttribute('data-starter-id') || '';
+        runAskAi(starterQuestionText(starterId));
+        break;
+      }
+      case 'toggle-launch-check': {
+        const key = target.getAttribute('data-check-key');
+        if (key) {
+          launchChecks = { ...launchChecks, [key]: Boolean(target.checked) };
+          paint();
+        }
+        break;
+      }
       case 'close-modal':
         modalOpen = false;
         modalMode = 'form';
@@ -812,7 +1052,7 @@ export function createSpecV2App(root, options = {}) {
         if (pickerToggle && pickerToggle.getAttribute('aria-expanded') !== 'true') {
           pickerToggle.click();
         }
-        showToast('Pick a template');
+        showToast('Pick an example app');
         break;
       }
       case 'sign-in':
@@ -877,7 +1117,16 @@ export function createSpecV2App(root, options = {}) {
       if (!target || !root.contains(target)) return;
       const action = target.getAttribute('data-action');
       if (action === 'filter-apis' || action === 'filter-requirements') return;
-      if (action === 'submit-new-spec') return;
+      if (
+        action === 'submit-new-spec' ||
+        action === 'submit-add-screen' ||
+        action === 'submit-add-integration' ||
+        action === 'submit-add-feature' ||
+        action === 'submit-ask-ai' ||
+        action === 'toggle-launch-check'
+      ) {
+        return;
+      }
       if (action === 'open-control-plane') {
         onAction(action, target, event);
         return;
@@ -913,13 +1162,40 @@ export function createSpecV2App(root, options = {}) {
       if (action === 'filter-api-method' || action === 'filter-req-status') {
         onAction(action, target, event);
       }
+      if (action === 'toggle-launch-check') {
+        onAction(action, target, event);
+      }
     });
 
     root.addEventListener('submit', (event) => {
-      const form = event.target?.closest?.('[data-action="submit-new-spec"]');
+      const form = event.target?.closest?.('[data-action]');
       if (!form || !root.contains(form)) return;
-      event.preventDefault();
-      onGenerateSpec(form);
+      const action = form.getAttribute('data-action');
+      if (action === 'submit-new-spec') {
+        event.preventDefault();
+        onGenerateSpec(form);
+        return;
+      }
+      if (action === 'submit-add-screen') {
+        event.preventDefault();
+        onAddScreen(form);
+        return;
+      }
+      if (action === 'submit-add-integration') {
+        event.preventDefault();
+        onAddIntegration(form);
+        return;
+      }
+      if (action === 'submit-add-feature') {
+        event.preventDefault();
+        onAddFeature(form);
+        return;
+      }
+      if (action === 'submit-ask-ai') {
+        event.preventDefault();
+        const data = new FormData(form);
+        runAskAi(String(data.get('question') || ''));
+      }
     });
 
     if (typeof globalThis.document !== 'undefined') {
@@ -952,9 +1228,15 @@ export function createSpecV2App(root, options = {}) {
       .catch(() => {});
     const result = await api.getSpec(boot.specId);
     spec = result.spec;
+    if (spec && !Array.isArray(spec.integrations)) {
+      spec = { ...spec, integrations: [] };
+    }
     sourceLabel = result.source;
     notFoundFallback = Boolean(result.notFoundFallback || result.spec?.notFoundFallback);
     requestedMissingId = notFoundFallback ? boot.specId : null;
+    launchChecks = {};
+    askAnswer = null;
+    askQuestion = '';
     // legacy=1 no longer surfaces upgrade UI (founder directive).
     paint();
     trackSafe(() =>

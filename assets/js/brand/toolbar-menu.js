@@ -141,7 +141,7 @@ export function toolbarMenuHtml(opts) {
  *   label: string,
  *   activeLabel: string,
  *   testId?: string,
- *   items: Array<{ id: string, title: string, active?: boolean, attrs?: Record<string, string> }>,
+ *   items: Array<{ id: string, title: string, subtitle?: string, active?: boolean, attrs?: Record<string, string> }>,
  *   btnClass?: string
  * }} opts
  */
@@ -161,6 +161,9 @@ export function templatePickerHtml(opts) {
         .map(([k, v]) => (v === true ? k : `${k}="${escapeHtml(String(v))}"`))
         .join(' ');
       const activeClass = item.active ? ' is-active' : '';
+      const subtitle = item.subtitle
+        ? `<span class="tb-menu__subtitle">${escapeHtml(item.subtitle)}</span>`
+        : '';
       return `
         <button
           type="button"
@@ -173,6 +176,7 @@ export function templatePickerHtml(opts) {
         >
           <span class="tb-menu__text">
             <span class="tb-menu__title">${escapeHtml(item.title)}</span>
+            ${subtitle}
           </span>
         </button>`;
     })
