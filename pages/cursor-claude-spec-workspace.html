@@ -1,0 +1,362 @@
+---
+layout: default
+title: "Living Specification Workspace for Cursor, Claude Code & Codex"
+description: "Stop AI agent drift after day 3. Specifys.AI keeps REQ→TASK traceability, AGENTS.md, and Remote MCP sync so Cursor, Claude Code, and Codex build from a living plan."
+permalink: /pages/cursor-claude-spec-workspace.html
+extra_css:
+  - /assets/css/pages/seo-landing.css
+---
+
+<a href="#main-content" class="skip-to-main" aria-label="Skip to main content">Skip to main content</a>
+
+<div class="seo-landing" data-page="cursor-claude-spec-workspace" data-testid="seo-landing-ide">
+  <!-- Hero -->
+  <section class="seo-section seo-hero" id="hero" aria-label="Living spec workspace for AI coding agents">
+    <div class="seo-shell seo-hero__inner">
+      <p class="seo-eyebrow">
+        <span class="seo-eyebrow__chip">Cursor · Claude Code · Codex</span>
+      </p>
+      <h1>Living Specification Workspace for Cursor, Claude Code &amp; Codex</h1>
+      <p class="seo-hero__lede">
+        Static markdown specs drift the moment the first PR lands. Specifys.AI keeps Requirement-to-Task traceability, generates <code>AGENTS.md</code>, and syncs the approved plan over Remote MCP so agents stay pinned to the living source of truth.
+      </p>
+      <div class="seo-cta-row">
+        <a class="seo-btn seo-btn--primary" href="/pages/spec-v2.html" data-testid="cta-live-spec">Try Live Spec Viewer</a>
+        <a class="seo-btn seo-btn--secondary" href="/pages/new-spec.html" data-testid="cta-new-spec">Create Your Spec in 60s</a>
+      </div>
+      <p class="seo-hero__trust">
+        Free: 1 full Spec 2.0. Pro $1.99/mo: unlimited specs, Workspace Control Plane, and IDE MCP sync.
+      </p>
+    </div>
+  </section>
+
+  <!-- 4-subsystem architecture -->
+  <section class="seo-section seo-arch" id="architecture" aria-labelledby="arch-title">
+    <div class="seo-shell">
+      <header class="seo-section-head seo-section-head--center">
+        <p class="seo-eyebrow"><span class="seo-eyebrow__chip">Four Subsystems</span></p>
+        <h2 id="arch-title">One workspace: Requirements → Screens → Data → Ordered Tasks.</h2>
+        <p class="seo-lead">
+          Agents need more than a README. Specifys.AI structures the product so every coding task traces back to an approved requirement and screen.
+        </p>
+      </header>
+
+      <div class="seo-arch__grid">
+        <article class="seo-arch__item">
+          <span class="seo-arch__id">REQ-###</span>
+          <h3>Requirements</h3>
+          <p>
+            Structured product requirements with acceptance criteria — the contract your agents and humans share before code starts.
+          </p>
+          <ul>
+            <li>Users &amp; outcomes</li>
+            <li>Acceptance criteria</li>
+            <li>Traceable IDs</li>
+          </ul>
+        </article>
+        <article class="seo-arch__item">
+          <span class="seo-arch__id">SCR-###</span>
+          <h3>Screens</h3>
+          <p>
+            Visual screen map with REQ-linked wireframes so agents implement the right UI surface, not invent scope from chat history.
+          </p>
+          <ul>
+            <li>Screen map</li>
+            <li>REQ ↔ wireframe links</li>
+            <li>User flows</li>
+          </ul>
+        </article>
+        <article class="seo-arch__item">
+          <span class="seo-arch__id">DATA / API</span>
+          <h3>Data &amp; Integrations</h3>
+          <p>
+            Entities, APIs, and third-party integrations called out explicitly so coding sessions do not invent a new schema each day.
+          </p>
+          <ul>
+            <li>System graph</li>
+            <li>Integration presets</li>
+            <li>Data contracts</li>
+          </ul>
+        </article>
+        <article class="seo-arch__item">
+          <span class="seo-arch__id">TASK-###</span>
+          <h3>Ordered Build Tasks</h3>
+          <p>
+            Compiled, ordered tasks with prompt-ready briefs — sync via Remote MCP into Cursor, Claude Code, or Codex with AGENTS.md guardrails.
+          </p>
+          <ul>
+            <li>Agent Prompt Compiler</li>
+            <li>Drift Scan</li>
+            <li>Change Proposals</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2-click IDE connection -->
+  <section class="seo-section seo-connect" id="connect" aria-labelledby="connect-title">
+    <div class="seo-shell">
+      <header class="seo-section-head seo-section-head--center">
+        <p class="seo-eyebrow"><span class="seo-eyebrow__chip">IDE Connection</span></p>
+        <h2 id="connect-title">Connect your IDE in two clicks.</h2>
+        <p class="seo-lead">
+          Approve the Control Plane once. Cursor, Claude Code, and Codex read living <code>REQ</code> / <code>SCR</code> / <code>TASK</code> context over Remote MCP.
+        </p>
+      </header>
+
+      <ol class="seo-connect__list">
+        <li class="seo-connect__item">
+          <span class="seo-connect__step-num" aria-hidden="true">1</span>
+          <div>
+            <h3>Approve Spec 2.0 → Workspace</h3>
+            <p>
+              Generate or open a Spec 2.0, then promote it into Workspace v2 Mission Control. The plan becomes the living source of truth with drift detection.
+            </p>
+          </div>
+        </li>
+        <li class="seo-connect__item">
+          <span class="seo-connect__step-num" aria-hidden="true">2</span>
+          <div>
+            <h3>Add Remote MCP + AGENTS.md</h3>
+            <p>
+              Use the one-click Cursor deeplink or <code>claude mcp add --transport http</code>. Specifys.AI writes / updates repo-root <code>AGENTS.md</code> so every session starts aligned.
+            </p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="seo-cta-row" style="justify-content:center;margin-top:2rem;">
+        <a class="seo-btn seo-btn--ghost" href="/pages/integrations/cursor-mcp.html">Cursor × Remote MCP</a>
+        <a class="seo-btn seo-btn--ghost" href="/pages/integrations/claude-code-mcp.html">Claude Code × Remote MCP</a>
+        <a class="seo-btn seo-btn--ghost" href="/pages/mcp.html">MCP setup guide</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Comparison -->
+  <section class="seo-section seo-compare" id="compare" aria-labelledby="compare-title">
+    <div class="seo-shell">
+      <header class="seo-section-head seo-section-head--center">
+        <p class="seo-eyebrow"><span class="seo-eyebrow__chip">Why Teams Switch</span></p>
+        <h2 id="compare-title">Static markdown vs. Specifys.AI living workspace.</h2>
+        <p class="seo-lead">
+          If your agents invent features after day 3, the spec is not living — it is a snapshot that aged out.
+        </p>
+      </header>
+
+      <div class="seo-table-wrap" role="region" aria-label="Static markdown versus Specifys.AI" tabindex="0">
+        <table class="seo-table">
+          <caption class="visually-hidden">Static markdown specs versus Specifys.AI living workspace for AI coding agents</caption>
+          <thead>
+            <tr>
+              <th scope="col">Capability</th>
+              <th scope="col">Static Markdown</th>
+              <th scope="col">Chat-Only Memory</th>
+              <th scope="col">Specifys.AI</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">REQ → TASK traceability</th>
+              <td class="seo-table__no">Manual links break</td>
+              <td class="seo-table__no">Lost between sessions</td>
+              <td class="seo-table__yes">Bidirectional matrix</td>
+            </tr>
+            <tr>
+              <th scope="row">AGENTS.md current</th>
+              <td class="seo-table__no">Hand-edited drift</td>
+              <td class="seo-table__no">Not generated</td>
+              <td class="seo-table__yes">Synced on approve</td>
+            </tr>
+            <tr>
+              <th scope="row">Remote MCP context</th>
+              <td class="seo-table__no">File paste only</td>
+              <td class="seo-table__no">No structured tools</td>
+              <td class="seo-table__yes">Live REQ/SCR/TASK</td>
+            </tr>
+            <tr>
+              <th scope="row">Drift detection</th>
+              <td class="seo-table__no">Human review only</td>
+              <td class="seo-table__no">Invisible drift</td>
+              <td class="seo-table__yes">AI Drift Scan + proposals</td>
+            </tr>
+            <tr>
+              <th scope="row">Ordered build tasks</th>
+              <td class="seo-table__no">Checklist in a doc</td>
+              <td class="seo-table__no">Ad-hoc prompts</td>
+              <td class="seo-table__yes">Compiled TASK briefs</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="seo-section seo-faq" id="faq" aria-labelledby="faq-title">
+    <div class="seo-shell seo-faq__inner">
+      <header class="seo-section-head seo-section-head--center">
+        <p class="seo-eyebrow"><span class="seo-eyebrow__chip">FAQ</span></p>
+        <h2 id="faq-title">Practical answers for agent-first teams.</h2>
+      </header>
+
+      <div class="seo-faq__list">
+        <details class="seo-faq__item">
+          <summary>Why do AI agents drift after day 3?</summary>
+          <p>
+            Static markdown and chat history diverge from the code. Specifys.AI keeps a living Control Plane with Drift Scan and Change Proposals so approved changes update the spec and <code>AGENTS.md</code> together.
+          </p>
+        </details>
+        <details class="seo-faq__item">
+          <summary>How does Requirement-to-Task traceability work?</summary>
+          <p>
+            Every <code>TASK-###</code> links back to <code>REQ-###</code> and often <code>SCR-###</code>. Agents pull compiled task briefs over Remote MCP instead of inventing scope from an outdated README.
+          </p>
+        </details>
+        <details class="seo-faq__item">
+          <summary>Does this replace Cursor or Claude Code?</summary>
+          <p>
+            No. Specifys.AI is the specification and control plane. Cursor, Claude Code, and Codex remain the coding environments — they read the living plan via MCP and AGENTS.md.
+          </p>
+        </details>
+        <details class="seo-faq__item">
+          <summary>What is Free vs Pro ($1.99/mo)?</summary>
+          <p>
+            Free includes 1 full Spec 2.0. Specifys Pro is $1.99/mo for unlimited specs, Workspace v2, drift scan, agent prompt compiler, and IDE MCP sync. Cancel anytime.
+          </p>
+        </details>
+        <details class="seo-faq__item">
+          <summary>Where do I set up Cursor or Claude Code MCP?</summary>
+          <p>
+            Start with the <a href="/pages/integrations/cursor-mcp.html">Cursor Remote MCP guide</a> or <a href="/pages/integrations/claude-code-mcp.html">Claude Code Remote MCP guide</a>, or the general <a href="/pages/mcp.html">MCP hub</a>.
+          </p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="seo-section seo-final" id="final-cta" aria-labelledby="final-title">
+    <div class="seo-shell">
+      <div class="seo-final__box">
+        <h2 id="final-title">Give your agents a plan that stays current.</h2>
+        <p>Open a live Spec 2.0, or create a new one and sync it into your IDE.</p>
+        <div class="seo-cta-row">
+          <a class="seo-btn seo-btn--on-dark" href="/pages/spec-v2.html">Try Live Spec Viewer</a>
+          <a class="seo-btn seo-btn--outline-light" href="/pages/new-spec.html">Create Your Spec in 60s</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Specifys.AI",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Web",
+      "url": "https://www.specifys-ai.com/",
+      "description": "Living AI Specification Workspace with REQ→TASK traceability, AGENTS.md, and Remote MCP sync for Cursor, Claude Code, and Codex.",
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Free",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "1 full Spec 2.0"
+        },
+        {
+          "@type": "Offer",
+          "name": "Specifys Pro",
+          "price": "1.99",
+          "priceCurrency": "USD",
+          "description": "Unlimited specs, Workspace v2, IDE MCP sync"
+        }
+      ],
+      "publisher": {
+        "@type": "Organization",
+        "name": "Specifys.AI",
+        "url": "https://www.specifys-ai.com"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://www.specifys-ai.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Cursor & Claude Spec Workspace",
+          "item": "https://www.specifys-ai.com/pages/cursor-claude-spec-workspace.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why do AI agents drift after day 3?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Static markdown and chat history diverge from the code. Specifys.AI keeps a living Control Plane with Drift Scan and Change Proposals so approved changes update the spec and AGENTS.md together."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does Requirement-to-Task traceability work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Every TASK-### links back to REQ-### and often SCR-###. Agents pull compiled task briefs over Remote MCP instead of inventing scope from an outdated README."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does this replace Cursor or Claude Code?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Specifys.AI is the specification and control plane. Cursor, Claude Code, and Codex remain the coding environments — they read the living plan via MCP and AGENTS.md."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is Free vs Pro ($1.99/mo)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Free includes 1 full Spec 2.0. Specifys Pro is $1.99/mo for unlimited specs, Workspace v2, drift scan, agent prompt compiler, and IDE MCP sync. Cancel anytime."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where do I set up Cursor or Claude Code MCP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Start with the Cursor Remote MCP guide or Claude Code Remote MCP guide at specifys-ai.com/pages/integrations/, or the general MCP hub."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "WebPage",
+      "name": "Living Specification Workspace for Cursor, Claude Code & Codex",
+      "url": "https://www.specifys-ai.com/pages/cursor-claude-spec-workspace.html",
+      "description": "Stop AI agent drift after day 3 with REQ→TASK traceability, AGENTS.md, and Remote MCP sync.",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "Specifys.AI",
+        "url": "https://www.specifys-ai.com"
+      }
+    }
+  ]
+}
+</script>
