@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Specifys Pro | $1.99/month"
-description: "Free includes 1 Spec 2.0. Specifys Pro is $1.99/month for unlimited Spec 2.0 specs, Workspace v2 Control Plane, MCP sync, and editing."
+description: "Free includes 1 living Specifys.AI spec. Specifys Pro is $1.99/month for unlimited specs, AI Q&A, full IDE sync, and a 30-day money-back guarantee."
 permalink: /pages/pricing.html
 optimize_lcp: true
 extra_css:
@@ -14,9 +14,9 @@ extra_js:
 <div class="pricing-page">
     <section class="pro-hero" id="pricing" aria-labelledby="pro-hero-title">
         <div class="pro-hero-inner">
-            <div class="pro-hero-badge">Specifys Pro</div>
-            <h1 id="pro-hero-title">Spec 2.0 and Workspace, without a spec cap</h1>
-            <p class="pro-hero-tagline">Free includes 1 Spec 2.0. Pro is $1.99/mo for unlimited specs, Workspace v2 Control Plane, IDE MCP sync, and full editing.</p>
+            <div class="pro-hero-badge">Specifys.AI Pricing</div>
+            <h1 id="pro-hero-title">Simple plans for founders who build with AI</h1>
+            <p class="pro-hero-tagline">Start free with one full living spec. Upgrade to Pro for Spec 2.0 and Workspace, without a spec cap, plus AI Q&amp;A and Cursor / Claude Code / Codex sync.</p>
 
             <div class="pro-hero-price-block">
                 <div class="pro-hero-price" aria-label="1.99 US dollars per month">
@@ -27,14 +27,55 @@ extra_js:
                 <p class="pro-hero-price-note">Cancel anytime · 30-day money-back guarantee</p>
             </div>
 
-            <button class="btn btn-primary btn-lg pro-hero-cta" data-product-key="pro_monthly" onclick="purchaseSpec(event, 'pro_monthly')">
+            <button class="btn btn-primary btn-lg pro-hero-cta" data-product-key="pro_monthly" onclick="purchaseSpec(event, 'pro_monthly')" title="Opens secure checkout for Specifys Pro">
                 <span class="btn-content">
-                    <span class="btn-text">Subscribe Now</span>
+                    <span class="btn-text">Start Pro — $1.99/mo</span>
                     <span class="btn-spinner" aria-hidden="true"></span>
                 </span>
             </button>
 
             <p id="pricing-plan-status" class="pricing-plan-status" hidden aria-live="polite"></p>
+        </div>
+    </section>
+
+    <section class="plan-cards" aria-labelledby="plan-cards-heading">
+        <div class="plan-cards-inner">
+            <header class="plan-cards-header">
+                <h2 id="plan-cards-heading">Choose your plan</h2>
+                <p>Plain-English benefits for non-technical founders and builders.</p>
+            </header>
+            <div class="plan-cards-grid">
+                <article class="plan-card plan-card--free" data-testid="plan-card-free">
+                    <p class="plan-card__eyebrow">Free</p>
+                    <h3 class="plan-card__price">$0</h3>
+                    <p class="plan-card__tagline">1 full living spec</p>
+                    <ul class="plan-card__benefits">
+                        <li>One complete Specifys.AI living specification</li>
+                        <li>Visual brief, screens, and goals you can share</li>
+                        <li>See how the product works before you hire or code</li>
+                        <li>Upgrade anytime when you need more projects</li>
+                    </ul>
+                    <a class="btn btn-secondary plan-card__cta" href="/" title="Goes to the homepage to describe your app">Create your free spec</a>
+                </article>
+                <article class="plan-card plan-card--pro" data-testid="plan-card-pro">
+                    <p class="plan-card__eyebrow">Pro</p>
+                    <h3 class="plan-card__price">$1.99<span class="plan-card__period">/mo</span></h3>
+                    <p class="plan-card__tagline">Unlimited specs · AI Q&amp;A · full IDE sync</p>
+                    <ul class="plan-card__benefits">
+                        <li>Unlimited living specs for every product idea</li>
+                        <li>Ask Specifys questions about your plan in plain English</li>
+                        <li>Connect Cursor, Claude Code, or Codex in 2 clicks</li>
+                        <li>Export project instructions (<code>AGENTS.md</code>) so AI builds against your plan</li>
+                        <li>30-day money-back guarantee · cancel anytime</li>
+                    </ul>
+                    <button class="btn btn-primary plan-card__cta" data-product-key="pro_monthly" onclick="purchaseSpec(event, 'pro_monthly')" title="Opens secure checkout for Specifys Pro">
+                        <span class="btn-content">
+                            <span class="btn-text">Get Pro — $1.99/mo</span>
+                            <span class="btn-spinner" aria-hidden="true"></span>
+                        </span>
+                    </button>
+                </article>
+            </div>
         </div>
     </section>
 
@@ -54,22 +95,22 @@ extra_js:
                 </thead>
                 <tbody>
                     <tr>
-                        <th scope="row">Spec 2.0 visual specification</th>
+                        <th scope="row">Living Specifys.AI specification</th>
                         <td>1 spec</td>
                         <td>Unlimited specifications</td>
                     </tr>
                     <tr>
-                        <th scope="row">Screen map and REQ-linked wireframes</th>
+                        <th scope="row">Screens, goals, and wireframes</th>
                         <td>Included in that spec</td>
                         <td>Included</td>
                     </tr>
                     <tr>
-                        <th scope="row">Workspace v2 Control Plane</th>
+                        <th scope="row">Workspace v2 overview &amp; build tasks</th>
                         <td>Demo / limited</td>
                         <td>Included</td>
                     </tr>
                     <tr>
-                        <th scope="row">Traceability, drift scan, and agent prompts</th>
+                        <th scope="row">AI Q&amp;A on your plan</th>
                         <td>Not included</td>
                         <td>Included</td>
                     </tr>
@@ -89,14 +130,19 @@ extra_js:
                         <td>Included</td>
                     </tr>
                     <tr>
-                        <th scope="row">Export AGENTS.md and Cursor rules</th>
+                        <th scope="row">Export AGENTS.md project instructions</th>
                         <td>Not included</td>
                         <td>Included</td>
                     </tr>
                     <tr>
-                        <th scope="row">Edit specifications</th>
+                        <th scope="row">Edit and update living specs</th>
                         <td>Unapproved brief only</td>
-                        <td>Included (full Spec 2.0 + Workspace)</td>
+                        <td>Included (full Spec 2.0 + Workspace v2)</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Money-back guarantee</th>
+                        <td>—</td>
+                        <td>30 days</td>
                     </tr>
                 </tbody>
             </table>
@@ -107,19 +153,19 @@ extra_js:
     <section class="pro-showcase" aria-labelledby="pro-features-heading">
         <div class="pro-showcase-inner">
             <header class="pro-showcase-header">
-                <h2 id="pro-features-heading">Everything in Pro</h2>
-                <p>Select a feature to see what you unlock</p>
+                <h2 id="pro-features-heading">What Pro unlocks</h2>
+                <p>Select a feature to see what you get — in plain language</p>
             </header>
 
             <div class="pro-showcase-layout">
                 <nav class="pro-feature-nav" role="tablist" aria-label="Pro features">
                     <button type="button" class="pro-feature-tab is-active" role="tab" aria-selected="true" aria-controls="pro-feature-panel" id="tab-database" data-feature="database">
                         <span class="pro-feature-tab-icon"><i class="fas fa-database" aria-hidden="true"></i></span>
-                        <span class="pro-feature-tab-label">Spec 2.0 depth</span>
+                        <span class="pro-feature-tab-label">Living spec depth</span>
                     </button>
                     <button type="button" class="pro-feature-tab" role="tab" aria-selected="false" aria-controls="pro-feature-panel" id="tab-cursor" data-feature="cursor">
                         <span class="pro-feature-tab-icon"><i class="fas fa-terminal" aria-hidden="true"></i></span>
-                        <span class="pro-feature-tab-label">Workspace + Cursor</span>
+                        <span class="pro-feature-tab-label">AI coder sync</span>
                     </button>
                     <button type="button" class="pro-feature-tab" role="tab" aria-selected="false" aria-controls="pro-feature-panel" id="tab-unlimited" data-feature="unlimited">
                         <span class="pro-feature-tab-icon"><i class="fas fa-infinity" aria-hidden="true"></i></span>
@@ -127,11 +173,11 @@ extra_js:
                     </button>
                     <button type="button" class="pro-feature-tab" role="tab" aria-selected="false" aria-controls="pro-feature-panel" id="tab-aireview" data-feature="aireview">
                         <span class="pro-feature-tab-icon"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i></span>
-                        <span class="pro-feature-tab-label">AI Review</span>
+                        <span class="pro-feature-tab-label">AI Q&amp;A</span>
                     </button>
                     <button type="button" class="pro-feature-tab" role="tab" aria-selected="false" aria-controls="pro-feature-panel" id="tab-mcp" data-feature="mcp">
                         <span class="pro-feature-tab-icon"><i class="fas fa-plug" aria-hidden="true"></i></span>
-                        <span class="pro-feature-tab-label">MCP Integration</span>
+                        <span class="pro-feature-tab-label">Live plan context</span>
                     </button>
                 </nav>
 
@@ -145,12 +191,12 @@ extra_js:
                         </div>
                     </div>
                     <div class="pro-feature-copy">
-                        <h3 class="pro-feature-title">Unlock Spec 2.0 depth</h3>
-                        <p class="pro-feature-desc">Go beyond the first brief — get screen maps, REQ-linked wireframes, and acceptance criteria so Cursor and your team build on a living source of truth.</p>
+                        <h3 class="pro-feature-title">Unlock Specifys.AI depth</h3>
+                        <p class="pro-feature-desc">Go beyond the first brief — get screen maps, linked goals, and acceptance criteria so Cursor and your team build on a living source of truth.</p>
                         <ul class="pro-feature-highlights">
-                            <li><i class="fas fa-check" aria-hidden="true"></i> Visual brief + SCR-### screen map</li>
-                            <li><i class="fas fa-check" aria-hidden="true"></i> REQ-linked wireframes ready for implementation</li>
-                            <li><i class="fas fa-check" aria-hidden="true"></i> Tied to Workspace v2 Control Plane</li>
+                            <li><i class="fas fa-check" aria-hidden="true"></i> Visual brief + clear screen map</li>
+                            <li><i class="fas fa-check" aria-hidden="true"></i> Goals linked to what gets built</li>
+                            <li><i class="fas fa-check" aria-hidden="true"></i> Tied to your Specifys.AI Workspace</li>
                         </ul>
                     </div>
                 </div>
@@ -160,15 +206,23 @@ extra_js:
 
     <section class="pricing-faq" aria-labelledby="pricing-faq-heading">
         <div class="container">
-            <h2 id="pricing-faq-heading">Questions</h2>
+            <h2 id="pricing-faq-heading">Questions founders ask</h2>
             <div class="faq-grid">
                 <div class="faq-item">
-                    <h3>How does Pro work?</h3>
-                    <p>One subscription at $1.99/month unlocks unlimited Spec 2.0 specifications, Workspace v2, and every Pro feature. Cancel anytime from your profile.</p>
+                    <h3>Do I need to know how to code?</h3>
+                    <p>No. Specifys.AI is built for non-technical founders. You describe the product in plain English; Specifys turns it into a living plan your AI coding tools can follow.</p>
+                </div>
+                <div class="faq-item">
+                    <h3>How does it connect to Cursor or Claude Code?</h3>
+                    <p>On Pro, open Workspace and use the 2-click panel: copy your project instructions (<code>AGENTS.md</code>), then paste them into Cursor, Claude Code, or Codex so the AI builds against your exact plan.</p>
+                </div>
+                <div class="faq-item">
+                    <h3>Can I cancel anytime?</h3>
+                    <p>Yes. Cancel from your profile whenever you want. You keep Pro access through the current billing period, and every Pro plan includes a 30-day money-back guarantee.</p>
                 </div>
                 <div class="faq-item">
                     <h3>What does Free include?</h3>
-                    <p>Free includes 1 Spec 2.0. You can review the visual brief, screen map, and REQ-linked wireframes for that spec before upgrading.</p>
+                    <p>Free includes 1 Spec 2.0. You can review the visual brief, screen map, and goals for that living Specifys.AI spec before you upgrade.</p>
                 </div>
                 <div class="faq-item">
                     <h3>Can I edit my specifications?</h3>
@@ -180,7 +234,7 @@ extra_js:
                 </div>
                 <div class="faq-item">
                     <h3>Is there a money-back guarantee?</h3>
-                    <p>Yes - 30-day money-back guarantee on all Pro subscriptions.</p>
+                    <p>Yes — 30-day money-back guarantee on all Specifys Pro subscriptions.</p>
                 </div>
             </div>
         </div>
@@ -188,8 +242,8 @@ extra_js:
 
     <section class="pro-footer-cta" aria-label="Subscribe to Pro">
         <div class="pro-footer-cta-inner">
-            <p class="pro-footer-cta-text">Ready to unlock unlimited Spec 2.0 and Workspace v2?</p>
-            <button class="btn btn-primary btn-lg pro-footer-cta-btn" data-product-key="pro_monthly" onclick="purchaseSpec(event, 'pro_monthly')">
+            <p class="pro-footer-cta-text">Ready for unlimited Specifys.AI specs and AI coder sync?</p>
+            <button class="btn btn-primary btn-lg pro-footer-cta-btn" data-product-key="pro_monthly" onclick="purchaseSpec(event, 'pro_monthly')" title="Opens secure checkout for Specifys Pro">
                 <span class="btn-content">
                     <span class="btn-text">Get Pro - $1.99/mo</span>
                     <span class="btn-spinner" aria-hidden="true"></span>

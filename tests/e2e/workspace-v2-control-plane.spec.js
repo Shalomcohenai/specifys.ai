@@ -92,16 +92,16 @@ test.describe('Workspace v2 control plane', () => {
   test('Nav switches living views and versions restore works', async ({ page, baseURL }) => {
     await page.goto(`${baseURL}/pages/workspace.html?id=e2e-nav&e2e=1&view=mission-control`);
 
-    await page.getByRole('button', { name: 'Requirements' }).click();
+    await page.getByRole('button', { name: 'Requirements & Goals' }).click();
     await expect(page.getByTestId('requirements-view')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Architecture' }).click();
+    await page.getByRole('button', { name: 'App Structure' }).click();
     await expect(page.getByTestId('architecture-view')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Dev Tasks' }).click();
+    await page.getByRole('button', { name: 'Build Tasks' }).click();
     await expect(page.getByTestId('dev-tasks-view')).toBeVisible();
 
-    await page.getByRole('button', { name: 'AI Chat' }).click();
+    await page.getByRole('button', { name: 'Ask Specifys' }).click();
     await expect(page.getByTestId('ai-chat-view')).toBeVisible();
     await page.getByTestId('send-chat').click({ trial: true });
     await page.locator('[data-chat-form] textarea').fill('What should we build next?');
@@ -111,7 +111,7 @@ test.describe('Workspace v2 control plane', () => {
     await page.getByTestId('apply-action').click();
     await expect(page.locator('#ws-toast')).toContainText(/Applied/i);
 
-    await page.getByRole('button', { name: 'Versions' }).click();
+    await page.getByRole('button', { name: 'Updates & Sync' }).click();
     await expect(page.getByTestId('versions-view')).toBeVisible();
     const restore = page.getByTestId('restore-version').first();
     await expect(restore).toBeVisible();

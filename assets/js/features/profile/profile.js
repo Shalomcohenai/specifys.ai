@@ -155,7 +155,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 });
                 updateAuthUI(user);
             } else {
-                // Redirect to login if not authenticated
+                // Keep the page mounted for Playwright/demo shells; otherwise send unsigned users home.
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('e2e') === '1' || params.get('demo') === '1') {
+                    const banner = document.getElementById('profile-upgrade-banner');
+                    if (banner) {
+                        banner.hidden = false;
+                        banner.removeAttribute('hidden');
+                    }
+                    return;
+                }
                 window.location.href = '../index.html';
             }
         });
@@ -629,6 +638,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                     ? new Date(lastUpdatedSource).toLocaleString()
                     : 'Not updated yet';
                 const resumeUrl = item.viewUrl || '';
+                const specIdForWorkspace = item.type === 'app'
+                    ? (item.linkedSpecs && item.linkedSpecs[0])
+                    : item.id;
+                const workspaceUrl = specIdForWorkspace
+                    ? `workspace.html?id=${encodeURIComponent(specIdForWorkspace)}`
+                    : '';
                 const livingMetaHtml = resumeUrl ? `
                         <div class="workspace-item-living-meta">
                             <div class="workspace-item-living-progress" aria-label="Task completion">
@@ -638,9 +653,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                                 </div>
                             </div>
                             <small class="workspace-item-living-updated">Last updated: ${lastUpdatedLabel}</small>
-                            <a href="${resumeUrl}" class="workspace-resume-btn" data-workspace-resume="true">Resume</a>
                         </div>
                 ` : '';
+                const actionsHtml = item.viewUrl
+                    ? `<div class="workspace-item-actions">
+                            <a href="${item.viewUrl}" class="workspace-view-btn" data-testid="open-spec-btn" title="Opens the visual Specifys.AI specification">Open Spec</a>
+                            ${workspaceUrl
+                                ? `<a href="${workspaceUrl}" class="workspace-view-btn workspace-view-btn--secondary" data-testid="open-workspace-btn" title="Opens Workspace to sync your AI coder">Open Workspace</a>`
+                                : ''}
+                       </div>`
+                    : `<span class="workspace-view-btn workspace-view-btn--unavailable" aria-disabled="true" title="No linked specification for this legacy app">No linked spec</span>`;
                 return `
                     <div class="workspace-item ${item.type}" data-item-id="${item.id}" data-item-type="${item.type}" data-tooltip="${getItemTooltip(item)}">
                         <button class="workspace-delete-btn" onclick="deleteWorkspaceItem('${item.id}', '${item.type}')" title="Delete this item">
@@ -666,10 +688,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                             <div class="workspace-item-dates">
                                 <small>Created: ${date}</small>
                             </div>
-                            ${item.viewUrl
-                                ? `<a href="${item.viewUrl}" class="workspace-view-btn">View Project →</a>`
-                                : `<span class="workspace-view-btn workspace-view-btn--unavailable" aria-disabled="true" title="No linked specification for this legacy app">No linked spec</span>`
-                            }
+                            ${actionsHtml}
                         </div>
                     </div>
                 `;
@@ -1177,6 +1196,17 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                     upgradeRowEl.style.display = 'block';
                 } else {
                     upgradeRowEl.style.display = 'none';
+                }
+            }
+
+            const upgradeBannerEl = document.getElementById('profile-upgrade-banner');
+            if (upgradeBannerEl) {
+                if (!unlimited) {
+                    upgradeBannerEl.hidden = false;
+                    upgradeBannerEl.removeAttribute('hidden');
+                } else {
+                    upgradeBannerEl.hidden = true;
+                    upgradeBannerEl.setAttribute('hidden', '');
                 }
             }
 

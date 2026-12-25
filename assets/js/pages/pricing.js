@@ -1029,33 +1029,33 @@ async function wakeUpServer() {
 var PRO_FEATURES = {
     database: {
         icon: 'fa-database',
-        title: 'Unlock Database Design',
-        desc: 'Go beyond overview — get schema, relationships, and data model guidance so Cursor and your team build on a solid foundation.',
-        highlights: ['Technical + architecture depth', 'Data model ready for implementation', 'Tied to your approved overview']
+        title: 'Unlock Specifys.AI depth',
+        desc: 'Go beyond the first brief — get screen maps, linked goals, and acceptance criteria so Cursor and your team build on a living source of truth.',
+        highlights: ['Visual brief + clear screen map', 'Goals linked to what gets built', 'Tied to your Specifys.AI Workspace']
     },
     cursor: {
         icon: 'fa-terminal',
-        title: 'Export to Cursor',
-        desc: 'Ship IDE-ready prompts and MCP config so Cursor can build from your full specification.',
-        highlights: ['Copy prompts for Cursor', 'MCP JSON in two clicks', 'Export packs for Windsurf too']
+        title: 'Connect your AI coder',
+        desc: 'Copy project instructions and sync Cursor, Claude Code, or Codex so they build against your exact Specifys.AI plan.',
+        highlights: ['2-click AGENTS.md copy', 'Cursor / Claude Code / Codex ready', 'Paste into your AI tool and build']
     },
     unlimited: {
         icon: 'fa-infinity',
-        title: 'Unlimited Specifications',
-        desc: 'Create as many app specs as you need. No credit limits, no per-spec fees - iterate freely on every idea.',
-        highlights: ['Unlimited spec generation', 'Full PRD-level detail every time', 'Tools Map & Tool Finder included']
+        title: 'Unlimited living specs',
+        desc: 'Create as many Specifys.AI product plans as you need. No per-spec fees — iterate freely on every idea.',
+        highlights: ['Unlimited living specifications', 'Full plan detail every time', 'Great for multiple product ideas']
     },
     aireview: {
         icon: 'fa-wand-magic-sparkles',
-        title: 'AI Review',
-        desc: 'Deeper technical, market, design, and architecture coverage — not just an overview draft.',
-        highlights: ['Full pipeline after overview', 'Market + design research', 'Architecture & visibility insights']
+        title: 'Ask Specifys about your plan',
+        desc: 'Get plain-English answers about goals, screens, and next build steps — without digging through documents.',
+        highlights: ['AI Q&A on your living plan', 'Clear next steps for builders', 'Keeps founders and AI coders aligned']
     },
     mcp: {
         icon: 'fa-plug',
-        title: 'MCP Integration',
-        desc: 'Connect Specifys to Cursor and Claude via MCP. Your specs become context inside your AI coding tools.',
-        highlights: ['Model Context Protocol support', 'Works with Cursor & Claude', 'Specs as live project context']
+        title: 'Live plan context',
+        desc: 'Keep Specifys.AI connected so Cursor and Claude Code always see the current plan — not an outdated document.',
+        highlights: ['Live context for AI coding tools', 'Works with Cursor & Claude Code', 'Your plan stays the source of truth']
     }
 };
 
