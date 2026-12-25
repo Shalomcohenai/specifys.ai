@@ -70,10 +70,13 @@ export function createSpecV2Api(options = {}) {
 
   /**
    * @param {string} path
-   * @param {RequestInit} [init]
+   * @param {RequestInit & { allowInDemo?: boolean }} [init]
    */
   async function request(path, init = {}) {
-    if (forceDemo) {
+    const { allowInDemo = false, ...fetchInit } = init;
+    // Most mutations stay offline in forceDemo; read-only Ask AI is allowed
+    // so the default Pipeflow demo can hit POST /api/v2/spec/demo/ask-ai.
+    if (forceDemo && !allowInDemo) {
       const err = new Error('demo mode');
       err.code = 'DEMO';
       throw err;
@@ -85,10 +88,10 @@ export function createSpecV2Api(options = {}) {
     }
     const url = `${baseUrl}${path}`;
     const res = await fetchImpl(url, {
-      ...init,
+      ...fetchInit,
       headers: {
         ...(await authHeaders()),
-        ...(init.headers || {})
+        ...(fetchInit.headers || {})
       }
     });
     if (!res.ok) {
@@ -354,6 +357,8 @@ export function createSpecV2Api(options = {}) {
 
   /**
    * Sprint 8 — read-only Ask AI. Use specId `demo` + body.specV2 for previews.
+   * Allowed even when forceDemo is true (default Spec Viewer demo); callers
+   * keep a local grounded responder as fallback on network/timeout failure.
    * @param {string} specId
    * @param {{ question: string, specV2?: object }} body
    * @returns {Promise<{answer: string, readOnly: true, mutated: false, source: string, suggestedFollowUps: string[]}>}
@@ -361,7 +366,8 @@ export function createSpecV2Api(options = {}) {
   async function askAi(specId, body = {}) {
     return request(`/api/v2/spec/${encodeURIComponent(specId || 'demo')}/ask-ai`, {
       method: 'POST',
-      body: JSON.stringify(body || {})
+      body: JSON.stringify(body || {}),
+      allowInDemo: true
     });
   }
 

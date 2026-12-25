@@ -157,3 +157,57 @@ test('wizardGenerate / quickAdd / askAi hit Sprint 8 endpoints', async () => {
   assert.ok(calls.some((c) => /\/api\/v2\/spec\/abc\/quick-add$/.test(c.url)));
   assert.ok(calls.some((c) => /\/api\/v2\/spec\/demo\/ask-ai$/.test(c.url)));
 });
+
+test('askAi still hits live demo endpoint when forceDemo is true', async () => {
+  const calls = [];
+  const api = createSpecV2Api({
+    forceDemo: true,
+    baseUrl: 'https://example.test',
+    fetchImpl: async (url, init) => {
+      calls.push({ url, method: init?.method, body: init?.body });
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return {
+            answer: 'Pipeflow CRM has several screens and features.',
+            readOnly: true,
+            mutated: false,
+            source: 'llm',
+            suggestedFollowUps: ['What should we build first for an MVP?']
+          };
+        }
+      };
+    }
+  });
+
+  // Mutations stay offline under forceDemo.
+  await assert.rejects(() => api.quickAdd('demo', { kind: 'screen', name: 'X', purpose: 'Y' }), /demo mode/);
+
+  const ask = await api.askAi('demo', {
+    question: 'How many screens and features are in this plan?',
+    specV2: { title: 'Pipeflow CRM', screens: [{ id: 'SCR-001' }] }
+  });
+  assert.equal(ask.readOnly, true);
+  assert.match(ask.answer, /Pipeflow|screens/i);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /\/api\/v2\/spec\/demo\/ask-ai$/);
+  assert.equal(calls[0].method, 'POST');
+  const body = JSON.parse(calls[0].body);
+  assert.equal(body.question, 'How many screens and features are in this plan?');
+  assert.equal(body.specV2.title, 'Pipeflow CRM');
+});
+
+test('askAi propagates network failures so UI can fall back locally', async () => {
+  const api = createSpecV2Api({
+    forceDemo: true,
+    baseUrl: 'https://example.test',
+    fetchImpl: async () => {
+      throw new Error('network down');
+    }
+  });
+  await assert.rejects(
+    () => api.askAi('demo', { question: 'Explain this app', specV2: { title: 'Demo' } }),
+    /network down/
+  );
+});
