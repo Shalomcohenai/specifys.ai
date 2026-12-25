@@ -2,7 +2,7 @@
  * Workspace v2 + Mission Control UI bootstrap (greenfield).
  */
 
-import { NAV_VIEWS, REQ_STATUSES, IDE_TABS, IDE_TAB_LABELS } from './constants.js';
+import { NAV_VIEWS, REQ_STATUSES, IDE_TABS, IDE_TAB_LABELS, navIconHtml } from './constants.js';
 import { createApiClient } from './api-client.js';
 import {
   buildTraceabilityMatrix,
@@ -15,7 +15,7 @@ import {
   buildAgentPrompt,
   normalizeReqStatus
 } from './mission-control.js';
-import { buildIdeInstallBundle } from './connect-ide.js';
+import { buildIdeInstallBundle, buildCodexAgentsMd } from './connect-ide.js';
 import { exportAgentPack, buildTaskPrompt } from './agent-pack.js';
 import {
   addRequirement,
@@ -413,8 +413,9 @@ export async function bootWorkspaceApp(root, options = {}) {
   function shellHtml() {
     const nav = NAV_VIEWS.map(
       (v) => `
-      <button type="button" class="ws-nav__item${ctx.view === v.id ? ' is-active' : ''}" data-nav="${v.id}" aria-current="${ctx.view === v.id ? 'page' : 'false'}">
-        ${escapeHtml(v.label)}
+      <button type="button" class="ws-nav__item${ctx.view === v.id ? ' is-active' : ''}" data-nav="${v.id}" data-testid="nav-${v.id}" aria-current="${ctx.view === v.id ? 'page' : 'false'}">
+        ${navIconHtml(v.icon)}
+        <span class="ws-nav__label">${escapeHtml(v.label)}</span>
       </button>`
     ).join('');
 
@@ -438,7 +439,7 @@ export async function bootWorkspaceApp(root, options = {}) {
             <div class="ws-auth-slot" data-role="auth-slot">${renderAuthControlsHtml(ctx.authUser)}</div>
             <div data-role="tools-menu-slot">${toolsMenuHtml()}</div>
             <div data-role="export-menu-slot">${exportMenuHtml()}</div>
-            <button type="button" class="ws-btn ws-btn--primary" data-action="connect-ide" data-testid="connect-ide-btn">Connect IDE</button>
+            <button type="button" class="ws-btn ws-btn--primary" data-action="connect-ide" data-testid="connect-ide-btn" title="Opens setup to connect Cursor, Claude Code, or Codex">Connect Your AI Coder</button>
           </div>
         </header>
         ${fallbackBannerHtml()}
@@ -555,33 +556,82 @@ export async function bootWorkspaceApp(root, options = {}) {
       ? `
       <div class="ws-next-task" data-testid="next-task">
         <div>
-          <p class="ws-kicker">Next Task for Agent</p>
+          <p class="ws-kicker">Next Build Task</p>
           <h3>${escapeHtml(nextTask.id)} — ${escapeHtml(nextTask.title)}</h3>
           <p>${escapeHtml(nextTask.description || '')}</p>
         </div>
         <div class="ws-next-task__actions">
-          <button type="button" class="ws-btn ws-btn--primary" data-copy-next-prompt data-testid="copy-agent-prompt">Copy Agent Prompt</button>
+          <button type="button" class="ws-btn ws-btn--primary" data-copy-next-prompt data-testid="copy-agent-prompt" title="Copies a ready-to-paste prompt for your AI coding tool">Copy Next-Task Prompt</button>
           <label class="ws-ide-select">
-            <span class="ws-muted">IDE</span>
-            <select data-compile-ide data-testid="compile-ide-select" aria-label="Compile target IDE">${ideSelector}</select>
+            <span class="ws-muted">AI tool</span>
+            <select data-compile-ide data-testid="compile-ide-select" aria-label="Compile target AI coding tool">${ideSelector}</select>
           </label>
-          <button type="button" class="ws-btn" data-compile-prompt="${escapeHtml(nextTask.id)}" data-testid="compile-agent-prompt" ${ctx.compileBusy ? 'disabled' : ''}>
-            ${ctx.compileBusy ? 'Compiling…' : 'Compile Agent Prompt'}
+          <button type="button" class="ws-btn" data-compile-prompt="${escapeHtml(nextTask.id)}" data-testid="compile-agent-prompt" ${ctx.compileBusy ? 'disabled' : ''} title="Builds a tailored prompt for the selected AI coding tool">
+            ${ctx.compileBusy ? 'Preparing…' : 'Prepare Prompt'}
           </button>
         </div>
       </div>`
       : `<p class="ws-empty" data-testid="next-task-empty">No unblocked tasks available.</p>`;
 
+    const agentsMd = (() => {
+      try {
+        return exportAgentPack(ctx.workspace).files['AGENTS.md'] || buildCodexAgentsMd(ctx.workspace);
+      } catch {
+        return buildCodexAgentsMd(ctx.workspace);
+      }
+    })();
+    const pasteGuide = [
+      'How to paste into your AI coding tool',
+      '',
+      '1. Open Cursor, Claude Code, or Codex.',
+      '2. Paste the AGENTS.md project instructions into the project root (or chat context).',
+      '3. Ask the tool to build the next task against this plan — not from memory.',
+      '',
+      'Tip: Use “Connect Your AI Coder” in the top bar for one-click Cursor install and MCP setup.'
+    ].join('\n');
+
+    const twoClickHtml = `
+      <section class="ws-two-click" data-testid="two-click-ide-sync" aria-labelledby="two-click-title">
+        <header class="ws-two-click__header">
+          <div>
+            <p class="ws-kicker">IDE Sync</p>
+            <h2 id="two-click-title">Connect to Cursor / Claude Code / Codex in 2 Clicks</h2>
+            <p class="ws-muted">Plain steps so your AI coder builds against this exact plan — no setup jargon required.</p>
+          </div>
+          <button type="button" class="ws-btn ws-btn--ghost" data-action="connect-ide" title="Opens detailed setup for Cursor, Claude Code, and Codex">Full setup</button>
+        </header>
+        <ol class="ws-two-click__steps">
+          <li class="ws-two-click__step" data-testid="two-click-step-1">
+            <div class="ws-two-click__step-num" aria-hidden="true">1</div>
+            <div class="ws-two-click__step-body">
+              <h3>Copy your project instructions (<code>AGENTS.md</code>)</h3>
+              <p>This file tells your AI coding tool what to build, what to avoid, and which requirements matter.</p>
+              <button type="button" class="ws-btn ws-btn--primary" data-copy-agents-md data-testid="copy-agents-md-btn" title="Copies AGENTS.md to your clipboard">Copy AGENTS.md</button>
+            </div>
+          </li>
+          <li class="ws-two-click__step" data-testid="two-click-step-2">
+            <div class="ws-two-click__step-num" aria-hidden="true">2</div>
+            <div class="ws-two-click__step-body">
+              <h3>Paste into your AI coding tool</h3>
+              <p>Paste so Cursor, Claude Code, or Codex builds against your exact plan — not a guess.</p>
+              <button type="button" class="ws-btn" data-copy-paste-guide data-testid="copy-paste-guide-btn" title="Copies short paste instructions to your clipboard">Copy paste instructions</button>
+            </div>
+          </li>
+        </ol>
+        <textarea class="ws-visually-hidden" data-agents-md-source readonly aria-hidden="true">${escapeHtml(agentsMd)}</textarea>
+        <textarea class="ws-visually-hidden" data-paste-guide-source readonly aria-hidden="true">${escapeHtml(pasteGuide)}</textarea>
+      </section>`;
+
     return `
       <section class="ws-panel" data-testid="mission-control">
         <header class="ws-panel__header">
           <div>
-            <h2>Mission Control</h2>
-            <p class="ws-muted">Requirement-to-task traceability, drift, and IDE proposals.</p>
+            <h2>Overview</h2>
+            <p class="ws-muted">See goals, build progress, and keep your AI coder in sync with the plan.</p>
           </div>
           <div class="ws-panel__header-actions">
-            <button type="button" class="ws-btn" data-drift-scan data-testid="run-drift-scan" ${ctx.driftBusy ? 'disabled' : ''}>
-              ${ctx.driftBusy ? 'Scanning…' : 'Run AI Drift Scan'}
+            <button type="button" class="ws-btn" data-drift-scan data-testid="run-drift-scan" ${ctx.driftBusy ? 'disabled' : ''} title="Checks whether the plan and build still match">
+              ${ctx.driftBusy ? 'Checking…' : 'Check Plan Drift'}
             </button>
             <div class="ws-stat" data-testid="coverage-stat">
               <span class="ws-stat__value">${matrix.coveragePercent}%</span>
@@ -589,6 +639,8 @@ export async function bootWorkspaceApp(root, options = {}) {
             </div>
           </div>
         </header>
+
+        ${twoClickHtml}
 
         ${nextHtml}
 
@@ -652,10 +704,10 @@ export async function bootWorkspaceApp(root, options = {}) {
       <section class="ws-panel" data-testid="requirements-view">
         <header class="ws-panel__header">
           <div>
-            <h2>Requirements</h2>
-            <p class="ws-muted">REQ-### living board with refine + impact preview.</p>
+            <h2>Requirements &amp; Goals</h2>
+            <p class="ws-muted">What the product must do — edit goals, then let your AI coder build against them.</p>
           </div>
-          <button type="button" class="ws-btn ws-btn--primary" data-add-req data-testid="add-requirement">Add Requirement</button>
+          <button type="button" class="ws-btn ws-btn--primary" data-add-req data-testid="add-requirement" title="Adds a new goal to this plan">Add Goal</button>
         </header>
         <div class="ws-stack">${cards || '<p class="ws-empty">No requirements yet.</p>'}</div>
       </section>`;
@@ -670,8 +722,8 @@ export async function bootWorkspaceApp(root, options = {}) {
       <section class="ws-panel" data-testid="architecture-view">
         <header class="ws-panel__header">
           <div>
-            <h2>Architecture</h2>
-            <p class="ws-muted">System map for agents and humans.</p>
+            <h2>App Structure</h2>
+            <p class="ws-muted">A plain map of how the pieces fit together — for you and your AI coder.</p>
           </div>
         </header>
         <label class="ws-field">
@@ -716,10 +768,10 @@ export async function bootWorkspaceApp(root, options = {}) {
       <section class="ws-panel" data-testid="dev-tasks-view">
         <header class="ws-panel__header">
           <div>
-            <h2>Dev Tasks</h2>
-            <p class="ws-muted">Filter, check-off, and copy agent prompts.</p>
+            <h2>Build Tasks</h2>
+            <p class="ws-muted">Check off work items and copy ready-to-paste prompts for your AI coder.</p>
           </div>
-          <button type="button" class="ws-btn ws-btn--primary" data-add-task data-testid="add-task">Add Task</button>
+          <button type="button" class="ws-btn ws-btn--primary" data-add-task data-testid="add-task" title="Adds a new build task">Add Task</button>
         </header>
         <div class="ws-toolbar">
           <select data-task-status-filter aria-label="Filter by status">
@@ -764,7 +816,7 @@ export async function bootWorkspaceApp(root, options = {}) {
       <section class="ws-panel" data-testid="ai-chat-view">
         <header class="ws-panel__header">
           <div>
-            <h2>AI Chat</h2>
+            <h2>Ask Specifys</h2>
             <p class="ws-muted">Suggested actions apply directly to the living workspace.</p>
           </div>
         </header>
@@ -796,8 +848,8 @@ export async function bootWorkspaceApp(root, options = {}) {
       <section class="ws-panel" data-testid="versions-view">
         <header class="ws-panel__header">
           <div>
-            <h2>Versions</h2>
-            <p class="ws-muted">Auto-snapshots with 1-click restore.</p>
+            <h2>Updates &amp; Sync</h2>
+            <p class="ws-muted">Saved snapshots of this plan — restore any version in one click.</p>
           </div>
         </header>
         <div class="ws-stack" data-testid="versions-list">${items || '<p class="ws-empty">No snapshots yet.</p>'}</div>
@@ -911,13 +963,13 @@ export async function bootWorkspaceApp(root, options = {}) {
 
     drawer.innerHTML = `
       <header class="ws-drawer__header">
-        <h2>Connect IDE</h2>
+        <h2>Connect Your AI Coder</h2>
         <button type="button" class="ws-icon-btn" data-close-drawer aria-label="Close">×</button>
       </header>
       <div class="ws-drawer__body">
         <section class="ws-token-panel" data-testid="token-panel">
-          <h3>Scoped tokens</h3>
-          <p class="ws-muted">Generate a scoped token for IDE and MCP clients. Demo tokens work offline.</p>
+          <h3>Access token</h3>
+          <p class="ws-muted">Create a private key so Cursor, Claude Code, or Codex can read this plan. Demo keys work offline.</p>
           <button type="button" class="ws-btn ws-btn--primary" data-create-token data-testid="create-token">Generate token</button>
           <ul class="ws-token-list">${tokenList || '<li class="ws-muted">No tokens yet.</li>'}</ul>
           <p class="ws-mono ws-token-value" data-testid="active-token">${escapeHtml(tokenValue)}</p>
@@ -1141,7 +1193,7 @@ export async function bootWorkspaceApp(root, options = {}) {
     bindToolbarMenus(root);
 
     root.onclick = async (event) => {
-      const t = event.target.closest('[data-nav], [data-action], [data-close-drawer], [data-close-modal], [data-drawer-backdrop], [data-jump-req], [data-ack-drift], [data-approve-proposal], [data-reject-proposal], [data-copy-next-prompt], [data-add-req], [data-save-req], [data-refine-req], [data-impact-req], [data-save-arch], [data-add-task], [data-toggle-task], [data-copy-task-prompt], [data-apply-action], [data-restore-version], [data-ide-tab], [data-create-token], [data-use-token], [data-delete-token], [data-copy-from], [data-download-file], [data-pack-file], [data-copy-pack], [data-download-pack], [data-download-all-pack], [data-enable-share], [data-revoke-share], [data-copy-share], [data-load-template], [data-drift-scan], [data-compile-prompt], [data-compile-target], [data-copy-compile], [data-download-compile], [data-testid="cursor-deeplink"]');
+      const t = event.target.closest('[data-nav], [data-action], [data-close-drawer], [data-close-modal], [data-drawer-backdrop], [data-jump-req], [data-ack-drift], [data-approve-proposal], [data-reject-proposal], [data-copy-next-prompt], [data-copy-agents-md], [data-copy-paste-guide], [data-add-req], [data-save-req], [data-refine-req], [data-impact-req], [data-save-arch], [data-add-task], [data-toggle-task], [data-copy-task-prompt], [data-apply-action], [data-restore-version], [data-ide-tab], [data-create-token], [data-use-token], [data-delete-token], [data-copy-from], [data-download-file], [data-pack-file], [data-copy-pack], [data-download-pack], [data-download-all-pack], [data-enable-share], [data-revoke-share], [data-copy-share], [data-load-template], [data-drift-scan], [data-compile-prompt], [data-compile-target], [data-copy-compile], [data-download-compile], [data-testid="cursor-deeplink"]');
       if (!t) return;
 
       if (t.matches('[data-nav]')) {
@@ -1277,6 +1329,19 @@ export async function bootWorkspaceApp(root, options = {}) {
           })
         );
         toast('Agent prompt copied', 'success');
+        return;
+      }
+      if (t.matches('[data-copy-agents-md]')) {
+        const source = root.querySelector('[data-agents-md-source]');
+        const text = source?.value || buildCodexAgentsMd(ctx.workspace);
+        const ok = await copyText(text);
+        toast(ok ? 'AGENTS.md copied — paste it into your AI coding tool' : 'Could not copy — select the text manually', ok ? 'success' : 'error');
+        return;
+      }
+      if (t.matches('[data-copy-paste-guide]')) {
+        const source = root.querySelector('[data-paste-guide-source]');
+        const ok = await copyText(source?.value || '');
+        toast(ok ? 'Paste instructions copied' : 'Could not copy — try again', ok ? 'success' : 'error');
         return;
       }
       if (t.matches('[data-add-req]')) {

@@ -154,11 +154,11 @@
       };
     }
     return {
-      title: 'No specifications yet',
-      message: 'A spec is a PRD, technical plan, and prompts. A full spec usually takes about 3 to 5 minutes.',
-      nextStep: 'Describe the product on the homepage, then choose Generate.',
+      title: 'No app specs yet',
+      message: 'A Specifys.AI living spec turns your product idea into a clear plan your AI coder can follow.',
+      nextStep: 'Describe the product on the homepage, then choose Generate — usually 3 to 5 minutes.',
       actions: [
-        { label: 'Create your first spec', action: 'create', primary: true },
+        { label: '+ New App Spec', action: 'create', primary: true },
         { label: 'See an example', href: '/pages/demo-spec.html?example=relaydesk' }
       ]
     };

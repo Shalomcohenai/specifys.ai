@@ -26,7 +26,7 @@ custom_js_modules:
             <div class="profile-dashboard__personal">
                 <div class="profile-dashboard__avatar">
                     <div class="profile-dashboard__avatar-placeholder" id="user-avatar">
-                        <span id="avatar-initial" class="profile-dashboard__avatar-initial">👤</span>
+                        <span id="avatar-initial" class="profile-dashboard__avatar-initial">S</span>
                     </div>
                 </div>
                 <div class="profile-dashboard__info">
@@ -77,15 +77,22 @@ custom_js_modules:
         </div>
     </div>
 
+    <aside class="profile-upgrade-banner" id="profile-upgrade-banner" data-testid="profile-upgrade-banner" hidden>
+        <div class="profile-upgrade-banner__copy">
+            <h2>You’re on Free — unlock unlimited Specifys.AI specs</h2>
+            <p>Pro is $1.99/mo for unlimited living specs, AI Q&amp;A, and Cursor / Claude Code / Codex sync. 30-day money-back guarantee.</p>
+        </div>
+        <a class="profile-upgrade-banner__cta" href="/pages/pricing.html" title="Opens Specifys.AI pricing">Upgrade to Pro</a>
+    </aside>
 
     <!-- Workspace Section -->
     <div class="profile-specs-section">
         <div class="section-header">
-            <h3>Workspace</h3>
+            <h3>My Specs</h3>
             <div class="section-actions">
-                <button class="create-app-btn" onclick="goToCreateSpec()" title="Create New Specification" aria-label="Create a new specification">
+                <button class="create-app-btn" onclick="goToCreateSpec()" title="Create a new Specifys.AI app specification" aria-label="Create a new app specification" data-testid="new-app-spec-btn">
                     <i class="fas fa-plus" aria-hidden="true"></i>
-                    <span class="visually-hidden">Create New Specification</span>
+                    <span>+ New App Spec</span>
                 </button>
             </div>
         </div>
@@ -278,7 +285,7 @@ custom_js_modules:
                             </label>
                         </div>
                     </div>
-                    <div id="email-pref-message" class="info-message" style="display: none; margin-top: 15px; padding: 10px; border-radius: 6px; background: #f0f0f0; color: #333;"></div>
+                    <div id="email-pref-message" class="info-message" style="display: none; margin-top: 15px; padding: 10px; border-radius: 6px; background: #F8FAFC; color: #0F172A;"></div>
                 </div>
             </div>
 

@@ -1,9 +1,20 @@
 /* ============================================
-   Auth Page Specific Styles - Specifys.ai
-   ============================================
-   Styles specific to the auth.html page
-   Following design guidelines and matching the design image
-*/
+   Auth Page — Specifys.AI SaaS (Emerald-Teal)
+   IBM Plex Sans · #0F7A6C · #0F172A · #F8FAFC
+   ============================================ */
+
+.auth-page-layout,
+.auth-page-layout * {
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+.auth-page-layout a,
+.auth-page-layout a:hover,
+.auth-page-layout a:focus,
+.auth-page-layout button,
+.auth-page-layout button:hover {
+  text-decoration: none;
+}
 
 /* ============================================
    Main Layout - No Header/Footer
@@ -15,11 +26,12 @@
   justify-content: center;
   min-height: 100vh;
   width: 100%;
-  background: var(--bg-secondary, #f5f5f5);
+  background: #F8FAFC;
   position: relative;
-  font-family: var(--font-family-primary, 'IBM Plex Sans', 'IBM Plex Sans', sans-serif);
+  font-family: "IBM Plex Sans", sans-serif;
   overflow: hidden;
-  padding-top: var(--spacing-sm, 0.5rem);
+  padding-top: 0.75rem;
+  color: #0F172A;
 }
 
 /* Remove default page styles that might interfere */
@@ -30,7 +42,7 @@ body.page-default {
 
 body.page-default > header,
 body.page-default > footer {
-  display: none !important;
+  display: none;
 }
 
 /* ============================================
@@ -181,24 +193,45 @@ body.page-default > footer {
 
 .auth-logo {
   text-align: center;
-  margin-bottom: var(--spacing-md, 1rem);
+  margin-bottom: 1rem;
   position: relative;
   z-index: 1;
 }
 
-.auth-logo a {
-  font-size: var(--font-size-2xl, 1.5rem);
-  font-weight: var(--font-weight-bold, 700);
-  color: var(--text-color, #333);
+.auth-logo a,
+.auth-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0F172A;
   text-decoration: none;
-  font-family: 'IBM Plex Sans', sans-serif;
-  transition: all var(--transition-normal, 0.3s ease);
-  display: inline-block;
+  font-family: "IBM Plex Sans", sans-serif;
+  transition: opacity 0.2s ease;
 }
 
-.auth-logo a:hover {
-  opacity: 0.8;
-  transform: scale(1.05);
+.auth-logo a:hover,
+.auth-brand-lockup:hover,
+.auth-logo a:focus,
+.auth-brand-lockup:focus {
+  opacity: 0.88;
+  text-decoration: none;
+  color: #0F172A;
+}
+
+.auth-brand-lockup .brand-mark {
+  flex: 0 0 28px;
+  display: block;
+}
+
+.auth-brand-lockup .brand-wordmark {
+  letter-spacing: -0.02em;
+}
+
+.auth-brand-lockup .brand-ai {
+  color: #0F7A6C;
 }
 
 /* ============================================
@@ -221,33 +254,34 @@ body.page-default > footer {
   width: 100%;
   max-width: 450px;
   margin: 0 auto;
-  background: var(--bg-primary, #ffffff);
-  padding: var(--spacing-lg, 1.5rem) var(--spacing-xl, 2rem);
-  border-radius: var(--border-radius-lg, 1rem);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+  background: #FFFFFF;
+  padding: 1.75rem 2rem;
+  border-radius: 16px;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.1);
   position: relative;
   z-index: 1;
 }
 
 .compact-login-header {
   text-align: center;
-  margin-bottom: var(--spacing-md, 1rem);
+  margin-bottom: 1rem;
 }
 
 .compact-login-header h1 {
-  font-size: var(--font-size-3xl, 1.875rem);
-  font-weight: var(--font-weight-bold, 700);
-  color: var(--text-color, #333);
-  margin-bottom: var(--spacing-xs, 0.25rem);
-  font-family: 'IBM Plex Sans', sans-serif;
-  line-height: var(--line-height-tight, 1.2);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin-bottom: 0.35rem;
+  font-family: "IBM Plex Sans", sans-serif;
+  line-height: 1.2;
 }
 
 .compact-login-header p {
-  color: var(--text-secondary, #666);
-  font-size: var(--font-size-base, 1rem);
-  font-weight: var(--font-weight-normal, 400);
-  line-height: var(--line-height-normal, 1.6);
+  color: #475569;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.55;
 }
 
 /* ============================================
@@ -256,31 +290,34 @@ body.page-default > footer {
 
 .auth-tabs {
   display: flex;
-  gap: var(--spacing-xs, 0.25rem);
-  margin-bottom: var(--spacing-md, 1rem);
-  border-bottom: 2px solid var(--border-light, #e9ecef);
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid #E2E8F0;
 }
 
 .auth-tab {
   flex: 1;
-  padding: var(--spacing-md, 1rem) var(--spacing-lg, 1.5rem);
+  padding: 0.85rem 1rem;
   background: transparent;
   border: none;
   border-bottom: 3px solid transparent;
-  color: var(--text-secondary, #666);
-  font-size: var(--font-size-base, 1rem);
-  font-weight: var(--font-weight-semibold, 600);
+  color: #475569;
+  font-size: 1rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all var(--transition-normal, 0.3s ease);
-  font-family: 'IBM Plex Sans', sans-serif;
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  font-family: "IBM Plex Sans", sans-serif;
   position: relative;
   bottom: -2px;
-  border-radius: var(--border-radius-sm, 0.25rem) var(--border-radius-sm, 0.25rem) 0 0;
+  border-radius: 0.25rem 0.25rem 0 0;
+  text-decoration: none;
 }
 
-.auth-tab:hover {
+.auth-tab:hover,
+.auth-tab:focus-visible {
   color: #0F7A6C;
-  background: rgba(154, 52, 18, 0.06);
+  background: rgba(15, 122, 108, 0.06);
+  text-decoration: none;
 }
 
 .auth-tab.active {
@@ -325,7 +362,7 @@ body.page-default > footer {
 .compact-form-group label {
   display: block;
   margin-bottom: var(--spacing-sm, 0.5rem);
-  color: var(--text-color, #333);
+  color: #0F172A;
   font-weight: var(--font-weight-semibold, 600);
   font-size: var(--font-size-sm, 0.875rem);
   font-family: 'IBM Plex Sans', sans-serif;
@@ -334,12 +371,12 @@ body.page-default > footer {
 .compact-form-group input {
   width: 100%;
   padding: var(--spacing-md, 1rem);
-  border: 2px solid var(--border-light, #e9ecef);
+  border: 2px solid #E2E8F0;
   border-radius: var(--border-radius-md, 0.5rem);
   font-size: var(--font-size-base, 1rem);
   font-family: 'IBM Plex Sans', sans-serif;
-  background: var(--bg-primary, #ffffff);
-  color: var(--text-color, #333);
+  background: #FFFFFF;
+  color: #0F172A;
   transition: all var(--transition-normal, 0.3s ease);
   box-sizing: border-box;
 }
@@ -362,7 +399,7 @@ body.page-default > footer {
   display: block;
   margin-top: var(--spacing-xs, 0.25rem);
   font-size: var(--font-size-sm, 0.875rem);
-  color: var(--text-secondary, #666);
+  color: #475569;
 }
 
 /* ============================================
@@ -409,14 +446,14 @@ body.page-default > footer {
 }
 
 .compact-btn-google {
-  background: var(--bg-primary, #ffffff);
-  color: var(--text-color, #333);
-  border: 2px solid var(--border-light, #e9ecef);
+  background: #FFFFFF;
+  color: #0F172A;
+  border: 2px solid #E2E8F0;
   margin-top: var(--spacing-lg, 1.5rem);
 }
 
 .compact-btn-google:hover {
-  background: var(--bg-secondary, #f5f5f5);
+  background: #F8FAFC;
   border-color: var(--primary-color, #0F7A6C);
   transform: translateY(-2px);
   box-shadow: var(--shadow-sm, 0 2px 4px rgba(0, 0, 0, 0.1));
@@ -445,13 +482,13 @@ body.page-default > footer {
   left: 0;
   right: 0;
   height: 1px;
-  background: var(--border-light, #e9ecef);
+  background: #E2E8F0;
 }
 
 .compact-divider span {
-  background: var(--bg-primary, #ffffff);
+  background: #FFFFFF;
   padding: 0 var(--spacing-md, 1rem);
-  color: var(--text-secondary, #666);
+  color: #475569;
   font-size: var(--font-size-sm, 0.875rem);
   position: relative;
   z-index: 1;
@@ -488,7 +525,7 @@ body.page-default > footer {
   gap: var(--spacing-sm, 0.5rem);
   cursor: pointer;
   font-size: var(--font-size-sm, 0.875rem);
-  color: var(--text-color, #333);
+  color: #0F172A;
   line-height: var(--line-height-normal, 1.6);
 }
 
@@ -502,9 +539,9 @@ body.page-default > footer {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  border: 2px solid var(--border-light, #e9ecef);
+  border: 2px solid #E2E8F0;
   border-radius: 4px;
-  background-color: var(--bg-primary, #ffffff);
+  background-color: #FFFFFF;
   position: relative;
   transition: all var(--transition-normal, 0.3s ease);
 }
@@ -541,8 +578,10 @@ body.page-default > footer {
   transition: color var(--transition-normal, 0.3s ease);
 }
 
-.privacy-link:hover {
-  color: var(--primary-hover, #0B6156);
+.privacy-link:hover,
+.privacy-link:focus {
+  color: #0B6156;
+  text-decoration: none;
 }
 
 .checkbox-error {
@@ -606,7 +645,7 @@ body.page-default > footer {
 }
 
 .modal-content {
-  background: var(--bg-primary, #ffffff);
+  background: #FFFFFF;
   margin: 5% auto;
   padding: 0;
   border-radius: var(--border-radius-lg, 1rem);
@@ -634,10 +673,10 @@ body.page-default > footer {
   justify-content: space-between;
   align-items: center;
   padding: var(--spacing-lg, 1.5rem) var(--spacing-xl, 2rem);
-  border-bottom: 1px solid var(--border-light, #e9ecef);
+  border-bottom: 1px solid #E2E8F0;
   position: sticky;
   top: 0;
-  background: var(--bg-primary, #ffffff);
+  background: #FFFFFF;
   z-index: 1;
   border-radius: var(--border-radius-lg, 1rem) var(--border-radius-lg, 1rem) 0 0;
 }
@@ -645,7 +684,7 @@ body.page-default > footer {
 .modal-title {
   font-size: var(--font-size-2xl, 1.5rem);
   font-weight: var(--font-weight-bold, 700);
-  color: var(--text-color, #333);
+  color: #0F172A;
   margin: 0;
   font-family: 'IBM Plex Sans', sans-serif;
 }
@@ -654,7 +693,7 @@ body.page-default > footer {
   background: none;
   border: none;
   font-size: var(--font-size-2xl, 1.5rem);
-  color: var(--text-secondary, #666);
+  color: #475569;
   cursor: pointer;
   padding: 0;
   width: 32px;
@@ -668,13 +707,13 @@ body.page-default > footer {
 }
 
 .modal-header .close:hover {
-  background: var(--bg-secondary, #f5f5f5);
-  color: var(--text-color, #333);
+  background: #F8FAFC;
+  color: #0F172A;
 }
 
 .modal-body {
   padding: var(--spacing-xl, 2rem);
-  color: var(--text-color, #333);
+  color: #0F172A;
   line-height: var(--line-height-normal, 1.6);
 }
 
@@ -683,7 +722,7 @@ body.page-default > footer {
   font-weight: var(--font-weight-bold, 700);
   margin-top: var(--spacing-xl, 2rem);
   margin-bottom: var(--spacing-md, 1rem);
-  color: var(--text-color, #333);
+  color: #0F172A;
   font-family: 'IBM Plex Sans', sans-serif;
 }
 
@@ -733,7 +772,7 @@ body.page-default > footer {
 
 .loading-text {
   font-size: var(--font-size-base, 1rem);
-  color: var(--text-color, #333);
+  color: #0F172A;
 }
 
 /* ============================================

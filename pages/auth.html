@@ -43,17 +43,17 @@
     <link rel="manifest" href="/site.webmanifest">
     
     <!-- CSS - Unified compiled CSS file -->
-    <link rel="stylesheet" href="/assets/css/main-compiled.css">
+    <link rel="stylesheet" href="/assets/css/main-compiled.css?v=20261225a">
     <!-- Components -->
-    <link rel="stylesheet" href="/assets/css/components/buttons.css">
+    <link rel="stylesheet" href="/assets/css/components/buttons.css?v=20261225a">
     <!-- Display Utilities -->
-    <link rel="stylesheet" href="/assets/css/utilities/display.css">
+    <link rel="stylesheet" href="/assets/css/utilities/display.css?v=20261225a">
     <!-- Text Utilities -->
-    <link rel="stylesheet" href="/assets/css/utilities/text.css">
+    <link rel="stylesheet" href="/assets/css/utilities/text.css?v=20261225a">
     <!-- Spacing Utilities -->
-    <link rel="stylesheet" href="/assets/css/utilities/spacing.css">
+    <link rel="stylesheet" href="/assets/css/utilities/spacing.css?v=20261225a">
     <!-- Auth Page Specific Styles -->
-    <link rel="stylesheet" href="/assets/css/pages/auth.css">
+    <link rel="stylesheet" href="/assets/css/pages/auth.css?v=20261225a">
     
     <!-- Preconnect to external resources -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -64,8 +64,8 @@
     <!-- Font Awesome - Loaded asynchronously -->
     <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     
-    <!-- Fonts - Optimized loading -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <!-- Fonts — Specifys.AI design system -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <!-- CSS Monitoring Script - Deferred -->
     <script defer src="/assets/js/css-monitor.js"></script>
@@ -165,11 +165,11 @@
 
 <body class="page-default">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
     <a href="#main-content" class="skip-to-main" aria-label="Skip to main content">Skip to main content</a>
     <main class="auth-page-layout" id="main-content" role="main">
-        <!-- Animated Background -->
-        <div class="auth-animated-bg">
+        <!-- Soft Specifys.AI atmosphere -->
+        <div class="auth-animated-bg" aria-hidden="true">
             <div class="bg-shape bg-shape-1"></div>
             <div class="bg-shape bg-shape-2"></div>
             <div class="bg-shape bg-shape-3"></div>
@@ -178,12 +178,20 @@
         <!-- Centered Login Panel -->
         <div class="auth-right-panel">
             <div class="compact-login-container">
-                <!-- Logo - Inside Container -->
+                <!-- Specifys.AI SVG brand lockup -->
                 <div class="auth-logo">
-                    <a href="../index.html">Specifys.AI</a>
+                    <a href="/" class="brand-lockup auth-brand-lockup" aria-label="Specifys.AI — Back to Home" data-testid="brand-lockup">
+                        <svg class="brand-mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
+                            <rect width="32" height="32" rx="8" fill="#0F7A6C"/>
+                            <rect x="7" y="8" width="18" height="3.5" rx="1.5" fill="#FFFFFF"/>
+                            <rect x="7" y="14.25" width="14" height="3.5" rx="1.5" fill="#ECFDF5"/>
+                            <rect x="7" y="20.5" width="10" height="3.5" rx="1.5" fill="#D1FAE5"/>
+                        </svg>
+                        <span class="brand-wordmark">Specifys<span class="brand-ai">.AI</span></span>
+                    </a>
                 </div>
                 <div class="compact-login-header">
-                    <h1>Continue with Specifys</h1>
+                    <h1>Continue with Specifys.AI</h1>
                     <p>Sign in with Google or email — then finish your brief and open your Profile.</p>
                 </div>
 
