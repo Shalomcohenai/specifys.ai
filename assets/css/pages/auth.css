@@ -290,40 +290,41 @@ body.page-default > footer {
 
 .auth-tabs {
   display: flex;
-  gap: 0.25rem;
+  gap: 0.35rem;
   margin-bottom: 1rem;
-  border-bottom: 2px solid #E2E8F0;
+  padding: 0.25rem;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  background: #F8FAFC;
 }
 
 .auth-tab {
   flex: 1;
-  padding: 0.85rem 1rem;
+  padding: 0.7rem 1rem;
   background: transparent;
-  border: none;
-  border-bottom: 3px solid transparent;
+  border: 1px solid transparent;
   color: #475569;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
   font-family: "IBM Plex Sans", sans-serif;
-  position: relative;
-  bottom: -2px;
-  border-radius: 0.25rem 0.25rem 0 0;
+  border-radius: 8px;
   text-decoration: none;
 }
 
 .auth-tab:hover,
 .auth-tab:focus-visible {
   color: #0F7A6C;
-  background: rgba(15, 122, 108, 0.06);
+  background: #FFFFFF;
   text-decoration: none;
 }
 
 .auth-tab.active {
   color: #0F7A6C;
-  border-bottom-color: #0F7A6C;
-  background: transparent;
+  background: #FFFFFF;
+  border-color: rgba(15, 122, 108, 0.35);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
 }
 
 /* ============================================
@@ -387,8 +388,9 @@ body.page-default > footer {
   box-shadow: 0 0 0 3px rgba(15, 122, 108, 0.1);
 }
 
-.compact-form-group input:invalid:not(:focus):not(:placeholder-shown) {
-  border-color: var(--danger-color, #dc3545);
+.compact-form-group input.is-invalid,
+.compact-form-group input[aria-invalid="true"] {
+  border-color: #9B2C2C;
 }
 
 .compact-form-group input::placeholder {

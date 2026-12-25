@@ -617,6 +617,7 @@ body .panel-action-btn:hover {
   display: none;
 }
 
+.profile-container .workspace-item-description,
 .workspace-item-description {
   font-size: 0.9rem;
   color: #475569;

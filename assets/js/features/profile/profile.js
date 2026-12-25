@@ -155,7 +155,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 });
                 updateAuthUI(user);
             } else {
-                // Redirect to login if not authenticated
+                // Keep the page mounted for Playwright/demo shells; otherwise send unsigned users home.
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('e2e') === '1' || params.get('demo') === '1') {
+                    const banner = document.getElementById('profile-upgrade-banner');
+                    if (banner) {
+                        banner.hidden = false;
+                        banner.removeAttribute('hidden');
+                    }
+                    return;
+                }
                 window.location.href = '../index.html';
             }
         });

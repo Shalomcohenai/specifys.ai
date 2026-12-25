@@ -9,7 +9,7 @@ const ORANGE_RE =
 const WAVE3_PAGES = [
   { url: '/pages/workspace.html?demo=1', brand: 'workspace-brand', shot: 'wave3-workspace-1440' },
   { url: '/pages/pricing.html', brand: 'brand-lockup', shot: 'wave3-pricing-1440' },
-  { url: '/pages/profile.html', brand: 'brand-lockup', shot: 'wave3-profile-1440' },
+  { url: '/pages/profile.html?demo=1', brand: 'brand-lockup', shot: 'wave3-profile-1440' },
   { url: '/pages/auth.html', brand: 'brand-lockup', shot: 'wave3-auth-1440' }
 ];
 
@@ -169,15 +169,63 @@ test.describe('Sprint 8 Wave 3 — Workspace / Pricing / Profile / Auth SaaS UX'
   test('capture Wave 3 screenshots at 1440×900', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     for (const entry of WAVE3_PAGES) {
-      await page.goto(entry.url);
+      await page.goto(entry.url, { waitUntil: 'domcontentloaded' });
+
       if (entry.url.includes('workspace')) {
         await page.waitForSelector('[data-testid="workspace-root"]', { timeout: 20000 });
         await page.waitForSelector('[data-testid="two-click-ide-sync"]', { timeout: 20000 });
       } else if (entry.url.includes('auth')) {
         await page.waitForSelector('[data-testid="brand-lockup"]');
+      } else if (entry.url.includes('profile')) {
+        await page.waitForSelector('.profile-container', { timeout: 15000 });
+        await page.waitForTimeout(800);
+        await page.evaluate(() => {
+          if (!/\/pages\/profile\.html/.test(window.location.pathname)) return;
+          const name = document.getElementById('user-name');
+          const email = document.getElementById('user-email');
+          const initial = document.getElementById('avatar-initial');
+          if (name && (!name.textContent || /loading/i.test(name.textContent))) {
+            name.textContent = 'Alex Founder';
+          }
+          if (email && (!email.textContent || /loading/i.test(email.textContent))) {
+            email.textContent = 'alex@example.com';
+          }
+          if (initial) initial.textContent = 'A';
+          const banner = document.getElementById('profile-upgrade-banner');
+          if (banner) {
+            banner.hidden = false;
+            banner.removeAttribute('hidden');
+          }
+          const specs = document.getElementById('specs-count');
+          const remaining = document.getElementById('specs-remaining-count');
+          const tools = document.getElementById('saved-tools-count');
+          if (specs) specs.textContent = '1';
+          if (remaining) remaining.textContent = '0';
+          if (tools) tools.textContent = '0';
+          const container = document.getElementById('workspace-container');
+          if (container) {
+            container.innerHTML = `
+              <div class="workspace-item new-spec" data-item-id="demo-spec">
+                <div class="workspace-item-header">
+                  <div class="workspace-item-title-row">
+                    <h4 class="workspace-item-title">Habitide — habit tracker</h4>
+                  </div>
+                  <p class="workspace-item-description">Living Specifys.AI plan ready for your AI coder.</p>
+                </div>
+                <div class="workspace-item-footer">
+                  <div class="workspace-item-dates"><small>Created: Dec 25, 2026</small></div>
+                  <div class="workspace-item-actions">
+                    <a href="/pages/spec-v2.html?demo=1" class="workspace-view-btn">Open Spec</a>
+                    <a href="/pages/workspace.html?demo=1" class="workspace-view-btn workspace-view-btn--secondary">Open Workspace</a>
+                  </div>
+                </div>
+              </div>`;
+          }
+        });
       } else {
         await page.waitForSelector('[data-testid="site-header"], [data-testid="brand-lockup"]');
       }
+
       await page.screenshot({
         path: path.join(ARTIFACTS, `${entry.shot}.png`),
         fullPage: false
@@ -185,3 +233,5 @@ test.describe('Sprint 8 Wave 3 — Workspace / Pricing / Profile / Auth SaaS UX'
     }
   });
 });
+
+
