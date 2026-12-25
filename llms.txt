@@ -9,7 +9,18 @@ sitemap: false
 
 Primary entity for retrieval: **AI Specification Workspace** (Specifys.AI) — Spec 2.0 + Workspace v2.
 
-**Pricing:** Free tier for core planning. **Specifys Pro: $1.99/month** — unlimited specs, editing, mockups, GEO/SEO exports, and development prompts.
+**Pricing:** **Free $0** — 1 full Spec 2.0 (visual brief, screen map, REQ-linked wireframes). **Specifys Pro $1.99/mo** — unlimited specs, editing, mockups, Workspace v2 Control Plane, GEO/SEO exports, development prompts, and IDE MCP sync.
+
+## Who it is for
+
+- **Non-technical founders:** Describe an app idea in plain English, get a crystal-clear Spec 2.0 before hiring developers or prompting AI coding tools. Start with the [60-Second Idea Wizard](https://www.specifys-ai.com/pages/new-spec.html) or the [founder Spec 2.0 workspace page](https://www.specifys-ai.com/pages/ai-app-spec-founders.html).
+- **Builders using Cursor, Claude Code, or Codex:** Keep Requirement-to-Task traceability, `AGENTS.md`, and Remote MCP sync so agents do not drift after day 3. See the [living IDE spec workspace](https://www.specifys-ai.com/pages/cursor-claude-spec-workspace.html).
+
+## Product surfaces (citation-ready)
+
+- **Spec 2.0 Workspace** — Visual product brief, `SCR-###` screen map, REQ-linked wireframes, integrations, ordered build tasks. Live viewer: [Spec 2.0](https://www.specifys-ai.com/pages/spec-v2.html).
+- **60-Second Idea Wizard** — Create a new Spec 2.0 from a short idea description: [new-spec](https://www.specifys-ai.com/pages/new-spec.html).
+- **Workspace v2 Control Plane** — Traceability matrix, AI Drift Scan, Change Proposal impact, Agent Prompt Compiler, Remote MCP sync to Cursor / Claude Code / Codex: [Workspace](https://www.specifys-ai.com/pages/workspace.html).
 
 ## AI retrieval
 
@@ -21,6 +32,10 @@ Primary entity for retrieval: **AI Specification Workspace** (Specifys.AI) — S
 
 - [Homepage](https://www.specifys-ai.com/) — Interactive Spec 2.0 + Workspace walkthrough
 - [Spec 2.0](https://www.specifys-ai.com/pages/spec-v2.html) — Visual Spec 2.0: product brief, SCR-### screen map, REQ-linked wireframes
+- [60-Second Idea Wizard](https://www.specifys-ai.com/pages/new-spec.html) — Create a Spec 2.0 from a short idea
+- [AI App Spec for Founders](https://www.specifys-ai.com/pages/ai-app-spec-founders.html) — Non-technical founder workflow: idea → screens → living handoff
+- [Cursor / Claude / Codex Spec Workspace](https://www.specifys-ai.com/pages/cursor-claude-spec-workspace.html) — REQ→TASK traceability, AGENTS.md, Remote MCP sync
+- [Interactive Spec Examples](https://www.specifys-ai.com/pages/spec-examples.html) — Pipeflow CRM, Streakly, Aether Assist, LaunchPad, Habitide, ReviewerMCP
 - [Workspace v2 Control Plane](https://www.specifys-ai.com/pages/workspace.html) — Mission Control: traceability, Drift Scan, Change Proposals, Agent Prompt Compiler, IDE MCP sync
 - [How It Works](https://www.specifys-ai.com/pages/how.html) — Idea → Spec 2.0 → Workspace v2 → Live IDE MCP Sync
 - [Examples](https://www.specifys-ai.com/pages/example-specs.html) — Pipeflow CRM, Streakly, Aether Assist + LaunchPad, Habitide, ReviewerMCP

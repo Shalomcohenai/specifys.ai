@@ -418,6 +418,34 @@ logger.info({ type: 'route_mount', path: '/api/v2/specs', route: 'specV2' }, '[U
 }
 logger.info({ type: 'route_mounted', path: '/api/v2/specs' }, '[UNIFIED SERVER] ✅ Spec 2.0 routes mounted');
 
+// Sprint 8 Wave 1 — greenfield wizard / quick-add / ask-ai + activation funnel
+// Mounted before /api/v2 control-plane so /spec and /telemetry are never shadowed.
+logger.info({ type: 'route_mount', path: '/api/v2/spec', route: 'sprint8Spec' }, '[UNIFIED SERVER] 📌 Mounting Sprint 8 Spec routes');
+{
+  const {
+    createSprint8SpecRouter,
+    createSprint8TelemetryRouter
+  } = require('./spec-v2');
+  const { db } = require('./firebase-admin');
+  const { verifyFirebaseToken, verifyFirebaseTokenOptional } = require('./middleware/auth');
+  app.use(
+    '/api/v2/spec',
+    createSprint8SpecRouter({
+      db,
+      authMiddleware: verifyFirebaseToken,
+      authOptionalMiddleware: verifyFirebaseTokenOptional
+    })
+  );
+  app.use(
+    '/api/v2/telemetry',
+    createSprint8TelemetryRouter({
+      db,
+      authOptionalMiddleware: verifyFirebaseTokenOptional
+    })
+  );
+}
+logger.info({ type: 'route_mounted', path: '/api/v2/spec' }, '[UNIFIED SERVER] ✅ Sprint 8 Spec + telemetry routes mounted');
+
 // Sprint 3 Wave 1 — AI Development Control Plane (workspace sync + scoped tokens + MCP v2)
 // Legacy /api/mcp above remains untouched for existing specifys-mcp-server clients.
 logger.info({ type: 'route_mount', path: '/api/v2', route: 'controlPlane' }, '[UNIFIED SERVER] 📌 Mounting control-plane routes');
