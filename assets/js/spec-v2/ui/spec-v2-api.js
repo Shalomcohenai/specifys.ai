@@ -323,6 +323,48 @@ export function createSpecV2Api(options = {}) {
     cached = spec;
   }
 
+  /**
+   * Sprint 8 — wizard generate (demoMode when unsigned).
+   * @param {object} body
+   * @returns {Promise<object>}
+   */
+  async function wizardGenerate(body = {}) {
+    const data = await request('/api/v2/spec/wizard-generate', {
+      method: 'POST',
+      body: JSON.stringify(body || {})
+    });
+    if (data?.specV2) cached = data.specV2;
+    return data;
+  }
+
+  /**
+   * Sprint 8 — persist Quick-Add on a saved Spec.
+   * @param {string} specId
+   * @param {object} body
+   * @returns {Promise<object>}
+   */
+  async function quickAdd(specId, body = {}) {
+    const data = await request(`/api/v2/spec/${encodeURIComponent(specId)}/quick-add`, {
+      method: 'POST',
+      body: JSON.stringify(body || {})
+    });
+    if (data?.specV2) cached = data.specV2;
+    return data;
+  }
+
+  /**
+   * Sprint 8 — read-only Ask AI. Use specId `demo` + body.specV2 for previews.
+   * @param {string} specId
+   * @param {{ question: string, specV2?: object }} body
+   * @returns {Promise<{answer: string, readOnly: true, mutated: false, source: string, suggestedFollowUps: string[]}>}
+   */
+  async function askAi(specId, body = {}) {
+    return request(`/api/v2/spec/${encodeURIComponent(specId || 'demo')}/ask-ai`, {
+      method: 'POST',
+      body: JSON.stringify(body || {})
+    });
+  }
+
   return {
     get baseUrl() {
       return baseUrl;
@@ -332,6 +374,9 @@ export function createSpecV2Api(options = {}) {
     regenerateWireframe,
     upgradeLegacySpec,
     generateGoToMarket,
+    wizardGenerate,
+    quickAdd,
+    askAi,
     getCachedSpec,
     didUseFallback,
     seedCache,

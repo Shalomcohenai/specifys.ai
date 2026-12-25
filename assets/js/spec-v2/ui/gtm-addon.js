@@ -52,6 +52,22 @@ export function bucketChannels(channels = []) {
 }
 
 /**
+ * Rewrite overly technical checklist copy into founder-friendly language.
+ * @param {string} text
+ */
+export function founderFriendlyChecklistCopy(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return raw;
+  if (/Publish API token docs on \/pages\/spec-v2\.html example/i.test(raw)) {
+    return 'Share your live interactive spec link with your first 5 beta testers for feedback';
+  }
+  if (/Ship public lead-form token docs/i.test(raw)) {
+    return 'Share a simple signup link so early customers can try the product';
+  }
+  return raw;
+}
+
+/**
  * Map launch phases into Pre-Launch → Launch Day → First 100 Users.
  * @param {Array<object>} launchPlan
  */
@@ -64,7 +80,7 @@ export function normalizeLaunchChecklist(launchPlan = []) {
       ...(Array.isArray(phase.goals) ? phase.goals : []),
       ...(Array.isArray(phase.tactics) ? phase.tactics : [])
     ]
-      .map((t) => String(t || '').trim())
+      .map((t) => founderFriendlyChecklistCopy(t))
       .filter(Boolean);
     if (!items.length) {
       items.push(
@@ -273,6 +289,7 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
         { class: 's2-sr-only' },
         `Go-To-Market Channels GEO Content pillars Tactics: ${(goToMarket.launchPlan || [])
           .flatMap((p) => p.tactics || [])
+          .map((t) => founderFriendlyChecklistCopy(t))
           .join('; ')}`
       )
     ])

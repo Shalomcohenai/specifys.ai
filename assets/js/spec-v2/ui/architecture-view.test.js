@@ -163,5 +163,5 @@ test('workspace matrix header CSS forbids mid-word wrap on thead th', async () =
   const archCss = readFileSync(join(here, '../../../css/spec-v2/spec-v2.css'), 'utf8');
   assert.match(archCss, /\.s2-arch-edge-label-bg\s*\{[^}]*fill:\s*#ffffff/si);
   assert.match(archCss, /\.s2-arch-edge-label-bg\s*\{[^}]*stroke:\s*#cbd5e1/si);
-  assert.match(archCss, /\.s2-arch-edge-label-bg\s*\{[^}]*rx:\s*5/s);
+  assert.match(archCss, /\.s2-arch-edge-label-bg\s*\{[^}]*rx:\s*7/s);
 });

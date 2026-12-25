@@ -109,3 +109,51 @@ test('getSpec loads clean Spec 2.0 example by id', async () => {
   assert.ok(result.spec.apis.length);
   assert.ok(result.spec.dataModels?.[0]?.fields?.[0]?.name);
 });
+
+test('wizardGenerate / quickAdd / askAi hit Sprint 8 endpoints', async () => {
+  const calls = [];
+  const api = createSpecV2Api({
+    baseUrl: 'https://example.test',
+    getAuthToken: async () => 'tok',
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          if (String(url).includes('wizard-generate')) {
+            return { specId: null, specV2: { title: 'W' }, persisted: false, demoMode: true };
+          }
+          if (String(url).includes('quick-add')) {
+            return { ok: true, specId: 'abc', version: 2, addedItem: { id: 'SCR-009' }, specV2: { id: 'abc' } };
+          }
+          return {
+            answer: 'It has three screens.',
+            readOnly: true,
+            mutated: false,
+            source: 'spec-grounded',
+            suggestedFollowUps: ['What is the MVP?']
+          };
+        }
+      };
+    }
+  });
+
+  const wizard = await api.wizardGenerate({
+    appName: 'Pulse',
+    ideaSummary: 'Habit coaching for remote teams',
+    demoMode: true
+  });
+  assert.equal(wizard.demoMode, true);
+
+  const added = await api.quickAdd('abc', { kind: 'screen', name: 'Home', purpose: 'Land' });
+  assert.equal(added.ok, true);
+
+  const ask = await api.askAi('demo', { question: 'How many screens?', specV2: { title: 'Pulse' } });
+  assert.equal(ask.readOnly, true);
+  assert.ok(ask.suggestedFollowUps.length);
+
+  assert.ok(calls.some((c) => /\/api\/v2\/spec\/wizard-generate$/.test(c.url)));
+  assert.ok(calls.some((c) => /\/api\/v2\/spec\/abc\/quick-add$/.test(c.url)));
+  assert.ok(calls.some((c) => /\/api\/v2\/spec\/demo\/ask-ai$/.test(c.url)));
+});
