@@ -1,0 +1,441 @@
+'use strict';
+
+/**
+ * Sprint 8 Wave 1 — greenfield Express routers:
+ *   POST /api/v2/spec/wizard-generate
+ *   POST /api/v2/spec/:specId/quick-add
+ *   POST /api/v2/spec/:specId/ask-ai
+ *   POST /api/v2/telemetry/funnel
+ *
+ * Mount (server.js):
+ *   const { createSprint8SpecRouter, createSprint8TelemetryRouter } = require('./spec-v2/sprint8-routes');
+ *   app.use('/api/v2/spec', createSprint8SpecRouter({ db, ... }));
+ *   app.use('/api/v2/telemetry', createSprint8TelemetryRouter({ db, ... }));
+ */
+
+const express = require('express');
+const { generateFounderSpecV2 } = require('./founder-spec-generator');
+const { applyQuickAdd } = require('./quick-add-mutator');
+const { answerAskAi } = require('./ask-ai-responder');
+const { recordFunnelEvent, FUNNEL_EVENT_ALLOWLIST } = require('./funnel-telemetry');
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+function createHttpError(message, statusCode, code, details) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  err.code = code;
+  err.errorCode = code;
+  if (details !== undefined) err.details = details;
+  return err;
+}
+
+function defaultAuthRequired(req, res, next) {
+  const { verifyFirebaseToken } = require('../middleware/auth');
+  return verifyFirebaseToken(req, res, next);
+}
+
+function defaultAuthOptional(req, res, next) {
+  const { verifyFirebaseTokenOptional } = require('../middleware/auth');
+  return verifyFirebaseTokenOptional(req, res, next);
+}
+
+function mapError(err, next, fallbackMessage) {
+  const status = err.statusCode || err.status || 500;
+  if (status === 404 || err.code === 'RESOURCE_NOT_FOUND') {
+    return next(createHttpError(err.message || 'Not found', 404, 'RESOURCE_NOT_FOUND', err.details));
+  }
+  if (status === 403 || err.code === 'FORBIDDEN') {
+    return next(createHttpError(err.message || 'Forbidden', 403, 'FORBIDDEN', err.details));
+  }
+  if (status === 401 || err.code === 'UNAUTHORIZED' || err.code === 'INVALID_TOKEN') {
+    return next(
+      createHttpError(err.message || 'Unauthorized', status || 401, err.code || 'UNAUTHORIZED', err.details)
+    );
+  }
+  if (status === 400 || err.code === 'VALIDATION_ERROR' || err.code === 'MISSING_REQUIRED_FIELD') {
+    return next(
+      createHttpError(
+        err.message || 'Invalid request',
+        400,
+        err.code || 'VALIDATION_ERROR',
+        err.details
+      )
+    );
+  }
+  if (status === 429) {
+    return next(createHttpError(err.message || 'Too many requests', 429, 'RATE_LIMITED', err.details));
+  }
+  return next(
+    createHttpError(fallbackMessage || err.message || 'Internal error', 500, 'INTERNAL_ERROR', {
+      details: err.message
+    })
+  );
+}
+
+function cleanString(value) {
+  return String(value == null ? '' : value).trim();
+}
+
+function validateWizardBody(body = {}) {
+  const appName = cleanString(body.appName);
+  const ideaSummary = cleanString(body.ideaSummary);
+  const errors = [];
+  if (!appName) errors.push('Please provide an app name.');
+  if (!ideaSummary) errors.push('Please describe your idea in a short summary.');
+  if (errors.length) {
+    throw createHttpError(errors.join(' '), 400, 'VALIDATION_ERROR', { errors });
+  }
+  return {
+    appName,
+    ideaSummary,
+    targetUsers: cleanString(body.targetUsers),
+    mustHaveFeatures: Array.isArray(body.mustHaveFeatures) ? body.mustHaveFeatures : [],
+    selectedIntegrations: Array.isArray(body.selectedIntegrations)
+      ? body.selectedIntegrations
+      : [],
+    launchGoal: cleanString(body.launchGoal),
+    demoMode: Boolean(body.demoMode)
+  };
+}
+
+function workspaceFromSpecV2(specV2) {
+  const ts = nowIso();
+  const requirements = (Array.isArray(specV2?.requirements) ? specV2.requirements : []).map(
+    (r, index) => ({
+      id: r.id || `REQ-${String(index + 1).padStart(3, '0')}`,
+      title: String(r.title || 'Requirement').slice(0, 500),
+      description: String(r.description || '').slice(0, 20000),
+      acceptanceCriteria: Array.isArray(r.acceptanceCriteria)
+        ? r.acceptanceCriteria.map((c) => String(c)).slice(0, 100)
+        : [],
+      status: String(r.status || 'draft').toLowerCase(),
+      priority: r.priority != null ? r.priority : 'must',
+      updatedAt: ts
+    })
+  );
+  const tasks = (Array.isArray(specV2?.tasks) ? specV2.tasks : []).map((t, index) => ({
+    id: t.id || `TASK-${String(index + 1).padStart(3, '0')}`,
+    requirementId: Array.isArray(t.requirementIds) ? t.requirementIds[0] || null : null,
+    title: String(t.title || 'Task').slice(0, 500),
+    status: String(t.status || 'todo').toLowerCase(),
+    agentNotes: [],
+    linkedPrs: [],
+    updatedAt: ts
+  }));
+  return {
+    requirements,
+    tasks,
+    proposedChanges: [],
+    driftAlerts: [],
+    version: 1,
+    updatedAt: ts,
+    source: 'sprint8-wizard-generate'
+  };
+}
+
+/**
+ * @param {object} [deps]
+ */
+function createSprint8SpecRouter(deps = {}) {
+  const db = deps.db;
+  const authRequired = deps.authMiddleware || defaultAuthRequired;
+  const authOptional = deps.authOptionalMiddleware || defaultAuthOptional;
+  const generateFn = deps.generateFounderSpecV2 || generateFounderSpecV2;
+  const applyQuickAddFn = deps.applyQuickAdd || applyQuickAdd;
+  const answerAskAiFn = deps.answerAskAi || answerAskAi;
+
+  const router = express.Router({ mergeParams: true });
+
+  async function loadOwnedSpec(specId, userId) {
+    if (!db) {
+      throw createHttpError('Database unavailable', 500, 'INTERNAL_ERROR');
+    }
+    const snap = await db.collection('specs').doc(specId).get();
+    if (!snap.exists) {
+      throw createHttpError('Specification not found', 404, 'RESOURCE_NOT_FOUND');
+    }
+    const data = snap.data() || {};
+    if (data.userId !== userId) {
+      throw createHttpError(
+        'Unauthorized: User does not own this spec',
+        403,
+        'FORBIDDEN'
+      );
+    }
+    return { id: snap.id, data };
+  }
+
+  async function persistNewSpec(userId, specV2) {
+    if (typeof deps.persistNewSpec === 'function') {
+      return deps.persistNewSpec(userId, specV2);
+    }
+    if (!db) {
+      throw createHttpError('Database unavailable', 500, 'INTERNAL_ERROR');
+    }
+    const now = nowIso();
+    const payload = {
+      userId,
+      title: String(specV2.title || specV2.overview?.appName || 'Untitled Spec').slice(0, 500),
+      specV2,
+      createdAt: now,
+      updatedAt: now,
+      version: 1,
+      source: 'sprint8-wizard-generate',
+      schemaVersion: '2.0'
+    };
+
+    let specId;
+    if (typeof db.collection('specs').add === 'function') {
+      const ref = await db.collection('specs').add(payload);
+      specId = ref.id;
+    } else {
+      specId = `spec_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      await db.collection('specs').doc(specId).set({ ...payload, id: specId });
+    }
+
+    // Initialize workspace/state for control-plane / Workspace v2.
+    const workspace = workspaceFromSpecV2(specV2);
+    await db.collection('specs').doc(specId).collection('workspace').doc('state').set(workspace);
+
+    return { specId, specV2, workspace };
+  }
+
+  async function saveSpecV2Atomic(specId, specV2, extra = {}) {
+    if (typeof deps.saveSpecV2Atomic === 'function') {
+      return deps.saveSpecV2Atomic(specId, specV2, extra);
+    }
+    if (!db) {
+      throw createHttpError('Database unavailable', 500, 'INTERNAL_ERROR');
+    }
+    const now = nowIso();
+    await db
+      .collection('specs')
+      .doc(specId)
+      .set(
+        {
+          specV2,
+          version: Number(specV2.version) || 1,
+          updatedAt: now,
+          title: String(specV2.title || '').slice(0, 500) || undefined,
+          ...extra
+        },
+        { merge: true }
+      );
+    return specV2;
+  }
+
+  /**
+   * POST /wizard-generate
+   * Auth required unless demoMode: true (dry-run, no DB write).
+   */
+  router.post('/wizard-generate', authOptional, async (req, res, next) => {
+    try {
+      const input = validateWizardBody(req.body || {});
+      const demoMode = input.demoMode === true;
+
+      if (!demoMode && !req.user?.uid) {
+        throw createHttpError(
+          'Sign in to save your Spec, or pass demoMode: true for a preview.',
+          401,
+          'UNAUTHORIZED'
+        );
+      }
+
+      const { specV2, source } = await generateFn(input, {
+        skipLlm: deps.skipLlm === true,
+        enrichWithLlm: deps.enrichWithLlm,
+        ...deps.generateDeps
+      });
+
+      if (demoMode) {
+        return res.status(200).json({
+          specId: null,
+          specV2,
+          persisted: false,
+          demoMode: true,
+          source,
+          viewerUrl: null,
+          workspaceUrl: null
+        });
+      }
+
+      const { specId } = await persistNewSpec(req.user.uid, specV2);
+      return res.status(201).json({
+        specId,
+        specV2,
+        persisted: true,
+        source,
+        viewerUrl: `/pages/spec-v2.html?id=${specId}`,
+        workspaceUrl: `/pages/workspace.html?id=${specId}`
+      });
+    } catch (err) {
+      return mapError(err, next, 'Failed to generate Spec from wizard');
+    }
+  });
+
+  /**
+   * POST /:specId/quick-add
+   */
+  router.post('/:specId/quick-add', authRequired, async (req, res, next) => {
+    try {
+      const specId = cleanString(req.params.specId);
+      if (!specId) {
+        throw createHttpError('Missing spec id', 400, 'VALIDATION_ERROR');
+      }
+      const { data } = await loadOwnedSpec(specId, req.user.uid);
+      const current = data.specV2;
+      if (!current || typeof current !== 'object') {
+        throw createHttpError(
+          'This Spec does not have a Spec 2.0 document to update yet.',
+          404,
+          'RESOURCE_NOT_FOUND'
+        );
+      }
+
+      const { specV2, addedItem } = applyQuickAddFn(current, req.body || {});
+      await saveSpecV2Atomic(specId, specV2, {
+        launchChecklistState: specV2.checklistState || data.launchChecklistState || {}
+      });
+
+      return res.status(200).json({
+        ok: true,
+        specId,
+        version: specV2.version,
+        addedItem,
+        specV2
+      });
+    } catch (err) {
+      return mapError(err, next, 'Failed to apply Quick-Add');
+    }
+  });
+
+  /**
+   * POST /:specId/ask-ai — STRICTLY READ-ONLY
+   * Authenticated owners load from Firestore; demo/preview may pass { question, specV2 }.
+   */
+  router.post('/:specId/ask-ai', authOptional, async (req, res, next) => {
+    try {
+      const specId = cleanString(req.params.specId);
+      const question = cleanString(req.body?.question);
+      if (!question) {
+        throw createHttpError('Please ask a question about this Spec.', 400, 'VALIDATION_ERROR');
+      }
+
+      let specV2 = null;
+
+      // Demo / preview path: caller supplies the Spec in the body.
+      if (req.body?.specV2 && typeof req.body.specV2 === 'object') {
+        specV2 = req.body.specV2;
+      } else if (specId && specId !== 'demo' && specId !== 'preview') {
+        if (!req.user?.uid) {
+          throw createHttpError(
+            'Sign in to ask about a saved Spec, or pass specV2 in the body for a preview.',
+            401,
+            'UNAUTHORIZED'
+          );
+        }
+        const { data } = await loadOwnedSpec(specId, req.user.uid);
+        specV2 = data.specV2 || null;
+        if (!specV2) {
+          throw createHttpError('Specification not found', 404, 'RESOURCE_NOT_FOUND');
+        }
+      } else if (req.body?.specV2) {
+        specV2 = req.body.specV2;
+      } else {
+        throw createHttpError(
+          'Provide a saved spec id while signed in, or pass specV2 for a preview ask.',
+          400,
+          'VALIDATION_ERROR'
+        );
+      }
+
+      // Snapshot for invariant check — Ask AI must not mutate.
+      const before = JSON.stringify(specV2);
+
+      const result = await answerAskAiFn(specV2, question, {
+        skipLlm: deps.skipLlm === true,
+        answerWithLlm: deps.answerWithLlm,
+        ...deps.askAiDeps
+      });
+
+      const after = JSON.stringify(specV2);
+      if (before !== after) {
+        // Restore safety: never allow accidental mutation of the in-memory object.
+        throw createHttpError(
+          'Ask AI violated read-only invariant',
+          500,
+          'INTERNAL_ERROR'
+        );
+      }
+
+      return res.status(200).json({
+        answer: result.answer,
+        readOnly: true,
+        mutated: false,
+        source: result.source,
+        suggestedFollowUps: result.suggestedFollowUps || []
+      });
+    } catch (err) {
+      return mapError(err, next, 'Failed to answer Ask AI question');
+    }
+  });
+
+  return router;
+}
+
+/**
+ * @param {object} [deps]
+ */
+function createSprint8TelemetryRouter(deps = {}) {
+  const db = deps.db;
+  const authOptional = deps.authOptionalMiddleware || defaultAuthOptional;
+  const recordFn = deps.recordFunnelEvent || recordFunnelEvent;
+  const rateLimit =
+    deps.rateLimit ||
+    ((req, res, next) => {
+      try {
+        const { rateLimiters } = require('../security');
+        return rateLimiters.monitoring(req, res, next);
+      } catch (_err) {
+        return next();
+      }
+    });
+
+  const router = express.Router({ mergeParams: true });
+
+  router.post('/funnel', rateLimit, authOptional, async (req, res, next) => {
+    try {
+      const body = req.body || {};
+      const result = await recordFn(
+        {
+          event: body.event,
+          sessionId: body.sessionId,
+          specId: body.specId,
+          meta: body.meta,
+          userId: req.user?.uid || null
+        },
+        { db }
+      );
+      return res.status(202).json({ ok: true, event: result.event, stored: result.stored });
+    } catch (err) {
+      return mapError(err, next, 'Failed to record funnel event');
+    }
+  });
+
+  // Helpful discovery for clients (optional, not required by deliverable).
+  router.get('/funnel/events', (_req, res) => {
+    res.status(200).json({ events: FUNNEL_EVENT_ALLOWLIST.slice() });
+  });
+
+  return router;
+}
+
+module.exports = {
+  createSprint8SpecRouter,
+  createSprint8TelemetryRouter,
+  validateWizardBody,
+  workspaceFromSpecV2
+};

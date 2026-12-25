@@ -2,11 +2,14 @@
 
 /**
  * Sprint 4 Wave 1 — Workstream S4-A + Sprint 5 Wave 1 AI route wiring.
- * Greenfield specV2 canonical schema, Firestore storage, legacy upgrade, and router.
+ * Sprint 8 Wave 1 — wizard-generate, quick-add, read-only ask-ai, funnel telemetry.
+ * Greenfield specV2 canonical schema, Firestore storage, legacy upgrade, and routers.
  *
  * Mount (server.js):
- *   const { createSpecV2Router } = require('./spec-v2');
+ *   const { createSpecV2Router, createSprint8SpecRouter, createSprint8TelemetryRouter } = require('./spec-v2');
  *   app.use('/api/v2/specs', createSpecV2Router({ db, authMiddleware }));
+ *   app.use('/api/v2/spec', createSprint8SpecRouter({ db, authMiddleware }));
+ *   app.use('/api/v2/telemetry', createSprint8TelemetryRouter({ db }));
  */
 
 const schema = require('./schema');
@@ -22,6 +25,21 @@ const {
   canonicalizeWireframeForScreen,
   shapeGoToMarketAddon
 } = require('./canonicalize-generated');
+const {
+  createSprint8SpecRouter,
+  createSprint8TelemetryRouter
+} = require('./sprint8-routes');
+const {
+  buildDeterministicSpecV2,
+  generateFounderSpecV2
+} = require('./founder-spec-generator');
+const { answerAskAi, answerFromSpec } = require('./ask-ai-responder');
+const { applyQuickAdd } = require('./quick-add-mutator');
+const {
+  FUNNEL_EVENT_ALLOWLIST,
+  recordFunnelEvent,
+  sanitizeMeta
+} = require('./funnel-telemetry');
 
 module.exports = {
   // Schema
@@ -47,8 +65,20 @@ module.exports = {
   canonicalizeWireframeForScreen,
   shapeGoToMarketAddon,
 
-  // Routes
+  // Routes (Sprint 4/5)
   createSpecV2Router,
   createDefaultVerifySpecOwnership,
-  hasLegacyContent
+  hasLegacyContent,
+
+  // Sprint 8 Wave 1
+  createSprint8SpecRouter,
+  createSprint8TelemetryRouter,
+  buildDeterministicSpecV2,
+  generateFounderSpecV2,
+  answerAskAi,
+  answerFromSpec,
+  applyQuickAdd,
+  FUNNEL_EVENT_ALLOWLIST,
+  recordFunnelEvent,
+  sanitizeMeta
 };
