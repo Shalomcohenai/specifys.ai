@@ -6,6 +6,7 @@
     "start": "node server/server.js",
     "dev": "nodemon server/server.js",
     "build": "echo 'No build step'",
+    "test": "node --test server/*.test.js server/control-plane/*.test.js server/control-plane-ai/*.test.js server/spec-v2/*.test.js server/spec-v2-ai/*.test.js",
     "verify:email": "node scripts/verify-resend-email.js --dry-run",
     "verify:email:send": "node scripts/verify-resend-email.js --send --to=delivered@resend.dev",
     "test:rules": "firebase emulators:exec --only firestore --project demo-specify-rules \"node --test firestore-rules.test.mjs\""
