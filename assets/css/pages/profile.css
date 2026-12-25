@@ -287,6 +287,11 @@
   text-decoration: none;
 }
 
+.profile-dashboard__btn.hidden,
+.profile-dashboard__btn[hidden] {
+  display: none;
+}
+
 /* Statistics Section */
 .profile-dashboard__stats {
   display: flex;
