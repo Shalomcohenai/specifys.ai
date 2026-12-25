@@ -20,7 +20,7 @@ test('spec flow notices show progress, an empty state, and a next step', async (
   await expect(page.getByRole('status').first()).toContainText('Saving your brief');
   await expect(page.getByRole('alert').first()).toContainText('Next:');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Create your first spec' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New App Spec' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'See an example' })).toBeVisible();
   await expect(page.getByText('Loading your specifications…')).toBeVisible();
   expect(errors).toEqual([]);
