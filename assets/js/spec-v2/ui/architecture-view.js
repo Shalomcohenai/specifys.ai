@@ -6,8 +6,10 @@ const GAP_X = 460;
 const GAP_Y = 300;
 const ORIGIN_X = 120;
 const ORIGIN_Y = 130;
-const LABEL_PAD = 10;
-const NODE_PAD = 12;
+const LABEL_PAD = 14;
+const NODE_PAD = 14;
+/** Extra clearance so label pills never rest on the connecting curve. */
+const EDGE_LABEL_CLEARANCE = 28;
 
 /**
  * @param {Array<{id:string,label:string,type:string}>} nodes
@@ -44,8 +46,9 @@ export function boxesOverlap(a, b, pad = 8) {
  * @param {string} text
  */
 export function measureEdgeLabelSize(text) {
-  const tw = Math.max(76, Math.min(288, String(text).length * 6.8 + 28));
-  const th = 26;
+  // Wider horizontal padding + taller pill so text never kisses stroke or curve.
+  const tw = Math.max(84, Math.min(300, String(text).length * 6.8 + 36));
+  const th = 30;
   return { tw, th };
 }
 
@@ -65,7 +68,7 @@ function buildLabelCandidates(midX, midY, dx, dy, index, tw, th) {
   const uy = dy / len;
   const nx = -uy;
   const ny = ux;
-  const above = NODE_H / 2 + th / 2 + 18;
+  const above = NODE_H / 2 + th / 2 + EDGE_LABEL_CLEARANCE;
   const sideSign = index % 2 === 0 ? -1 : 1;
   const candidates = [];
 
@@ -74,13 +77,23 @@ function buildLabelCandidates(midX, midY, dx, dy, index, tw, th) {
   };
 
   // Prefer opposite sides of the corridor for successive edges (helps reverse pairs).
+  // Never seed the exact midpoint — labels sitting on the stroke look broken on desktop.
   push(midX + nx * above * sideSign, midY + ny * above * sideSign);
   push(midX - nx * above * sideSign, midY - ny * above * sideSign);
   push(midX, midY - above);
   push(midX, midY + above);
 
-  for (const along of [0, 28, -28, 52, -52, 76, -76, 100, -100]) {
-    for (const perp of [above, -above, above + 22, -(above + 22), above + 44, -(above + 44), above + 66, -(above + 66)]) {
+  for (const along of [0, 32, -32, 56, -56, 80, -80, 108, -108]) {
+    for (const perp of [
+      above,
+      -above,
+      above + 26,
+      -(above + 26),
+      above + 48,
+      -(above + 48),
+      above + 72,
+      -(above + 72)
+    ]) {
       push(midX + ux * along + nx * perp, midY + uy * along + ny * perp);
     }
   }
@@ -131,7 +144,8 @@ export function placeEdgeLabel(midX, midY, dx, dy, text, obstacleBoxes = [], ind
   }
 
   // Last resort: stack far above the corridor with an index-based offset.
-  const fallbackY = midY - (NODE_H / 2 + th / 2 + 18) - 48 - index * (th + LABEL_PAD + 4);
+  const fallbackY =
+    midY - (NODE_H / 2 + th / 2 + EDGE_LABEL_CLEARANCE) - 56 - index * (th + LABEL_PAD + 6);
   const box = { x: midX - tw / 2, y: fallbackY - th / 2, w: tw, h: th };
   return { x: midX, y: fallbackY, tw, th, box };
 }

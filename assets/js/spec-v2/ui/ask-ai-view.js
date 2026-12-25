@@ -133,11 +133,46 @@ export function answerSpecQuestion(spec, question) {
 }
 
 /**
+ * Normalize a live API string answer (or local structured answer) for the panel.
+ * @param {string|{ title?: string, body?: string, bullets?: string[] }|null|undefined} raw
+ * @param {string} [question]
+ * @returns {{ title: string, body: string, bullets: string[] } | null}
+ */
+export function normalizeAskAiAnswer(raw, question = '') {
+  if (!raw) return null;
+  if (typeof raw === 'object') {
+    return {
+      title: String(raw.title || 'Answer'),
+      body: String(raw.body || ''),
+      bullets: Array.isArray(raw.bullets) ? raw.bullets.map((b) => String(b)) : []
+    };
+  }
+  const text = String(raw).trim();
+  if (!text) return null;
+  const lines = text
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const bullets = lines
+    .filter((l) => /^[-*•]\s+/.test(l) || /^\d+\.\s+/.test(l))
+    .map((l) => l.replace(/^[-*•]\s+/, '').replace(/^\d+\.\s+/, ''));
+  const bodyLines = lines.filter((l) => !/^[-*•]\s+/.test(l) && !/^\d+\.\s+/.test(l));
+  return {
+    title: question ? 'Answer' : 'Answer',
+    body: bodyLines.join(' ') || text,
+    bullets
+  };
+}
+
+/**
  * @param {object|null} spec
  * @param {{
  *   question?: string,
  *   answer?: { title: string, body: string, bullets: string[] } | null,
- *   busy?: boolean
+ *   busy?: boolean,
+ *   suggestedFollowUps?: string[],
+ *   source?: string|null,
+ *   readOnly?: boolean
  * }} [opts]
  */
 export function renderAskAiHtml(spec, opts = {}) {
@@ -155,9 +190,47 @@ export function renderAskAiHtml(spec, opts = {}) {
     )
   ).join('');
 
+  const followUps = Array.isArray(opts.suggestedFollowUps)
+    ? opts.suggestedFollowUps.filter(Boolean).slice(0, 6)
+    : [];
+  const followUpHtml = followUps.length
+    ? el('div', { class: 's2-ask-followups', 'data-testid': 'ask-ai-followups' }, [
+        el('p', { class: 's2-kicker' }, 'Suggested follow-ups'),
+        el(
+          'div',
+          { class: 's2-ask-followups__chips' },
+          followUps.map((q, index) =>
+            el(
+              'button',
+              {
+                type: 'button',
+                class: 's2-ask-chip s2-ask-followup-chip',
+                'data-action': 'ask-ai-followup',
+                'data-followup': q,
+                'data-testid': `ask-ai-followup-${index}`
+              },
+              escapeHtml(q)
+            )
+          )
+        )
+      ])
+    : '';
+
+  const loadingHtml = opts.busy
+    ? el('div', { class: 's2-ask-loading', 'data-testid': 'ask-ai-loading', role: 'status' }, [
+        el('span', { class: 's2-ask-loading__dot' }, ''),
+        el('span', { class: 's2-ask-loading__dot' }, ''),
+        el('span', { class: 's2-ask-loading__dot' }, ''),
+        el('span', { class: 's2-ask-loading__label' }, 'Thinking…')
+      ])
+    : '';
+
   const answer = opts.answer
     ? el('article', { class: 's2-ask-answer', 'data-testid': 'ask-ai-answer' }, [
-        el('h3', { class: 's2-ask-answer__title' }, escapeHtml(opts.answer.title || 'Answer')),
+        el('div', { class: 's2-ask-answer__meta' }, [
+          el('h3', { class: 's2-ask-answer__title' }, escapeHtml(opts.answer.title || 'Answer')),
+          el('span', { class: 's2-ask-badge s2-ask-badge--inline', 'data-testid': 'ask-ai-readonly-badge' }, 'READ-ONLY')
+        ]),
         el('p', { class: 's2-ask-answer__body' }, escapeHtml(opts.answer.body || '')),
         Array.isArray(opts.answer.bullets) && opts.answer.bullets.length
           ? el(
@@ -165,11 +238,14 @@ export function renderAskAiHtml(spec, opts = {}) {
               { class: 's2-ask-answer__list' },
               opts.answer.bullets.map((b) => el('li', {}, escapeHtml(b)))
             )
-          : ''
+          : '',
+        followUpHtml
       ])
-    : el('p', { class: 's2-muted s2-ask-placeholder', 'data-testid': 'ask-ai-placeholder' }, [
-        'Pick a starter question or type your own. Answers stay read-only — they never edit this Spec.'
-      ]);
+    : opts.busy
+      ? loadingHtml
+      : el('p', { class: 's2-muted s2-ask-placeholder', 'data-testid': 'ask-ai-placeholder' }, [
+          'Pick a starter question or type your own. Answers stay read-only — they never edit this Spec.'
+        ]);
 
   return el('section', { class: 's2-ask', 'aria-label': 'Ask AI', 'data-testid': 'ask-ai-panel' }, [
     el('div', { class: 's2-ask-banner', 'data-testid': 'ask-ai-banner', role: 'status' }, [
@@ -181,7 +257,7 @@ export function renderAskAiHtml(spec, opts = {}) {
           'Ask anything about this Spec in plain English. Asking questions here will never edit or overwrite your Spec.'
         )
       ]),
-      el('span', { class: 's2-ask-badge' }, 'Read-only')
+      el('span', { class: 's2-ask-badge', 'data-testid': 'ask-ai-banner-badge' }, 'READ-ONLY')
     ]),
     el('header', { class: 's2-section-header' }, [
       el('h2', { class: 's2-section-title' }, `Ask about ${escapeHtml(spec?.title || 'this Spec')}`),
@@ -224,6 +300,7 @@ export function renderAskAiHtml(spec, opts = {}) {
         ])
       ]
     ),
+    opts.busy && opts.answer ? loadingHtml : '',
     answer
   ]);
 }

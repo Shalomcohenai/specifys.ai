@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { answerSpecQuestion, renderAskAiHtml, starterQuestionText } from './ask-ai-view.js';
+import {
+  answerSpecQuestion,
+  normalizeAskAiAnswer,
+  renderAskAiHtml,
+  starterQuestionText
+} from './ask-ai-view.js';
 import { createDemoSpecV2 } from './demo-data.js';
 
 test('starterQuestionText resolves known starters', () => {
@@ -48,4 +53,25 @@ test('renderAskAiHtml includes read-only banner and starters', () => {
   assert.match(html, /never edit or overwrite/i);
   assert.match(html, /data-testid="ask-ai-starter-explain"/);
   assert.match(html, /data-testid="ask-ai-send"/);
+  assert.match(html, /READ-ONLY/);
+});
+
+test('normalizeAskAiAnswer maps live string answers', () => {
+  const answer = normalizeAskAiAnswer(
+    'This app helps founders plan.\n- Screens first\n- Then integrations'
+  );
+  assert.match(answer.body, /helps founders/i);
+  assert.equal(answer.bullets.length, 2);
+});
+
+test('renderAskAiHtml shows suggested follow-ups and loading dots', () => {
+  const withFollowups = renderAskAiHtml(createDemoSpecV2(), {
+    answer: { title: 'Answer', body: 'Hello', bullets: [] },
+    suggestedFollowUps: ['What is the MVP?', 'Which integrations matter?']
+  });
+  assert.match(withFollowups, /data-testid="ask-ai-followups"/);
+  assert.match(withFollowups, /data-testid="ask-ai-followup-0"/);
+
+  const loading = renderAskAiHtml(createDemoSpecV2(), { busy: true });
+  assert.match(loading, /data-testid="ask-ai-loading"/);
 });
