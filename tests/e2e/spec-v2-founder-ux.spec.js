@@ -105,6 +105,63 @@ test.describe('Spec Viewer founder UX', () => {
     });
   });
 
+  test('default demo Ask AI attempts live /api/v2/spec/demo/ask-ai with offline fallback', async ({
+    page,
+    baseURL
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    const askAiPosts = [];
+    await page.route('**/api/v2/spec/*/ask-ai', async (route) => {
+      const request = route.request();
+      askAiPosts.push({
+        url: request.url(),
+        method: request.method(),
+        body: request.postDataJSON()
+      });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          answer:
+            'This demo plan currently includes several screens and features grounded in the Spec.',
+          readOnly: true,
+          mutated: false,
+          source: 'llm',
+          suggestedFollowUps: [
+            'What should we build first for an MVP?',
+            'Which 3rd-party integrations does this app need?'
+          ]
+        })
+      });
+    });
+
+    // Default Pipeflow demo: no ?id= and no ?preview=wizard (forceDemo path).
+    await page.goto(`${baseURL}/pages/spec-v2.html`);
+    await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
+
+    await page.getByRole('tab', { name: /Ask AI/i }).click();
+    await expect(page.getByTestId('ask-ai-panel')).toBeVisible();
+    await page.getByTestId('ask-ai-starter-counts').click();
+    await expect(page.getByTestId('ask-ai-answer')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('ask-ai-followups')).toBeVisible();
+
+    expect(askAiPosts.length).toBeGreaterThanOrEqual(1);
+    expect(askAiPosts[0].method).toBe('POST');
+    expect(askAiPosts[0].url).toMatch(/\/api\/v2\/spec\/demo\/ask-ai/);
+    expect(askAiPosts[0].body?.question).toMatch(/screens|features/i);
+    expect(askAiPosts[0].body?.specV2).toBeTruthy();
+
+    // Offline / backend failure still answers via local grounded fallback.
+    await page.unroute('**/api/v2/spec/*/ask-ai');
+    await page.route('**/api/v2/spec/*/ask-ai', async (route) => {
+      await route.abort('failed');
+    });
+    await page.getByTestId('ask-ai-starter-integrations').click();
+    await expect(page.getByTestId('ask-ai-answer')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('ask-ai-answer')).toContainText(/integrat/i);
+  });
+
   test('Launch & Marketing visual dashboard is scannable', async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openSpec(page, baseURL);
