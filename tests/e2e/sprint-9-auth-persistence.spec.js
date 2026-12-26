@@ -104,23 +104,266 @@ test.describe('Sprint 9 Wave 1 — Auth readiness, Auth UX & Share UI', () => {
     expect(html).toMatch(/forceDemo[\s\S]*known/);
   });
 
-  test('spec-v2 and workspace pages bump cache-bust to 20261226b', async () => {
+  test('spec-v2 page bumps cache-bust to 20261226c', async () => {
     const specHtml = fs.readFileSync('pages/spec-v2.html', 'utf8');
     const wsHtml = fs.readFileSync('pages/workspace.html', 'utf8');
-    expect(specHtml).toMatch(/\?v=20261226b/);
-    expect(wsHtml).toMatch(/\?v=20261226b/);
+    expect(specHtml).toMatch(/\?v=20261226c/);
+    // Workspace may stay on an older bust until its own change; Spec Viewer must be current.
+    expect(wsHtml).toMatch(/\?v=20261226[bc]/);
     // Entry modules must be dynamically imported so a broken graph can show a boot error.
-    expect(specHtml).toMatch(/await import\('\/assets\/js\/spec-v2\/ui\/app\.js\?v=20261226b'\)/);
+    expect(specHtml).toMatch(/await import\('\/assets\/js\/spec-v2\/ui\/app\.js\?v=20261226c'\)/);
     expect(specHtml).toMatch(/spec-v2-boot-error|showBootError/);
-    expect(wsHtml).toMatch(/await import\('\/assets\/js\/workspace-v2\/app\.js\?v=20261226b'\)/);
+    expect(wsHtml).toMatch(/await import\('\/assets\/js\/workspace-v2\/app\.js\?v=20261226[bc]'\)/);
   });
 
   test('spec-v2 app.js cache-busts critical relative imports', async () => {
     const appJs = fs.readFileSync('assets/js/spec-v2/ui/app.js', 'utf8');
-    expect(appJs).toMatch(/from '\.\/dom\.js\?v=20261226b'/);
-    expect(appJs).toMatch(/from '\.\/auth-session\.js\?v=20261226b'/);
-    expect(appJs).toMatch(/from '\.\.\/\.\.\/shared\/funnel-telemetry\.js\?v=20261226b'/);
+    expect(appJs).toMatch(/from '\.\/dom\.js\?v=20261226c'/);
+    expect(appJs).toMatch(/from '\.\/auth-session\.js\?v=20261226c'/);
+    expect(appJs).toMatch(/from '\.\.\/\.\.\/shared\/funnel-telemetry\.js\?v=20261226c'/);
     const authSession = fs.readFileSync('assets/js/spec-v2/ui/auth-session.js', 'utf8');
-    expect(authSession).toMatch(/from '\.\.\/\.\.\/shared\/auth-ready\.js\?v=20261226b'/);
+    expect(authSession).toMatch(/from '\.\.\/\.\.\/shared\/auth-ready\.js\?v=20261226c'/);
+  });
+
+  test('saved Spec Quick-Add, Ask AI, and Share Link hit live APIs with Bearer token', async ({
+    page,
+    baseURL
+  }) => {
+    const savedSpec = {
+      schemaVersion: '2.0',
+      version: 1,
+      title: 'Sprint9 Verified App',
+      brief: {
+        vision: 'Verified persistence',
+        problem: 'Edits must survive reload',
+        targetUsers: 'Founders',
+        valueProposition: 'Live Spec 2.0',
+        coreGoals: ['Persist Quick-Add']
+      },
+      requirements: [{ id: 'REQ-001', title: 'Login', priority: 'must', status: 'draft' }],
+      screens: [
+        {
+          id: 'SCR-001',
+          name: 'Home',
+          purpose: 'Land',
+          requirementIds: ['REQ-001'],
+          wireframe: {
+            layout: 'stack',
+            components: [{ id: 'c1', type: 'header', label: 'Home' }],
+            states: { default: { banner: null, rows: 1, cta: 'Go' } }
+          }
+        }
+      ],
+      integrations: [],
+      architecture: { nodes: [], edges: [] },
+      tasks: [{ id: 'TASK-001', title: 'Ship login', status: 'todo', requirementIds: ['REQ-001'] }],
+      apis: [],
+      goToMarket: {
+        positioning: 'Live Spec',
+        launchChecklist: [
+          { id: 'check-demo', label: 'Ship a demo link', phase: 'Launch Day', done: false }
+        ]
+      }
+    };
+
+    const posts = [];
+
+    await page.addInitScript(() => {
+      const user = {
+        uid: 'e2e-user-123',
+        email: 'e2e@specifys-ai.com',
+        displayName: 'E2E Founder',
+        getIdToken: async () => 'e2e-bearer-token'
+      };
+      window.auth = {
+        currentUser: user,
+        onAuthStateChanged(cb) {
+          queueMicrotask(() => cb(user));
+          return () => {};
+        },
+        signOut: async () => {
+          window.auth.currentUser = null;
+        }
+      };
+      window.firebase = {
+        apps: [{}],
+        initializeApp() {
+          return {};
+        },
+        auth() {
+          return window.auth;
+        }
+      };
+    });
+
+    await page.route('**/api/v2/telemetry/funnel', async (route) => {
+      await route.fulfill({
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true })
+      });
+    });
+
+    await page.route('**/api/v2/specs/test-123', async (route) => {
+      const headers = route.request().headers();
+      expect(headers.authorization || headers.Authorization || '').toMatch(/Bearer\s+e2e-bearer-token/i);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        // Intentionally omit document id on specV2 — the production bug.
+        body: JSON.stringify({
+          success: true,
+          specId: 'test-123',
+          specV2: savedSpec,
+          upgraded: true
+        })
+      });
+    });
+
+    await page.route('**/api/v2/spec/test-123/quick-add', async (route) => {
+      const headers = route.request().headers();
+      expect(headers.authorization || headers.Authorization || '').toMatch(/Bearer\s+e2e-bearer-token/i);
+      const body = route.request().postDataJSON();
+      posts.push({ type: 'quick-add', url: route.request().url(), body, auth: headers.authorization });
+      const next = {
+        ...savedSpec,
+        id: 'test-123',
+        screens: [
+          ...savedSpec.screens,
+          ...(body.kind === 'screen'
+            ? [
+                {
+                  id: 'SCR-002',
+                  name: body.name,
+                  purpose: body.purpose,
+                  requirementIds: [],
+                  wireframe: {
+                    layout: 'stack',
+                    components: [],
+                    states: { default: { banner: null, rows: 1, cta: null } }
+                  }
+                }
+              ]
+            : [])
+        ],
+        checklistState:
+          body.kind === 'checklist_toggle' ? { [body.itemId]: body.done } : {}
+      };
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          specId: 'test-123',
+          version: 2,
+          addedItem:
+            body.kind === 'screen'
+              ? { id: 'SCR-002', name: body.name }
+              : { kind: body.kind, itemId: body.itemId },
+          specV2: next
+        })
+      });
+    });
+
+    await page.route('**/api/v2/spec/test-123/ask-ai', async (route) => {
+      const headers = route.request().headers();
+      expect(headers.authorization || headers.Authorization || '').toMatch(/Bearer\s+e2e-bearer-token/i);
+      posts.push({ type: 'ask-ai', url: route.request().url(), auth: headers.authorization });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          answer: 'Sprint9 Verified App has 1 screen and 1 feature.',
+          readOnly: true,
+          mutated: false,
+          source: 'spec-grounded',
+          suggestedFollowUps: ['What should we build first for an MVP?']
+        })
+      });
+    });
+
+    await page.route('**/api/v2/spec/demo/ask-ai', async (route) => {
+      posts.push({ type: 'demo-ask-ai', url: route.request().url() });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          answer: 'demo path should not be used',
+          readOnly: true,
+          mutated: false,
+          source: 'demo',
+          suggestedFollowUps: []
+        })
+      });
+    });
+
+    await page.route('**/api/v2/spec/test-123/share', async (route) => {
+      const headers = route.request().headers();
+      expect(headers.authorization || headers.Authorization || '').toMatch(/Bearer\s+e2e-bearer-token/i);
+      posts.push({ type: 'share', url: route.request().url(), auth: headers.authorization });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          specId: 'test-123',
+          shareToken: 'shr_e2e_saved_token',
+          shareUrl: '/pages/spec-v2.html?share=shr_e2e_saved_token'
+        })
+      });
+    });
+
+    await page.goto(`${baseURL}/pages/spec-v2.html?id=test-123`);
+    await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('[data-role="spec-title"]')).toContainText(/Sprint9 Verified App/i);
+    await expect(page.getByTestId('spec-not-found-banner')).toHaveCount(0);
+    await expect(page.getByTestId('subheader-share-link')).toBeVisible();
+    await expect(page.getByTestId('quick-add-bar')).toBeVisible();
+
+    // + Add Screen → POST /api/v2/spec/test-123/quick-add
+    await page.getByTestId('bar-add-screen').click();
+    await expect(page.getByTestId('add-screen-modal')).toBeVisible();
+    await page.getByTestId('add-screen-name').fill('Settings');
+    await page.getByTestId('add-screen-purpose').fill('Configure the product');
+    await page.getByTestId('add-screen-submit').click();
+    await expect.poll(() => posts.filter((p) => p.type === 'quick-add').length).toBeGreaterThan(0);
+    expect(
+      posts.some(
+        (p) =>
+          p.type === 'quick-add' &&
+          /\/api\/v2\/spec\/test-123\/quick-add/.test(p.url) &&
+          p.body?.kind === 'screen' &&
+          /Bearer\s+e2e-bearer-token/i.test(p.auth || '')
+      )
+    ).toBeTruthy();
+
+    // Launch checklist toggle → kind checklist_toggle
+    await page.getByRole('tab', { name: /Launch & Marketing/i }).click();
+    await expect(page.getByTestId('launch-checklist')).toBeVisible({ timeout: 10000 });
+    const check = page.locator('[data-action="toggle-launch-check"]').first();
+    await expect(check).toBeVisible();
+    await check.check();
+    await expect
+      .poll(() => posts.filter((p) => p.type === 'quick-add' && p.body?.kind === 'checklist_toggle').length)
+      .toBeGreaterThan(0);
+
+    // Ask AI → /test-123/ask-ai (NOT /demo/ask-ai)
+    await page.getByTestId('bar-ask-ai').click();
+    await expect(page.getByTestId('ask-ai-panel')).toBeVisible();
+    await page.getByTestId('ask-ai-starter-counts').click();
+    await expect.poll(() => posts.filter((p) => p.type === 'ask-ai').length).toBeGreaterThan(0);
+    expect(posts.some((p) => p.type === 'demo-ask-ai')).toBeFalsy();
+    expect(
+      posts.some((p) => p.type === 'ask-ai' && /\/api\/v2\/spec\/test-123\/ask-ai/.test(p.url))
+    ).toBeTruthy();
+
+    // Share Link → POST /share + toast with URL
+    await page.getByTestId('subheader-share-link').click();
+    await expect.poll(() => posts.filter((p) => p.type === 'share').length).toBeGreaterThan(0);
+    expect(
+      posts.some((p) => p.type === 'share' && /\/api\/v2\/spec\/test-123\/share/.test(p.url))
+    ).toBeTruthy();
+    await expect(page.getByTestId('spec-v2-toast')).toBeVisible();
+    await expect(page.getByTestId('spec-v2-toast')).toContainText(/share=shr_e2e_saved_token/i);
   });
 });

@@ -1,4 +1,4 @@
-import { el, escapeHtml } from './dom.js?v=20261226b';
+import { el, escapeHtml } from './dom.js?v=20261226c';
 
 /**
  * @param {object} brief

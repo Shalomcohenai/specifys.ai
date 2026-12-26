@@ -1,4 +1,4 @@
-import { el, escapeHtml, escapeAttr } from './dom.js?v=20261226b';
+import { el, escapeHtml, escapeAttr } from './dom.js?v=20261226c';
 
 const NODE_W = 180;
 const NODE_H = 82;

@@ -2,15 +2,15 @@
  * Spec 2.0 API client with demo/offline fallback.
  */
 
-import { createDemoGoToMarket, createDemoSpecV2, DEMO_SPEC_ID, buildHonestPreviewSpec } from './demo-data.js?v=20261226b';
-import { adaptSpecV2Example } from './example-adapter.js?v=20261226b';
-import { getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261226b';
-import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261226b';
+import { createDemoGoToMarket, createDemoSpecV2, DEMO_SPEC_ID, buildHonestPreviewSpec } from './demo-data.js?v=20261226c';
+import { adaptSpecV2Example } from './example-adapter.js?v=20261226c';
+import { getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261226c';
+import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261226c';
 import {
   canonicalizeProjectId,
   isUnifiedTemplateId,
   DEFAULT_SPEC_EXAMPLE_ID
-} from './handoff-map.js?v=20261226b';
+} from './handoff-map.js?v=20261226c';
 
 const RENDER_API_DEFAULT = 'https://specifys-ai-backend.onrender.com';
 
@@ -210,10 +210,22 @@ export function createSpecV2Api(options = {}) {
     }
     try {
       const data = await request(`/api/v2/specs/${encodeURIComponent(specId)}`);
-      const spec = data?.spec || data?.specV2 || data;
+      // Wizard / Firestore docs often omit a top-level document id on specV2.
+      // Stamp the route/response specId so Quick-Add, Ask AI, and Share never
+      // see a live saved Spec with a missing `spec.id`.
+      const raw = data?.spec || data?.specV2 || data;
+      const docId =
+        (data && typeof data.specId === 'string' && data.specId.trim()) ||
+        (raw && typeof raw.id === 'string' && raw.id.trim()) ||
+        String(specId || '').trim() ||
+        null;
+      const spec =
+        raw && typeof raw === 'object'
+          ? { ...raw, id: docId || raw.id }
+          : { id: docId };
       cached = spec;
       usedFallback = false;
-      return { spec, source: 'api', usedFallback: false };
+      return { spec, source: 'api', usedFallback: false, specId: docId };
     } catch (err) {
       const spec = resolveDemoSpec(specId);
       cached = spec;

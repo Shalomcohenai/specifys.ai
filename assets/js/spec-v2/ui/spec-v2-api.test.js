@@ -46,6 +46,43 @@ test('getSpec uses live API payload when available', async () => {
   assert.equal(api.didUseFallback(), false);
 });
 
+test('getSpec stamps Firestore specId onto wizard payloads that omit document id', async () => {
+  const api = createSpecV2Api({
+    baseUrl: 'https://example.test',
+    getAuthToken: async () => 'tok',
+    fetchImpl: async (url) => {
+      assert.match(String(url), /\/api\/v2\/specs\/QLvLO40FHVLzN30PP1fD$/);
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          // Mirrors production GET /api/v2/specs/:id for wizard-generated Specs:
+          // top-level specId is present, but specV2 has title and no document id.
+          return {
+            success: true,
+            specId: 'QLvLO40FHVLzN30PP1fD',
+            specV2: {
+              schemaVersion: '2.0',
+              version: 1,
+              title: 'Sprint9 Verified App',
+              screens: [{ id: 'SCR-001', name: 'Home', purpose: 'Land' }],
+              requirements: [],
+              integrations: [],
+              tasks: []
+            },
+            upgraded: true
+          };
+        }
+      };
+    }
+  });
+  const result = await api.getSpec('QLvLO40FHVLzN30PP1fD');
+  assert.equal(result.source, 'api');
+  assert.equal(result.specId, 'QLvLO40FHVLzN30PP1fD');
+  assert.equal(result.spec.id, 'QLvLO40FHVLzN30PP1fD');
+  assert.equal(result.spec.title, 'Sprint9 Verified App');
+});
+
 test('upgradeLegacySpec demo fallback marks upgraded true', async () => {
   const api = createSpecV2Api({
     fetchImpl: async () => {
