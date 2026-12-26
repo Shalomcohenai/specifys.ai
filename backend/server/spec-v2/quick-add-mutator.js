@@ -228,7 +228,33 @@ function addFeature(spec, input) {
 }
 
 /**
+ * Map UI keys like "phase-0-1" onto founder gtm.launchChecklist items by phase order.
+ * @param {object[]} checklist
+ * @param {string} itemId
+ * @returns {object|null}
+ */
+function findChecklistItemByPhaseKey(checklist, itemId) {
+  const match = String(itemId || '').match(/^phase-(\d+)-(\d+)$/i);
+  if (!match) return null;
+  const phaseIndex = Number(match[1]);
+  const itemIndex = Number(match[2]);
+  if (!Number.isFinite(phaseIndex) || !Number.isFinite(itemIndex)) return null;
+
+  const phases = [];
+  for (const item of checklist) {
+    const phase = String(item?.phase || 'Custom');
+    if (!phases.includes(phase)) phases.push(phase);
+  }
+  const phaseName = phases[phaseIndex];
+  if (!phaseName) return null;
+  const inPhase = checklist.filter((item) => String(item?.phase || 'Custom') === phaseName);
+  return inPhase[itemIndex] || null;
+}
+
+/**
  * Toggle a launch checklist item by id.
+ * Accepts founder ids (`check-positioning`) and UI keys (`phase-0-1`).
+ * Persists both `gtm.launchChecklist[].done` and `checklistState[itemId]`.
  * @param {object} spec
  * @param {{ itemId: string, done: boolean }} input
  */
@@ -256,7 +282,16 @@ function toggleChecklist(spec, input) {
     }
   }
 
-  // Also support phase-index keys like "phase-0-1" used by some UIs.
+  // UI Launch & Marketing checklist uses phase-index keys (phase-0-0).
+  if (!found) {
+    const byPhase = findChecklistItemByPhaseKey(checklist, itemId);
+    if (byPhase) {
+      byPhase.done = done;
+      found = true;
+    }
+  }
+
+  // Still persist the UI key even when no founder row matched.
   if (!found) {
     checklist.push({
       id: itemId,
@@ -273,12 +308,27 @@ function toggleChecklist(spec, input) {
     [itemId]: done
   };
 
+  // Keep goToMarket mirror in sync when present (share / Spec Viewer path).
+  let goToMarket = spec.goToMarket;
+  if (goToMarket && typeof goToMarket === 'object') {
+    goToMarket = {
+      ...goToMarket,
+      checklistState: {
+        ...(goToMarket.checklistState && typeof goToMarket.checklistState === 'object'
+          ? goToMarket.checklistState
+          : {}),
+        [itemId]: done
+      }
+    };
+  }
+
   const next = {
     ...spec,
     version: bumpVersion(spec),
     updatedAt: nowIso(),
     gtm,
-    checklistState
+    checklistState,
+    ...(goToMarket ? { goToMarket } : {})
   };
 
   return {
@@ -327,5 +377,6 @@ module.exports = {
   addIntegration,
   addFeature,
   toggleChecklist,
+  findChecklistItemByPhaseKey,
   nextId
 };
