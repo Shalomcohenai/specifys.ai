@@ -4,9 +4,9 @@
  * PRD.md, and tasks.md from live workspace state.
  */
 
-import { AGENTS_MD_TOKEN_BUDGET } from './constants.js';
-import { buildCursorRulesMdc } from './connect-ide.js';
-import { normalizeReqStatus } from './mission-control.js';
+import { AGENTS_MD_TOKEN_BUDGET } from './constants.js?v=20261226b';
+import { buildCursorRulesMdc } from './connect-ide.js?v=20261226b';
+import { normalizeReqStatus } from './mission-control.js?v=20261226b';
 
 export { AGENTS_MD_TOKEN_BUDGET };
 

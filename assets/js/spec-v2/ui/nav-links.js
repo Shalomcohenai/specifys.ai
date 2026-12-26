@@ -2,7 +2,7 @@
  * Cross-navigation helpers between Spec 2.0 and Workspace v2.
  */
 
-import { isKnownSpecExample, templateIdForSpec } from './handoff-map.js';
+import { isKnownSpecExample, templateIdForSpec } from './handoff-map.js?v=20261226b';
 
 /**
  * @param {URLSearchParams|string|object|null|undefined} search

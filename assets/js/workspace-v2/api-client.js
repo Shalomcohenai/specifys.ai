@@ -2,9 +2,9 @@
  * Cloud Workspace v2 API client with graceful offline / demo fallbacks.
  */
 
-import { API_BASE_DEFAULT, paths, STORAGE_PREFIX } from './constants.js';
-import { createDemoWorkspace, createEmptyWorkspace } from './demo-data.js';
-import { createDemoToken, normalizeTokenList } from './connect-ide.js';
+import { API_BASE_DEFAULT, paths, STORAGE_PREFIX } from './constants.js?v=20261226b';
+import { createDemoWorkspace, createEmptyWorkspace } from './demo-data.js?v=20261226b';
+import { createDemoToken, normalizeTokenList } from './connect-ide.js?v=20261226b';
 
 function resolveBaseUrl(explicit) {
   if (explicit) return String(explicit).replace(/\/$/, '');
@@ -123,9 +123,17 @@ export function createApiClient(options = {}) {
     const local = readLocal(id);
     const result = await request(paths.workspace(id), { method: 'GET' });
     if (result.ok && result.data) {
-      const workspace = result.data.workspace || result.data;
+      let workspace = result.data.workspace || result.data;
+      const title =
+        workspace?.title ||
+        result.data.title ||
+        result.data.specTitle ||
+        null;
+      if (title && !workspace.title) {
+        workspace = { ...workspace, title: String(title).slice(0, 500) };
+      }
       writeLocal(id, workspace);
-      return { workspace, source: 'api', fallback: false };
+      return { workspace, title: workspace.title || title || null, source: 'api', fallback: false };
     }
     if (local && !state.forceDemo) {
       return { workspace: local, source: 'local', fallback: true, reason: result.reason };

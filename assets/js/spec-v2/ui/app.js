@@ -2,22 +2,22 @@
  * Spec 2.0 visual-first interactive UI bootstrap.
  */
 
-import { createSpecV2Api } from './spec-v2-api.js';
-import { createDemoSpecV2 } from './demo-data.js';
-import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js';
-import { resolveLinkedIds, applyHighlights } from './cross-links.js';
-import { renderBriefHtml } from './brief-view.js';
-import { renderScreenMapHtml, attachMapPan } from './screen-map.js';
-import { renderWireframeHtml } from './wireframe-view.js';
-import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js';
-import { renderApiExplorerHtml } from './api-explorer.js';
-import { renderRequirementsHtml } from './requirements-view.js';
-import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js';
-import { renderGtmAddonHtml } from './gtm-addon.js';
-import { buildWorkspaceUrl, isDemoMode } from './nav-links.js';
-import { adaptSpecV2Example } from './example-adapter.js';
-import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js';
-import { createSpecV2Telemetry } from '../telemetry/spec-v2-telemetry.js';
+import { createSpecV2Api } from './spec-v2-api.js?v=20261226b';
+import { createDemoSpecV2 } from './demo-data.js?v=20261226b';
+import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261226b';
+import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261226b';
+import { renderBriefHtml } from './brief-view.js?v=20261226b';
+import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261226b';
+import { renderWireframeHtml } from './wireframe-view.js?v=20261226b';
+import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261226b';
+import { renderApiExplorerHtml } from './api-explorer.js?v=20261226b';
+import { renderRequirementsHtml } from './requirements-view.js?v=20261226b';
+import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261226b';
+import { renderGtmAddonHtml } from './gtm-addon.js?v=20261226b';
+import { buildWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261226b';
+import { adaptSpecV2Example } from './example-adapter.js?v=20261226b';
+import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261226b';
+import { createSpecV2Telemetry } from '../telemetry/spec-v2-telemetry.js?v=20261226b';
 import {
   ensureAuthSession,
   getAuthToken,
@@ -27,18 +27,18 @@ import {
   signOut,
   startSignIn,
   waitForAuthReady
-} from './auth-session.js';
-import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js';
-import { brandLockupHtml, homeNavLinkHtml } from '../../brand/brand-lockup.js';
+} from './auth-session.js?v=20261226b';
+import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js?v=20261226b';
+import { brandLockupHtml, homeNavLinkHtml } from '../../brand/brand-lockup.js?v=20261226b';
 import {
   toolbarMenuHtml,
   templatePickerHtml,
   TOOLBAR_ICONS,
   bindToolbarMenus
-} from '../../brand/toolbar-menu.js';
-import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js';
-import { tabIconHtml } from './tab-icons.js';
-import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js';
+} from '../../brand/toolbar-menu.js?v=20261226b';
+import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261226b';
+import { tabIconHtml } from './tab-icons.js?v=20261226b';
+import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js?v=20261226b';
 import {
   renderQuickAddBarHtml,
   renderQuickAddModalHtml,
@@ -47,16 +47,16 @@ import {
   addScreenToSpec,
   addIntegrationToSpec,
   addFeatureToSpec
-} from './quick-add.js';
+} from './quick-add.js?v=20261226b';
 import {
   renderAskAiHtml,
   answerSpecQuestion,
   starterQuestionText,
   normalizeAskAiAnswer
-} from './ask-ai-view.js';
-import { findIntegrationPreset } from './integration-presets.js';
-import { adaptGoToMarket } from './example-adapter.js';
-import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js';
+} from './ask-ai-view.js?v=20261226b';
+import { findIntegrationPreset } from './integration-presets.js?v=20261226b';
+import { adaptGoToMarket } from './example-adapter.js?v=20261226b';
+import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261226b';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 const WIZARD_PREVIEW_STORAGE_KEY = 'specifys_wizard_preview_spec';
@@ -351,7 +351,7 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function exportMenuHtml() {
-    /** @type {import('../../brand/toolbar-menu.js').ToolbarMenuItem[]} */
+    /** @type {import('../../brand/toolbar-menu.js?v=20261226b').ToolbarMenuItem[]} */
     const items = [
       {
         title: 'Open in Workspace',
@@ -1590,123 +1590,128 @@ export function createSpecV2App(root, options = {}) {
   }
 
   async function bootApp() {
-    renderShell();
-    bindEvents();
+    try {
+      renderShell();
+      bindEvents();
 
-    const needsAuthGate = Boolean(
-      boot.shareToken || (!boot.demo && !boot.wizardPreview && (options.params?.get?.('id') || options.params?.id))
-    );
+      const needsAuthGate = Boolean(
+        boot.shareToken || (!boot.demo && !boot.wizardPreview && (options.params?.get?.('id') || options.params?.id))
+      );
 
-    const userKey = (user) => (user ? user.uid || user.email || 'signed-in' : null);
-    const attachAuthListener = () =>
-      onAuthChange((user) => {
-        const changed = userKey(user) !== userKey(authUser);
-        authUser = user || null;
-        // Firebase fires the initial state too; repaint only on a real sign-in/out change.
-        if (changed && spec) paint();
-      })
-        .then((unsub) => {
-          detachAuth = unsub;
+      const userKey = (user) => (user ? user.uid || user.email || 'signed-in' : null);
+      const attachAuthListener = () =>
+        onAuthChange((user) => {
+          const changed = userKey(user) !== userKey(authUser);
+          authUser = user || null;
+          // Firebase fires the initial state too; repaint only on a real sign-in/out change.
+          if (changed && spec) paint();
         })
-        .catch(() => {});
+          .then((unsub) => {
+            detachAuth = unsub;
+          })
+          .catch(() => {});
 
-    // Live ?id= waits for auth readiness so the first GET includes
-    // Authorization: Bearer <idToken>. Demo / E2E / share boot never block on the Firebase CDN.
-    if (needsAuthGate && !boot.shareToken) {
-      try {
-        await ensureAuthSession();
-        authUser = (await waitForAuthReady(4000)) || getCurrentUser();
-      } catch {
-        authUser = null;
+      // Live ?id= waits for auth readiness so the first GET includes
+      // Authorization: Bearer <idToken>. Demo / E2E / share boot never block on the Firebase CDN.
+      if (needsAuthGate && !boot.shareToken) {
+        try {
+          await ensureAuthSession();
+          authUser = (await waitForAuthReady(4000)) || getCurrentUser();
+        } catch {
+          authUser = null;
+        }
+        attachAuthListener();
+      } else {
+        ensureAuthSession()
+          .then(attachAuthListener)
+          .catch(() => {});
       }
-      attachAuthListener();
-    } else {
-      ensureAuthSession()
-        .then(attachAuthListener)
-        .catch(() => {});
-    }
 
-    if (boot.shareToken) {
-      isSharedReadOnly = true;
-      shareTokenLoaded = boot.shareToken;
-      isPersistedSpec = false;
-      isWizardPreview = false;
-      notFoundFallback = false;
-      requestedMissingId = null;
-      try {
-        const shared = await api.getSharedSpec(boot.shareToken);
-        const doc = shared?.specV2 || shared?.spec || shared;
-        spec = normalizeLoadedSpec({
-          ...doc,
-          title: shared?.title || doc?.title,
-          readOnly: true
-        });
-        sourceLabel = 'api';
-        api.seedCache(spec);
-      } catch {
-        const result = await api.getSpec('saas-crm');
-        spec = normalizeLoadedSpec(result.spec);
-        sourceLabel = 'demo';
-        notFoundFallback = true;
-        requestedMissingId = `share:${boot.shareToken}`;
+      if (boot.shareToken) {
         isSharedReadOnly = true;
-      }
-    } else if (boot.wizardPreview) {
-      const preview = loadWizardPreviewFromStorage();
-      if (preview) {
-        spec = normalizeLoadedSpec(preview);
-        sourceLabel = 'demo';
-        isWizardPreview = true;
+        shareTokenLoaded = boot.shareToken;
         isPersistedSpec = false;
+        isWizardPreview = false;
         notFoundFallback = false;
         requestedMissingId = null;
-        api.seedCache(spec);
+        try {
+          const shared = await api.getSharedSpec(boot.shareToken);
+          const doc = shared?.specV2 || shared?.spec || shared;
+          spec = normalizeLoadedSpec({
+            ...doc,
+            title: shared?.title || doc?.title,
+            readOnly: true
+          });
+          sourceLabel = 'api';
+          api.seedCache(spec);
+        } catch {
+          const result = await api.getSpec('saas-crm');
+          spec = normalizeLoadedSpec(result.spec);
+          sourceLabel = 'demo';
+          notFoundFallback = true;
+          requestedMissingId = `share:${boot.shareToken}`;
+          isSharedReadOnly = true;
+        }
+      } else if (boot.wizardPreview) {
+        const preview = loadWizardPreviewFromStorage();
+        if (preview) {
+          spec = normalizeLoadedSpec(preview);
+          sourceLabel = 'demo';
+          isWizardPreview = true;
+          isPersistedSpec = false;
+          notFoundFallback = false;
+          requestedMissingId = null;
+          api.seedCache(spec);
+        } else {
+          const result = await api.getSpec('saas-crm');
+          spec = normalizeLoadedSpec(result.spec);
+          sourceLabel = result.source;
+          isWizardPreview = true;
+          isPersistedSpec = false;
+          notFoundFallback = true;
+          requestedMissingId = 'wizard-preview';
+        }
       } else {
-        const result = await api.getSpec('saas-crm');
+        const result = await api.getSpec(boot.specId);
         spec = normalizeLoadedSpec(result.spec);
         sourceLabel = result.source;
-        isWizardPreview = true;
-        isPersistedSpec = false;
-        notFoundFallback = true;
-        requestedMissingId = 'wizard-preview';
+        isPersistedSpec = result.source === 'api' && !boot.demo && !isDemoMode(options.params);
+        isWizardPreview = Boolean(spec?.preview || spec?.meta?.wizardPreview);
+        isSharedReadOnly = false;
+        notFoundFallback = Boolean(result.notFoundFallback || result.spec?.notFoundFallback);
+        // Authenticated 401/404 on a real id still surfaces the sign-in banner.
+        if (
+          !isPersistedSpec &&
+          !boot.demo &&
+          result.usedFallback &&
+          (result.errorStatus === 401 || result.errorStatus === 403 || result.errorStatus === 404)
+        ) {
+          notFoundFallback = true;
+          requestedMissingId = boot.specId;
+        } else {
+          requestedMissingId = notFoundFallback ? boot.specId : null;
+        }
       }
-    } else {
-      const result = await api.getSpec(boot.specId);
-      spec = normalizeLoadedSpec(result.spec);
-      sourceLabel = result.source;
-      isPersistedSpec = result.source === 'api' && !boot.demo && !isDemoMode(options.params);
-      isWizardPreview = Boolean(spec?.preview || spec?.meta?.wizardPreview);
-      isSharedReadOnly = false;
-      notFoundFallback = Boolean(result.notFoundFallback || result.spec?.notFoundFallback);
-      // Authenticated 401/404 on a real id still surfaces the sign-in banner.
-      if (
-        !isPersistedSpec &&
-        !boot.demo &&
-        result.usedFallback &&
-        (result.errorStatus === 401 || result.errorStatus === 403 || result.errorStatus === 404)
-      ) {
-        notFoundFallback = true;
-        requestedMissingId = boot.specId;
-      } else {
-        requestedMissingId = notFoundFallback ? boot.specId : null;
-      }
-    }
 
-    launchChecks = {};
-    askAnswer = null;
-    askFollowUps = [];
-    askQuestion = '';
-    // legacy=1 no longer surfaces upgrade UI (founder directive).
-    paint();
-    trackSafe(() =>
-      telemetry.trackSpecV2Opened({
-        spec_id: spec?.id,
-        source: sourceLabel,
-        demo: boot.demo || isWizardPreview,
-        shared: isSharedReadOnly
-      })
-    );
-    return { spec, source: sourceLabel };
+      launchChecks = {};
+      askAnswer = null;
+      askFollowUps = [];
+      askQuestion = '';
+      // legacy=1 no longer surfaces upgrade UI (founder directive).
+      paint();
+      trackSafe(() =>
+        telemetry.trackSpecV2Opened({
+          spec_id: spec?.id,
+          source: sourceLabel,
+          demo: boot.demo || isWizardPreview,
+          shared: isSharedReadOnly
+        })
+      );
+      return { spec, source: sourceLabel };
+    } catch (err) {
+      showSpecV2BootError(root, err);
+      throw err;
+    }
   }
 
   return {
@@ -1739,21 +1744,67 @@ export function createSpecV2App(root, options = {}) {
 }
 
 /**
- * Auto-mount when the page includes #spec-v2-root.
+ * Visible fallback when boot throws — never leave the page stuck on "Loading Spec 2.0…".
+ * @param {HTMLElement} root
+ * @param {unknown} err
  */
-export function autoMountSpecV2() {
+function showSpecV2BootError(root, err) {
+  if (!root) return;
+  const message = escapeHtml(err?.message || err || 'Unknown error');
+  setHtml(
+    root,
+    `<div class="s2-boot-error" role="alert" data-testid="spec-v2-boot-error">
+      <p class="s2-boot-error__title"><strong>Spec 2.0 failed to load</strong></p>
+      <p class="s2-boot-error__detail">${message}</p>
+      <p><button type="button" class="s2-btn s2-btn-primary" data-testid="spec-v2-boot-retry" onclick="location.reload()">Retry</button></p>
+    </div>`
+  );
+}
+
+/**
+ * Run `fn` once the document is past `loading` (interactive or complete).
+ * Safe when the ES module evaluates after DOMContentLoaded already fired.
+ * @param {() => void|Promise<void>} fn
+ */
+export function whenDocumentReady(fn) {
+  const doc = globalThis.document;
+  if (!doc) {
+    Promise.resolve().then(() => fn());
+    return;
+  }
+  if (doc.readyState === 'loading') {
+    doc.addEventListener('DOMContentLoaded', () => {
+      Promise.resolve().then(() => fn());
+    }, { once: true });
+    return;
+  }
+  Promise.resolve().then(() => fn());
+}
+
+/**
+ * Auto-mount when the page includes #spec-v2-root.
+ * Always returns a Promise so callers can `await` / `.catch()` the boot.
+ * @returns {Promise<object|null>}
+ */
+export async function autoMountSpecV2() {
   const root = globalThis.document?.getElementById?.('spec-v2-root');
   if (!root) return null;
-  const params = new URLSearchParams(globalThis.location?.search || '');
-  const wizardPreview = String(params.get('preview') || '').toLowerCase() === 'wizard';
-  const shareToken = String(params.get('share') || '').trim();
-  const app = createSpecV2App(root, {
-    params,
-    // Wizard preview / share / saved ?id= hit the live API. Catalog demos stay offline.
-    forceDemo: shareToken || wizardPreview ? false : isDemoMode(params) || !params.get('id')
-  });
-  app.boot();
-  return app;
+
+  try {
+    const params = new URLSearchParams(globalThis.location?.search || '');
+    const wizardPreview = String(params.get('preview') || '').toLowerCase() === 'wizard';
+    const shareToken = String(params.get('share') || '').trim();
+    const app = createSpecV2App(root, {
+      params,
+      // Wizard preview / share / saved ?id= hit the live API. Catalog demos stay offline.
+      forceDemo: shareToken || wizardPreview ? false : isDemoMode(params) || !params.get('id')
+    });
+    await app.boot();
+    return app;
+  } catch (err) {
+    showSpecV2BootError(root, err);
+    throw err;
+  }
 }
 
 export { createDemoSpecV2 };

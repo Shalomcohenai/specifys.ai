@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { createDemoSpecV2 } from './demo-data.js';
 import { createSpecV2Api } from './spec-v2-api.js';
-import { createSpecV2App, readBootOptions, TABS } from './app.js';
+import { createSpecV2App, readBootOptions, TABS, whenDocumentReady } from './app.js';
 import { renderBriefHtml } from './brief-view.js';
 import { renderArchitectureHtml } from './architecture-view.js';
 
@@ -193,6 +193,71 @@ test('createSpecV2App boots with API fallback and legacy upgrade UI stays retire
   assert.equal(preview?.innerHTML || '', '');
   assert.doesNotMatch(root.innerHTML, /Upgrade Legacy Spec/);
   assert.match(main.innerHTML, /Product Brief|s2-brief|Screen Map|s2-screen-map/);
+});
+
+test('whenDocumentReady runs immediately when document is already interactive', async () => {
+  const order = [];
+  const prev = globalThis.document;
+  globalThis.document = { readyState: 'interactive', addEventListener() { throw new Error('should not wait'); } };
+  try {
+    await new Promise((resolve) => {
+      whenDocumentReady(() => {
+        order.push('ready');
+        resolve();
+      });
+    });
+  } finally {
+    globalThis.document = prev;
+  }
+  assert.deepEqual(order, ['ready']);
+});
+
+test('whenDocumentReady waits for DOMContentLoaded while loading', async () => {
+  const order = [];
+  let listener = null;
+  const prev = globalThis.document;
+  globalThis.document = {
+    readyState: 'loading',
+    addEventListener(type, fn) {
+      assert.equal(type, 'DOMContentLoaded');
+      listener = fn;
+    }
+  };
+  try {
+    const done = new Promise((resolve) => {
+      whenDocumentReady(() => {
+        order.push('ready');
+        resolve();
+      });
+    });
+    assert.equal(order.length, 0);
+    assert.equal(typeof listener, 'function');
+    listener();
+    await done;
+  } finally {
+    globalThis.document = prev;
+  }
+  assert.deepEqual(order, ['ready']);
+});
+
+test('boot surfaces a visible error instead of staying on Loading Spec 2.0', async () => {
+  const { root } = createMemoryDom();
+  root.innerHTML = '<p class="s2-boot-msg">Loading Spec 2.0…</p>';
+  const api = {
+    getSpec: async () => {
+      throw new Error('boom-boot');
+    },
+    seedCache() {}
+  };
+  const app = createSpecV2App(root, {
+    api,
+    params: new URLSearchParams('id=x&demo=1'),
+    forceDemo: true
+  });
+  await assert.rejects(() => app.boot(), /boom-boot/);
+  assert.match(root.innerHTML, /spec-v2-boot-error/);
+  assert.match(root.innerHTML, /boom-boot/);
+  assert.doesNotMatch(root.innerHTML, /Loading Spec 2\.0/);
 });
 
 test('createSpecV2App switches to wireframes when a screen is selected', async () => {

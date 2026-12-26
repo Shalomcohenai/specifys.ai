@@ -153,8 +153,33 @@ test('workspace client attaches Bearer token and retries once on 401', async () 
   const loaded = await api.getWorkspace('live-ws');
   assert.equal(loaded.source, 'api');
   assert.equal(loaded.fallback, false);
+  assert.equal(loaded.workspace.title, 'Live Workspace');
   assert.equal(calls.length, 2);
   assert.equal(calls[0].auth, 'Bearer stale-ws');
   assert.equal(calls[1].auth, 'Bearer fresh-ws');
   assert.ok(tokenCalls >= 2);
+});
+
+test('getWorkspace copies parent title onto workspace when state omits it', async () => {
+  const api = createApiClient({
+    forceDemo: false,
+    baseUrl: 'https://example.test',
+    storage: memoryStorage(),
+    getToken: async () => 'tok',
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        title: 'Sprint9 Verified App',
+        workspace: {
+          id: 'abc',
+          requirements: [],
+          tasks: []
+        }
+      })
+    })
+  });
+  const loaded = await api.getWorkspace('abc');
+  assert.equal(loaded.workspace.title, 'Sprint9 Verified App');
+  assert.equal(loaded.title, 'Sprint9 Verified App');
 });

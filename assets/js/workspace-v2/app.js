@@ -2,8 +2,8 @@
  * Workspace v2 + Mission Control UI bootstrap (greenfield).
  */
 
-import { NAV_VIEWS, REQ_STATUSES, IDE_TABS, IDE_TAB_LABELS, navIconHtml } from './constants.js';
-import { createApiClient } from './api-client.js';
+import { NAV_VIEWS, REQ_STATUSES, IDE_TABS, IDE_TAB_LABELS, navIconHtml } from './constants.js?v=20261226b';
+import { createApiClient } from './api-client.js?v=20261226b';
 import {
   buildTraceabilityMatrix,
   detectSpecDrift,
@@ -14,9 +14,9 @@ import {
   selectNextTaskForAgent,
   buildAgentPrompt,
   normalizeReqStatus
-} from './mission-control.js';
-import { buildIdeInstallBundle, buildCodexAgentsMd } from './connect-ide.js';
-import { exportAgentPack, buildTaskPrompt } from './agent-pack.js';
+} from './mission-control.js?v=20261226b';
+import { buildIdeInstallBundle, buildCodexAgentsMd } from './connect-ide.js?v=20261226b';
+import { exportAgentPack, buildTaskPrompt } from './agent-pack.js?v=20261226b';
 import {
   addRequirement,
   updateRequirement,
@@ -26,7 +26,7 @@ import {
   filterTasks,
   restoreVersion,
   applySuggestedActionLocally
-} from './state.js';
+} from './state.js?v=20261226b';
 import {
   trackWorkspaceV2Opened,
   trackIdeConnectOpened,
@@ -37,11 +37,11 @@ import {
   trackRequirementProposalReviewed,
   trackSpecDriftDetected,
   trackNextAgentTaskLaunched
-} from './telemetry/control-plane-telemetry.js';
-import { listControlPlaneTemplates } from './telemetry/templates-loader.js';
-import { adaptTemplateToWorkspace } from './template-adapter.js';
-import { createDemoWorkspace } from './demo-data.js';
-import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js';
+} from './telemetry/control-plane-telemetry.js?v=20261226b';
+import { listControlPlaneTemplates } from './telemetry/templates-loader.js?v=20261226b';
+import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261226b';
+import { createDemoWorkspace } from './demo-data.js?v=20261226b';
+import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js?v=20261226b';
 import {
   DEFAULT_WORKSPACE_SPEC_ID,
   UNIFIED_TEMPLATE_META,
@@ -50,7 +50,7 @@ import {
   isUnifiedTemplateId,
   isWorkspaceTemplateId,
   templateIdForSpec
-} from '../spec-v2/ui/handoff-map.js';
+} from '../spec-v2/ui/handoff-map.js?v=20261226b';
 import {
   ensureAuthSession,
   getAuthToken,
@@ -60,14 +60,14 @@ import {
   signOut,
   startSignIn,
   waitForAuthReady
-} from '../spec-v2/ui/auth-session.js';
-import { brandLockupHtml, homeNavLinkHtml } from '../brand/brand-lockup.js';
+} from '../spec-v2/ui/auth-session.js?v=20261226b';
+import { brandLockupHtml, homeNavLinkHtml } from '../brand/brand-lockup.js?v=20261226b';
 import {
   toolbarMenuHtml,
   templatePickerHtml,
   TOOLBAR_ICONS,
   bindToolbarMenus
-} from '../brand/toolbar-menu.js';
+} from '../brand/toolbar-menu.js?v=20261226b';
 
 function $(sel, root = document) {
   return root.querySelector(sel);
@@ -190,6 +190,8 @@ export async function bootWorkspaceApp(root, options = {}) {
     view: options.view || viewFromUrl(),
     templateId: options.templateId || templateIdFromUrl() || templateIdForSpec(bootSpecId),
     workspace: null,
+    /** Parent Spec title when workspace/state omits one (live saved Specs). */
+    specTitle: options.specTitle || null,
     source: 'demo',
     ideToken: null,
     ideTab: 'cursor',
@@ -411,6 +413,20 @@ export async function bootWorkspaceApp(root, options = {}) {
       </div>`;
   }
 
+  /** Prefer the saved Spec title over a generic "Workspace" label. */
+  function workspaceHeaderTitle() {
+    const title =
+      ctx.workspace?.title ||
+      ctx.workspace?.name ||
+      ctx.workspace?.project?.title ||
+      ctx.workspace?.overview?.appName ||
+      ctx.specTitle ||
+      '';
+    const trimmed = String(title || '').trim();
+    if (trimmed && trimmed.toLowerCase() !== 'workspace') return trimmed;
+    return trimmed || 'Workspace';
+  }
+
   function shellHtml() {
     const nav = NAV_VIEWS.map(
       (v) => `
@@ -430,7 +446,7 @@ export async function bootWorkspaceApp(root, options = {}) {
             <div class="ws-brand-context">
               <span class="ws-brand__product">Workspace</span>
               <span class="ws-context-dot" aria-hidden="true">·</span>
-              <h1 class="ws-brand__title" data-testid="workspace-title">${escapeHtml(ctx.workspace?.title || 'Workspace')}</h1>
+              <h1 class="ws-brand__title" data-testid="workspace-title">${escapeHtml(workspaceHeaderTitle())}</h1>
             </div>
             ${forceDemo || String(ctx.source || '').toLowerCase().includes('demo')
               ? `<span class="ws-demo-badge" data-testid="workspace-source">Demo</span>`
@@ -1700,6 +1716,17 @@ export async function bootWorkspaceApp(root, options = {}) {
       const loaded = await api.getWorkspace(ctx.specId);
       ctx.workspace = loaded.workspace;
       ctx.source = loaded.source;
+      const apiTitle =
+        loaded.workspace?.title ||
+        loaded.title ||
+        loaded.workspace?.name ||
+        null;
+      if (apiTitle) {
+        ctx.specTitle = apiTitle;
+        if (!ctx.workspace.title) {
+          ctx.workspace = { ...ctx.workspace, title: apiTitle };
+        }
+      }
       if (loaded.source === 'api') {
         ctx.notFoundFallback = false;
       } else if (loaded.fallback && loaded.source === 'demo') {

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/workspace-v2/workspace.css?v=20261226a">
+  <link rel="stylesheet" href="/assets/css/workspace-v2/workspace.css?v=20261226b">
   <script src="/assets/js/core/config.js"></script>
 </head>
 <body class="ws-page">
@@ -21,34 +21,48 @@
     <p class="ws-muted" style="padding:2rem;font-family:IBM Plex Sans,sans-serif;">Loading workspace…</p>
   </div>
   <script type="module">
-    import { bootWorkspaceApp } from '/assets/js/workspace-v2/app.js?v=20261226a';
-    import { getAuthToken, waitForAuthReady } from '/assets/js/spec-v2/ui/auth-session.js?v=20261226a';
-    import {
-      DEFAULT_WORKSPACE_SPEC_ID,
-      isKnownSpecExample,
-      isUnifiedTemplateId,
-      templateIdForSpec
-    } from '/assets/js/spec-v2/ui/handoff-map.js';
+    const root = document.getElementById('workspace-root');
 
-    const params = new URLSearchParams(window.location.search);
-    const rawId = params.get('id') || params.get('specId') || DEFAULT_WORKSPACE_SPEC_ID;
-    const known = isUnifiedTemplateId(rawId) || isKnownSpecExample(rawId);
-    const explicitId = Boolean(params.get('id') || params.get('specId'));
-    // Catalog / demo flags force offline templates. Real saved ?id= hits the live API
-    // with a Bearer token — never pre-mark unknown ids as not-found demos.
-    const forceDemo =
-      params.get('demo') === '1' ||
-      params.get('e2e') === '1' ||
-      !explicitId ||
-      known;
-    const templateHint = params.get('template') || templateIdForSpec(rawId);
+    function showBootError(err) {
+      if (!root) return;
+      const message = String(err?.message || err || 'Unknown error')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+      root.innerHTML = `<p style="padding:2rem;color:#9b2c2c;font-family:IBM Plex Sans,sans-serif;" role="alert" data-testid="workspace-boot-error">Workspace failed to load: ${message}</p>`;
+    }
 
     async function boot() {
+      const { bootWorkspaceApp } = await import('/assets/js/workspace-v2/app.js?v=20261226b');
+      const { getAuthToken, waitForAuthReady } = await import(
+        '/assets/js/spec-v2/ui/auth-session.js?v=20261226b'
+      );
+      const {
+        DEFAULT_WORKSPACE_SPEC_ID,
+        isKnownSpecExample,
+        isUnifiedTemplateId,
+        templateIdForSpec
+      } = await import('/assets/js/spec-v2/ui/handoff-map.js?v=20261226b');
+
+      const params = new URLSearchParams(window.location.search);
+      const rawId = params.get('id') || params.get('specId') || DEFAULT_WORKSPACE_SPEC_ID;
+      const known = isUnifiedTemplateId(rawId) || isKnownSpecExample(rawId);
+      const explicitId = Boolean(params.get('id') || params.get('specId'));
+      // Catalog / demo flags force offline templates. Real saved ?id= hits the live API
+      // with a Bearer token — never pre-mark unknown ids as not-found demos.
+      const forceDemo =
+        params.get('demo') === '1' ||
+        params.get('e2e') === '1' ||
+        !explicitId ||
+        known;
+      const templateHint = params.get('template') || templateIdForSpec(rawId);
+
       if (!forceDemo) {
         // Wait for Firebase Auth restore before the first authenticated workspace fetch.
         await waitForAuthReady(4000).catch(() => null);
       }
-      return bootWorkspaceApp(document.getElementById('workspace-root'), {
+      return bootWorkspaceApp(root, {
         forceDemo,
         notFoundFallback: false,
         specId: rawId,
@@ -60,10 +74,15 @@
       });
     }
 
-    boot().catch((err) => {
-      const root = document.getElementById('workspace-root');
-      root.innerHTML = `<p style="padding:2rem;color:#9b2c2c;font-family:IBM Plex Sans,sans-serif;">Workspace failed to load: ${String(err?.message || err)}</p>`;
-    });
+    function start() {
+      boot().catch(showBootError);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start, { once: true });
+    } else {
+      start();
+    }
   </script>
 </body>
 </html>

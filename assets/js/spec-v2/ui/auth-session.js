@@ -7,7 +7,7 @@ import {
   AUTH_READY_TIMEOUT_MS,
   getFreshIdToken,
   waitForAuthUser
-} from '../../shared/auth-ready.js';
+} from '../../shared/auth-ready.js?v=20261226b';
 
 const FIREBASE_CONFIG = Object.freeze({
   apiKey: 'AIzaSyB9hr0IWM4EREzkKDxBxYoYinV6LJXWXV4',
