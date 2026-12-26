@@ -43,17 +43,17 @@
     <link rel="manifest" href="/site.webmanifest">
     
     <!-- CSS - Unified compiled CSS file -->
-    <link rel="stylesheet" href="/assets/css/main-compiled.css?v=20261225a">
+    <link rel="stylesheet" href="/assets/css/main-compiled.css?v=20261226a">
     <!-- Components -->
-    <link rel="stylesheet" href="/assets/css/components/buttons.css?v=20261225a">
+    <link rel="stylesheet" href="/assets/css/components/buttons.css?v=20261226a">
     <!-- Display Utilities -->
-    <link rel="stylesheet" href="/assets/css/utilities/display.css?v=20261225a">
+    <link rel="stylesheet" href="/assets/css/utilities/display.css?v=20261226a">
     <!-- Text Utilities -->
-    <link rel="stylesheet" href="/assets/css/utilities/text.css?v=20261225a">
+    <link rel="stylesheet" href="/assets/css/utilities/text.css?v=20261226a">
     <!-- Spacing Utilities -->
-    <link rel="stylesheet" href="/assets/css/utilities/spacing.css?v=20261225a">
+    <link rel="stylesheet" href="/assets/css/utilities/spacing.css?v=20261226a">
     <!-- Auth Page Specific Styles -->
-    <link rel="stylesheet" href="/assets/css/pages/auth.css?v=20261225a">
+    <link rel="stylesheet" href="/assets/css/pages/auth.css?v=20261226a">
     
     <!-- Preconnect to external resources -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -385,18 +385,31 @@
         const _apiBaseUrl = window.getApiBaseUrl ? window.getApiBaseUrl() : (window.API_BASE_URL || window.BACKEND_URL || '');
         console.log('[Auth] [ENV] origin=', _origin, 'hostname=', _hostname, 'apiBaseUrl=', _apiBaseUrl);
 
-        // Safe post-login redirect (supports ?next= / ?redirect= from product CTAs)
+        const WIZARD_PREVIEW_STORAGE_KEY = 'specifys_wizard_preview_spec';
+
+        function isSafeRelativePath(path) {
+            if (!path || typeof path !== 'string') return false;
+            const trimmed = path.trim();
+            if (!trimmed.startsWith('/')) return false;
+            if (trimmed.startsWith('//') || trimmed.includes('://')) return false;
+            // Prefer product pages; reject protocol-relative / open redirects.
+            return trimmed.startsWith('/pages/') || trimmed === '/' || trimmed.startsWith('/?');
+        }
+
+        // Safe post-login redirect (supports ?next= / ?redirect= / ?return= from product CTAs)
         function getPostAuthRedirect(options) {
             const opts = options || {};
             try {
                 const params = new URLSearchParams(window.location.search);
-                const next = params.get('next') || params.get('redirect');
-                if (next && next.startsWith('/') && !next.startsWith('//') && !next.includes('://')) {
-                    return next;
+                let next = params.get('next') || params.get('redirect') || params.get('return');
+                if (next) {
+                    try { next = decodeURIComponent(next); } catch (_) { /* keep raw */ }
                 }
-                // Named destinations
                 if (next === 'profile' || params.get('redirect') === 'profile') {
                     return '/pages/profile.html';
+                }
+                if (isSafeRelativePath(next)) {
+                    return next;
                 }
                 if (opts.preferProfile) {
                     return '/pages/profile.html';
@@ -406,11 +419,80 @@
                     return '/?resumeBrief=1';
                 }
             } catch (e) { /* ignore */ }
-            return opts.preferProfile ? '/pages/profile.html' : '../index.html';
+            // Default: Profile (never the marketing homepage).
+            return '/pages/profile.html';
         }
 
-        function redirectAfterAuth(message, preferProfile) {
-            const text = message || 'Success! Taking you to your workspace...';
+        function wizardBodyFromPreview(preview) {
+            const title = String(preview?.title || preview?.brief?.productName || preview?.name || 'My App').trim();
+            const idea =
+                String(
+                    preview?.brief?.problem ||
+                    preview?.brief?.vision ||
+                    preview?.brief?.summary ||
+                    preview?.ideaSummary ||
+                    preview?.description ||
+                    title
+                ).trim();
+            const features = Array.isArray(preview?.mustHaveFeatures)
+                ? preview.mustHaveFeatures
+                : (Array.isArray(preview?.requirements)
+                    ? preview.requirements.map((r) => r.title || r.name).filter(Boolean).slice(0, 12)
+                    : []);
+            const integrations = Array.isArray(preview?.selectedIntegrations)
+                ? preview.selectedIntegrations
+                : (Array.isArray(preview?.integrations)
+                    ? preview.integrations.map((i) => i.id || i.name || i).filter(Boolean).slice(0, 12)
+                    : []);
+            return {
+                appName: title.slice(0, 120) || 'My App',
+                ideaSummary: idea.slice(0, 2000) || title,
+                targetUsers: String(preview?.brief?.audience || preview?.targetUsers || '').trim() || undefined,
+                mustHaveFeatures: features,
+                selectedIntegrations: integrations,
+                launchGoal: String(preview?.goToMarket?.launchGoal || preview?.launchGoal || '').trim() || undefined
+            };
+        }
+
+        async function maybePersistWizardPreview(user) {
+            let raw = null;
+            try {
+                raw = sessionStorage.getItem(WIZARD_PREVIEW_STORAGE_KEY);
+            } catch (_) {
+                return null;
+            }
+            if (!raw || !user) return null;
+            let preview = null;
+            try {
+                preview = JSON.parse(raw);
+            } catch (_) {
+                try { sessionStorage.removeItem(WIZARD_PREVIEW_STORAGE_KEY); } catch (__) { /* ignore */ }
+                return null;
+            }
+            try {
+                const token = await user.getIdToken();
+                const apiBase = (window.getApiBaseUrl && window.getApiBaseUrl()) || window.API_BASE_URL || window.BACKEND_URL || '';
+                if (!apiBase || !token) return null;
+                const res = await fetch(String(apiBase).replace(/\/$/, '') + '/api/v2/spec/wizard-generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        Authorization: 'Bearer ' + token
+                    },
+                    body: JSON.stringify(wizardBodyFromPreview(preview))
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data?.specId) return null;
+                try { sessionStorage.removeItem(WIZARD_PREVIEW_STORAGE_KEY); } catch (_) { /* ignore */ }
+                return data.specId;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        async function redirectAfterAuth(message, preferProfile, user) {
+            const text = message || 'Success! Opening your Profile…';
             showSuccess(text);
             const successMsg = document.getElementById('success-message');
             if (successMsg) {
@@ -420,9 +502,20 @@
                 // status region is actually on screen before we leave.
                 successMsg.style.display = 'block';
             }
+            const authUser = user || (window.auth && window.auth.currentUser) || null;
+            let href = null;
+            try {
+                const savedSpecId = await maybePersistWizardPreview(authUser);
+                if (savedSpecId) {
+                    href = '/pages/spec-v2.html?id=' + encodeURIComponent(savedSpecId);
+                }
+            } catch (_) { /* fall through to default redirect */ }
+            if (!href) {
+                href = getPostAuthRedirect({ preferProfile: !!preferProfile });
+            }
             setTimeout(() => {
-                window.location.href = getPostAuthRedirect({ preferProfile: !!preferProfile });
-            }, 1200);
+                window.location.href = href;
+            }, 900);
         }
 
         // While signup is creating the account and calling /api/users/initialize,
@@ -517,10 +610,7 @@
                             await createUserDocument(user, null); // null כי אין לנו isNewUser כאן
                         }
                         
-                        showSuccess('Login successful! Redirecting to homepage...');
-                        setTimeout(() => {
-                            window.location.href = getPostAuthRedirect();
-                        }, 1500);
+                        await redirectAfterAuth('Signed in — continuing…', true, user);
                     } catch (error) {
 
                         showError('Error completing sign-in: ' + error.message);
@@ -556,12 +646,15 @@
                     const additionalUserInfo = getAdditionalUserInfo(result);
                     const isNewUser = additionalUserInfo?.isNewUser === true;
                     const initResult = await createUserDocument(result.user, isNewUser);
-                    console.log('[Auth] checkRedirectResult: createUserDocument done, redirecting in 1.5s');
+                    console.log('[Auth] checkRedirectResult: createUserDocument done, redirecting');
                     if (isNewUser) {
                         persistWelcomeCreditSignal(initResult);
                     }
-                    showSuccess('Login successful! Redirecting to homepage...');
-                    setTimeout(() => { window.location.href = getPostAuthRedirect(); }, 1500);
+                    await redirectAfterAuth(
+                        isNewUser ? 'Welcome — opening your Profile…' : 'Signed in — continuing…',
+                        true,
+                        result.user
+                    );
                 } else {
                     console.log('[Auth] checkRedirectResult: no redirect result (normal on first load or popup flow)');
                 }
@@ -744,44 +837,24 @@
             }
         });
 
-        // Show/hide messages
+        // Show/hide messages — in-card alert (accessible, no orange/amber toast)
         function showError(message) {
-            // Create a temporary error notification
-            const notification = document.createElement('div');
-            notification.style.cssText = `
-                position: fixed;
-                bottom: 20px;
-                left: 50%;
-                transform: translateX(-50%);
-                background: #dc3545;
-                color: white;
-                padding: 12px 20px;
-                border-radius: 6px;
-                box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-                z-index: 10000;
-                font-size: 14px;
-                font-weight: 500;
-                animation: slideUp 0.3s ease-out;
-            `;
-            notification.textContent = message;
-            
-            // Add animation styles
-            const style = document.createElement('style');
-            style.textContent = `
-                @keyframes slideUp {
-                    from { transform: translateX(-50%) translateY(100%); opacity: 0; }
-                    to { transform: translateX(-50%) translateY(0); opacity: 1; }
-                }
-            `;
-            document.head.appendChild(style);
-            
-            document.body.appendChild(notification);
-            
-            // Remove after 5 seconds
-            setTimeout(() => {
-                notification.remove();
-                style.remove();
-            }, 5000);
+            const errorMsg = document.getElementById('error-message');
+            const successMsg = document.getElementById('success-message');
+            if (successMsg) {
+                successMsg.classList.add('hidden');
+                successMsg.textContent = '';
+                successMsg.style.display = '';
+            }
+            if (!errorMsg) return;
+            errorMsg.textContent = String(message || 'Something went wrong. Please try again.');
+            errorMsg.classList.remove('hidden');
+            errorMsg.removeAttribute('hidden');
+            errorMsg.style.display = 'block';
+            errorMsg.setAttribute('role', 'alert');
+            try {
+                errorMsg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } catch (_) { /* ignore */ }
         }
 
         function showSuccess(message) {
@@ -826,8 +899,16 @@
         function hideMessages() {
             const errorMsg = document.getElementById('error-message');
             const successMsg = document.getElementById('success-message');
-            if (errorMsg) errorMsg.style.display = 'none';
-            if (successMsg) successMsg.style.display = 'none';
+            if (errorMsg) {
+                errorMsg.classList.add('hidden');
+                errorMsg.textContent = '';
+                errorMsg.style.display = '';
+            }
+            if (successMsg) {
+                successMsg.classList.add('hidden');
+                successMsg.textContent = '';
+                successMsg.style.display = '';
+            }
         }
 
         function showPrivacyPolicyError() {
@@ -977,10 +1058,10 @@
             btnText.textContent = 'Logging in...';
             
             try {
-                await loginWithEmail(email, password);
-                redirectAfterAuth('Signed in — continuing…', false);
+                const user = await loginWithEmail(email, password);
+                await redirectAfterAuth('Signed in — continuing…', true, user);
             } catch (error) {
-                showError(error.message);
+                showError(error.message || 'Invalid email or password. Please try again.');
             } finally {
                 btn.disabled = false;
                 btnText.textContent = 'Sign In';
@@ -1022,10 +1103,9 @@
             
             try {
                 const user = await registerWithEmail(email, password);
-                
-                redirectAfterAuth('Account created — opening your Profile…', true);
+                await redirectAfterAuth('Account created — opening your Profile…', true, user);
             } catch (error) {
-                showError(error.message);
+                showError(error.message || 'Could not create your account. Please try again.');
             } finally {
                 btn.disabled = false;
                 btnText.textContent = 'Sign Up';
@@ -1080,9 +1160,9 @@
                     console.log('[Auth] signInWithPopup: createUserDocument done, redirecting in 1.5s');
                     if (isNewUser || (createResult && createResult.isNewUser)) {
                         persistWelcomeCreditSignal(createResult);
-                        redirectAfterAuth('Welcome — opening your Profile…', true);
+                        await redirectAfterAuth('Welcome — opening your Profile…', true, result.user);
                     } else {
-                        redirectAfterAuth('Signed in — continuing…', false);
+                        await redirectAfterAuth('Signed in — continuing…', true, result.user);
                     }
                 })
                 .catch((error) => {
@@ -1201,8 +1281,8 @@
         onAuthStateChanged(auth, (user) => {
             console.log('[Auth] onAuthStateChanged(2): user=', user ? { uid: user.uid, email: user.email } : null, 'googlePopupInProgress=', googlePopupInProgress, 'suppressAuthRedirect=', suppressAuthRedirect, 'willRedirect=', !!(user && !googlePopupInProgress && !suppressAuthRedirect));
             if (user && !googlePopupInProgress && !suppressAuthRedirect) {
-                console.log('[Auth] onAuthStateChanged(2): redirecting to index');
-                window.location.href = getPostAuthRedirect();
+                console.log('[Auth] onAuthStateChanged(2): redirecting after auth');
+                redirectAfterAuth('Already signed in — continuing…', true, user);
             }
         });
 

@@ -53,14 +53,17 @@ export function createSpecV2Api(options = {}) {
   let cached = null;
   let usedFallback = false;
 
-  async function authHeaders() {
+  /**
+   * @param {boolean} [forceRefresh]
+   */
+  async function authHeaders(forceRefresh = false) {
     const headers = {
       Accept: 'application/json',
       'Content-Type': 'application/json'
     };
     if (!getAuthToken) return headers;
     try {
-      const token = await getAuthToken();
+      const token = await getAuthToken(forceRefresh);
       if (token) headers.Authorization = `Bearer ${token}`;
     } catch {
       /* unauthenticated */
@@ -71,9 +74,11 @@ export function createSpecV2Api(options = {}) {
   /**
    * @param {string} path
    * @param {RequestInit & { allowInDemo?: boolean }} [init]
+   * @param {{ retried?: boolean }} [meta]
    */
-  async function request(path, init = {}) {
+  async function request(path, init = {}, meta = {}) {
     const { allowInDemo = false, ...fetchInit } = init;
+    const retried = Boolean(meta.retried);
     // Most mutations stay offline in forceDemo; read-only Ask AI is allowed
     // so the default Pipeflow demo can hit POST /api/v2/spec/demo/ask-ai.
     if (forceDemo && !allowInDemo) {
@@ -87,16 +92,38 @@ export function createSpecV2Api(options = {}) {
       throw err;
     }
     const url = `${baseUrl}${path}`;
+    const headers = {
+      ...(await authHeaders(retried)),
+      ...(fetchInit.headers || {})
+    };
     const res = await fetchImpl(url, {
       ...fetchInit,
-      headers: {
-        ...(await authHeaders()),
-        ...(fetchInit.headers || {})
-      }
+      headers
     });
+    if (res.status === 401 && !retried && getAuthToken && headers.Authorization) {
+      // Signed-in request got 401 — force-refresh the ID token once and retry.
+      try {
+        const refreshed = await getAuthToken(true);
+        if (refreshed) {
+          return request(path, init, { retried: true });
+        }
+      } catch {
+        /* fall through to error */
+      }
+    }
     if (!res.ok) {
-      const err = new Error(`HTTP ${res.status}`);
+      let payload = null;
+      try {
+        payload = await res.json();
+      } catch {
+        payload = null;
+      }
+      const message =
+        payload?.error?.message || payload?.message || `HTTP ${res.status}`;
+      const err = new Error(message);
       err.status = res.status;
+      err.code = payload?.error?.code || payload?.code || null;
+      err.payload = payload;
       throw err;
     }
     return res.json();
@@ -371,6 +398,39 @@ export function createSpecV2Api(options = {}) {
     });
   }
 
+  /**
+   * Sprint 9 — create a read-only share link for a saved Spec (owner auth required).
+   * Contract: POST /api/v2/spec/:specId/share → { shareToken, shareUrl }
+   * @param {string} specId
+   * @returns {Promise<{ shareToken: string, shareUrl: string }>}
+   */
+  async function createShareLink(specId) {
+    const data = await request(`/api/v2/spec/${encodeURIComponent(specId)}/share`, {
+      method: 'POST',
+      body: '{}'
+    });
+    const shareToken = data?.shareToken || data?.token || data?.share?.token || '';
+    const shareUrl =
+      data?.shareUrl ||
+      data?.url ||
+      data?.share?.url ||
+      (shareToken ? `/pages/spec-v2.html?share=${encodeURIComponent(shareToken)}` : '');
+    return { shareToken, shareUrl, ...data };
+  }
+
+  /**
+   * Sprint 9 — public read-only shared Spec (no auth).
+   * Contract: GET /api/v2/spec/shared/:shareToken → { specV2, readOnly: true, title }
+   * @param {string} shareToken
+   * @returns {Promise<{ specV2: object, readOnly: boolean, title?: string }>}
+   */
+  async function getSharedSpec(shareToken) {
+    return request(`/api/v2/spec/shared/${encodeURIComponent(shareToken)}`, {
+      method: 'GET',
+      allowInDemo: true
+    });
+  }
+
   return {
     get baseUrl() {
       return baseUrl;
@@ -383,6 +443,8 @@ export function createSpecV2Api(options = {}) {
     wizardGenerate,
     quickAdd,
     askAi,
+    createShareLink,
+    getSharedSpec,
     getCachedSpec,
     didUseFallback,
     seedCache,

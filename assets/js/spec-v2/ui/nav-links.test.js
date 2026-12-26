@@ -25,3 +25,9 @@ test('isDemoMode detects e2e and demo', () => {
   assert.equal(isDemoMode('demo=1'), true);
   assert.equal(isDemoMode('id=live'), false);
 });
+
+test('buildWorkspaceUrl for live persisted Specs never adds demo=1', () => {
+  const href = buildWorkspaceUrl('abc123liveSpecId', 'tab=overview', { live: true });
+  assert.equal(href, '/pages/workspace.html?id=abc123liveSpecId');
+  assert.doesNotMatch(href, /demo=1/);
+});

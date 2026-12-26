@@ -112,3 +112,49 @@ test('forceDemo skips network and still persists locally', async () => {
   assert.equal(saved.workspace.title, 'Updated Demo');
   assert.equal(fetched, false);
 });
+
+test('workspace client attaches Bearer token and retries once on 401', async () => {
+  const calls = [];
+  let tokenCalls = 0;
+  const api = createApiClient({
+    baseUrl: 'https://example.test',
+    storage: memoryStorage(),
+    getToken: async (forceRefresh = false) => {
+      tokenCalls += 1;
+      return forceRefresh ? 'fresh-ws' : 'stale-ws';
+    },
+    fetchImpl: async (url, init) => {
+      calls.push({
+        url: String(url),
+        auth: init?.headers?.Authorization || null
+      });
+      if (calls.length === 1) {
+        return {
+          ok: false,
+          status: 401,
+          json: async () => ({ error: { message: 'No valid authorization header' } })
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          workspace: {
+            id: 'live-ws',
+            title: 'Live Workspace',
+            requirements: [{ id: 'REQ-001', title: 'One' }],
+            tasks: []
+          }
+        })
+      };
+    }
+  });
+
+  const loaded = await api.getWorkspace('live-ws');
+  assert.equal(loaded.source, 'api');
+  assert.equal(loaded.fallback, false);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].auth, 'Bearer stale-ws');
+  assert.equal(calls[1].auth, 'Bearer fresh-ws');
+  assert.ok(tokenCalls >= 2);
+});

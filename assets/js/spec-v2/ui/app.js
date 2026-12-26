@@ -25,7 +25,8 @@ import {
   onAuthChange,
   renderAuthControlsHtml,
   signOut,
-  startSignIn
+  startSignIn,
+  waitForAuthReady
 } from './auth-session.js';
 import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js';
 import { brandLockupHtml, homeNavLinkHtml } from '../../brand/brand-lockup.js';
@@ -122,18 +123,21 @@ export function readBootOptions(params) {
   const legacyDemo = get('legacy') === '1' || get('legacy') === 'true';
   const preview = String(get('preview') || '').toLowerCase();
   const wizardPreview = preview === 'wizard';
+  const shareToken = String(get('share') || '').trim() || null;
   const hasId = Boolean(get('id') || get('specId'));
   const demo =
-    get('e2e') === '1' ||
-    get('demo') === '1' ||
-    get('example') === '1' ||
-    legacyDemo ||
-    (!hasId && !wizardPreview);
+    !shareToken &&
+    (get('e2e') === '1' ||
+      get('demo') === '1' ||
+      get('example') === '1' ||
+      legacyDemo ||
+      (!hasId && !wizardPreview));
   return {
     specId: get('specId') || get('id') || (wizardPreview ? 'wizard-preview' : 'saas-crm'),
     legacyDemo,
     demo,
     wizardPreview,
+    shareToken,
     tab: resolveTabId(get('tab') || 'overview')
   };
 }
@@ -213,6 +217,11 @@ export function createSpecV2App(root, options = {}) {
   let isWizardPreview = Boolean(boot.wizardPreview);
   /** True when the loaded Spec is a persisted account document (live Quick-Add). */
   let isPersistedSpec = false;
+  /** True when viewing a public shared Spec (`?share=`). */
+  let isSharedReadOnly = Boolean(boot.shareToken);
+  /** @type {string|null} */
+  let shareTokenLoaded = boot.shareToken || null;
+  let shareBusy = false;
 
   function trackSafe(fn) {
     try {
@@ -224,6 +233,13 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function workspaceHref() {
+    // Live saved Specs must open Workspace with the real id — never demo=1.
+    if (isPersistedSpec && spec?.id && !isSharedReadOnly) {
+      return buildWorkspaceUrl(spec.id, '', { live: true });
+    }
+    if (boot.shareToken) {
+      return '/pages/workspace.html';
+    }
     return buildWorkspaceUrl(spec?.id || boot.specId, globalThis.location?.search || '');
   }
 
@@ -335,40 +351,64 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function exportMenuHtml() {
+    /** @type {import('../../brand/toolbar-menu.js').ToolbarMenuItem[]} */
+    const items = [
+      {
+        title: 'Open in Workspace',
+        subtitle: 'Continue in Mission Control for drift, prompts, and IDE sync',
+        icon: TOOLBAR_ICONS.view,
+        tag: 'a',
+        href: workspaceHref(),
+        testId: 'export-open-workspace',
+        attrs: { 'data-action': 'open-control-plane' }
+      }
+    ];
+    if (isPersistedSpec && !isSharedReadOnly && !isWizardPreview) {
+      items.push({
+        title: shareBusy ? 'Creating Share Link…' : 'Share Link',
+        subtitle: 'Copy a read-only link anyone can open — no sign-in required',
+        icon: TOOLBAR_ICONS.share,
+        testId: 'export-share-link',
+        attrs: { 'data-action': 'share-link', disabled: shareBusy ? true : null }
+      });
+    }
+    items.push({
+      title: 'Copy Agent Brief',
+      subtitle: 'Download-ready text for Cursor, Claude Code, or Codex',
+      icon: TOOLBAR_ICONS.copy,
+      testId: 'export-copy-agent-brief',
+      attrs: {
+        'data-action': 'copy-agent-brief',
+        'data-task-id':
+          (selection?.type === 'task' && selection.id) ||
+          spec?.tasks?.find((t) => t.status !== 'done')?.id ||
+          spec?.tasks?.[0]?.id ||
+          ''
+      }
+    });
     return toolbarMenuHtml({
       id: 'export-menu',
       label: 'Export / Sync',
       testId: 'export-menu-toggle',
       btnClass: 's2-btn s2-btn-ghost',
-      items: [
-        {
-          title: 'Open in Workspace',
-          subtitle: 'Continue in Mission Control for drift, prompts, and IDE sync',
-          icon: TOOLBAR_ICONS.view,
-          tag: 'a',
-          href: workspaceHref(),
-          testId: 'export-open-workspace',
-          attrs: { 'data-action': 'open-control-plane' }
-        },
-        {
-          title: 'Copy Agent Brief',
-          subtitle: 'Download-ready text for Cursor, Claude Code, or Codex',
-          icon: TOOLBAR_ICONS.copy,
-          testId: 'export-copy-agent-brief',
-          attrs: {
-            'data-action': 'copy-agent-brief',
-            'data-task-id':
-              (selection?.type === 'task' && selection.id) ||
-              spec?.tasks?.find((t) => t.status !== 'done')?.id ||
-              spec?.tasks?.[0]?.id ||
-              ''
-          }
-        }
-      ]
+      items
     });
   }
 
+  function sharedBannerHtml() {
+    if (!isSharedReadOnly) return '';
+    return `
+      <div class="s2-shared-banner" data-testid="shared-readonly-banner" role="status">
+        <div>
+          <strong>Shared Read-Only Spec</strong>
+          <p class="s2-muted" style="margin:0.25rem 0 0;">You’re viewing a shared Spec. Editing and Quick-Add are disabled — Ask AI still works.</p>
+        </div>
+        <a class="s2-btn s2-btn-primary" href="/pages/new-spec.html" data-testid="shared-create-own">Create Your Own Spec</a>
+      </div>`;
+  }
+
   function fallbackBannerHtml() {
+    if (isSharedReadOnly) return sharedBannerHtml();
     if (!notFoundFallback) return '';
     return `
       <div class="s2-fallback-banner" data-testid="spec-not-found-banner" role="status">
@@ -485,7 +525,15 @@ export function createSpecV2App(root, options = {}) {
               data-testid="create-own-spec"
               data-action="create-own-spec"
             >+ Create Your Own Spec</a>
-            ${renderQuickAddBarHtml({ activeTab })}
+            ${
+              isSharedReadOnly
+                ? ''
+                : `${
+                    isPersistedSpec && !isWizardPreview
+                      ? `<button type="button" class="s2-btn s2-btn-ghost s2-share-btn" data-action="share-link" data-testid="subheader-share-link">${shareBusy ? 'Sharing…' : 'Share Link'}</button>`
+                      : ''
+                  }${renderQuickAddBarHtml({ activeTab })}`
+            }
           </div>
         </div>
         <div data-role="preview-slot"></div>
@@ -513,10 +561,15 @@ export function createSpecV2App(root, options = {}) {
     applyHighlights(root, linked);
   }
 
+  function maybeContextualAdd(kind) {
+    if (isSharedReadOnly) return '';
+    return renderContextualAddCta(kind);
+  }
+
   function renderOverview() {
     return [
       renderBriefHtml(spec.brief),
-      renderContextualAddCta('feature'),
+      maybeContextualAdd('feature'),
       renderRequirementsHtml(spec.requirements, {
         query: reqQuery,
         status: reqStatus,
@@ -530,7 +583,7 @@ export function createSpecV2App(root, options = {}) {
     return [
       renderArchitectureHtml(spec.architecture, spec.dataModels),
       renderIntegrationsHtml(spec.integrations || []),
-      renderContextualAddCta('integration'),
+      maybeContextualAdd('integration'),
       renderApiExplorerHtml(spec.apis, {
         query: apiQuery,
         method: apiMethod,
@@ -546,7 +599,7 @@ export function createSpecV2App(root, options = {}) {
     switch (activeTab) {
       case 'wireframes':
         return [
-          renderContextualAddCta('screen'),
+          maybeContextualAdd('screen'),
           renderWireframeHtml(selectedScreen(), wireframeState, selectedRequirement(), {
             regenerating: wireframeBusy,
             screens: spec.screens || []
@@ -608,7 +661,56 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function canPersistQuickAdd() {
-    return Boolean(isPersistedSpec && authUser && spec?.id && !isWizardPreview && !boot.demo);
+    return Boolean(
+      isPersistedSpec &&
+        authUser &&
+        spec?.id &&
+        !isWizardPreview &&
+        !boot.demo &&
+        !isSharedReadOnly
+    );
+  }
+
+  function absoluteShareUrl(shareUrl) {
+    const path = String(shareUrl || '').trim();
+    if (!path) return '';
+    if (/^https?:\/\//i.test(path)) return path;
+    const origin =
+      (typeof globalThis.location !== 'undefined' && globalThis.location.origin) ||
+      'https://www.specifys-ai.com';
+    return `${origin}${path.startsWith('/') ? path : `/${path}`}`;
+  }
+
+  async function onShareLink() {
+    if (!isPersistedSpec || !spec?.id || isSharedReadOnly || shareBusy) return;
+    shareBusy = true;
+    paint();
+    try {
+      const result = await api.createShareLink(spec.id);
+      const fullUrl = absoluteShareUrl(
+        result.shareUrl ||
+          (result.shareToken
+            ? `/pages/spec-v2.html?share=${encodeURIComponent(result.shareToken)}`
+            : '')
+      );
+      if (!fullUrl) {
+        showToast('Could not create share link');
+        return;
+      }
+      try {
+        if (globalThis.navigator?.clipboard?.writeText) {
+          await globalThis.navigator.clipboard.writeText(fullUrl);
+        }
+      } catch {
+        /* still show toast with URL */
+      }
+      showToast('Share link copied — anyone can view this Spec read-only');
+    } catch {
+      showToast('Could not create share link — try again');
+    } finally {
+      shareBusy = false;
+      paint();
+    }
   }
 
   function paint() {
@@ -668,13 +770,50 @@ export function createSpecV2App(root, options = {}) {
       }
     }
 
+    const subActions = qs(root, '.s2-subheader-actions');
+    if (subActions) {
+      let shareBtn = qs(subActions, '[data-testid="subheader-share-link"]');
+      if (isPersistedSpec && !isSharedReadOnly && !isWizardPreview) {
+        if (!shareBtn) {
+          shareBtn = globalThis.document?.createElement?.('button');
+          if (shareBtn) {
+            shareBtn.type = 'button';
+            shareBtn.className = 's2-btn s2-btn-ghost s2-share-btn';
+            shareBtn.setAttribute('data-action', 'share-link');
+            shareBtn.setAttribute('data-testid', 'subheader-share-link');
+            const createOwn = qs(subActions, '[data-testid="create-own-spec"]');
+            if (createOwn?.nextSibling) {
+              subActions.insertBefore(shareBtn, createOwn.nextSibling);
+            } else {
+              subActions.appendChild(shareBtn);
+            }
+          }
+        }
+        if (shareBtn) {
+          shareBtn.textContent = shareBusy ? 'Sharing…' : 'Share Link';
+          shareBtn.disabled = Boolean(shareBusy);
+        }
+      } else if (shareBtn) {
+        shareBtn.remove();
+      }
+    }
+
     const quickAdd = qs(root, '[data-testid="quick-add-bar"]');
-    if (quickAdd) {
+    if (isSharedReadOnly) {
+      quickAdd?.remove();
+    } else if (quickAdd) {
       const wrap = globalThis.document?.createElement?.('div');
       if (wrap) {
         wrap.innerHTML = renderQuickAddBarHtml({ activeTab }).trim();
         const next = wrap.firstElementChild;
         if (next) quickAdd.replaceWith(next);
+      }
+    } else if (subActions && !isSharedReadOnly) {
+      const wrap = globalThis.document?.createElement?.('div');
+      if (wrap) {
+        wrap.innerHTML = renderQuickAddBarHtml({ activeTab }).trim();
+        const next = wrap.firstElementChild;
+        if (next) subActions.appendChild(next);
       }
     }
 
@@ -1186,7 +1325,11 @@ export function createSpecV2App(root, options = {}) {
             spec?.tasks?.[0]?.id
         );
         break;
+      case 'share-link':
+        onShareLink();
+        break;
       case 'open-new-spec':
+        if (isSharedReadOnly) break;
         modalOpen = true;
         modalMode = 'form';
         pendingNewSpec = null;
@@ -1194,17 +1337,20 @@ export function createSpecV2App(root, options = {}) {
         paint();
         break;
       case 'open-add-screen':
+        if (isSharedReadOnly) break;
         modalOpen = true;
         modalMode = 'screen';
         paint();
         break;
       case 'open-add-integration':
+        if (isSharedReadOnly) break;
         modalOpen = true;
         modalMode = 'integration';
         integrationPresetId = 'stripe';
         paint();
         break;
       case 'open-add-feature':
+        if (isSharedReadOnly) break;
         modalOpen = true;
         modalMode = 'feature';
         paint();
@@ -1232,6 +1378,7 @@ export function createSpecV2App(root, options = {}) {
         // Allow the anchor to navigate to the Idea Wizard.
         return;
       case 'toggle-launch-check': {
+        if (isSharedReadOnly) break;
         const key = target.getAttribute('data-check-key');
         if (key) {
           onToggleLaunchCheck(key, Boolean(target.checked));
@@ -1445,22 +1592,54 @@ export function createSpecV2App(root, options = {}) {
   async function bootApp() {
     renderShell();
     bindEvents();
-    // Auth is best-effort and must not block demo/E2E boot when Firebase CDN is slow.
-    ensureAuthSession()
-      .then(() =>
-        onAuthChange((user) => {
-          authUser = user;
-          paint();
-        })
-      )
-      .then((unsub) => {
-        detachAuth = unsub;
-        authUser = getCurrentUser();
-        paint();
-      })
-      .catch(() => {});
 
-    if (boot.wizardPreview) {
+    const needsAuthGate = Boolean(
+      boot.shareToken || (!boot.demo && !boot.wizardPreview && (options.params?.get?.('id') || options.params?.id))
+    );
+
+    // Demo/E2E can paint without Firebase. Live ?id= and ?share= wait for auth readiness
+    // so the first GET includes Authorization: Bearer <idToken> when the user is signed in.
+    try {
+      await ensureAuthSession();
+      if (needsAuthGate && !boot.shareToken) {
+        authUser = (await waitForAuthReady(4000)) || getCurrentUser();
+      } else {
+        authUser = getCurrentUser();
+      }
+      detachAuth = await onAuthChange((user) => {
+        authUser = user;
+        paint();
+      });
+    } catch {
+      authUser = null;
+    }
+
+    if (boot.shareToken) {
+      isSharedReadOnly = true;
+      shareTokenLoaded = boot.shareToken;
+      isPersistedSpec = false;
+      isWizardPreview = false;
+      notFoundFallback = false;
+      requestedMissingId = null;
+      try {
+        const shared = await api.getSharedSpec(boot.shareToken);
+        const doc = shared?.specV2 || shared?.spec || shared;
+        spec = normalizeLoadedSpec({
+          ...doc,
+          title: shared?.title || doc?.title,
+          readOnly: true
+        });
+        sourceLabel = 'api';
+        api.seedCache(spec);
+      } catch {
+        const result = await api.getSpec('saas-crm');
+        spec = normalizeLoadedSpec(result.spec);
+        sourceLabel = 'demo';
+        notFoundFallback = true;
+        requestedMissingId = `share:${boot.shareToken}`;
+        isSharedReadOnly = true;
+      }
+    } else if (boot.wizardPreview) {
       const preview = loadWizardPreviewFromStorage();
       if (preview) {
         spec = normalizeLoadedSpec(preview);
@@ -1485,8 +1664,20 @@ export function createSpecV2App(root, options = {}) {
       sourceLabel = result.source;
       isPersistedSpec = result.source === 'api' && !boot.demo && !isDemoMode(options.params);
       isWizardPreview = Boolean(spec?.preview || spec?.meta?.wizardPreview);
+      isSharedReadOnly = false;
       notFoundFallback = Boolean(result.notFoundFallback || result.spec?.notFoundFallback);
-      requestedMissingId = notFoundFallback ? boot.specId : null;
+      // Authenticated 401/404 on a real id still surfaces the sign-in banner.
+      if (
+        !isPersistedSpec &&
+        !boot.demo &&
+        result.usedFallback &&
+        (result.errorStatus === 401 || result.errorStatus === 403 || result.errorStatus === 404)
+      ) {
+        notFoundFallback = true;
+        requestedMissingId = boot.specId;
+      } else {
+        requestedMissingId = notFoundFallback ? boot.specId : null;
+      }
     }
 
     launchChecks = {};
@@ -1499,7 +1690,8 @@ export function createSpecV2App(root, options = {}) {
       telemetry.trackSpecV2Opened({
         spec_id: spec?.id,
         source: sourceLabel,
-        demo: boot.demo || isWizardPreview
+        demo: boot.demo || isWizardPreview,
+        shared: isSharedReadOnly
       })
     );
     return { spec, source: sourceLabel };
@@ -1542,10 +1734,11 @@ export function autoMountSpecV2() {
   if (!root) return null;
   const params = new URLSearchParams(globalThis.location?.search || '');
   const wizardPreview = String(params.get('preview') || '').toLowerCase() === 'wizard';
+  const shareToken = String(params.get('share') || '').trim();
   const app = createSpecV2App(root, {
     params,
-    // Wizard preview loads from sessionStorage; saved ?id= hits the live API.
-    forceDemo: wizardPreview ? false : isDemoMode(params) || !params.get('id')
+    // Wizard preview / share / saved ?id= hit the live API. Catalog demos stay offline.
+    forceDemo: shareToken || wizardPreview ? false : isDemoMode(params) || !params.get('id')
   });
   app.boot();
   return app;
