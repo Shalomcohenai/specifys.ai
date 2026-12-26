@@ -267,7 +267,36 @@ function createSpecV2Router(deps = {}) {
       }
 
       const { data: legacyData } = await verifySpecOwnership(specId, userId);
-      const specV2 = await storage.getSpecV2(specId);
+      let specV2 = await storage.getSpecV2(specId);
+
+      // Wizard / Sprint 8 may persist specV2 on the parent doc before (or instead of)
+      // specs/{id}/specV2/current. Prefer the subcollection, then fall back to parent.
+      if (!specV2 && legacyData?.specV2 && typeof legacyData.specV2 === 'object') {
+        specV2 = legacyData.specV2;
+        // Best-effort hydrate so subsequent reads hit the canonical path.
+        // Use a raw write (not validate+snapshot) so older/wizard payloads still hydrate.
+        if (db) {
+          try {
+            const now = nowIso();
+            await db
+              .collection('specs')
+              .doc(specId)
+              .collection('specV2')
+              .doc('current')
+              .set(
+                {
+                  ...specV2,
+                  version: Number(specV2.version) || 1,
+                  updatedAt: specV2.updatedAt || now,
+                  createdAt: specV2.createdAt || now
+                },
+                { merge: true }
+              );
+          } catch (_hydrateErr) {
+            // Non-fatal: still return the parent payload.
+          }
+        }
+      }
 
       if (specV2) {
         return res.json({

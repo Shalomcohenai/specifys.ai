@@ -7,20 +7,36 @@
  *   POST /api/v2/spec/:specId/ask-ai
  *   POST /api/v2/telemetry/funnel
  *
+ * Sprint 9 Wave 2 additions:
+ *   Credit accounting on wizard-generate (non-demo)
+ *   Dual-write parent.specV2 + specV2/current + workspace/state
+ *   POST /api/v2/spec/:specId/share
+ *   GET  /api/v2/spec/shared/:shareToken
+ *
  * Mount (server.js):
  *   const { createSprint8SpecRouter, createSprint8TelemetryRouter } = require('./spec-v2/sprint8-routes');
  *   app.use('/api/v2/spec', createSprint8SpecRouter({ db, ... }));
  *   app.use('/api/v2/telemetry', createSprint8TelemetryRouter({ db, ... }));
  */
 
+const crypto = require('crypto');
 const express = require('express');
 const { generateFounderSpecV2 } = require('./founder-spec-generator');
 const { applyQuickAdd } = require('./quick-add-mutator');
 const { answerAskAi } = require('./ask-ai-responder');
 const { recordFunnelEvent, FUNNEL_EVENT_ALLOWLIST } = require('./funnel-telemetry');
+const { CURRENT_DOC_ID } = require('./storage-service');
+
+const INSUFFICIENT_CREDITS_MESSAGE =
+  "You've used your free spec credit. Upgrade to Specifys Pro ($1.99/mo) for unlimited living specs.";
+const UPGRADE_URL = '/pages/pricing.html';
 
 function nowIso() {
   return new Date().toISOString();
+}
+
+function generateShareToken() {
+  return crypto.randomBytes(24).toString('base64url');
 }
 
 function createHttpError(message, statusCode, code, details) {
@@ -68,11 +84,32 @@ function mapError(err, next, fallbackMessage) {
   if (status === 429) {
     return next(createHttpError(err.message || 'Too many requests', 429, 'RATE_LIMITED', err.details));
   }
+  if (status === 402 || err.code === 'INSUFFICIENT_CREDITS') {
+    return next(
+      createHttpError(
+        err.message || INSUFFICIENT_CREDITS_MESSAGE,
+        402,
+        'INSUFFICIENT_CREDITS',
+        err.details || { upgradeUrl: UPGRADE_URL }
+      )
+    );
+  }
   return next(
     createHttpError(fallbackMessage || err.message || 'Internal error', 500, 'INTERNAL_ERROR', {
       details: err.message
     })
   );
+}
+
+function sendInsufficientCredits(res) {
+  return res.status(402).json({
+    success: false,
+    error: {
+      code: 'INSUFFICIENT_CREDITS',
+      message: INSUFFICIENT_CREDITS_MESSAGE,
+      upgradeUrl: UPGRADE_URL
+    }
+  });
 }
 
 function cleanString(value) {
@@ -146,6 +183,28 @@ function createSprint8SpecRouter(deps = {}) {
   const generateFn = deps.generateFounderSpecV2 || generateFounderSpecV2;
   const applyQuickAddFn = deps.applyQuickAdd || applyQuickAdd;
   const answerAskAiFn = deps.answerAskAi || answerAskAi;
+  const getAvailableCreditsFn =
+    deps.getAvailableCredits ||
+    (async (userId) => {
+      const { getAvailableCredits } = require('../credits-v3-service');
+      return getAvailableCredits(userId);
+    });
+  const consumeCreditFn =
+    deps.consumeCredit ||
+    (async (userId, specId, options) => {
+      const { consumeCredit } = require('../credits-v3-service');
+      return consumeCredit(userId, specId, options);
+    });
+  const shareRateLimit =
+    deps.shareRateLimit ||
+    ((req, res, next) => {
+      try {
+        const { rateLimiters } = require('../security');
+        return rateLimiters.monitoring(req, res, next);
+      } catch (_err) {
+        return next();
+      }
+    });
 
   const router = express.Router({ mergeParams: true });
 
@@ -165,7 +224,7 @@ function createSprint8SpecRouter(deps = {}) {
         'FORBIDDEN'
       );
     }
-    return { id: snap.id, data };
+    return { id: snap.id, data, ref: db.collection('specs').doc(specId) };
   }
 
   async function persistNewSpec(userId, specV2) {
@@ -184,7 +243,8 @@ function createSprint8SpecRouter(deps = {}) {
       updatedAt: now,
       version: 1,
       source: 'sprint8-wizard-generate',
-      schemaVersion: '2.0'
+      schemaVersion: '2.0',
+      isSpecV2: true
     };
 
     let specId;
@@ -195,6 +255,19 @@ function createSprint8SpecRouter(deps = {}) {
       specId = `spec_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
       await db.collection('specs').doc(specId).set({ ...payload, id: specId });
     }
+
+    // Canonical Spec Viewer path: specs/{id}/specV2/current
+    await db
+      .collection('specs')
+      .doc(specId)
+      .collection('specV2')
+      .doc(CURRENT_DOC_ID)
+      .set({
+        ...specV2,
+        version: Number(specV2.version) || 1,
+        createdAt: specV2.createdAt || now,
+        updatedAt: now
+      });
 
     // Initialize workspace/state for control-plane / Workspace v2.
     const workspace = workspaceFromSpecV2(specV2);
@@ -230,6 +303,7 @@ function createSprint8SpecRouter(deps = {}) {
   /**
    * POST /wizard-generate
    * Auth required unless demoMode: true (dry-run, no DB write).
+   * Non-demo: Pro/unlimited free; Free plan consumes 1 credit (402 if none left).
    */
   router.post('/wizard-generate', authOptional, async (req, res, next) => {
     try {
@@ -242,6 +316,22 @@ function createSprint8SpecRouter(deps = {}) {
           401,
           'UNAUTHORIZED'
         );
+      }
+
+      let creditGate = { unlimited: false, total: null };
+      if (!demoMode) {
+        try {
+          creditGate = (await getAvailableCreditsFn(req.user.uid)) || creditGate;
+        } catch (creditErr) {
+          // Missing credits doc → treat as zero free credits
+          creditGate = { unlimited: false, total: 0 };
+        }
+        if (creditGate.unlimited !== true) {
+          const remaining = Number(creditGate.total);
+          if (!Number.isFinite(remaining) || remaining <= 0) {
+            return sendInsufficientCredits(res);
+          }
+        }
       }
 
       const { specV2, source } = await generateFn(input, {
@@ -263,16 +353,119 @@ function createSprint8SpecRouter(deps = {}) {
       }
 
       const { specId } = await persistNewSpec(req.user.uid, specV2);
+
+      let creditResult = null;
+      if (creditGate.unlimited === true) {
+        creditResult = { unlimited: true, consumed: false };
+      } else {
+        try {
+          creditResult = await consumeCreditFn(req.user.uid, specId, {
+            priority: ['free', 'bonus', 'paid']
+          });
+        } catch (consumeErr) {
+          if (
+            consumeErr &&
+            /insufficient credits/i.test(String(consumeErr.message || ''))
+          ) {
+            return sendInsufficientCredits(res);
+          }
+          throw consumeErr;
+        }
+      }
+
       return res.status(201).json({
         specId,
         specV2,
         persisted: true,
         source,
         viewerUrl: `/pages/spec-v2.html?id=${specId}`,
-        workspaceUrl: `/pages/workspace.html?id=${specId}`
+        workspaceUrl: `/pages/workspace.html?id=${specId}`,
+        credits: {
+          unlimited: Boolean(creditResult?.unlimited),
+          remaining:
+            creditResult?.remaining != null ? creditResult.remaining : creditGate.total,
+          consumed: creditResult?.unlimited !== true
+        }
       });
     } catch (err) {
       return mapError(err, next, 'Failed to generate Spec from wizard');
+    }
+  });
+
+  /**
+   * GET /shared/:shareToken — public, rate-limited, STRICTLY READ-ONLY.
+   * Must be registered before /:specId/* so "shared" is never treated as a specId.
+   */
+  router.get('/shared/:shareToken', shareRateLimit, async (req, res, next) => {
+    try {
+      if (!db) {
+        throw createHttpError('Database unavailable', 500, 'INTERNAL_ERROR');
+      }
+      const shareToken = cleanString(req.params.shareToken);
+      if (!shareToken || shareToken.length < 16) {
+        throw createHttpError('Shared Spec not found', 404, 'RESOURCE_NOT_FOUND');
+      }
+
+      const snap = await db.collection('specs').where('shareToken', '==', shareToken).limit(1).get();
+      if (!snap || snap.empty || !snap.docs?.length) {
+        throw createHttpError('Shared Spec not found', 404, 'RESOURCE_NOT_FOUND');
+      }
+
+      const doc = snap.docs[0];
+      const data = typeof doc.data === 'function' ? doc.data() : doc;
+      const title =
+        (typeof data.title === 'string' && data.title) ||
+        data.specV2?.title ||
+        data.specV2?.overview?.appName ||
+        'Shared Spec';
+      const specV2 = data.specV2 && typeof data.specV2 === 'object' ? data.specV2 : null;
+      if (!specV2) {
+        throw createHttpError('Shared Spec not found', 404, 'RESOURCE_NOT_FOUND');
+      }
+
+      // NEVER return PII / private metadata. NEVER write.
+      return res.status(200).json({
+        ok: true,
+        readOnly: true,
+        title,
+        specV2
+      });
+    } catch (err) {
+      return mapError(err, next, 'Failed to load shared Spec');
+    }
+  });
+
+  /**
+   * POST /:specId/share — owner-only; create or return existing shareToken.
+   */
+  router.post('/:specId/share', authRequired, async (req, res, next) => {
+    try {
+      const specId = cleanString(req.params.specId);
+      if (!specId) {
+        throw createHttpError('Missing spec id', 400, 'VALIDATION_ERROR');
+      }
+      if (!req.user?.uid) {
+        throw createHttpError('Unauthorized', 401, 'UNAUTHORIZED');
+      }
+
+      const { data, ref } = await loadOwnedSpec(specId, req.user.uid);
+      let shareToken = typeof data.shareToken === 'string' ? data.shareToken : null;
+      let sharedAt = data.sharedAt || null;
+
+      if (!shareToken || shareToken.length < 16) {
+        shareToken = generateShareToken();
+        sharedAt = nowIso();
+        await ref.set({ shareToken, sharedAt }, { merge: true });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        specId,
+        shareToken,
+        shareUrl: `/pages/spec-v2.html?share=${shareToken}`
+      });
+    } catch (err) {
+      return mapError(err, next, 'Failed to create share link');
     }
   });
 

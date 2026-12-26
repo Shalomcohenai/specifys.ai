@@ -80,18 +80,46 @@ function createMemoryDb(seed = {}) {
         store.set(path, structuredClone(data));
         return { id };
       },
-      where() {
-        return {
-          async get() {
-            return { empty: true, docs: [], size: 0 };
+      where(field, op, value) {
+        const filters = [{ field, op, value }];
+        const chain = {
+          where(f, o, v) {
+            filters.push({ field: f, op: o, value: v });
+            return chain;
           },
-          limit() {
-            return this;
+          limit(n) {
+            chain._limit = n;
+            return chain;
           },
           orderBy() {
-            return this;
+            return chain;
+          },
+          async get() {
+            const prefix = `${collectionPath}/`;
+            const docs = [];
+            for (const [path, data] of store.entries()) {
+              if (!path.startsWith(prefix)) continue;
+              const rest = path.slice(prefix.length);
+              if (rest.includes('/')) continue;
+              let ok = true;
+              for (const f of filters) {
+                if (f.op === '==' && data[f.field] !== f.value) ok = false;
+                else if (f.op === '!=' && data[f.field] === f.value) ok = false;
+              }
+              if (ok) {
+                docs.push({
+                  id: rest,
+                  data: () => structuredClone(data),
+                  exists: true
+                });
+              }
+            }
+            const sliced =
+              typeof chain._limit === 'number' ? docs.slice(0, chain._limit) : docs;
+            return { empty: sliced.length === 0, docs: sliced, size: sliced.length };
           }
         };
+        return chain;
       },
       orderBy() {
         return {

@@ -346,7 +346,10 @@ describe('Sprint 8 Wave 1 — HTTP routes', () => {
       authMiddleware: authAs('user-a'),
       authOptionalMiddleware: authOptionalAs('user-a'),
       skipLlm: true,
-      rateLimit: (_req, _res, next) => next()
+      rateLimit: (_req, _res, next) => next(),
+      // Sprint 9 Wave 2: inject credits so existing wizard tests stay free of Firestore.
+      getAvailableCredits: async () => ({ unlimited: true, total: null }),
+      consumeCredit: async () => ({ success: true, unlimited: true, remaining: null })
     });
 
     telemetryRouter = createSprint8TelemetryRouter({
@@ -408,6 +411,8 @@ describe('Sprint 8 Wave 1 — HTTP routes', () => {
       assert.equal(parent.userId, 'user-a');
       assert.equal(parent.version, 1);
       assert.ok(parent.specV2);
+      assert.equal(parent.schemaVersion, '2.0');
+      assert.ok(db._store.has(`specs/${res.json.specId}/specV2/current`));
       assert.ok(db._store.has(`specs/${res.json.specId}/workspace/state`));
       const ws = db._store.get(`specs/${res.json.specId}/workspace/state`);
       assert.ok(ws.requirements.length > 0);
