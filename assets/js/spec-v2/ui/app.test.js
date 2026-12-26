@@ -294,3 +294,212 @@ test('createSpecV2App switches to wireframes when a screen is selected', async (
   const main = root.querySelector('[data-role="main"]');
   assert.match(main.innerHTML, /App Screens|SCR-002|Pipeline/);
 });
+
+test('saved Spec without document id still persists Quick-Add, Ask AI, and Share', async () => {
+  const prevWindow = globalThis.window;
+  const authUser = {
+    uid: 'user-1',
+    email: 'founder@example.com',
+    getIdToken: async () => 'bearer-test-token'
+  };
+  globalThis.window = {
+    auth: {
+      currentUser: authUser,
+      onAuthStateChanged(cb) {
+        cb(authUser);
+        return () => {};
+      }
+    }
+  };
+
+  const navDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const locDesc = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      clipboard: {
+        writeText: async () => {
+          throw new Error('clipboard blocked');
+        }
+      }
+    }
+  });
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true,
+    value: {
+      origin: 'https://www.specifys-ai.com',
+      href: 'https://www.specifys-ai.com/pages/spec-v2.html?id=test-123',
+      search: '?id=test-123',
+      pathname: '/pages/spec-v2.html',
+      hash: ''
+    }
+  });
+
+  const calls = [];
+  const { root, listeners } = createMemoryDom();
+  const api = {
+    async getSpec(id) {
+      assert.equal(id, 'test-123');
+      // Intentionally omit document id — mirrors wizard Firestore payloads.
+      return {
+        source: 'api',
+        usedFallback: false,
+        specId: 'test-123',
+        spec: {
+          schemaVersion: '2.0',
+          version: 1,
+          title: 'Sprint9 Verified App',
+          screens: [{ id: 'SCR-001', name: 'Home', purpose: 'Land' }],
+          requirements: [{ id: 'REQ-001', title: 'Login', status: 'must' }],
+          integrations: [],
+          tasks: [],
+          goToMarket: {
+            launchChecklist: [{ id: 'check-demo', label: 'Ship a demo', phase: 'Launch Day' }]
+          }
+        }
+      };
+    },
+    async quickAdd(specId, body) {
+      calls.push({ type: 'quick-add', specId, body });
+      return {
+        ok: true,
+        specId,
+        specV2: {
+          id: specId,
+          title: 'Sprint9 Verified App',
+          screens: [
+            { id: 'SCR-001', name: 'Home', purpose: 'Land' },
+            ...(body.kind === 'screen'
+              ? [{ id: 'SCR-002', name: body.name, purpose: body.purpose }]
+              : [])
+          ],
+          requirements: [{ id: 'REQ-001', title: 'Login', status: 'must' }],
+          integrations: [],
+          tasks: [],
+          checklistState: body.kind === 'checklist_toggle' ? { [body.itemId]: body.done } : {}
+        },
+        addedItem:
+          body.kind === 'screen'
+            ? { id: 'SCR-002', name: body.name }
+            : body.kind === 'checklist_toggle'
+              ? { kind: 'checklist_toggle', itemId: body.itemId }
+              : null
+      };
+    },
+    async askAi(specId, body) {
+      calls.push({ type: 'ask-ai', specId, body });
+      return {
+        answer: 'This Spec has one screen and one feature.',
+        readOnly: true,
+        mutated: false,
+        source: 'spec-grounded',
+        suggestedFollowUps: ['What should we build first?']
+      };
+    },
+    async createShareLink(specId) {
+      calls.push({ type: 'share', specId });
+      return {
+        shareToken: 'shr_test_token_abc123',
+        shareUrl: '/pages/spec-v2.html?share=shr_test_token_abc123'
+      };
+    },
+    seedCache() {}
+  };
+
+  try {
+    const app = createSpecV2App(root, {
+      api,
+      params: new URLSearchParams('id=test-123'),
+      forceDemo: false,
+      getAuthToken: async () => 'bearer-test-token'
+    });
+    await app.boot();
+
+    const state = app.getState();
+    assert.equal(state.isPersistedSpec, true);
+    assert.equal(state.resolvedSpecId, 'test-123');
+    assert.equal(state.spec.id, 'test-123');
+    assert.equal(state.canPersistQuickAdd, true);
+    // paint() updates the export-menu slot node (memory DOM keeps root.innerHTML stale).
+    const exportSlot = root.querySelector('[data-role="export-menu-slot"]');
+    assert.match(exportSlot?.innerHTML || '', /Share Link|export-share-link/);
+
+    const click = listeners.find((l) => l.type === 'click');
+    const change = listeners.find((l) => l.type === 'change');
+    assert.ok(click);
+    assert.ok(change);
+
+    // Checklist toggle → POST /quick-add with kind checklist_toggle
+    change.fn({
+      target: {
+        getAttribute(name) {
+          if (name === 'data-action') return 'toggle-launch-check';
+          if (name === 'data-check-key') return 'check-demo';
+          return null;
+        },
+        checked: true,
+        closest() {
+          return this;
+        }
+      }
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(
+      calls.some(
+        (c) =>
+          c.type === 'quick-add' &&
+          c.specId === 'test-123' &&
+          c.body?.kind === 'checklist_toggle' &&
+          c.body?.itemId === 'check-demo'
+      )
+    );
+
+    // Ask AI starter → /api/v2/spec/test-123/ask-ai (not demo)
+    click.fn({
+      target: {
+        getAttribute(name) {
+          if (name === 'data-action') return 'ask-ai-starter';
+          if (name === 'data-starter-id') return 'counts';
+          return null;
+        },
+        closest() {
+          return this;
+        }
+      },
+      preventDefault() {}
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(calls.some((c) => c.type === 'ask-ai' && c.specId === 'test-123'));
+    assert.equal(
+      calls.filter((c) => c.type === 'ask-ai' && c.specId === 'demo').length,
+      0
+    );
+
+    // Share Link → POST /share + toast with URL (clipboard blocked)
+    click.fn({
+      target: {
+        getAttribute(name) {
+          if (name === 'data-action') return 'share-link';
+          return null;
+        },
+        closest() {
+          return this;
+        }
+      },
+      preventDefault() {}
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(calls.some((c) => c.type === 'share' && c.specId === 'test-123'));
+    const toast = root.querySelector('[data-role="toast"]');
+    assert.match(
+      toast?.textContent || '',
+      /Share link.*spec-v2\.html\?share=shr_test_token_abc123/
+    );
+  } finally {
+    globalThis.window = prevWindow;
+    if (navDesc) Object.defineProperty(globalThis, 'navigator', navDesc);
+    else delete globalThis.navigator;
+    if (locDesc) Object.defineProperty(globalThis, 'location', locDesc);
+    else delete globalThis.location;
+  }
+});

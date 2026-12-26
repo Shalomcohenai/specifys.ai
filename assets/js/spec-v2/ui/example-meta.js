@@ -2,7 +2,7 @@
  * Short display names + 3-word category tags for the Example App picker.
  */
 
-import { UNIFIED_TEMPLATE_META } from './handoff-map.js?v=20261226b';
+import { UNIFIED_TEMPLATE_META } from './handoff-map.js?v=20261226c';
 
 /** @type {Record<string, { shortTitle: string, categoryTag: string }>} */
 export const EXAMPLE_DISPLAY_META = Object.freeze({
