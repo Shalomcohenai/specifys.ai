@@ -266,34 +266,43 @@ function createSpecV2Router(deps = {}) {
         return next(createHttpError('Unauthorized', 401, 'UNAUTHORIZED'));
       }
 
-      const { data: legacyData } = await verifySpecOwnership(specId, userId);
-      let specV2 = await storage.getSpecV2(specId);
+      // Authenticated Spec reads must never be served from an intermediary cache.
+      res.setHeader('Cache-Control', 'no-store');
 
-      // Wizard / Sprint 8 may persist specV2 on the parent doc before (or instead of)
-      // specs/{id}/specV2/current. Prefer the subcollection, then fall back to parent.
-      if (!specV2 && legacyData?.specV2 && typeof legacyData.specV2 === 'object') {
-        specV2 = legacyData.specV2;
-        // Best-effort hydrate so subsequent reads hit the canonical path.
-        // Use a raw write (not validate+snapshot) so older/wizard payloads still hydrate.
-        if (db) {
-          try {
-            const now = nowIso();
-            await db
-              .collection('specs')
-              .doc(specId)
-              .collection('specV2')
-              .doc('current')
-              .set(
-                {
-                  ...specV2,
-                  version: Number(specV2.version) || 1,
-                  updatedAt: specV2.updatedAt || now,
-                  createdAt: specV2.createdAt || now
-                },
-                { merge: true }
-              );
-          } catch (_hydrateErr) {
-            // Non-fatal: still return the parent payload.
+      const { data: legacyData } = await verifySpecOwnership(specId, userId);
+
+      // Unify parent.specV2 (Quick-Add / share) with specs/{id}/specV2/current.
+      // Always return the freshest copy and sync the stale mirror.
+      let specV2 = null;
+      if (typeof storage.loadCanonicalSpecV2 === 'function') {
+        specV2 = await storage.loadCanonicalSpecV2(specId, {
+          parentData: legacyData,
+          sync: true
+        });
+      } else {
+        specV2 = await storage.getSpecV2(specId);
+        if (!specV2 && legacyData?.specV2 && typeof legacyData.specV2 === 'object') {
+          specV2 = legacyData.specV2;
+          if (db) {
+            try {
+              const now = nowIso();
+              await db
+                .collection('specs')
+                .doc(specId)
+                .collection('specV2')
+                .doc('current')
+                .set(
+                  {
+                    ...specV2,
+                    version: Number(specV2.version) || 1,
+                    updatedAt: specV2.updatedAt || now,
+                    createdAt: specV2.createdAt || now
+                  },
+                  { merge: true }
+                );
+            } catch (_hydrateErr) {
+              // Non-fatal: still return the parent payload.
+            }
           }
         }
       }

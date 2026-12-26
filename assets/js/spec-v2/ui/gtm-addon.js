@@ -303,3 +303,60 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
 export function isGtmOptionalHidden(goToMarket) {
   return goToMarket == null;
 }
+
+/**
+ * Restore Launch & Marketing checkbox state after F5 / shared reload.
+ * Prefers `specV2.checklistState` (UI keys like phase-0-1), then mirrors
+ * from `gtm.launchChecklist[].done` / `goToMarket.checklistState`.
+ *
+ * @param {object|null|undefined} spec
+ * @returns {Record<string, boolean>}
+ */
+export function hydrateLaunchChecksFromSpec(spec) {
+  /** @type {Record<string, boolean>} */
+  const out = {};
+  if (!spec || typeof spec !== 'object') return out;
+
+  const applyState = (state) => {
+    if (!state || typeof state !== 'object') return;
+    for (const [key, value] of Object.entries(state)) {
+      if (!key) continue;
+      out[key] = Boolean(value);
+    }
+  };
+
+  applyState(spec.checklistState);
+  applyState(spec.goToMarket?.checklistState);
+  applyState(spec.gtm?.checklistState);
+
+  const checklist = Array.isArray(spec.gtm?.launchChecklist)
+    ? spec.gtm.launchChecklist
+    : Array.isArray(spec.goToMarket?.launchChecklist)
+      ? spec.goToMarket.launchChecklist
+      : [];
+
+  // Map founder checklist rows onto UI phase keys when checklistState is sparse.
+  const phases = [];
+  for (const item of checklist) {
+    const phase = String(item?.phase || 'Custom');
+    if (!phases.includes(phase)) phases.push(phase);
+  }
+  const phaseCounters = Object.fromEntries(phases.map((p) => [p, 0]));
+  for (const item of checklist) {
+    if (!item || typeof item !== 'object') continue;
+    const phase = String(item.phase || 'Custom');
+    const phaseIndex = phases.indexOf(phase);
+    const itemIndex = phaseCounters[phase] || 0;
+    phaseCounters[phase] = itemIndex + 1;
+    const phaseKey = `phase-${phaseIndex}-${itemIndex}`;
+    if (item.done === true) {
+      out[phaseKey] = true;
+      if (item.id) out[String(item.id)] = true;
+    } else if (item.done === false) {
+      if (out[phaseKey] === undefined) out[phaseKey] = false;
+      if (item.id && out[String(item.id)] === undefined) out[String(item.id)] = false;
+    }
+  }
+
+  return out;
+}

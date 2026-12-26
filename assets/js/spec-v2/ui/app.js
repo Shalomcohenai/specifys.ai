@@ -13,7 +13,7 @@ import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-vi
 import { renderApiExplorerHtml } from './api-explorer.js?v=20261226c';
 import { renderRequirementsHtml } from './requirements-view.js?v=20261226c';
 import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261226c';
-import { renderGtmAddonHtml } from './gtm-addon.js?v=20261226c';
+import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261226c';
 import { buildWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261226c';
 import { adaptSpecV2Example } from './example-adapter.js?v=20261226c';
 import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261226c';
@@ -984,6 +984,12 @@ export function createSpecV2App(root, options = {}) {
             ? result.specV2.integrations
             : spec.integrations || []
         };
+        if (result.specV2.checklistState || result.specV2.gtm?.launchChecklist) {
+          launchChecks = {
+            ...launchChecks,
+            ...hydrateLaunchChecksFromSpec(result.specV2)
+          };
+        }
         api.seedCache(spec);
       }
       return result;
@@ -1740,7 +1746,8 @@ export function createSpecV2App(root, options = {}) {
         }
       }
 
-      launchChecks = {};
+      // Restore checklist ticks from Firestore-backed checklistState after F5 / share load.
+      launchChecks = hydrateLaunchChecksFromSpec(spec);
       askAnswer = null;
       askFollowUps = [];
       askQuestion = '';

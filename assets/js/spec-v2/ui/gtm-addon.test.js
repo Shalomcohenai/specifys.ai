@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createDemoGoToMarket } from './demo-data.js';
 import {
   bucketChannels,
+  hydrateLaunchChecksFromSpec,
   isGtmOptionalHidden,
   normalizeLaunchChecklist,
   renderGtmAddonHtml
@@ -45,4 +46,38 @@ test('bucketChannels and checklist helpers produce three groups', () => {
     checklist.map((c) => c.label),
     ['Pre-Launch', 'Launch Day', 'First 100 Users']
   );
+});
+
+test('hydrateLaunchChecksFromSpec restores phase keys and checklistState after reload', () => {
+  const checked = hydrateLaunchChecksFromSpec({
+    checklistState: { 'phase-0-0': true, 'phase-1-1': true },
+    gtm: {
+      launchChecklist: [
+        { id: 'check-positioning', phase: 'Pre-Launch', label: 'Pitch', done: true },
+        { id: 'check-demo', phase: 'Pre-Launch', label: 'Demo', done: false },
+        { id: 'check-announce', phase: 'Launch Day', label: 'Announce', done: true }
+      ]
+    }
+  });
+  assert.equal(checked['phase-0-0'], true);
+  assert.equal(checked['phase-0-1'], false);
+  assert.equal(checked['phase-1-0'], true);
+  assert.equal(checked['phase-1-1'], true);
+  assert.equal(checked['check-positioning'], true);
+
+  const html = renderGtmAddonHtml(
+    {
+      positioning: 'Ship fast',
+      icp: { title: 'Founders' },
+      channels: ['LinkedIn'],
+      launchPlan: [
+        { phase: 'Pre-Launch', goals: ['Finalize positioning'], tactics: ['Pitch', 'Demo'] },
+        { phase: 'Launch Day', goals: ['Announce and support'], tactics: ['Announce', 'Support'] }
+      ]
+    },
+    { checked }
+  );
+  assert.match(html, /aria-valuenow="[1-9]\d*"/);
+  assert.match(html, /launch-check-phase-0-0[^>]*checked/);
+  assert.match(html, /is-done/);
 });

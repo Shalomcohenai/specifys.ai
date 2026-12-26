@@ -25,7 +25,11 @@ const { generateFounderSpecV2 } = require('./founder-spec-generator');
 const { applyQuickAdd } = require('./quick-add-mutator');
 const { answerAskAi } = require('./ask-ai-responder');
 const { recordFunnelEvent, FUNNEL_EVENT_ALLOWLIST } = require('./funnel-telemetry');
-const { CURRENT_DOC_ID } = require('./storage-service');
+const {
+  CURRENT_DOC_ID,
+  createSpecV2StorageService,
+  pickFresherSpecV2
+} = require('./storage-service');
 
 const INSUFFICIENT_CREDITS_MESSAGE =
   "You've used your free spec credit. Upgrade to Specifys Pro ($1.99/mo) for unlimited living specs.";
@@ -185,6 +189,8 @@ function createSprint8SpecRouter(deps = {}) {
   const generateFn = deps.generateFounderSpecV2 || generateFounderSpecV2;
   const applyQuickAddFn = deps.applyQuickAdd || applyQuickAdd;
   const answerAskAiFn = deps.answerAskAi || answerAskAi;
+  const storage =
+    deps.storage || (db ? createSpecV2StorageService({ db }) : null);
   const getAvailableCreditsFn =
     deps.getAvailableCredits ||
     (async (userId) => {
@@ -278,6 +284,32 @@ function createSprint8SpecRouter(deps = {}) {
     return { specId, specV2, workspace };
   }
 
+  /**
+   * Resolve the freshest specV2 across parent mirror + canonical subcollection.
+   * Syncs both mirrors when one is ahead (fixes Quick-Add → GET /specs/:id drift).
+   */
+  async function loadFreshSpecV2(specId, parentData) {
+    if (storage && typeof storage.loadCanonicalSpecV2 === 'function') {
+      return storage.loadCanonicalSpecV2(specId, { parentData, sync: true });
+    }
+    if (!db) return parentData?.specV2 || null;
+    let fromCurrent = null;
+    try {
+      const snap = await db
+        .collection('specs')
+        .doc(specId)
+        .collection('specV2')
+        .doc(CURRENT_DOC_ID)
+        .get();
+      if (snap.exists) fromCurrent = snap.data();
+    } catch (_err) {
+      fromCurrent = null;
+    }
+    const fromParent =
+      parentData?.specV2 && typeof parentData.specV2 === 'object' ? parentData.specV2 : null;
+    return pickFresherSpecV2(fromCurrent, fromParent).specV2;
+  }
+
   async function saveSpecV2Atomic(specId, specV2, extra = {}) {
     if (typeof deps.saveSpecV2Atomic === 'function') {
       return deps.saveSpecV2Atomic(specId, specV2, extra);
@@ -285,21 +317,34 @@ function createSprint8SpecRouter(deps = {}) {
     if (!db) {
       throw createHttpError('Database unavailable', 500, 'INTERNAL_ERROR');
     }
+    // Dual-write parent.specV2 + specs/{id}/specV2/current so signed-in GET
+    // and share/ask-ai always see the same document after Quick-Add.
+    if (storage && typeof storage.dualWriteSpecV2 === 'function') {
+      return storage.dualWriteSpecV2(specId, specV2, { extraParentFields: extra });
+    }
     const now = nowIso();
+    const toSave = {
+      ...specV2,
+      version: Number(specV2.version) || 1,
+      updatedAt: now,
+      createdAt: specV2.createdAt || now
+    };
+    const parentPatch = {
+      specV2: toSave,
+      version: toSave.version,
+      updatedAt: now,
+      ...extra
+    };
+    const title = String(toSave.title || '').trim().slice(0, 500);
+    if (title) parentPatch.title = title;
+    await db.collection('specs').doc(specId).set(parentPatch, { merge: true });
     await db
       .collection('specs')
       .doc(specId)
-      .set(
-        {
-          specV2,
-          version: Number(specV2.version) || 1,
-          updatedAt: now,
-          title: String(specV2.title || '').slice(0, 500) || undefined,
-          ...extra
-        },
-        { merge: true }
-      );
-    return specV2;
+      .collection('specV2')
+      .doc(CURRENT_DOC_ID)
+      .set(toSave);
+    return toSave;
   }
 
   /**
@@ -415,17 +460,33 @@ function createSprint8SpecRouter(deps = {}) {
 
       const doc = snap.docs[0];
       const data = typeof doc.data === 'function' ? doc.data() : doc;
-      const title =
-        (typeof data.title === 'string' && data.title) ||
-        data.specV2?.title ||
-        data.specV2?.overview?.appName ||
-        'Shared Spec';
-      const specV2 = data.specV2 && typeof data.specV2 === 'object' ? data.specV2 : null;
+      const specId = doc.id;
+      // Prefer freshest of parent.specV2 and canonical subcollection (read-only: no sync write).
+      let fromCurrent = null;
+      try {
+        const currentSnap = await db
+          .collection('specs')
+          .doc(specId)
+          .collection('specV2')
+          .doc(CURRENT_DOC_ID)
+          .get();
+        if (currentSnap.exists) fromCurrent = currentSnap.data();
+      } catch (_err) {
+        fromCurrent = null;
+      }
+      const fromParent = data.specV2 && typeof data.specV2 === 'object' ? data.specV2 : null;
+      const specV2 = pickFresherSpecV2(fromCurrent, fromParent).specV2;
       if (!specV2) {
         throw createHttpError('Shared Spec not found', 404, 'RESOURCE_NOT_FOUND');
       }
+      const title =
+        (typeof data.title === 'string' && data.title) ||
+        specV2.title ||
+        specV2.overview?.appName ||
+        'Shared Spec';
 
       // NEVER return PII / private metadata. NEVER write.
+      res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({
         ok: true,
         readOnly: true,
@@ -481,7 +542,7 @@ function createSprint8SpecRouter(deps = {}) {
         throw createHttpError('Missing spec id', 400, 'VALIDATION_ERROR');
       }
       const { data } = await loadOwnedSpec(specId, req.user.uid);
-      const current = data.specV2;
+      const current = await loadFreshSpecV2(specId, data);
       if (!current || typeof current !== 'object') {
         throw createHttpError(
           'This Spec does not have a Spec 2.0 document to update yet.',
@@ -491,16 +552,17 @@ function createSprint8SpecRouter(deps = {}) {
       }
 
       const { specV2, addedItem } = applyQuickAddFn(current, req.body || {});
-      await saveSpecV2Atomic(specId, specV2, {
+      const saved = await saveSpecV2Atomic(specId, specV2, {
         launchChecklistState: specV2.checklistState || data.launchChecklistState || {}
       });
 
+      res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({
         ok: true,
         specId,
-        version: specV2.version,
+        version: saved.version,
         addedItem,
-        specV2
+        specV2: saved
       });
     } catch (err) {
       return mapError(err, next, 'Failed to apply Quick-Add');
@@ -533,7 +595,7 @@ function createSprint8SpecRouter(deps = {}) {
           );
         }
         const { data } = await loadOwnedSpec(specId, req.user.uid);
-        specV2 = data.specV2 || null;
+        specV2 = await loadFreshSpecV2(specId, data);
         if (!specV2) {
           throw createHttpError('Specification not found', 404, 'RESOURCE_NOT_FOUND');
         }

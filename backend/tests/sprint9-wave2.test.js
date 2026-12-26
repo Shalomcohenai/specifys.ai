@@ -400,3 +400,219 @@ describe('Sprint 9 Wave 2 — wizard dual-write readable by Spec + Workspace GET
     });
   });
 });
+
+describe('Sprint 9 — Quick-Add persistence across GET specs, ask-ai, and shared', () => {
+  test('wizard → quick-add (screen+integration+feature+checklist) visible on GET/ask-ai/shared', async () => {
+    const db = createMemoryDb({});
+    const sprint8 = createSprint8SpecRouter({
+      db,
+      authMiddleware: authAs('user-a'),
+      authOptionalMiddleware: authOptionalAs('user-a'),
+      skipLlm: true,
+      shareRateLimit: (_req, _res, next) => next(),
+      getAvailableCredits: async () => ({ unlimited: true, total: null }),
+      consumeCredit: async () => ({ success: true, unlimited: true })
+    });
+    const specsRouter = createSpecV2Router({
+      db,
+      authMiddleware: authAs('user-a'),
+      storage: createSpecV2StorageService({ db })
+    });
+
+    await withApp(
+      (app) => {
+        app.use('/api/v2/spec', sprint8);
+        app.use('/api/v2/specs', specsRouter);
+      },
+      async (base) => {
+        const created = await request(base, 'POST', '/api/v2/spec/wizard-generate', {
+          token: 'ok',
+          body: WIZARD_BODY
+        });
+        assert.equal(created.status, 201);
+        const specId = created.json.specId;
+        assert.ok(specId);
+        assert.ok(db._store.has(`specs/${specId}/specV2/current`));
+
+        const screen = await request(base, 'POST', `/api/v2/spec/${specId}/quick-add`, {
+          token: 'ok',
+          body: { kind: 'screen', name: 'Client Approvals', purpose: 'Approve client work' }
+        });
+        assert.equal(screen.status, 200);
+        assert.ok(
+          (screen.json.specV2.screens || []).some((s) => s.name === 'Client Approvals')
+        );
+
+        const integ = await request(base, 'POST', `/api/v2/spec/${specId}/quick-add`, {
+          token: 'ok',
+          body: { kind: 'integration', service: 'Slack Alerts', purpose: 'Notify the team' }
+        });
+        assert.equal(integ.status, 200);
+        assert.ok(
+          (integ.json.specV2.integrations || []).some((i) =>
+            /slack/i.test(`${i.name || ''} ${i.service || ''} ${i.id || ''}`)
+          )
+        );
+
+        const feature = await request(base, 'POST', `/api/v2/spec/${specId}/quick-add`, {
+          token: 'ok',
+          body: { kind: 'feature', title: 'Weekly client summary', priority: 'must' }
+        });
+        assert.equal(feature.status, 200);
+        assert.ok(
+          (feature.json.specV2.requirements || []).some((r) =>
+            /Weekly client summary/i.test(r.title || '')
+          )
+        );
+
+        // UI Launch & Marketing keys (phase-0-0 = first Pre-Launch item).
+        const checkA = await request(base, 'POST', `/api/v2/spec/${specId}/quick-add`, {
+          token: 'ok',
+          body: { kind: 'checklist_toggle', itemId: 'phase-0-0', done: true }
+        });
+        assert.equal(checkA.status, 200);
+        assert.equal(checkA.json.specV2.checklistState['phase-0-0'], true);
+        assert.equal(
+          checkA.json.specV2.gtm.launchChecklist.find((c) => c.phase === 'Pre-Launch')?.done,
+          true
+        );
+
+        const checkB = await request(base, 'POST', `/api/v2/spec/${specId}/quick-add`, {
+          token: 'ok',
+          body: { kind: 'checklist_toggle', itemId: 'phase-1-0', done: true }
+        });
+        assert.equal(checkB.status, 200);
+        assert.equal(checkB.json.specV2.checklistState['phase-1-0'], true);
+
+        // Dual-write: parent + subcollection must both carry the new version.
+        const parent = db._store.get(`specs/${specId}`);
+        const current = db._store.get(`specs/${specId}/specV2/current`);
+        assert.ok(parent?.specV2);
+        assert.ok(current);
+        assert.equal(parent.specV2.version, current.version);
+        assert.ok(parent.specV2.version > 1);
+        assert.ok(parent.specV2.screens.some((s) => s.name === 'Client Approvals'));
+        assert.ok(current.screens.some((s) => s.name === 'Client Approvals'));
+        assert.equal(current.checklistState['phase-0-0'], true);
+        assert.equal(current.checklistState['phase-1-0'], true);
+
+        // Smoking-gun regression: signed-in GET must NOT return stale v1.
+        const getSpec = await request(base, 'GET', `/api/v2/specs/${specId}`, {
+          token: 'ok'
+        });
+        assert.equal(getSpec.status, 200);
+        assert.ok(getSpec.json.specV2.version > 1);
+        assert.ok(
+          getSpec.json.specV2.screens.some((s) => s.name === 'Client Approvals')
+        );
+        assert.ok(
+          getSpec.json.specV2.integrations.some((i) =>
+            /slack/i.test(`${i.name || ''} ${i.service || ''}`)
+          )
+        );
+        assert.ok(
+          getSpec.json.specV2.requirements.some((r) =>
+            /Weekly client summary/i.test(r.title || '')
+          )
+        );
+        assert.equal(getSpec.json.specV2.checklistState['phase-0-0'], true);
+        assert.equal(getSpec.json.specV2.checklistState['phase-1-0'], true);
+
+        // Ask AI must read the same freshest document (screens + integrations).
+        const askScreens = await request(base, 'POST', `/api/v2/spec/${specId}/ask-ai`, {
+          token: 'ok',
+          body: { question: 'Which screens are in this plan?' }
+        });
+        assert.equal(askScreens.status, 200);
+        assert.equal(askScreens.json.mutated, false);
+        assert.match(askScreens.json.answer, /Client Approvals/i);
+
+        const askInteg = await request(base, 'POST', `/api/v2/spec/${specId}/ask-ai`, {
+          token: 'ok',
+          body: { question: 'Which integrations does this app need?' }
+        });
+        assert.equal(askInteg.status, 200);
+        assert.equal(askInteg.json.mutated, false);
+        assert.match(askInteg.json.answer, /Slack/i);
+
+        // Shared read-only must also show Quick-Add + checklist ticks.
+        const share = await request(base, 'POST', `/api/v2/spec/${specId}/share`, {
+          token: 'ok'
+        });
+        assert.equal(share.status, 200);
+        const shared = await request(
+          base,
+          'GET',
+          `/api/v2/spec/shared/${share.json.shareToken}`
+        );
+        assert.equal(shared.status, 200);
+        assert.ok(
+          shared.json.specV2.screens.some((s) => s.name === 'Client Approvals')
+        );
+        assert.ok(
+          shared.json.specV2.integrations.some((i) =>
+            /slack/i.test(`${i.name || ''} ${i.service || ''}`)
+          )
+        );
+        assert.ok(
+          shared.json.specV2.requirements.some((r) =>
+            /Weekly client summary/i.test(r.title || '')
+          )
+        );
+        assert.equal(shared.json.specV2.checklistState['phase-0-0'], true);
+        assert.equal(shared.json.specV2.checklistState['phase-1-0'], true);
+      }
+    );
+  });
+
+  test('GET /api/v2/specs/:id prefers newer parent.specV2 over stale subcollection', async () => {
+    const seed = buildDeterministicSpecV2(WIZARD_BODY);
+    const stale = { ...seed, version: 1, updatedAt: '2020-01-01T00:00:00.000Z' };
+    const fresh = {
+      ...seed,
+      version: 4,
+      updatedAt: '2026-12-26T00:00:00.000Z',
+      screens: [
+        ...(seed.screens || []),
+        {
+          id: 'SCR-999',
+          name: 'Client Approvals',
+          purpose: 'Approve',
+          requirementIds: [],
+          apiIds: [],
+          taskIds: [],
+          userFlowNextIds: [],
+          position: { x: 0, y: 0 }
+        }
+      ],
+      checklistState: { 'phase-0-0': true }
+    };
+    const db = createMemoryDb({
+      'specs/drifted': {
+        userId: 'user-a',
+        title: fresh.title,
+        specV2: fresh,
+        schemaVersion: '2.0',
+        version: 4
+      },
+      'specs/drifted/specV2/current': stale
+    });
+    const specsRouter = createSpecV2Router({
+      db,
+      authMiddleware: authAs('user-a'),
+      storage: createSpecV2StorageService({ db })
+    });
+
+    await withApp((app) => app.use('/api/v2/specs', specsRouter), async (base) => {
+      const res = await request(base, 'GET', '/api/v2/specs/drifted', { token: 'ok' });
+      assert.equal(res.status, 200);
+      assert.equal(res.json.specV2.version, 4);
+      assert.ok(res.json.specV2.screens.some((s) => s.name === 'Client Approvals'));
+      assert.equal(res.json.specV2.checklistState['phase-0-0'], true);
+      // Stale subcollection should be healed.
+      const healed = db._store.get('specs/drifted/specV2/current');
+      assert.equal(healed.version, 4);
+      assert.ok(healed.screens.some((s) => s.name === 'Client Approvals'));
+    });
+  });
+});

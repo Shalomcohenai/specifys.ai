@@ -31,6 +31,38 @@ function httpError(message, statusCode, code, details) {
 }
 
 /**
+ * Compare two specV2 docs by version, then updatedAt.
+ * @returns {number} positive if a is newer, negative if b is newer, 0 if equal
+ */
+function compareSpecV2Freshness(a, b) {
+  const aVer = Number(a?.version) || 0;
+  const bVer = Number(b?.version) || 0;
+  if (aVer !== bVer) return aVer - bVer;
+  const aAt = String(a?.updatedAt || '');
+  const bAt = String(b?.updatedAt || '');
+  if (aAt === bAt) return 0;
+  return aAt > bAt ? 1 : -1;
+}
+
+/**
+ * Pick the freshest of two optional specV2 payloads.
+ * @param {object|null|undefined} primary typically specs/{id}/specV2/current
+ * @param {object|null|undefined} secondary typically specs/{id}.specV2
+ * @returns {{ specV2: object|null, source: 'none'|'primary'|'secondary'|'equal' }}
+ */
+function pickFresherSpecV2(primary, secondary) {
+  const hasPrimary = primary && typeof primary === 'object';
+  const hasSecondary = secondary && typeof secondary === 'object';
+  if (!hasPrimary && !hasSecondary) return { specV2: null, source: 'none' };
+  if (hasPrimary && !hasSecondary) return { specV2: deepClone(primary), source: 'primary' };
+  if (!hasPrimary && hasSecondary) return { specV2: deepClone(secondary), source: 'secondary' };
+  const cmp = compareSpecV2Freshness(primary, secondary);
+  if (cmp > 0) return { specV2: deepClone(primary), source: 'primary' };
+  if (cmp < 0) return { specV2: deepClone(secondary), source: 'secondary' };
+  return { specV2: deepClone(primary), source: 'equal' };
+}
+
+/**
  * @param {{ db: object }} deps
  */
 function createSpecV2StorageService(deps) {
@@ -80,8 +112,96 @@ function createSpecV2StorageService(deps) {
   }
 
   /**
+   * Load the freshest specV2 across canonical subcollection + parent mirror.
+   * When one copy is newer, syncs the other so both stay aligned.
+   *
+   * @param {string} specId
+   * @param {{ parentData?: object|null, sync?: boolean }} [opts]
+   * @returns {Promise<object|null>}
+   */
+  async function loadCanonicalSpecV2(specId, opts = {}) {
+    const sync = opts.sync !== false;
+    const fromCurrent = await getSpecV2(specId);
+
+    let parentData = opts.parentData;
+    if (parentData === undefined) {
+      const parentSnap = await specsRef().doc(specId).get();
+      parentData = parentSnap.exists ? parentSnap.data() : null;
+    }
+    const fromParent =
+      parentData?.specV2 && typeof parentData.specV2 === 'object' ? parentData.specV2 : null;
+
+    const picked = pickFresherSpecV2(fromCurrent, fromParent);
+    if (!picked.specV2) return null;
+
+    if (sync) {
+      const now = nowIso();
+      const payload = {
+        ...picked.specV2,
+        version: Number(picked.specV2.version) || 1,
+        updatedAt: picked.specV2.updatedAt || now,
+        createdAt: picked.specV2.createdAt || now
+      };
+      // Keep both mirrors in sync whenever either side was stale or missing.
+      if (picked.source === 'secondary' || !fromCurrent) {
+        await currentRef(specId).set(payload);
+      }
+      if (picked.source === 'primary' || !fromParent) {
+        const parentPatch = {
+          specV2: payload,
+          version: payload.version,
+          updatedAt: payload.updatedAt
+        };
+        const title = String(payload.title || '').trim().slice(0, 500);
+        if (title) parentPatch.title = title;
+        await specsRef().doc(specId).set(parentPatch, { merge: true });
+      }
+    }
+
+    return picked.specV2;
+  }
+
+  /**
+   * Dual-write parent.specV2 + specs/{id}/specV2/current without schema validation.
+   * Used by Sprint 8/9 wizard + quick-add (founder payloads may be looser than PUT).
+   * Never clears existing parent title / legacy fields when title is empty.
+   *
+   * @param {string} specId
+   * @param {object} specV2Doc
+   * @param {{ extraParentFields?: object }} [opts]
+   */
+  async function dualWriteSpecV2(specId, specV2Doc, opts = {}) {
+    if (!specV2Doc || typeof specV2Doc !== 'object') {
+      throw httpError('specV2 document is required', 400, 'VALIDATION_ERROR');
+    }
+    const now = nowIso();
+    const toSave = {
+      ...deepClone(specV2Doc),
+      version: Number(specV2Doc.version) || 1,
+      updatedAt: specV2Doc.updatedAt || now,
+      createdAt: specV2Doc.createdAt || now
+    };
+
+    const parentPatch = {
+      specV2: toSave,
+      version: toSave.version,
+      updatedAt: now,
+      ...(opts.extraParentFields || {})
+    };
+    const title = String(toSave.title || '').trim().slice(0, 500);
+    if (title) parentPatch.title = title;
+
+    await Promise.all([
+      currentRef(specId).set(toSave),
+      specsRef().doc(specId).set(parentPatch, { merge: true })
+    ]);
+
+    return toSave;
+  }
+
+  /**
    * Validate + persist current state and append an immutable version snapshot.
-   * Does not touch legacy fields on specs/{specId}.
+   * Dual-writes parent.specV2 mirror so Sprint 8 share/ask-ai/quick-add stay aligned.
    *
    * @param {string} specId
    * @param {object} specV2Doc
@@ -119,6 +239,9 @@ function createSpecV2StorageService(deps) {
       });
     }
 
+    // Canonical write: specs/{id}/specV2/current (+ version snapshot).
+    // Parent.specV2 mirror is owned by Sprint 8/9 dualWriteSpecV2 (wizard/quick-add)
+    // so classic PUT/upgrade remain non-destructive to legacy parent fields.
     await currentRef(specId).set(toSave);
     const snapshot = await writeVersionSnapshot(specId, {
       version: nextVersion,
@@ -254,6 +377,8 @@ function createSpecV2StorageService(deps) {
   return {
     CURRENT_DOC_ID,
     getSpecV2,
+    loadCanonicalSpecV2,
+    dualWriteSpecV2,
     saveSpecV2,
     patchEntity,
     listVersions,
@@ -285,5 +410,7 @@ function applyEntityPatch(entity, patch, idKey) {
 
 module.exports = {
   createSpecV2StorageService,
-  CURRENT_DOC_ID
+  CURRENT_DOC_ID,
+  compareSpecV2Freshness,
+  pickFresherSpecV2
 };
