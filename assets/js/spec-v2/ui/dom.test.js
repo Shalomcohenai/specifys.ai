@@ -1,7 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { escapeHtml, escapeAttr, el } from './dom.js';
+import { escapeHtml, escapeAttr, el, setHtmlIfChanged } from './dom.js';
+
+test('setHtmlIfChanged keeps existing nodes when markup is unchanged', () => {
+  let writes = 0;
+  let html = '';
+  const container = {
+    get innerHTML() {
+      return html;
+    },
+    set innerHTML(value) {
+      writes += 1;
+      html = value;
+    }
+  };
+  assert.equal(setHtmlIfChanged(container, '<div data-testid="banner">x</div>'), true);
+  assert.equal(setHtmlIfChanged(container, '<div data-testid="banner">x</div>'), false);
+  assert.equal(writes, 1);
+  assert.equal(setHtmlIfChanged(container, ''), true);
+  assert.equal(writes, 2);
+  assert.equal(setHtmlIfChanged(null, 'x'), false);
+});
 
 test('escapeHtml neutralizes XSS payloads', () => {
   assert.equal(escapeHtml('<script>alert(1)</script>'), '&lt;script&gt;alert(1)&lt;/script&gt;');

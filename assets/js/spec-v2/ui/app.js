@@ -4,7 +4,7 @@
 
 import { createSpecV2Api } from './spec-v2-api.js';
 import { createDemoSpecV2 } from './demo-data.js';
-import { qs, qsa, setHtml, escapeHtml } from './dom.js';
+import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js';
 import { resolveLinkedIds, applyHighlights } from './cross-links.js';
 import { renderBriefHtml } from './brief-view.js';
 import { renderScreenMapHtml, attachMapPan } from './screen-map.js';
@@ -743,15 +743,15 @@ export function createSpecV2App(root, options = {}) {
       if (title && id) title.setAttribute('title', id);
     }
     if (topWorkspace) topWorkspace.setAttribute('href', workspaceHref());
-    if (authSlot) setHtml(authSlot, renderAuthControlsHtml(authUser));
-    if (fallbackSlot) setHtml(fallbackSlot, fallbackBannerHtml());
-    if (previewSlot) setHtml(previewSlot, previewBannerHtml());
-    if (modalSlot) setHtml(modalSlot, modalHtml());
+    if (authSlot) setHtmlIfChanged(authSlot, renderAuthControlsHtml(authUser));
+    if (fallbackSlot) setHtmlIfChanged(fallbackSlot, fallbackBannerHtml());
+    if (previewSlot) setHtmlIfChanged(previewSlot, previewBannerHtml());
+    if (modalSlot) setHtmlIfChanged(modalSlot, modalHtml());
 
     const toolsSlot = qs(root, '[data-role="tools-menu-slot"]');
-    if (toolsSlot) setHtml(toolsSlot, toolsMenuHtml());
+    if (toolsSlot) setHtmlIfChanged(toolsSlot, toolsMenuHtml());
     const exportSlot = qs(root, '[data-role="export-menu-slot"]');
-    if (exportSlot) setHtml(exportSlot, exportMenuHtml());
+    if (exportSlot) setHtmlIfChanged(exportSlot, exportMenuHtml());
     const exportWorkspace = qs(root, '[data-testid="export-open-workspace"]');
     if (exportWorkspace) exportWorkspace.setAttribute('href', workspaceHref());
 
@@ -1597,21 +1597,33 @@ export function createSpecV2App(root, options = {}) {
       boot.shareToken || (!boot.demo && !boot.wizardPreview && (options.params?.get?.('id') || options.params?.id))
     );
 
-    // Demo/E2E can paint without Firebase. Live ?id= and ?share= wait for auth readiness
-    // so the first GET includes Authorization: Bearer <idToken> when the user is signed in.
-    try {
-      await ensureAuthSession();
-      if (needsAuthGate && !boot.shareToken) {
+    const userKey = (user) => (user ? user.uid || user.email || 'signed-in' : null);
+    const attachAuthListener = () =>
+      onAuthChange((user) => {
+        const changed = userKey(user) !== userKey(authUser);
+        authUser = user || null;
+        // Firebase fires the initial state too; repaint only on a real sign-in/out change.
+        if (changed && spec) paint();
+      })
+        .then((unsub) => {
+          detachAuth = unsub;
+        })
+        .catch(() => {});
+
+    // Live ?id= waits for auth readiness so the first GET includes
+    // Authorization: Bearer <idToken>. Demo / E2E / share boot never block on the Firebase CDN.
+    if (needsAuthGate && !boot.shareToken) {
+      try {
+        await ensureAuthSession();
         authUser = (await waitForAuthReady(4000)) || getCurrentUser();
-      } else {
-        authUser = getCurrentUser();
+      } catch {
+        authUser = null;
       }
-      detachAuth = await onAuthChange((user) => {
-        authUser = user;
-        paint();
-      });
-    } catch {
-      authUser = null;
+      attachAuthListener();
+    } else {
+      ensureAuthSession()
+        .then(attachAuthListener)
+        .catch(() => {});
     }
 
     if (boot.shareToken) {

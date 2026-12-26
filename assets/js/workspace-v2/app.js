@@ -1657,21 +1657,26 @@ export async function bootWorkspaceApp(root, options = {}) {
     }
   }
 
-  try {
-    await ensureAuthSession();
-    if (!forceDemo) {
-      // Wait for Firebase Auth restore so the first workspace GET carries Bearer token.
-      ctx.authUser = (await waitForAuthReady(4000)) || getCurrentUser();
-    } else {
-      ctx.authUser = getCurrentUser();
-    }
+  const attachAuthListener = () =>
     onAuthChange((user) => {
       ctx.authUser = user;
       const slot = root.querySelector('[data-role="auth-slot"]');
       if (slot) slot.innerHTML = renderAuthControlsHtml(user);
     }).catch(() => {});
-  } catch {
-    ctx.authUser = null;
+
+  if (!forceDemo) {
+    // Wait for Firebase Auth restore so the first workspace GET carries Bearer token.
+    try {
+      await ensureAuthSession();
+      ctx.authUser = (await waitForAuthReady(4000)) || getCurrentUser();
+    } catch {
+      ctx.authUser = null;
+    }
+    attachAuthListener();
+  } else {
+    ensureAuthSession()
+      .then(attachAuthListener)
+      .catch(() => {});
   }
 
   if (forceDemo) {
