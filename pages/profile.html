@@ -6,7 +6,6 @@ permalink: /pages/profile.html
 robots: noindex, follow
 custom_firebase: true
 extra_css:
-  - /assets/css/pages/profile.css
   - /assets/css/features/workspace-hub.css
   - /assets/css/pages/mcp-modal.css
   - /assets/css/components/flow-states.css
@@ -14,9 +13,9 @@ extra_js:
   - /assets/js/features/spec-flow-feedback.js
   - /assets/js/script.js
   - /assets/js/features/profile/profile-scroll.js
-custom_js_modules:
-  - /assets/js/features/profile/profile.js
 ---
+
+<link rel="stylesheet" href="/assets/css/pages/profile.css?v=20261226a">
 
 <main class="profile-container" id="main-content" role="main">
     <!-- User Profile Dashboard -->
@@ -359,3 +358,5 @@ custom_js_modules:
         </div>
     </div>
 </div>
+
+<script type="module" src="/assets/js/features/profile/profile.js?v=20261226a"></script>

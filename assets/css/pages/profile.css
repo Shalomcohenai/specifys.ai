@@ -553,6 +553,67 @@ body .progress-item.not-started i.fa {
   color: #dc3545;
 }
 
+/* Kill yellow/amber Documentation pills on profile — teal/slate only */
+body .profile-container .progress-item.in-progress {
+  color: #0F172A;
+  background: rgba(15, 122, 108, 0.12);
+}
+
+body .profile-container .progress-item.ready {
+  color: #0F172A;
+  background: rgba(15, 122, 108, 0.1);
+}
+
+body .profile-container .progress-item.pending {
+  color: #475569;
+  background: rgba(100, 116, 139, 0.12);
+}
+
+/* Spec 2.0 card badge + counters */
+.spec-v2-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #0F7A6C;
+  background: rgba(15, 122, 108, 0.12);
+  border: 1px solid rgba(15, 122, 108, 0.28);
+  flex-shrink: 0;
+}
+
+.workspace-item.spec-v2 .workspace-item-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.workspace-item-counters {
+  margin: 0.65rem 0 0;
+  font-size: 0.85rem;
+  color: #475569;
+  font-weight: 500;
+}
+
+.workspace-progress--spec-v2 .workspace-progress-title {
+  color: #0F7A6C;
+  font-weight: 600;
+}
+
+/* Zero underlines on profile links (rest + hover) */
+.profile-container a,
+.profile-container a:hover,
+.profile-container a:focus,
+.profile-container .spec-link,
+.profile-container .spec-link:hover,
+.profile-container .workspace-view-btn,
+.profile-container .workspace-view-btn:hover {
+  text-decoration: none;
+}
+
 /* Button icon styles moved to assets/css/components/buttons.css */
 /* .btn-icon.linked and .btn-icon i.fa.fa-edit are now in buttons.css */
 
@@ -1147,8 +1208,8 @@ body .panel-action-btn:hover {
 }
 
 .status-badge.cancelled {
-  background: #fef3c7 !important;
-  color: #92400e !important;
+  background: #e2e8f0;
+  color: #334155;
 }
 
 .panel-action-btn {

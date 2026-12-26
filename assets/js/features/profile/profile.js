@@ -1,6 +1,14 @@
 // Profile page JavaScript - Firebase v9+ module
 // Import Firebase SDK
 import { getWorkspaceProgress } from '../spec-viewer/modules/workspace/WorkspaceState.js';
+import {
+    isSpecV2Doc,
+    buildSpecV2WorkspaceItem,
+    getSpecV2Summary,
+    formatSpecV2CounterLabel,
+    getSpecV2ProgressItems,
+    getLegacyProgressItems
+} from './spec-card-helpers.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { 
             createUserWithEmailAndPassword, 
@@ -240,7 +248,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 specsSnapshot.forEach((doc) => {
                     const data = doc.data();
 
-                    
+                    // Spec 2.0 (wizard / greenfield) — never classify as legacy
+                    if (isSpecV2Doc(data)) {
+                        workspaceItems.push(buildSpecV2WorkspaceItem(doc.id, data));
+                        return;
+                    }
+
                     // Determine if it's a new spec (from spec-viewer) or old spec
                     const isNewSpec = data.technical !== undefined || data.market !== undefined;
                     const isMarketResearch = data.mode === 'market';
@@ -314,9 +327,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                     return dateB - dateA;
                 });
                 
-                // Update stats - count specs (new-spec + old-spec)
+                // Update stats - count specs (Spec 2.0 + legacy new/old)
                 const specsCount = workspaceItems.filter(item => 
-                    item.type === 'new-spec' || item.type === 'old-spec'
+                    item.type === 'spec-v2' || item.type === 'new-spec' || item.type === 'old-spec'
                 ).length;
                 document.getElementById('specs-count').textContent = specsCount;
                 
@@ -501,10 +514,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 // Determine progress based on item type
                 let progressItems = [];
                 
-                if (item.type === 'app') {
+                if (item.type === 'spec-v2') {
+                    progressItems = getSpecV2ProgressItems(item);
+                } else if (item.type === 'app') {
                     progressItems = [
                         { name: 'Planning', status: 'ready' },
-                        { name: 'Design', status: 'in-progress' },
+                        { name: 'Design', status: 'ready' },
                         { name: 'Development', status: 'pending' },
                         { name: 'Testing', status: 'not-started' },
                         { name: 'Launch', status: 'not-started' }
@@ -612,13 +627,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                         { name: 'Prompts', status: promptsStatus }
                     ];
                 } else {
-                    // For old specs and research
-                    progressItems = [
-                        { name: 'Analysis', status: 'ready' },
-                        { name: 'Research', status: 'ready' },
-                        { name: 'Documentation', status: 'in-progress' },
-                        { name: 'Diagrams', status: 'pending' }
-                    ];
+                    // For old specs and research — Documentation is slate/teal ready (never yellow)
+                    progressItems = getLegacyProgressItems();
                 }
                 
                 const progressHTML = progressItems.map(progress => `
@@ -628,9 +638,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                     </div>
                 `).join('');
                 
-                const canRename = item.type === 'new-spec' || item.type === 'old-spec';
+                const canRename = item.type === 'spec-v2' || item.type === 'new-spec' || item.type === 'old-spec';
                 const renameBtnHtml = canRename ? `<button type="button" class="workspace-item-rename-btn" data-spec-id="${item.id}" title="Edit name" aria-label="Edit spec name"><i class="fas fa-pencil-alt"></i></button>` : '';
-                const livingProgress = (item.type === 'new-spec' || item.type === 'app')
+                const livingProgress = (item.type === 'spec-v2' || item.type === 'new-spec' || item.type === 'app')
                     ? getWorkspaceProgress(item.type === 'app' ? (item.linkedSpecs && item.linkedSpecs[0]) : item.id)
                     : { percent: 0, lastUpdatedAt: null };
                 const lastUpdatedSource = livingProgress.lastUpdatedAt || item.updatedAt?.toDate?.() || item.updatedAt || item.createdAt?.toDate?.() || item.createdAt;
@@ -641,8 +651,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 const specIdForWorkspace = item.type === 'app'
                     ? (item.linkedSpecs && item.linkedSpecs[0])
                     : item.id;
-                const workspaceUrl = specIdForWorkspace
-                    ? `workspace.html?id=${encodeURIComponent(specIdForWorkspace)}`
+                const workspaceUrl = item.workspaceUrl
+                    || (specIdForWorkspace
+                        ? `/pages/workspace.html?id=${encodeURIComponent(specIdForWorkspace)}`
+                        : '');
+                const openSpecUrl = item.viewUrl
+                    ? (String(item.viewUrl).startsWith('/') ? item.viewUrl : `/pages/${item.viewUrl}`)
                     : '';
                 const livingMetaHtml = resumeUrl ? `
                         <div class="workspace-item-living-meta">
@@ -655,9 +669,28 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                             <small class="workspace-item-living-updated">Last updated: ${lastUpdatedLabel}</small>
                         </div>
                 ` : '';
-                const actionsHtml = item.viewUrl
+                const specV2Badge = item.type === 'spec-v2'
+                    ? `<span class="spec-v2-pill" data-testid="spec-v2-pill">Spec 2.0</span>`
+                    : '';
+                const counterLabel = item.type === 'spec-v2'
+                    ? formatSpecV2CounterLabel(item.counters || {})
+                    : '';
+                const counterHtml = counterLabel
+                    ? `<p class="workspace-item-counters" data-testid="spec-v2-counters">${counterLabel}</p>`
+                    : '';
+                const progressBlock = item.type === 'spec-v2'
+                    ? `<div class="workspace-progress workspace-progress--spec-v2">
+                            <div class="workspace-progress-title">Spec 2.0</div>
+                            <div class="progress-items">${progressHTML}</div>
+                            ${counterHtml}
+                       </div>`
+                    : `<div class="workspace-progress">
+                            <div class="workspace-progress-title">Progress:</div>
+                            <div class="progress-items">${progressHTML}</div>
+                       </div>`;
+                const actionsHtml = openSpecUrl
                     ? `<div class="workspace-item-actions">
-                            <a href="${item.viewUrl}" class="workspace-view-btn" data-testid="open-spec-btn" title="Opens the visual Specifys.AI specification">Open Spec</a>
+                            <a href="${openSpecUrl}" class="workspace-view-btn" data-testid="open-spec-btn" title="Opens the visual Specifys.AI specification">Open Spec</a>
                             ${workspaceUrl
                                 ? `<a href="${workspaceUrl}" class="workspace-view-btn workspace-view-btn--secondary" data-testid="open-workspace-btn" title="Opens Workspace to sync your AI coder">Open Workspace</a>`
                                 : ''}
@@ -671,17 +704,13 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                         <div class="workspace-item-header">
                             <div class="workspace-item-title-row">
                                 <h4 class="workspace-item-title">${item.title || 'Untitled'}</h4>
+                                ${specV2Badge}
                                 ${renameBtnHtml}
                             </div>
                             <p class="workspace-item-description">${getItemDescription(item)}</p>
                         </div>
                         
-                        <div class="workspace-progress">
-                            <div class="workspace-progress-title">Progress:</div>
-                            <div class="progress-items">
-                                ${progressHTML}
-                            </div>
-                        </div>
+                        ${progressBlock}
                         ${livingMetaHtml}
                         
                         <div class="workspace-item-footer">
@@ -710,6 +739,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
         function getItemTooltip(item) {
             if (item.type === 'app') {
                 return 'Mobile application project - Click to view dashboard';
+            } else if (item.type === 'spec-v2') {
+                return 'Spec 2.0 living specification - Click to open Spec or Workspace';
             } else if (item.type === 'new-spec') {
                 return 'Complete specification with technical details - Click to view';
             } else if (item.type === 'old-spec') {
@@ -733,6 +764,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 
         // Helper function to get item description
         function getItemDescription(item) {
+            if (item.type === 'spec-v2') {
+                return getSpecV2Summary(item);
+            }
+
             // Don't use item.description if it looks like JSON, prefer extracting from overview
             if (item.description && !item.description.startsWith('{')) {
                 return item.description;
@@ -1951,7 +1986,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
                 
                 if (itemType === 'app') {
                     docRef = doc(db, 'apps', itemId);
-                } else if (itemType === 'new-spec' || itemType === 'old-spec') {
+                } else if (itemType === 'spec-v2' || itemType === 'new-spec' || itemType === 'old-spec') {
                     docRef = doc(db, 'specs', itemId);
                 } else if (itemType === 'research') {
                     docRef = doc(db, 'marketResearch', itemId);
