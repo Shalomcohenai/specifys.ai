@@ -3,9 +3,9 @@
  * Loads the exact project id (Spec example OR workspace template) — never remaps content.
  */
 
-import { REQ_STATUSES } from './constants.js';
-import { adaptTemplateToWorkspace } from './template-adapter.js';
-import { getSpecExampleAsWorkspace } from './spec-example-to-workspace.js';
+import { REQ_STATUSES } from './constants.js?v=20261226b';
+import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261226b';
+import { getSpecExampleAsWorkspace } from './spec-example-to-workspace.js?v=20261226b';
 import {
   DEFAULT_WORKSPACE_SPEC_ID,
   DEFAULT_WORKSPACE_TEMPLATE_ID,
@@ -13,7 +13,7 @@ import {
   isKnownSpecExample,
   isWorkspaceTemplateId,
   templateIdForSpec
-} from '../spec-v2/ui/handoff-map.js';
+} from '../spec-v2/ui/handoff-map.js?v=20261226b';
 
 /**
  * @param {object} proposal

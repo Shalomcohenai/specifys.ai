@@ -3,7 +3,7 @@
  * (Module id kept as gtm-addon for import/test compatibility.)
  */
 
-import { el, escapeHtml } from './dom.js';
+import { el, escapeHtml } from './dom.js?v=20261226b';
 
 const CHANNEL_BUCKETS = [
   {

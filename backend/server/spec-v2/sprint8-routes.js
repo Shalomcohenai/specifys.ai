@@ -162,7 +162,9 @@ function workspaceFromSpecV2(specV2) {
     linkedPrs: [],
     updatedAt: ts
   }));
+  const title = String(specV2?.title || specV2?.overview?.appName || '').slice(0, 500);
   return {
+    title: title || undefined,
     requirements,
     tasks,
     proposedChanges: [],

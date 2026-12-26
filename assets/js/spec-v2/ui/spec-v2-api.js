@@ -2,15 +2,15 @@
  * Spec 2.0 API client with demo/offline fallback.
  */
 
-import { createDemoGoToMarket, createDemoSpecV2, DEMO_SPEC_ID, buildHonestPreviewSpec } from './demo-data.js';
-import { adaptSpecV2Example } from './example-adapter.js';
-import { getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js';
-import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js';
+import { createDemoGoToMarket, createDemoSpecV2, DEMO_SPEC_ID, buildHonestPreviewSpec } from './demo-data.js?v=20261226b';
+import { adaptSpecV2Example } from './example-adapter.js?v=20261226b';
+import { getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261226b';
+import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261226b';
 import {
   canonicalizeProjectId,
   isUnifiedTemplateId,
   DEFAULT_SPEC_EXAMPLE_ID
-} from './handoff-map.js';
+} from './handoff-map.js?v=20261226b';
 
 const RENDER_API_DEFAULT = 'https://specifys-ai-backend.onrender.com';
 

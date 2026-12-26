@@ -3,10 +3,10 @@
  * Calls POST /api/v2/spec/wizard-generate; demoMode when signed out.
  */
 
-import { brandLockupHtml } from '../brand/brand-lockup.js';
-import { resolveSpecV2BaseUrl } from '../spec-v2/ui/spec-v2-api.js';
-import { getAuthToken, getCurrentUser, ensureAuthSession } from '../spec-v2/ui/auth-session.js';
-import { trackFunnelEventAsync } from '../shared/funnel-telemetry.js';
+import { brandLockupHtml } from '../brand/brand-lockup.js?v=20261226b';
+import { resolveSpecV2BaseUrl } from '../spec-v2/ui/spec-v2-api.js?v=20261226b';
+import { getAuthToken, getCurrentUser, ensureAuthSession } from '../spec-v2/ui/auth-session.js?v=20261226b';
+import { trackFunnelEventAsync } from '../shared/funnel-telemetry.js?v=20261226b';
 
 export const WIZARD_PREVIEW_STORAGE_KEY = 'specifys_wizard_preview_spec';
 

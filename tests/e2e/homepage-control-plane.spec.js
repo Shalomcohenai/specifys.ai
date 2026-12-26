@@ -141,6 +141,9 @@ test.describe('Homepage App Development Control Plane', () => {
         await expect(plane.locator('[data-bd-detail]')).toBeVisible();
         await expect(plane.locator('[data-bd-tasks] .hv-bd-task')).toHaveCount(3);
         await expect(plane.locator('[data-bd-highlights] li')).toHaveCount(3);
+        // Autoplay advances every 6s; pin stage 1 before asserting its copy so slower runs stay deterministic.
+        await plane.locator('[data-bd-sub="1"]').click();
+        await expect(plane.locator('[data-bd-sub="1"]')).toHaveAttribute('aria-pressed', 'true');
         await expect(plane.locator('[data-bd-tasks]')).toContainText('REQ-001');
         await expect(plane.locator('[data-bd-highlights]')).toContainText('Every requirement gets a stable REQ ID');
         await expect(plane.locator('.hv-bd-pulse')).toHaveCount(0);
@@ -149,7 +152,6 @@ test.describe('Homepage App Development Control Plane', () => {
         await expect(plane.getByRole('button', { name: 'Pause' })).toHaveCount(0);
         await expect(plane.locator('[data-bd-sub][role="tab"]')).toHaveCount(0);
         await expect(plane.locator('[data-bd-phase][role="tab"]')).toHaveCount(0);
-        await expect(plane.locator('[data-bd-sub="1"]')).toHaveAttribute('aria-pressed', 'true');
 
         await plane.locator('[data-bd-sub="2"]').click();
         await expect(plane.locator('[data-bd-tasks]')).toContainText('SCR-001');

@@ -290,8 +290,21 @@ function createWorkspaceService(deps) {
   }
 
   async function getWorkspace(specId, userId) {
-    const { state, migrated } = await getOrMigrateWorkspace(specId, userId, { actor: userId });
-    return { workspace: state, migrated };
+    const { state, migrated, specData } = await getOrMigrateWorkspace(specId, userId, {
+      actor: userId
+    });
+    // Parent Spec title lives on the specs/{id} doc; workspace/state historically omitted it.
+    const title =
+      (state && state.title) ||
+      specData?.title ||
+      specData?.specV2?.title ||
+      specData?.specV2?.overview?.appName ||
+      null;
+    const workspace =
+      title && !(state && state.title)
+        ? { ...state, title: String(title).slice(0, 500) }
+        : state;
+    return { workspace, migrated };
   }
 
   /**

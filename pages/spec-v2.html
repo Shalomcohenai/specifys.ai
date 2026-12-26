@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/spec-v2/spec-v2.css?v=20261226a">
+  <link rel="stylesheet" href="/assets/css/spec-v2/spec-v2.css?v=20261226b">
   <script src="/assets/js/core/config.js"></script>
 </head>
 <body class="spec-v2-page">
@@ -23,9 +23,40 @@
     </div>
   </main>
   <script type="module">
-    import { autoMountSpecV2 } from '/assets/js/spec-v2/ui/app.js?v=20261226a';
-    // Boot waits for Firebase Auth readiness before authenticated GET /api/v2/specs/:id.
-    autoMountSpecV2();
+    const root = document.getElementById('spec-v2-root');
+
+    function showBootError(err) {
+      if (!root) return;
+      const message = String(err?.message || err || 'Unknown error')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+      root.innerHTML = `
+        <div class="s2-boot-error" role="alert" data-testid="spec-v2-boot-error">
+          <p class="s2-boot-error__title"><strong>Spec 2.0 failed to load</strong></p>
+          <p class="s2-boot-error__detail">${message}</p>
+          <p><button type="button" class="s2-btn s2-btn-primary" data-testid="spec-v2-boot-retry" onclick="location.reload()">Retry</button></p>
+        </div>`;
+    }
+
+    async function boot() {
+      // Dynamic import so a stale/broken module graph surfaces here instead of
+      // leaving the page stuck on "Loading Spec 2.0…".
+      const { autoMountSpecV2 } = await import('/assets/js/spec-v2/ui/app.js?v=20261226b');
+      return autoMountSpecV2();
+    }
+
+    function start() {
+      boot().catch(showBootError);
+    }
+
+    // Modules are deferred; readyState may already be interactive/complete.
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start, { once: true });
+    } else {
+      start();
+    }
   </script>
 </body>
 </html>
