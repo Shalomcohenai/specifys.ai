@@ -3,6 +3,12 @@
  * Uses the same Firebase project as the rest of Specifys.AI.
  */
 
+import {
+  AUTH_READY_TIMEOUT_MS,
+  getFreshIdToken,
+  waitForAuthUser
+} from '../../shared/auth-ready.js';
+
 const FIREBASE_CONFIG = Object.freeze({
   apiKey: 'AIzaSyB9hr0IWM4EREzkKDxBxYoYinV6LJXWXV4',
   authDomain: 'specify-ai.firebaseapp.com',
@@ -105,18 +111,43 @@ export async function ensureAuthSession() {
 }
 
 /**
+ * Wait for Firebase Auth's initial state, then return a Bearer ID token.
+ * @param {boolean} [forceRefresh] When true, force-refresh the ID token (401 retry).
+ * @param {{ timeoutMs?: number }} [options]
  * @returns {Promise<string|null>}
  */
-export async function getAuthToken() {
+export async function getAuthToken(forceRefresh = false, options = {}) {
   try {
     const session = await ensureAuthSession();
-    const user = session?.auth?.currentUser || window.auth?.currentUser || null;
-    if (!user?.getIdToken) return null;
-    return user.getIdToken();
+    const auth = session?.auth || window.auth || null;
+    if (!auth) return null;
+    return getFreshIdToken(Boolean(forceRefresh), {
+      auth,
+      timeoutMs: options.timeoutMs != null ? options.timeoutMs : AUTH_READY_TIMEOUT_MS
+    });
   } catch {
     return null;
   }
 }
+
+/**
+ * Wait for the first onAuthStateChanged resolution (user or null).
+ * @param {number} [timeoutMs]
+ * @returns {Promise<object|null>}
+ */
+export async function waitForAuthReady(timeoutMs = AUTH_READY_TIMEOUT_MS) {
+  try {
+    const session = await ensureAuthSession();
+    const auth = session?.auth || window.auth || null;
+    if (!auth) return null;
+    if (auth.currentUser) return auth.currentUser;
+    return waitForAuthUser(auth, timeoutMs);
+  } catch {
+    return null;
+  }
+}
+
+export { AUTH_READY_TIMEOUT_MS, waitForAuthUser, getFreshIdToken };
 
 /**
  * @returns {object|null}

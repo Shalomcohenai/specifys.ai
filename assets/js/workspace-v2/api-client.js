@@ -57,11 +57,14 @@ export function createApiClient(options = {}) {
     }
   }
 
-  async function authHeaders() {
+  /**
+   * @param {boolean} [forceRefresh]
+   */
+  async function authHeaders(forceRefresh = false) {
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
     if (state.getToken) {
       try {
-        const token = await state.getToken();
+        const token = await state.getToken(forceRefresh);
         if (token) headers.Authorization = `Bearer ${token}`;
       } catch {
         /* unauthenticated → demo path */
@@ -73,14 +76,26 @@ export function createApiClient(options = {}) {
   /**
    * @param {string} path
    * @param {RequestInit} [init]
+   * @param {{ retried?: boolean }} [meta]
    */
-  async function request(path, init = {}) {
+  async function request(path, init = {}, meta = {}) {
     if (state.forceDemo || !state.fetchImpl) {
       return { ok: false, status: 0, data: null, fallback: true, reason: 'demo' };
     }
-    const headers = { ...(await authHeaders()), ...(init.headers || {}) };
+    const retried = Boolean(meta.retried);
+    const headers = { ...(await authHeaders(retried)), ...(init.headers || {}) };
     try {
       const res = await state.fetchImpl(`${state.baseUrl}${path}`, { ...init, headers });
+      if (res.status === 401 && !retried && state.getToken && headers.Authorization) {
+        try {
+          const refreshed = await state.getToken(true);
+          if (refreshed) {
+            return request(path, init, { retried: true });
+          }
+        } catch {
+          /* fall through */
+        }
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         return {

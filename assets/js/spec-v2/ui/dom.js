@@ -72,6 +72,25 @@ export function setHtml(container, html) {
   container.innerHTML = html;
 }
 
+/** @type {WeakMap<object, string>} */
+const lastSlotHtml = new WeakMap();
+
+/**
+ * Like setHtml, but leaves the existing nodes in place when the markup is unchanged,
+ * so repeated paints never detach banners, open menus, or focused controls.
+ * @param {Element|null|undefined} container
+ * @param {string} html
+ * @returns {boolean} true when the DOM was replaced
+ */
+export function setHtmlIfChanged(container, html) {
+  if (!container) return false;
+  const next = String(html ?? '');
+  if (lastSlotHtml.get(container) === next) return false;
+  container.innerHTML = next;
+  lastSlotHtml.set(container, next);
+  return true;
+}
+
 /**
  * @param {Element|null|undefined} node
  * @param {string} className

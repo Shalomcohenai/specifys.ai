@@ -98,6 +98,8 @@ export function createIdeaWizard(root, options = {}) {
   let step = 1;
   let busy = false;
   let errorMsg = '';
+  /** When true, show a friendly Pro upgrade banner (402 INSUFFICIENT_CREDITS). */
+  let upgradeCredits = false;
   let appName = '';
   let ideaSummary = '';
   let targetUsers = '';
@@ -108,6 +110,18 @@ export function createIdeaWizard(root, options = {}) {
   let integrations = [];
   let customFeatureDraft = '';
   let startedTracked = false;
+
+  function errorBannerHtml() {
+    if (!errorMsg && !upgradeCredits) return '';
+    if (upgradeCredits) {
+      return `
+        <div class="wizard-upgrade" data-testid="wizard-insufficient-credits" role="alert">
+          <p class="wizard-error">${escapeHtml(errorMsg || 'You’ve used your free Spec credits.')}</p>
+          <a class="wizard-btn wizard-btn-primary" href="/pages/pricing.html" data-testid="wizard-upgrade-pro">Upgrade to Pro →</a>
+        </div>`;
+    }
+    return `<p class="wizard-error" data-testid="wizard-error">${escapeHtml(errorMsg)}</p>`;
+  }
 
   function trackStartedOnce() {
     if (startedTracked) return;
@@ -209,7 +223,7 @@ export function createIdeaWizard(root, options = {}) {
             <input type="text" name="targetUsers" value="${escapeHtml(targetUsers)}" placeholder="e.g. Remote team leads" data-testid="wizard-target-users" autocomplete="off" />
           </label>
         </div>
-        ${errorMsg ? `<p class="wizard-error" data-testid="wizard-error">${escapeHtml(errorMsg)}</p>` : ''}
+        ${errorBannerHtml()}
         <footer class="wizard-actions">
           <span></span>
           <div class="wizard-actions__right">
@@ -244,7 +258,7 @@ export function createIdeaWizard(root, options = {}) {
           <button type="button" class="wizard-btn" data-action="add-custom-feature" data-testid="wizard-add-custom-feature">Add</button>
         </div>
         <div class="wizard-selected" data-testid="wizard-selected-features">${selected || '<span class="wizard-boot">No features selected yet</span>'}</div>
-        ${errorMsg ? `<p class="wizard-error" data-testid="wizard-error">${escapeHtml(errorMsg)}</p>` : ''}
+        ${errorBannerHtml()}
         <footer class="wizard-actions">
           <button type="button" class="wizard-btn wizard-btn-ghost" data-action="prev-step" data-testid="wizard-back-2">← Back</button>
           <div class="wizard-actions__right">
@@ -276,7 +290,7 @@ export function createIdeaWizard(root, options = {}) {
             <input type="text" name="launchGoal" value="${escapeHtml(launchGoal)}" placeholder="e.g. Get first 10 paying users in 30 days" data-testid="wizard-launch-goal" />
           </label>
         </div>
-        ${errorMsg ? `<p class="wizard-error" data-testid="wizard-error">${escapeHtml(errorMsg)}</p>` : ''}
+        ${errorBannerHtml()}
         <footer class="wizard-actions">
           <button type="button" class="wizard-btn wizard-btn-ghost" data-action="prev-step" data-testid="wizard-back-3">← Back</button>
           <div class="wizard-actions__right">
@@ -337,6 +351,7 @@ export function createIdeaWizard(root, options = {}) {
     if (!res.ok) {
       const err = new Error(data?.error?.message || data?.message || `HTTP ${res.status}`);
       err.status = res.status;
+      err.code = data?.error?.code || data?.code || null;
       err.payload = data;
       throw err;
     }
@@ -358,6 +373,7 @@ export function createIdeaWizard(root, options = {}) {
 
     busy = true;
     errorMsg = '';
+    upgradeCredits = false;
     paint();
 
     try {
@@ -415,10 +431,23 @@ export function createIdeaWizard(root, options = {}) {
       navigate('/pages/spec-v2.html?preview=wizard');
     } catch (err) {
       busy = false;
-      errorMsg =
-        err?.status === 401
-          ? 'Sign in to save your Spec, or try again — we’ll open a preview if the network allows.'
-          : err?.message || 'Could not generate your Spec. Please try again.';
+      const code = String(err?.code || err?.payload?.error?.code || '').toUpperCase();
+      const isCredits =
+        err?.status === 402 ||
+        code === 'INSUFFICIENT_CREDITS' ||
+        /insufficient[_\s-]?credits/i.test(String(err?.message || ''));
+      if (isCredits) {
+        errorMsg =
+          'You’ve used your free Spec credits. Upgrade to Pro to generate and save more Specs.';
+        upgradeCredits = true;
+      } else if (err?.status === 401) {
+        errorMsg =
+          'Sign in to save your Spec, or try again — we’ll open a preview if the network allows.';
+        upgradeCredits = false;
+      } else {
+        errorMsg = err?.message || 'Could not generate your Spec. Please try again.';
+        upgradeCredits = false;
+      }
       paint();
     }
   }
@@ -516,9 +545,12 @@ export function createIdeaWizard(root, options = {}) {
   return {
     boot,
     paint,
+    runGenerate: onGenerate,
     getState: () => ({
       step,
       busy,
+      upgradeCredits,
+      errorMsg,
       appName,
       ideaSummary,
       targetUsers,
@@ -529,6 +561,14 @@ export function createIdeaWizard(root, options = {}) {
     setStep: (n) => {
       step = n;
       paint();
+    },
+    setFields: (fields = {}) => {
+      if (fields.appName != null) appName = String(fields.appName);
+      if (fields.ideaSummary != null) ideaSummary = String(fields.ideaSummary);
+      if (fields.targetUsers != null) targetUsers = String(fields.targetUsers);
+      if (fields.launchGoal != null) launchGoal = String(fields.launchGoal);
+      if (Array.isArray(fields.features)) features = fields.features.slice();
+      if (Array.isArray(fields.integrations)) integrations = fields.integrations.slice();
     }
   };
 }

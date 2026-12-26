@@ -501,6 +501,31 @@ html {
   font-size: 0.9rem;
 }
 
+.wizard-upgrade {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(15, 122, 108, 0.28);
+  border-radius: 0.65rem;
+  background: #eef8f6;
+}
+
+.wizard-upgrade .wizard-error {
+  margin: 0;
+  color: #0F172A;
+}
+
+.wizard-upgrade .wizard-btn {
+  justify-self: start;
+  text-decoration: none;
+}
+
+.wizard-upgrade .wizard-btn:hover,
+.wizard-upgrade .wizard-btn:focus {
+  text-decoration: none;
+}
+
 .wizard-loading {
   display: grid;
   place-items: center;

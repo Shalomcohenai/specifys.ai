@@ -613,9 +613,10 @@ body.page-default > footer {
 }
 
 .error-message {
-  background: #fee;
-  color: var(--danger-color, #dc3545);
-  border: 1px solid #fcc;
+  background: #FEF2F2;
+  color: #9B1C1C;
+  border: 1px solid #FECACA;
+  /* slate/red alert — never orange/amber */
 }
 
 .success-message {

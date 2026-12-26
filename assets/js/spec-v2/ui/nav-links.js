@@ -39,11 +39,17 @@ export function preserveDemoFlags(target, source) {
 
 /**
  * Ensure demo mode for catalog examples so Workspace never fires unauthenticated 401s.
+ * Live saved Specs (non-catalog ids without demo/e2e flags) must NEVER get demo=1.
  * @param {URLSearchParams} params
  * @param {string|null|undefined} specId
  * @param {URLSearchParams} source
+ * @param {{ live?: boolean }} [opts]
  */
-function ensureDemoHandoff(params, specId, source) {
+function ensureDemoHandoff(params, specId, source, opts = {}) {
+  if (opts.live) {
+    // Persisted account Spec — hand off with the real id only.
+    return params;
+  }
   preserveDemoFlags(params, source);
   if (params.get('e2e') !== '1' && (isDemoMode(source) || isKnownSpecExample(specId))) {
     params.set('demo', '1');
@@ -59,13 +65,14 @@ function ensureDemoHandoff(params, specId, source) {
 /**
  * @param {string} [specId]
  * @param {URLSearchParams|string|object} [currentSearch]
+ * @param {{ live?: boolean }} [opts]
  * @returns {string}
  */
-export function buildWorkspaceUrl(specId, currentSearch) {
+export function buildWorkspaceUrl(specId, currentSearch, opts = {}) {
   const source = asSearchParams(currentSearch);
   const params = new URLSearchParams();
   if (specId) params.set('id', String(specId));
-  ensureDemoHandoff(params, specId, source);
+  ensureDemoHandoff(params, specId, source, opts);
   const qs = params.toString();
   return qs ? `/pages/workspace.html?${qs}` : '/pages/workspace.html';
 }

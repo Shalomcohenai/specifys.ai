@@ -58,7 +58,8 @@ import {
   onAuthChange,
   renderAuthControlsHtml,
   signOut,
-  startSignIn
+  startSignIn,
+  waitForAuthReady
 } from '../spec-v2/ui/auth-session.js';
 import { brandLockupHtml, homeNavLinkHtml } from '../brand/brand-lockup.js';
 import {
@@ -1656,20 +1657,27 @@ export async function bootWorkspaceApp(root, options = {}) {
     }
   }
 
-  ensureAuthSession()
-    .then(() =>
-      onAuthChange((user) => {
-        ctx.authUser = user;
-        const slot = root.querySelector('[data-role="auth-slot"]');
-        if (slot) slot.innerHTML = renderAuthControlsHtml(user);
-      })
-    )
-    .then(() => {
-      ctx.authUser = getCurrentUser();
+  const attachAuthListener = () =>
+    onAuthChange((user) => {
+      ctx.authUser = user;
       const slot = root.querySelector('[data-role="auth-slot"]');
-      if (slot) slot.innerHTML = renderAuthControlsHtml(ctx.authUser);
-    })
-    .catch(() => {});
+      if (slot) slot.innerHTML = renderAuthControlsHtml(user);
+    }).catch(() => {});
+
+  if (!forceDemo) {
+    // Wait for Firebase Auth restore so the first workspace GET carries Bearer token.
+    try {
+      await ensureAuthSession();
+      ctx.authUser = (await waitForAuthReady(4000)) || getCurrentUser();
+    } catch {
+      ctx.authUser = null;
+    }
+    attachAuthListener();
+  } else {
+    ensureAuthSession()
+      .then(attachAuthListener)
+      .catch(() => {});
+  }
 
   if (forceDemo) {
     try {
@@ -1692,6 +1700,15 @@ export async function bootWorkspaceApp(root, options = {}) {
       const loaded = await api.getWorkspace(ctx.specId);
       ctx.workspace = loaded.workspace;
       ctx.source = loaded.source;
+      if (loaded.source === 'api') {
+        ctx.notFoundFallback = false;
+      } else if (loaded.fallback && loaded.source === 'demo') {
+        // Live fetch failed — show the sign-in / not-found banner with demo content.
+        ctx.notFoundFallback = true;
+        ctx.requestedId = requestedId;
+        ctx.specId = ctx.workspace.id || DEFAULT_WORKSPACE_SPEC_ID;
+        ctx.templateId = ctx.workspace.templateId || ctx.templateId;
+      }
     } catch {
       ctx.notFoundFallback = true;
       ctx.workspace = createDemoWorkspace(DEFAULT_WORKSPACE_SPEC_ID);

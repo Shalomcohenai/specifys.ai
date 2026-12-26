@@ -211,3 +211,110 @@ test('askAi propagates network failures so UI can fall back locally', async () =
     /network down/
   );
 });
+
+test('authenticated getSpec attaches Authorization Bearer token', async () => {
+  const live = { id: 'live-auth-1', title: 'Authed Spec', version: '2.0', screens: [], requirements: [] };
+  let seenAuth = null;
+  const api = createSpecV2Api({
+    baseUrl: 'https://example.test',
+    getAuthToken: async () => 'id-token-abc',
+    fetchImpl: async (url, init) => {
+      seenAuth = init?.headers?.Authorization || null;
+      assert.match(String(url), /\/api\/v2\/specs\/live-auth-1$/);
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return { spec: live };
+        }
+      };
+    }
+  });
+  const result = await api.getSpec('live-auth-1');
+  assert.equal(result.source, 'api');
+  assert.equal(seenAuth, 'Bearer id-token-abc');
+});
+
+test('401 response retries once with forced token refresh', async () => {
+  const calls = [];
+  let tokenCalls = 0;
+  const live = { id: 'retry-1', title: 'Retry Spec', version: '2.0', screens: [], requirements: [] };
+  const api = createSpecV2Api({
+    baseUrl: 'https://example.test',
+    getAuthToken: async (forceRefresh = false) => {
+      tokenCalls += 1;
+      return forceRefresh ? 'fresh-token' : 'stale-token';
+    },
+    fetchImpl: async (url, init) => {
+      calls.push(init?.headers?.Authorization || null);
+      if (calls.length === 1) {
+        return {
+          ok: false,
+          status: 401,
+          async json() {
+            return { error: { message: 'No valid authorization header', code: 'UNAUTHORIZED' } };
+          }
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return { spec: live };
+        }
+      };
+    }
+  });
+  const result = await api.getSpec('retry-1');
+  assert.equal(result.source, 'api');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0], 'Bearer stale-token');
+  assert.equal(calls[1], 'Bearer fresh-token');
+  assert.ok(tokenCalls >= 2);
+});
+
+test('createShareLink and getSharedSpec hit Sprint 9 share endpoints', async () => {
+  const calls = [];
+  const api = createSpecV2Api({
+    baseUrl: 'https://example.test',
+    getAuthToken: async () => 'tok',
+    fetchImpl: async (url, init) => {
+      calls.push({ url: String(url), method: init?.method || 'GET', auth: init?.headers?.Authorization });
+      if (String(url).includes('/share') && !String(url).includes('/shared/')) {
+        return {
+          ok: true,
+          status: 200,
+          async json() {
+            return {
+              shareToken: 'shr_abc',
+              shareUrl: '/pages/spec-v2.html?share=shr_abc'
+            };
+          }
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return {
+            specV2: { id: 'shared-1', title: 'Shared Spec', screens: [] },
+            readOnly: true,
+            title: 'Shared Spec'
+          };
+        }
+      };
+    }
+  });
+
+  const created = await api.createShareLink('spec-owned');
+  assert.equal(created.shareToken, 'shr_abc');
+  assert.match(created.shareUrl, /share=shr_abc/);
+
+  const shared = await api.getSharedSpec('shr_abc');
+  assert.equal(shared.readOnly, true);
+  assert.equal(shared.specV2.title, 'Shared Spec');
+
+  assert.ok(calls.some((c) => /\/api\/v2\/spec\/spec-owned\/share$/.test(c.url) && c.method === 'POST'));
+  assert.ok(calls.some((c) => /\/api\/v2\/spec\/shared\/shr_abc$/.test(c.url)));
+  assert.equal(calls[0].auth, 'Bearer tok');
+});

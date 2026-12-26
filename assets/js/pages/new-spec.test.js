@@ -54,3 +54,55 @@ test('createIdeaWizard boots on step 1 and advances through steps', () => {
   wizard.setStep(3);
   assert.match(root.innerHTML, /wizard-generate/);
 });
+
+test('402 INSUFFICIENT_CREDITS shows Pro upgrade banner linking to pricing', async () => {
+  const root = {
+    innerHTML: '',
+    querySelector(sel) {
+      if (sel === '[data-testid="wizard-launch-goal"]') {
+        return { value: 'Get 10 users' };
+      }
+      return null;
+    },
+    addEventListener() {}
+  };
+  const wizard = createIdeaWizard(root, {
+    fetchImpl: async () => ({
+      ok: false,
+      status: 402,
+      async json() {
+        return {
+          error: { code: 'INSUFFICIENT_CREDITS', message: 'Not enough credits' }
+        };
+      }
+    }),
+    getAuthToken: async () => 'tok',
+    sessionStorage: {
+      store: {},
+      setItem(k, v) {
+        this.store[k] = v;
+      },
+      getItem(k) {
+        return this.store[k] || null;
+      }
+    },
+    navigate: () => {}
+  });
+  wizard.boot();
+  wizard.setFields({
+    appName: 'Credit Test',
+    ideaSummary: 'An app that needs more credits to generate a living Spec document',
+    targetUsers: 'Founders',
+    features: ['Dashboard'],
+    integrations: ['stripe']
+  });
+  wizard.setStep(3);
+  await wizard.runGenerate();
+  // Allow the async catch path to paint.
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(wizard.getState().upgradeCredits, true);
+  assert.match(root.innerHTML, /wizard-insufficient-credits/);
+  assert.match(root.innerHTML, /pricing\.html/);
+  assert.match(root.innerHTML, /Upgrade to Pro/i);
+});
+

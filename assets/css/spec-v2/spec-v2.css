@@ -1016,6 +1016,36 @@ body.spec-v2-page {
   gap: 0.5rem;
 }
 
+.s2-shared-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(15, 122, 108, 0.35);
+  border-radius: var(--s2-radius);
+  background: linear-gradient(135deg, #e6f7f4 0%, #d1faf0 100%);
+  color: var(--s2-ink);
+}
+
+.s2-shared-banner strong {
+  color: #0B5E53;
+}
+
+.s2-shared-banner a,
+.s2-shared-banner a:hover,
+.s2-shared-banner a:focus,
+.s2-share-btn,
+.s2-share-btn:hover,
+.s2-share-btn:focus {
+  text-decoration: none;
+}
+
+.s2-share-btn {
+  margin-inline-end: 0.35rem;
+}
+
 .s2-field-error {
   margin: 0.35rem 0 0;
   color: var(--s2-danger);

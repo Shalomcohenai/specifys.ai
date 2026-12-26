@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/workspace-v2/workspace.css?v=20261225a">
+  <link rel="stylesheet" href="/assets/css/workspace-v2/workspace.css?v=20261226a">
   <script src="/assets/js/core/config.js"></script>
 </head>
 <body class="ws-page">
@@ -21,8 +21,8 @@
     <p class="ws-muted" style="padding:2rem;font-family:IBM Plex Sans,sans-serif;">Loading workspace…</p>
   </div>
   <script type="module">
-    import { bootWorkspaceApp } from '/assets/js/workspace-v2/app.js';
-    import { getAuthToken } from '/assets/js/spec-v2/ui/auth-session.js';
+    import { bootWorkspaceApp } from '/assets/js/workspace-v2/app.js?v=20261226a';
+    import { getAuthToken, waitForAuthReady } from '/assets/js/spec-v2/ui/auth-session.js?v=20261226a';
     import {
       DEFAULT_WORKSPACE_SPEC_ID,
       isKnownSpecExample,
@@ -34,26 +34,33 @@
     const rawId = params.get('id') || params.get('specId') || DEFAULT_WORKSPACE_SPEC_ID;
     const known = isUnifiedTemplateId(rawId) || isKnownSpecExample(rawId);
     const explicitId = Boolean(params.get('id') || params.get('specId'));
-    const notFoundFallback = explicitId && !known;
-    const templateHint = params.get('template') || templateIdForSpec(rawId);
+    // Catalog / demo flags force offline templates. Real saved ?id= hits the live API
+    // with a Bearer token — never pre-mark unknown ids as not-found demos.
     const forceDemo =
       params.get('demo') === '1' ||
       params.get('e2e') === '1' ||
       !explicitId ||
-      known ||
-      notFoundFallback;
+      known;
+    const templateHint = params.get('template') || templateIdForSpec(rawId);
 
-    // Boot immediately — auth token callback resolves lazily when Firebase is available.
-    bootWorkspaceApp(document.getElementById('workspace-root'), {
-      forceDemo,
-      notFoundFallback,
-      specId: notFoundFallback ? DEFAULT_WORKSPACE_SPEC_ID : rawId,
-      requestedId: rawId,
-      templateId: forceDemo && !notFoundFallback ? templateHint : params.get('template') || null,
-      view: params.get('view') || 'mission-control',
-      getAuthToken,
-      getToken: getAuthToken
-    }).catch((err) => {
+    async function boot() {
+      if (!forceDemo) {
+        // Wait for Firebase Auth restore before the first authenticated workspace fetch.
+        await waitForAuthReady(4000).catch(() => null);
+      }
+      return bootWorkspaceApp(document.getElementById('workspace-root'), {
+        forceDemo,
+        notFoundFallback: false,
+        specId: rawId,
+        requestedId: rawId,
+        templateId: forceDemo && known ? templateHint : params.get('template') || null,
+        view: params.get('view') || 'mission-control',
+        getAuthToken,
+        getToken: getAuthToken
+      });
+    }
+
+    boot().catch((err) => {
       const root = document.getElementById('workspace-root');
       root.innerHTML = `<p style="padding:2rem;color:#9b2c2c;font-family:IBM Plex Sans,sans-serif;">Workspace failed to load: ${String(err?.message || err)}</p>`;
     });
