@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import path from 'node:path';
 
 const ARTIFACTS = '/opt/cursor/artifacts';
-const H1 = "Manage your app's development — from idea to shipped code.";
+const H1 = 'Turn your app idea into a living product spec in 60 seconds.';
 const VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 1280, height: 800 },
@@ -167,8 +167,8 @@ test.describe('Homepage App Development Control Plane', () => {
         const ledeFont = await page.locator('.hv-hero__lede p').first().evaluate((el) => getComputedStyle(el).fontFamily);
         expect(ledeFont.toLowerCase()).toContain('ibm plex sans');
 
-        await expect(page.locator('.hv-hero .hv-btn--primary')).toHaveAttribute('href', '/pages/workspace.html?demo=1');
-        await expect(page.locator('.hv-hero .hv-btn--secondary')).toHaveAttribute('href', '/pages/how.html');
+        await expect(page.locator('.hv-hero .hv-btn--primary')).toHaveAttribute('href', '/pages/new-spec.html');
+        await expect(page.locator('.hv-hero .hv-btn--secondary')).toHaveAttribute('href', '/pages/spec-v2.html');
 
         await waitForDemo(page);
         const templateSelect = page.locator('[data-demo-template-select]');
@@ -282,7 +282,9 @@ test.describe('Homepage App Development Control Plane', () => {
     await waitForDemo(page);
 
     const paths = new Set([
+      '/pages/new-spec.html',
       '/pages/workspace.html?demo=1',
+      '/pages/spec-v2.html',
       '/pages/spec-v2.html?demo=1',
       '/pages/how.html'
     ]);

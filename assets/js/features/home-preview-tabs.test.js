@@ -7,9 +7,9 @@ test('the homepage mounts the control-plane demo and home-v2 styles', async () =
   const css = await readFile(new URL('../../css/home-v2/home-v2.css', import.meta.url), 'utf8');
   assert.match(html, /id="home-v2-demo"/);
   assert.match(html, /assets\/js\/home-v2\/home-v2\.js/);
-  assert.match(html, /Manage your app's development —/);
-  assert.match(html, /from idea to/);
-  assert.match(html, /shipped code\./);
+  assert.match(html, /Turn your app idea into a living product spec in 60 seconds\./);
+  assert.match(html, /Create Your Free Spec in 60s/);
+  assert.match(html, /href="\/pages\/new-spec\.html"/);
   assert.match(html, /data-home-section="7"/);
   assert.match(html, /data-control-plane/);
   assert.match(html, /data-breakdown/);
