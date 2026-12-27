@@ -24,6 +24,34 @@ export function readWizardPreviewSpec(storage) {
 }
 
 /**
+ * Persist Spec Viewer Quick-Add mutations so Workspace `?preview=wizard` sees them.
+ * @param {Storage|null|undefined} storage
+ * @param {object} spec
+ * @returns {boolean}
+ */
+export function writeWizardPreviewSpec(storage, spec) {
+  if (!storage?.setItem || !spec || typeof spec !== 'object') return false;
+  try {
+    const payload = {
+      ...spec,
+      preview: true,
+      persisted: false,
+      meta: {
+        ...(spec.meta || {}),
+        wizardPreview: true,
+        previewNotice:
+          spec.meta?.previewNotice ||
+          'Sign in free to save this spec permanently to your account'
+      }
+    };
+    storage.setItem(WIZARD_PREVIEW_STORAGE_KEY, JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Adapt a Spec 2.0 preview document into Workspace living-board shape.
  * @param {object} previewSpec
  * @returns {object}
@@ -40,10 +68,10 @@ export function adaptWizardPreviewToWorkspace(previewSpec) {
   const exampleLike = {
     id: previewSpec.id || 'wizard-preview',
     title,
-    brief: previewSpec.brief || {},
+    brief: previewSpec.brief || previewSpec.overview || {},
     requirements: Array.isArray(previewSpec.requirements) ? previewSpec.requirements : [],
     tasks: Array.isArray(previewSpec.tasks) ? previewSpec.tasks : [],
-    architecture: previewSpec.architecture || { nodes: [], edges: [], dataModels: [] },
+    architecture: previewSpec.architecture || { nodes: [], edges: [], dataModels: [], components: [] },
     dataModels: previewSpec.dataModels || previewSpec.architecture?.dataModels || [],
     apiContract: previewSpec.apiContract || {
       endpoints: Array.isArray(previewSpec.apis) ? previewSpec.apis : []
@@ -57,6 +85,11 @@ export function adaptWizardPreviewToWorkspace(previewSpec) {
 
   workspace.title = title;
   workspace.mode = 'preview';
+  // Carry Spec Viewer Quick-Add mutations (screens + integrations) into Workspace preview.
+  workspace.screens = Array.isArray(previewSpec.screens) ? previewSpec.screens.slice() : [];
+  workspace.integrations = Array.isArray(previewSpec.integrations)
+    ? previewSpec.integrations.slice()
+    : [];
   workspace.meta = {
     ...(workspace.meta || {}),
     wizardPreview: true,

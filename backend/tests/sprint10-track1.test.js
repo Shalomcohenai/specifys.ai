@@ -182,7 +182,12 @@ describe('Sprint 10 Track 1 — deep wizard-generate output', () => {
     assert.ok(yoga.screens.some((s) => /studio|class|booking|pass|member/i.test(s.name)));
     assert.ok(yoga.architecture.dataModels.some((m) => /Booking|Class|Pass/i.test(m.name)));
     assert.equal(yoga.gtm.source, 'generated');
-    assert.ok(yoga.gtm.channels.some((c) => /instagram|whatsapp/i.test(c)));
+    assert.ok(yoga.gtm.channels.some((c) => /instagram/i.test(c)));
+    assert.ok(yoga.gtm.channels.some((c) => /facebook|discord|communit/i.test(c)));
+    assert.ok(yoga.gtm.channels.some((c) => /partner|instructor/i.test(c)));
+    // Communities vs Partnerships must not share the same WhatsApp line.
+    const channelSet = new Set(yoga.gtm.channels.map((c) => String(c).toLowerCase()));
+    assert.equal(channelSet.size, yoga.gtm.channels.length);
 
     const cron = buildDeterministicSpecV2(CRON_WIZARD);
     assert.match(cron.brief.coreValue, /CronGuard helps Solo developers with /i);
@@ -191,6 +196,34 @@ describe('Sprint 10 Track 1 — deep wizard-generate output', () => {
     for (const screen of cron.screens) {
       assert.ok(isNonGenericScreenName(screen.name), screen.name);
     }
+  });
+
+  test('buyer persona, screen names, and requirement copy are grammatical', () => {
+    const yoga = buildDeterministicSpecV2({
+      ...YOGA_WIZARD,
+      targetUsers: 'Yoga students and boutique studios',
+      mustHaveFeatures: ['User Accounts', 'Bookings/Calendar', 'Notifications']
+    });
+    assert.equal(yoga.gtm.source, 'generated');
+    assert.doesNotMatch(yoga.gtm.buyerPersona || '', /^A .+ buyer who/i);
+    assert.match(yoga.gtm.buyerPersona || '', /Yoga students and boutique studios who feel the pain of/i);
+
+    for (const screen of yoga.screens) {
+      assert.doesNotMatch(screen.name, /\b(\w+)\s+\1\b/i, `duplicated word in ${screen.name}`);
+      assert.doesNotMatch(screen.name, /Calendar Calendar/i);
+      assert.doesNotMatch(screen.name, /Notifications Studio View/i);
+      const table = (screen.wireframe?.components || []).find((c) => /table|list/i.test(c.type));
+      const blob = JSON.stringify(table || {});
+      assert.doesNotMatch(blob, /Acme deal/);
+      assert.doesNotMatch(blob, /Beta lead/);
+      const cta = (screen.wireframe?.components || []).find((c) => /button|cta|primary/i.test(c.type));
+      if (cta) assert.notEqual(String(cta.label || '').toLowerCase(), 'primary action');
+    }
+
+    const accountsReq = yoga.requirements.find((r) => /account/i.test(r.title));
+    assert.ok(accountsReq);
+    assert.match(accountsReq.description || '', /lets users manage their accounts/i);
+    assert.doesNotMatch(accountsReq.description || '', /lets users user /i);
   });
 
   test('generateFounderSpecV2 skipLlm still returns deep deterministic output', async () => {

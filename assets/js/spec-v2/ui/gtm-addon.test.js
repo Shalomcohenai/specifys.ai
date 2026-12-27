@@ -48,6 +48,28 @@ test('bucketChannels and checklist helpers produce three groups', () => {
   );
 });
 
+test('bucketChannels never duplicates the same WhatsApp line across buckets', () => {
+  const buckets = bucketChannels([
+    'Instagram Reels + Stories aimed at yoga students showing a 30s class booking',
+    'WhatsApp broadcast to warm studio contacts offering a free trial week',
+    'Partner with 3 local instructors for a co-hosted launch week'
+  ]);
+  const allActions = buckets.flatMap((b) => b.actions);
+  const whatsapp = allActions.filter((a) => /whatsapp/i.test(a));
+  assert.equal(whatsapp.length, 1, `WhatsApp duplicated: ${JSON.stringify(allActions)}`);
+  assert.ok(buckets.find((b) => b.id === 'partners')?.actions.some((a) => /partner/i.test(a)));
+  assert.ok(buckets.find((b) => b.id === 'communities')?.actions.length >= 1);
+  // Communities must not reuse the Instagram organic line either.
+  const communities = buckets.find((b) => b.id === 'communities')?.actions || [];
+  assert.ok(!communities.some((a) => /instagram/i.test(a) && /whatsapp/i.test(a) === false && /partner/i.test(a) === false && a === allActions[0]));
+});
+
+test('renderGtmAddonHtml can show Source: generated for wizard specs', () => {
+  const html = renderGtmAddonHtml(createDemoGoToMarket(), { source: 'generated' });
+  assert.match(html, /Source: generated/);
+  assert.doesNotMatch(html, /Source: demo/);
+});
+
 test('hydrateLaunchChecksFromSpec restores phase keys and checklistState after reload', () => {
   const checked = hydrateLaunchChecksFromSpec({
     checklistState: { 'phase-0-0': true, 'phase-1-1': true },

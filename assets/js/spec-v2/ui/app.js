@@ -57,11 +57,27 @@ import {
 import { findIntegrationPreset } from './integration-presets.js?v=20261227a';
 import { adaptGoToMarket } from './example-adapter.js?v=20261227a';
 import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261227a';
+import {
+  WIZARD_PREVIEW_STORAGE_KEY,
+  writeWizardPreviewSpec
+} from '../../workspace-v2/wizard-preview-workspace.js?v=20261227a';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
-const WIZARD_PREVIEW_STORAGE_KEY = 'specifys_wizard_preview_spec';
 const WIZARD_SAVE_BANNER =
   'Sign in free to save this spec permanently to your account';
+
+/**
+ * Prefer GTM `source: "generated"` for wizard previews — never show "demo".
+ * @param {object|null|undefined} doc
+ * @param {string} [fallback]
+ */
+export function resolveGtmSourceLabel(doc, fallback = 'generated') {
+  const raw = doc?.gtm?.source || doc?.goToMarket?.source || '';
+  const source = String(raw || '').trim().toLowerCase();
+  if (source && source !== 'demo') return source;
+  if (doc?.preview || doc?.meta?.wizardPreview || doc?.demoMode) return 'generated';
+  return fallback;
+}
 
 /** Friendly tabs for non-technical founders (internal ids keep telemetry stable). */
 export const TABS = [
@@ -679,7 +695,10 @@ export function createSpecV2App(root, options = {}) {
       case 'gtm':
         return renderGtmAddonHtml(resolveGoToMarket(spec), {
           busy: gtmBusy,
-          source: sourceLabel,
+          source:
+            isWizardPreview || boot.wizardPreview
+              ? resolveGtmSourceLabel(spec, 'generated')
+              : sourceLabel,
           checked: launchChecks,
           launchChecklist: spec?.gtm?.launchChecklist || spec?.goToMarket?.launchChecklist
         });
@@ -1092,6 +1111,7 @@ export function createSpecV2App(root, options = {}) {
 
     spec = addScreenToSpec(spec, { name, purpose });
     api.seedCache(spec);
+    persistWizardPreviewSpec(spec);
     const added = spec.screens[spec.screens.length - 1];
     activeScreenId = added.id;
     selection = { type: 'screen', id: added.id };
@@ -1153,6 +1173,7 @@ export function createSpecV2App(root, options = {}) {
 
     spec = addIntegrationToSpec(spec, { presetId, purpose, customName });
     api.seedCache(spec);
+    persistWizardPreviewSpec(spec);
     const added = spec.integrations[spec.integrations.length - 1];
     activeTab = 'system';
     modalOpen = false;
@@ -1201,6 +1222,7 @@ export function createSpecV2App(root, options = {}) {
 
     spec = addFeatureToSpec(spec, { title, priority });
     api.seedCache(spec);
+    persistWizardPreviewSpec(spec);
     const added = spec.requirements[spec.requirements.length - 1];
     selection = { type: 'requirement', id: added.id };
     activeTab = 'overview';
@@ -1214,6 +1236,21 @@ export function createSpecV2App(root, options = {}) {
     launchChecks = { ...launchChecks, [key]: Boolean(done) };
     paint();
     if (!canPersistQuickAdd()) {
+      if (isWizardPreview || boot.wizardPreview) {
+        spec = {
+          ...spec,
+          checklistState: { ...(spec.checklistState || {}), [key]: Boolean(done) },
+          gtm: {
+            ...(spec.gtm || {}),
+            checklistState: { ...(spec.gtm?.checklistState || {}), [key]: Boolean(done) }
+          },
+          goToMarket: {
+            ...(spec.goToMarket || {}),
+            checklistState: { ...(spec.goToMarket?.checklistState || {}), [key]: Boolean(done) }
+          }
+        };
+        persistWizardPreviewSpec(spec);
+      }
       showToast(done ? 'Marked done' : 'Marked to-do');
       return;
     }
@@ -1695,6 +1732,19 @@ export function createSpecV2App(root, options = {}) {
     }
   }
 
+  /**
+   * Keep Workspace `?preview=wizard` in sync with Spec Viewer Quick-Add mutations.
+   * Writes the exact `specifys_wizard_preview_spec` key Workspace reads.
+   * @param {object|null|undefined} nextSpec
+   */
+  function persistWizardPreviewSpec(nextSpec) {
+    if (!isWizardPreview && !boot.wizardPreview) return;
+    const storage =
+      options.sessionStorage ||
+      (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
+    writeWizardPreviewSpec(storage, nextSpec);
+  }
+
   function normalizeLoadedSpec(doc, fallbackId = null) {
     if (!doc || typeof doc !== 'object') return doc;
     let next = { ...doc };
@@ -1774,7 +1824,7 @@ export function createSpecV2App(root, options = {}) {
         const preview = loadWizardPreviewFromStorage();
         if (preview) {
           spec = normalizeLoadedSpec(preview);
-          sourceLabel = 'demo';
+          sourceLabel = resolveGtmSourceLabel(spec, 'generated');
           isWizardPreview = true;
           isPersistedSpec = false;
           notFoundFallback = false;
@@ -1783,7 +1833,7 @@ export function createSpecV2App(root, options = {}) {
         } else {
           const result = await api.getSpec('saas-crm');
           spec = normalizeLoadedSpec(result.spec);
-          sourceLabel = result.source;
+          sourceLabel = resolveGtmSourceLabel(result.spec, 'generated');
           isWizardPreview = true;
           isPersistedSpec = false;
           notFoundFallback = true;

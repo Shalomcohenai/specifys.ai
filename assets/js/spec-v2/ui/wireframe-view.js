@@ -31,6 +31,68 @@ function visualClassForType(type) {
 }
 
 /**
+ * Domain-aware placeholder rows for table wireframes.
+ * CRM-only keeps "Acme deal" / "Beta lead"; every other domain gets its own rows.
+ * @param {object} component
+ * @returns {string[][]}
+ */
+export function tableRowsForComponent(component = {}) {
+  if (Array.isArray(component.sampleRows) && component.sampleRows.length) {
+    return component.sampleRows
+      .map((row) => (Array.isArray(row) ? row.map((cell) => String(cell ?? '')) : null))
+      .filter(Boolean)
+      .slice(0, 3);
+  }
+  const label = String(component.label || component.type || '').toLowerCase();
+  if (/deal|pipeline|crm|lead|sales/.test(label)) {
+    return [
+      ['Acme deal', 'Alex', 'Open'],
+      ['Beta lead', 'Sam', 'New']
+    ];
+  }
+  if (/class|studio|book|yoga|pass|fitness|schedule/.test(label)) {
+    return [
+      ['Sunrise Yoga', 'Maya', 'Open'],
+      ['Power Flow', 'Jordan', 'Full']
+    ];
+  }
+  if (/habit|streak|check/.test(label)) {
+    return [
+      ['Morning run', 'You', 'Done'],
+      ['Read 20 min', 'You', 'Due']
+    ];
+  }
+  if (/monitor|alert|incident|cron|webhook/.test(label)) {
+    return [
+      ['api.health', 'Pager', 'OK'],
+      ['nightly-job', 'On-call', 'Fail']
+    ];
+  }
+  if (/ticket|support|queue|inbox/.test(label)) {
+    return [
+      ['Billing glitch', 'Alex', 'Open'],
+      ['Login help', 'Sam', 'New']
+    ];
+  }
+  if (/order|cart|product|commerce|shop/.test(label)) {
+    return [
+      ['Merino Hoodie', 'Alex', 'Shipped'],
+      ['Trail Bottle', 'Sam', 'New']
+    ];
+  }
+  if (/course|lesson|student|tutor/.test(label)) {
+    return [
+      ['Intro Algebra', 'Casey', 'Live'],
+      ['Essay Clinic', 'Riley', 'Draft']
+    ];
+  }
+  return [
+    ['First item', 'Alex', 'Open'],
+    ['Second item', 'Sam', 'New']
+  ];
+}
+
+/**
  * Structural preview blocks so wireframes look like real UI chrome.
  * @param {object} component
  */
@@ -68,6 +130,7 @@ function renderVisualMock(component) {
     );
   }
   if (kind === 's2-wf-visual--table') {
+    const rows = tableRowsForComponent(component);
     return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
       el('div', { class: 's2-wf-table-head' }, escapeHtml(label)),
       el('div', { class: 's2-wf-table-row' }, [
@@ -75,16 +138,17 @@ function renderVisualMock(component) {
         el('span', {}, 'Owner'),
         el('span', {}, 'Status')
       ]),
-      el('div', { class: 's2-wf-table-row' }, [
-        el('span', {}, 'Acme deal'),
-        el('span', {}, 'Alex'),
-        el('span', { class: 's2-wf-chip' }, 'Open')
-      ]),
-      el('div', { class: 's2-wf-table-row' }, [
-        el('span', {}, 'Beta lead'),
-        el('span', {}, 'Sam'),
-        el('span', { class: 's2-wf-chip' }, 'New')
-      ])
+      ...rows.map((row) =>
+        el(
+          'div',
+          { class: 's2-wf-table-row' },
+          row.map((cell, idx) =>
+            idx === row.length - 1
+              ? el('span', { class: 's2-wf-chip' }, escapeHtml(cell))
+              : el('span', {}, escapeHtml(cell))
+          )
+        )
+      )
     ]);
   }
   if (kind === 's2-wf-visual--form') {

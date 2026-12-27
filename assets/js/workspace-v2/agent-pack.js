@@ -70,7 +70,15 @@ export function buildAgentsMd(workspace) {
   ].filter(Boolean);
 
   const components = Array.isArray(arch.components)
-    ? arch.components.map((c) => `- ${c.name}: ${c.role || ''}`).join('\n')
+    ? arch.components
+        .map((c) => {
+          const name = String(c?.name || c?.label || c?.title || '').trim();
+          const role = String(c?.role || c?.description || c?.type || '').trim();
+          if (!name) return '';
+          return role ? `- ${name}: ${role}` : `- ${name}`;
+        })
+        .filter(Boolean)
+        .join('\n')
     : '';
 
   const parts = [

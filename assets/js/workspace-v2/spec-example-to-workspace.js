@@ -86,11 +86,25 @@ export function adaptSpecExampleToWorkspace(example, overrides = {}) {
     },
     architecture: {
       summary: example.architecture?.summary || `${example.title} system architecture`,
-      components: (example.architecture?.nodes || []).map((n) => ({
-        id: n.id,
-        label: n.label || n.id,
-        type: n.type || n.layer || 'service'
-      })),
+      components: (() => {
+        const fromComponents = Array.isArray(example.architecture?.components)
+          ? example.architecture.components
+          : [];
+        if (fromComponents.length) {
+          return fromComponents.map((c, index) => ({
+            id: c.id || `cmp-${index + 1}`,
+            name: c.name || c.label || c.title || `Component ${index + 1}`,
+            role: c.role || c.description || c.type || '',
+            layer: c.layer || c.type || 'service'
+          }));
+        }
+        return (example.architecture?.nodes || []).map((n, index) => ({
+          id: n.id || `node-${index + 1}`,
+          name: n.label || n.name || n.id || `Node ${index + 1}`,
+          role: n.description || n.tech || n.layer || n.type || 'service',
+          layer: n.layer || n.type || 'service'
+        }));
+      })(),
       mermaid: ''
     },
     technical: {

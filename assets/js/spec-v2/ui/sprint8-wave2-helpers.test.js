@@ -16,7 +16,7 @@ import {
   WIZARD_PREVIEW_STORAGE_KEY
 } from '../../pages/new-spec.js';
 import { founderFriendlyChecklistCopy, normalizeLaunchChecklist } from './gtm-addon.js';
-import { readBootOptions } from './app.js';
+import { readBootOptions, resolveGtmSourceLabel } from './app.js';
 
 test('shared funnel telemetry allowlist is Sprint 8 complete', () => {
   assert.ok(FUNNEL_EVENTS.includes('wizard_started'));
@@ -48,6 +48,19 @@ test('readBootOptions recognizes preview=wizard', () => {
   const boot = readBootOptions(new URLSearchParams('preview=wizard'));
   assert.equal(boot.wizardPreview, true);
   assert.equal(boot.demo, false);
+});
+
+test('resolveGtmSourceLabel prefers generated for wizard previews (never demo)', () => {
+  assert.equal(
+    resolveGtmSourceLabel({ preview: true, gtm: { source: 'generated' } }),
+    'generated'
+  );
+  assert.equal(
+    resolveGtmSourceLabel({ meta: { wizardPreview: true }, goToMarket: { source: 'generated' } }),
+    'generated'
+  );
+  assert.equal(resolveGtmSourceLabel({ preview: true, gtm: { source: 'demo' } }), 'generated');
+  assert.equal(resolveGtmSourceLabel({ preview: true }), 'generated');
 });
 
 test('founderFriendlyChecklistCopy replaces technical API token docs item', () => {

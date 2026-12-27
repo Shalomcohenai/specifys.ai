@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createDemoSpecV2 } from './demo-data.js';
-import { renderWireframeHtml, resolveWireframeState, WIREFRAME_STATES } from './wireframe-view.js';
+import {
+  renderWireframeHtml,
+  resolveWireframeState,
+  tableRowsForComponent,
+  WIREFRAME_STATES
+} from './wireframe-view.js';
 
 test('wireframe state switcher supports default/loading/empty/error', () => {
   const screen = createDemoSpecV2().screens[0];
@@ -34,6 +39,30 @@ test('wireframe components expose clickable REQ chips and inspector', () => {
   assert.match(html, /wireframe-screen-switcher|SCR-001/);
   assert.match(html, /App Screens/);
   assert.doesNotMatch(html, /<script>/);
+});
+
+test('tableRowsForComponent keeps Acme/Beta for CRM only', () => {
+  const crm = tableRowsForComponent({ type: 'table', label: 'Deal pipeline list' });
+  assert.ok(crm.some((r) => /Acme deal/i.test(r[0])));
+
+  const yoga = tableRowsForComponent({ type: 'table', label: 'Class Schedule list' });
+  const yogaBlob = JSON.stringify(yoga);
+  assert.doesNotMatch(yogaBlob, /Acme deal/);
+  assert.doesNotMatch(yogaBlob, /Beta lead/);
+
+  const html = renderWireframeHtml(
+    {
+      id: 'SCR-099',
+      name: 'Class Schedule',
+      wireframe: {
+        components: [{ id: 't1', type: 'table', label: 'Class Schedule list' }],
+        states: { default: { banner: null, rows: 2, cta: 'Book' } }
+      }
+    },
+    'default'
+  );
+  assert.doesNotMatch(html, /Acme deal/);
+  assert.doesNotMatch(html, /Beta lead/);
 });
 
 test('unknown state falls back to default', () => {
