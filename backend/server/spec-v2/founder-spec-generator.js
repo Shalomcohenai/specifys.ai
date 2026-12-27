@@ -174,13 +174,48 @@ function composeCoreValue(appName, targetUsers, ideaSummary) {
     return `${name} is for ${forMatch[1]}.`.replace(/\.\.+$/, '.');
   }
 
-  // Idea already reads as a noun phrase → "helps X with Y"
-  const nounLike = !/^(help|helps|enable|enables|let|lets|allow|allows)\b/i.test(idea);
-  if (nounLike) {
-    return `${name} helps ${users} with ${lowerFirst(idea)}.`.replace(/\.\.+$/, '.');
+  const audience = audienceInSentence(users);
+  const verbLed = /^(help|helps|enable|enables|let|lets|allow|allows)\b/i.test(idea);
+  if (verbLed) {
+    return `${name} helps ${audience} ${lowerFirst(idea)}.`.replace(/\.\.+$/, '.');
   }
 
-  return `${name} helps ${users} ${lowerFirst(idea)}.`.replace(/\.\.+$/, '.');
+  // Noun phrase idea → "{App} is {idea}, built for {users}." Drop a trailing
+  // "for …" clause that restates the audience so it isn't said twice.
+  const userTokens = significantTokens(users);
+  const trailingFor = idea.match(/^(.*\S)\s+for\s+([^,]+)$/i);
+  if (trailingFor && significantTokens(trailingFor[2]).some((t) => userTokens.includes(t))) {
+    idea = trailingFor[1];
+  }
+  return `${name} is ${lowerFirst(idea)}, built for ${audience}.`;
+}
+
+function audienceInSentence(users) {
+  const first = users.split(/\s+/)[0] || '';
+  const isAcronym = first.length > 1 && first === first.toUpperCase() && /[A-Z]/.test(first);
+  return isAcronym ? users : lowerFirst(users);
+}
+
+const TOKEN_STOPWORDS = new Set([
+  'a', 'an', 'and', 'the', 'of', 'for', 'to', 'in', 'on', 'with', 'my', 'your', 'view', 'page', 'screen'
+]);
+
+function significantTokens(value) {
+  return cleanString(value)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t && !TOKEN_STOPWORDS.has(t))
+    .map((t) => (t.length > 3 && t.endsWith('s') ? t.slice(0, -1) : t));
+}
+
+function isNearDuplicateName(a, b) {
+  const ta = new Set(significantTokens(a));
+  const tb = new Set(significantTokens(b));
+  if (!ta.size || !tb.size) return false;
+  let shared = 0;
+  for (const t of ta) if (tb.has(t)) shared += 1;
+  const union = new Set([...ta, ...tb]).size;
+  return shared / union >= 0.5;
 }
 
 function detectDomain(ideaSummary, features) {
@@ -207,13 +242,24 @@ function featureScreenName(feature, domain, index) {
   if (/board|pipeline/i.test(feat)) {
     return /pipeline/i.test(feat) ? feat : `${feat.replace(/Board/i, '').trim()} Pipeline Board`.replace(/\s+/g, ' ').trim();
   }
-  if (/remind/i.test(feat)) return `${feat} Inbox`;
-  if (/report|analytic|insight/i.test(feat)) return `${feat} Dashboard`;
-  if (/book|schedul|calendar/i.test(feat)) return `${feat} Calendar`;
-  if (/checkout|pay|billing|pass/i.test(feat)) return `${feat} Checkout`;
-  if (/search|discover|find/i.test(feat)) return `${feat} Discovery`;
-  if (/chat|message|inbox/i.test(feat)) return `${feat} Thread`;
-  if (/monitor|alert|webhook|cron/i.test(feat)) return `${feat} Console`;
+  const withSuffix = (suffix) =>
+    new RegExp(`\\b${suffix}\\b`, 'i').test(feat) ? feat : `${feat} ${suffix}`;
+  const SUFFIX_RULES = [
+    [/remind/i, 'Inbox'],
+    [/report|analytic|insight/i, 'Dashboard'],
+    [/book|schedul|calendar/i, 'Calendar'],
+    [/checkout|pay|billing|pass/i, 'Checkout'],
+    [/search|discover|find/i, 'Discovery'],
+    [/chat|message|inbox|thread/i, 'Thread'],
+    [/monitor|alert|webhook|cron|console/i, 'Console']
+  ];
+  for (const [pattern, suffix] of SUFFIX_RULES) {
+    if (pattern.test(feat)) {
+      return /inbox|thread|dashboard|console|calendar|checkout|discovery|player|timeline|editor|board/i.test(feat)
+        ? feat
+        : withSuffix(suffix);
+    }
+  }
 
   const domainSuffix = {
     booking: 'Studio View',
@@ -230,7 +276,7 @@ function featureScreenName(feature, domain, index) {
   if (feat.split(/\s+/).length === 1) {
     return `${feat} ${domainSuffix}`;
   }
-  return index === 0 ? `${feat}` : `${feat} View`;
+  return feat;
 }
 
 function buildDomainScreenDefs(appName, ideaSummary, features, domain) {
@@ -458,6 +504,7 @@ function buildDomainScreenDefs(appName, ideaSummary, features, domain) {
   const pushUnique = (def) => {
     const key = cleanString(def.name).toLowerCase();
     if (!key || seen.has(key) || GENERIC_SCREEN_NAMES.has(key)) return;
+    if (merged.some((m) => isNearDuplicateName(m.name, def.name))) return;
     seen.add(key);
     merged.push({
       name: def.name.slice(0, 56),
@@ -625,6 +672,36 @@ function domainSuccessMetrics(domain, launchGoal, appName) {
     ]
   };
   return byDomain[domain] || byDomain.general;
+}
+
+/** Field spec "name", "name:type", or "name?" (optional) → data model field. */
+function compactModel(name, fieldSpecs, relations) {
+  return {
+    name,
+    fields: fieldSpecs.map((spec) => {
+      const optional = spec.endsWith('?');
+      const [fieldName, type] = spec.replace(/\?$/, '').split(':');
+      return {
+        name: fieldName,
+        type: type || (/At$/.test(fieldName) ? 'datetime' : 'string'),
+        required: !optional
+      };
+    }),
+    relations: relations.map(([to, type, label]) => ({ to, type, label }))
+  };
+}
+
+const UI_WORDS = /\b(simple|basic|easy|quick|one|tap|view|screen|page|player|inbox|board|dashboard|timeline|console|flow|editor|daily|core|happy|path|experience|guidance|entry)\b/gi;
+
+function entityName(value) {
+  const words = cleanString(value)
+    .replace(UI_WORDS, ' ')
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean);
+  if (!words.length) return '';
+  const last = words[words.length - 1];
+  const singular = last.length > 3 && /s$/i.test(last) && !/ss$/i.test(last) ? last.slice(0, -1) : last;
+  return singular.charAt(0).toUpperCase() + singular.slice(1).toLowerCase();
 }
 
 function inferDataModels(domain, features, appName) {
@@ -813,10 +890,51 @@ function inferDataModels(domain, features, appName) {
     ]
   };
 
+  Object.assign(catalogs, {
+    habit: [
+      compactModel('User', ['id', 'email', 'timezone', 'displayName?'], [['Habit', 'has_many', 'habits']]),
+      compactModel('Habit', ['id', 'userId', 'name', 'cadence', 'targetPerWeek:number'], [['CheckIn', 'has_many', 'check-ins']]),
+      compactModel('CheckIn', ['id', 'habitId', 'checkedAt:datetime', 'note?'], [['Habit', 'belongs_to', 'habit']]),
+      compactModel('Streak', ['id', 'habitId', 'currentLength:number', 'longestLength:number'], [['Habit', 'belongs_to', 'habit']]),
+      compactModel('Reminder', ['id', 'habitId', 'fireAt:datetime', 'channel'], [['Habit', 'belongs_to', 'habit']])
+    ],
+    edu: [
+      compactModel('User', ['id', 'email', 'role', 'displayName?'], [['Enrollment', 'has_many', 'enrollments']]),
+      compactModel('Course', ['id', 'title', 'instructorId', 'published:boolean'], [['Lesson', 'has_many', 'lessons']]),
+      compactModel('Lesson', ['id', 'courseId', 'title', 'position:number', 'videoUrl?'], [['Course', 'belongs_to', 'course']]),
+      compactModel('Assignment', ['id', 'lessonId', 'studentId', 'status', 'submittedAt:datetime?'], [['Lesson', 'belongs_to', 'lesson']]),
+      compactModel('Enrollment', ['id', 'courseId', 'studentId', 'progressPct:number'], [['Course', 'belongs_to', 'course']])
+    ],
+    commerce: [
+      compactModel('User', ['id', 'email', 'role', 'displayName?'], [['Order', 'has_many', 'orders']]),
+      compactModel('Product', ['id', 'name', 'priceCents:number', 'stock:number'], [['OrderItem', 'has_many', 'line items']]),
+      compactModel('Cart', ['id', 'userId', 'updatedAt:datetime'], [['User', 'belongs_to', 'shopper']]),
+      compactModel('Order', ['id', 'userId', 'status', 'totalCents:number', 'placedAt:datetime'], [['OrderItem', 'has_many', 'items']]),
+      compactModel('OrderItem', ['id', 'orderId', 'productId', 'quantity:number'], [['Order', 'belongs_to', 'order']])
+    ],
+    support: [
+      compactModel('User', ['id', 'email', 'role'], [['Ticket', 'has_many', 'assigned tickets']]),
+      compactModel('Customer', ['id', 'email', 'name', 'plan?'], [['Ticket', 'has_many', 'tickets']]),
+      compactModel('Ticket', ['id', 'customerId', 'assigneeId?', 'status', 'priority', 'openedAt:datetime'], [['Message', 'has_many', 'messages']]),
+      compactModel('Message', ['id', 'ticketId', 'authorId', 'body', 'sentAt:datetime'], [['Ticket', 'belongs_to', 'ticket']]),
+      compactModel('SlaPolicy', ['id', 'priority', 'firstResponseMins:number', 'resolveMins:number'], [])
+    ],
+    ai: [
+      compactModel('User', ['id', 'email', 'role'], [['Project', 'has_many', 'projects']]),
+      compactModel('Project', ['id', 'ownerId', 'name', 'brief'], [['AgentRun', 'has_many', 'runs']]),
+      compactModel('AgentRun', ['id', 'projectId', 'status', 'tokensUsed:number', 'startedAt:datetime'], [['RunStep', 'has_many', 'steps']]),
+      compactModel('RunStep', ['id', 'runId', 'tool', 'output', 'createdAt:datetime'], [['AgentRun', 'belongs_to', 'run']]),
+      compactModel('PromptVersion', ['id', 'projectId', 'body', 'createdAt:datetime'], [['Project', 'belongs_to', 'project']])
+    ]
+  });
+
   if (catalogs[domain]) return catalogs[domain].slice(0, 5);
 
-  const primary = featureNouns[0] || `${titleCase(appName)} Record`;
-  const secondary = featureNouns[1] || 'Activity';
+  const reserved = new Set(['User', 'NotificationPreference', 'IntegrationAccount']);
+  let primary = entityName(featureNouns[0]);
+  if (!primary || reserved.has(primary)) primary = 'Item';
+  let secondary = entityName(featureNouns[1]);
+  if (!secondary || reserved.has(secondary) || secondary === primary) secondary = 'Activity';
   return [
     {
       name: 'User',
@@ -1233,16 +1351,14 @@ function buildDeterministicSpecV2(input = {}) {
     'Ship a usable MVP and get the first 10 real users'
   );
   const features = asStringArray(input.mustHaveFeatures);
+  const domain = detectDomain(ideaSummary, features);
+  // No wizard features → derive must-haves from the domain screen set instead of placeholders.
   const featureList =
     features.length > 0
       ? features
-      : [
-          'Core happy-path experience',
-          'Account entry and first-run guidance',
-          'Progress tracking and reminders'
-        ];
-
-  const domain = detectDomain(ideaSummary, featureList);
+      : buildDomainScreenDefs(appName, ideaSummary, [], domain)
+          .slice(0, 3)
+          .map((def) => def.name);
   const selectedIntegrations = asStringArray(input.selectedIntegrations);
   const integrations =
     selectedIntegrations.length > 0
@@ -1371,7 +1487,8 @@ function buildDeterministicSpecV2(input = {}) {
 
   tasks.sort((a, b) => a.order - b.order);
 
-  const dataModels = inferDataModels(domain, featureList, appName).map((model, index) => ({
+  const modelHints = features.length > 0 ? features : [ideaSummary];
+  const dataModels = inferDataModels(domain, modelHints, appName).map((model, index) => ({
     ...model,
     id: model.id || model.name || `model-${index + 1}`
   }));
