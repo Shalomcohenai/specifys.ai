@@ -109,13 +109,18 @@ describe('Sprint 8 Wave 1 — deterministic generator', () => {
     assert.ok(Array.isArray(spec.integrations) && spec.integrations.length === 3);
     assert.ok(spec.architecture?.nodes?.length >= 4);
     assert.ok(spec.architecture?.edges?.length >= 2);
+    assert.ok(Array.isArray(spec.architecture?.dataModels) && spec.architecture.dataModels.length >= 4);
+    assert.ok(Array.isArray(spec.architecture?.endpoints) && spec.architecture.endpoints.length >= 5);
     assert.ok(Array.isArray(spec.tasks) && spec.tasks.length >= 3);
     assert.match(spec.tasks[0].id, /^TASK-\d{3}$/);
+    assert.doesNotMatch(spec.tasks[0].title, /^Build:/i);
     assert.ok(spec.gtm?.targetAudience);
     assert.ok(spec.gtm?.oneLiner);
+    assert.equal(spec.gtm.source, 'generated');
     assert.ok(Array.isArray(spec.gtm?.hooks) && spec.gtm.hooks.length >= 1);
     assert.equal(spec.gtm.acquisitionChannels.length, 3);
     assert.ok(spec.gtm.launchChecklist.length >= 5);
+    assert.match(spec.gtm.launchChecklist[0].id, /^gtm-\d+$/);
   });
 
   test('generateFounderSpecV2 falls back when LLM fails', async () => {
@@ -218,8 +223,8 @@ describe('Sprint 8 Wave 1 — ask-ai read-only responder', () => {
 
   test('lists screens by name (not raw count only)', () => {
     const result = answerFromSpec(spec, 'Which screens are in this plan?');
-    assert.match(result.answer, /Home/i);
     assert.match(result.answer, /1\./);
+    assert.match(result.answer, /Pipeline|Deal|Workspace|Reminder|Report/i);
     assert.doesNotMatch(result.answer, /^4$/);
   });
 

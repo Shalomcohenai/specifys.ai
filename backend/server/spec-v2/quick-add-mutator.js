@@ -2,6 +2,8 @@
 
 /**
  * Sprint 8 Wave 1 — pure Quick-Add mutators for founder Spec 2.0 documents.
+ * Sprint 10 Track 1 — checklist_toggle matches id OR title/text and mirrors
+ * gtm + goToMarket (+ completedChecklistIds) for F5-safe persistence.
  * screen | integration | feature | checklist_toggle
  */
 
@@ -10,6 +12,14 @@ const { buildWireframe, padId, resolveIntegration } = require('./founder-spec-ge
 function cleanString(value, fallback = '') {
   const s = String(value == null ? '' : value).trim();
   return s || fallback;
+}
+
+function normalizeChecklistText(value) {
+  return cleanString(value)
+    .toLowerCase()
+    .replace(/[“”"']/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function nextId(items, prefix) {
@@ -80,6 +90,8 @@ function addScreen(spec, input) {
     purpose,
     description: purpose,
     requirementIds: [noteReqId],
+    linkedRequirements: [noteReqId],
+    linkedReqIds: [noteReqId],
     apiIds: [],
     taskIds: [],
     userFlowNextIds: [],
@@ -124,7 +136,9 @@ function addIntegration(spec, input) {
     summary: spec.architecture?.summary || '',
     nodes: [...(spec.architecture?.nodes || [])],
     edges: [...(spec.architecture?.edges || [])],
-    dataModels: [...(spec.architecture?.dataModels || [])]
+    dataModels: [...(spec.architecture?.dataModels || [])],
+    endpoints: [...(spec.architecture?.endpoints || [])],
+    components: [...(spec.architecture?.components || [])]
   };
 
   architecture.nodes.push({
@@ -133,6 +147,13 @@ function addIntegration(spec, input) {
     layer: 'external',
     tech: '3rd-party',
     description: resolved.role
+  });
+
+  architecture.components.push({
+    id: `cmp-${resolved.id.toLowerCase()}`,
+    name: resolved.name,
+    role: resolved.role,
+    layer: 'integration'
   });
 
   const apiNode = architecture.nodes.find((n) =>
@@ -144,7 +165,7 @@ function addIntegration(spec, input) {
       from: apiNode.id,
       to: nodeId,
       protocol: 'HTTPS',
-      label: resolved.role.slice(0, 42)
+      label: String(resolved.role || resolved.name).slice(0, 22)
     });
   }
 
@@ -186,7 +207,11 @@ function addFeature(spec, input) {
     priority,
     status: 'draft',
     state: 'draft',
-    acceptanceCriteria: [`User can complete: ${title}`],
+    acceptanceCriteria: [
+      `User can complete “${title}” without help`,
+      'Empty, loading, and error states are clear',
+      'Success is visible with a clear next step'
+    ],
     screenIds: [],
     apiIds: [],
     taskIds: [taskId]
@@ -194,7 +219,7 @@ function addFeature(spec, input) {
 
   const task = {
     id: taskId,
-    title: `Build: ${requirement.title}`,
+    title: `Ship ${requirement.title} for MVP`.slice(0, 72),
     description: details,
     status: 'todo',
     priority: priority === 'must' ? 'P0' : 'P2',
@@ -251,10 +276,68 @@ function findChecklistItemByPhaseKey(checklist, itemId) {
   return inPhase[itemIndex] || null;
 }
 
+function checklistItemText(item) {
+  if (!item || typeof item !== 'object') return '';
+  return cleanString(item.label || item.text || item.title || item.goals?.[0] || '');
+}
+
+function findChecklistItemByText(checklist, itemId) {
+  const needle = normalizeChecklistText(itemId);
+  if (!needle) return null;
+  return (
+    checklist.find((item) => {
+      const hay = normalizeChecklistText(checklistItemText(item));
+      return hay && (hay === needle || hay.includes(needle) || needle.includes(hay));
+    }) || null
+  );
+}
+
+function phaseKeyForItem(checklist, item) {
+  if (!item) return null;
+  const phases = [];
+  for (const row of checklist) {
+    const phase = String(row?.phase || 'Custom');
+    if (!phases.includes(phase)) phases.push(phase);
+  }
+  const phase = String(item.phase || 'Custom');
+  const phaseIndex = phases.indexOf(phase);
+  if (phaseIndex < 0) return null;
+  const inPhase = checklist.filter((row) => String(row?.phase || 'Custom') === phase);
+  const itemIndex = inPhase.indexOf(item);
+  if (itemIndex < 0) return null;
+  return `phase-${phaseIndex}-${itemIndex}`;
+}
+
+function ensureChecklistArray(source) {
+  if (!Array.isArray(source)) return [];
+  return source.map((item) => {
+    if (typeof item === 'string') {
+      return { id: '', label: item, text: item, title: item, phase: 'Custom', done: false };
+    }
+    return item && typeof item === 'object' ? { ...item } : null;
+  }).filter(Boolean);
+}
+
+function applyDoneToChecklist(checklist, matcher, done) {
+  let matched = null;
+  for (const item of checklist) {
+    if (!item) continue;
+    if (matcher(item)) {
+      item.done = done;
+      matched = item;
+      break;
+    }
+  }
+  return matched;
+}
+
 /**
- * Toggle a launch checklist item by id.
- * Accepts founder ids (`check-positioning`) and UI keys (`phase-0-1`).
- * Persists both `gtm.launchChecklist[].done` and `checklistState[itemId]`.
+ * Toggle a launch checklist item by id, phase key, or normalized title/text.
+ * Persists:
+ *   - gtm.launchChecklist[].done / gtm.checklist[].done
+ *   - goToMarket.launchChecklist / checklist mirrors
+ *   - checklistState[itemId] (+ phase key + stable gtm-* id)
+ *   - completedChecklistIds
  * @param {object} spec
  * @param {{ itemId: string, done: boolean }} input
  */
@@ -269,57 +352,113 @@ function toggleChecklist(spec, input) {
   const done = Boolean(input?.done);
 
   const gtm = { ...(spec.gtm || {}) };
-  const checklist = Array.isArray(gtm.launchChecklist)
-    ? gtm.launchChecklist.map((item) => ({ ...item }))
-    : [];
+  const launchChecklist = ensureChecklistArray(
+    gtm.launchChecklist || gtm.checklist || spec.goToMarket?.launchChecklist || spec.goToMarket?.checklist
+  );
+  const flatChecklist = ensureChecklistArray(gtm.checklist || launchChecklist);
 
-  let found = false;
-  for (const item of checklist) {
-    if (item && item.id === itemId) {
-      item.done = done;
-      found = true;
-      break;
-    }
-  }
+  const matchers = [
+    (item) => item && cleanString(item.id) === itemId,
+    (item) => findChecklistItemByPhaseKey(launchChecklist, itemId) === item,
+    (item) => findChecklistItemByText(launchChecklist, itemId) === item
+  ];
 
-  // UI Launch & Marketing checklist uses phase-index keys (phase-0-0).
-  if (!found) {
-    const byPhase = findChecklistItemByPhaseKey(checklist, itemId);
-    if (byPhase) {
-      byPhase.done = done;
-      found = true;
-    }
+  let matched = null;
+  for (const matcher of matchers) {
+    matched = applyDoneToChecklist(launchChecklist, matcher, done);
+    if (matched) break;
   }
 
   // Still persist the UI key even when no founder row matched.
-  if (!found) {
-    checklist.push({
+  if (!matched) {
+    matched = {
       id: itemId,
       label: itemId,
+      text: itemId,
+      title: itemId,
       phase: 'Custom',
       done
-    });
-    found = true;
+    };
+    launchChecklist.push(matched);
+  } else {
+    matched.done = done;
   }
 
-  gtm.launchChecklist = checklist;
+  // Mirror done onto flat checklist by id or text.
+  const matchedText = normalizeChecklistText(checklistItemText(matched));
+  for (const item of flatChecklist) {
+    if (
+      (matched.id && item.id === matched.id) ||
+      (matchedText && normalizeChecklistText(checklistItemText(item)) === matchedText)
+    ) {
+      item.done = done;
+      if (!item.id && matched.id) item.id = matched.id;
+    }
+  }
+  if (!flatChecklist.some((item) => item.id === matched.id || normalizeChecklistText(checklistItemText(item)) === matchedText)) {
+    flatChecklist.push({
+      id: matched.id || itemId,
+      label: checklistItemText(matched) || itemId,
+      text: checklistItemText(matched) || itemId,
+      title: checklistItemText(matched) || itemId,
+      phase: matched.phase || 'Custom',
+      done
+    });
+  }
+
+  gtm.launchChecklist = launchChecklist;
+  gtm.checklist = flatChecklist;
+  gtm.source = gtm.source || 'generated';
+
+  const phaseKey = phaseKeyForItem(launchChecklist, matched);
+  const stableId = cleanString(matched.id, itemId);
   const checklistState = {
     ...(spec.checklistState && typeof spec.checklistState === 'object' ? spec.checklistState : {}),
     [itemId]: done
   };
+  if (phaseKey) checklistState[phaseKey] = done;
+  if (stableId) checklistState[stableId] = done;
 
-  // Keep goToMarket mirror in sync when present (share / Spec Viewer path).
-  let goToMarket = spec.goToMarket;
-  if (goToMarket && typeof goToMarket === 'object') {
-    goToMarket = {
-      ...goToMarket,
-      checklistState: {
-        ...(goToMarket.checklistState && typeof goToMarket.checklistState === 'object'
-          ? goToMarket.checklistState
-          : {}),
-        [itemId]: done
-      }
-    };
+  let completedChecklistIds = Array.isArray(spec.completedChecklistIds)
+    ? spec.completedChecklistIds.map((id) => cleanString(id)).filter(Boolean)
+    : Array.isArray(gtm.completedChecklistIds)
+      ? gtm.completedChecklistIds.map((id) => cleanString(id)).filter(Boolean)
+      : [];
+  const idsToTrack = [itemId, stableId, phaseKey].filter(Boolean);
+  if (done) {
+    for (const id of idsToTrack) {
+      if (!completedChecklistIds.includes(id)) completedChecklistIds.push(id);
+    }
+  } else {
+    completedChecklistIds = completedChecklistIds.filter((id) => !idsToTrack.includes(id));
+  }
+  gtm.completedChecklistIds = completedChecklistIds.slice();
+
+  // Keep goToMarket mirror in sync (share / Spec Viewer path).
+  let goToMarket = spec.goToMarket && typeof spec.goToMarket === 'object' ? { ...spec.goToMarket } : {};
+  goToMarket.source = goToMarket.source || gtm.source || 'generated';
+  goToMarket.checklistState = {
+    ...(goToMarket.checklistState && typeof goToMarket.checklistState === 'object'
+      ? goToMarket.checklistState
+      : {}),
+    ...checklistState
+  };
+  goToMarket.launchChecklist = launchChecklist.map((item) => ({ ...item }));
+  goToMarket.checklist = flatChecklist.map((item) => ({ ...item }));
+  goToMarket.completedChecklistIds = completedChecklistIds.slice();
+
+  // Keep launchPlan goals/tactics aligned with checklist labels for UI hydrate.
+  if (Array.isArray(goToMarket.launchPlan) || launchChecklist.length) {
+    const phases = ['Pre-Launch', 'Launch Day', 'First 100 Users'];
+    goToMarket.launchPlan = phases.map((phase) => {
+      const items = launchChecklist.filter((c) => String(c.phase || 'Custom') === phase);
+      const labels = items.map((c) => checklistItemText(c)).filter(Boolean);
+      return {
+        phase,
+        goals: labels.slice(),
+        tactics: labels.slice()
+      };
+    });
   }
 
   const next = {
@@ -327,13 +466,14 @@ function toggleChecklist(spec, input) {
     version: bumpVersion(spec),
     updatedAt: nowIso(),
     gtm,
+    goToMarket,
     checklistState,
-    ...(goToMarket ? { goToMarket } : {})
+    completedChecklistIds
   };
 
   return {
     specV2: next,
-    addedItem: { kind: 'checklist_toggle', itemId, done }
+    addedItem: { kind: 'checklist_toggle', itemId, done, matchedId: stableId, phaseKey }
   };
 }
 
@@ -378,5 +518,6 @@ module.exports = {
   addFeature,
   toggleChecklist,
   findChecklistItemByPhaseKey,
+  findChecklistItemByText,
   nextId
 };

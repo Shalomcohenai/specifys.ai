@@ -160,17 +160,63 @@ function workspaceFromSpecV2(specV2) {
   const tasks = (Array.isArray(specV2?.tasks) ? specV2.tasks : []).map((t, index) => ({
     id: t.id || `TASK-${String(index + 1).padStart(3, '0')}`,
     requirementId: Array.isArray(t.requirementIds) ? t.requirementIds[0] || null : null,
+    requirementIds: Array.isArray(t.requirementIds) ? t.requirementIds.slice() : [],
     title: String(t.title || 'Task').slice(0, 500),
     status: String(t.status || 'todo').toLowerCase(),
     agentNotes: [],
     linkedPrs: [],
     updatedAt: ts
   }));
+  const arch = specV2?.architecture && typeof specV2.architecture === 'object' ? specV2.architecture : {};
+  const components = Array.isArray(arch.components) && arch.components.length
+    ? arch.components.map((c, index) => ({
+        id: c.id || `cmp-${index + 1}`,
+        name: c.name || c.label || `Component ${index + 1}`,
+        role: c.role || c.description || '',
+        layer: c.layer || c.type || 'service'
+      }))
+    : (Array.isArray(arch.nodes) ? arch.nodes : []).map((n, index) => ({
+        id: n.id || `node-${index + 1}`,
+        name: n.label || n.id || `Node ${index + 1}`,
+        role: n.description || n.tech || '',
+        layer: n.layer || n.type || 'service'
+      }));
   const title = String(specV2?.title || specV2?.overview?.appName || '').slice(0, 500);
   return {
     title: title || undefined,
     requirements,
     tasks,
+    architecture: {
+      summary: String(arch.summary || '').slice(0, 5000),
+      components,
+      mermaid: String(arch.mermaid || ''),
+      dataModels: Array.isArray(arch.dataModels)
+        ? arch.dataModels
+        : Array.isArray(specV2?.dataModels)
+          ? specV2.dataModels
+          : [],
+      endpoints: Array.isArray(arch.endpoints)
+        ? arch.endpoints
+        : Array.isArray(specV2?.apiContract?.endpoints)
+          ? specV2.apiContract.endpoints
+          : Array.isArray(specV2?.apis)
+            ? specV2.apis
+            : []
+    },
+    technical: {
+      dataModels: Array.isArray(specV2?.dataModels)
+        ? specV2.dataModels
+        : Array.isArray(arch.dataModels)
+          ? arch.dataModels
+          : [],
+      apis: Array.isArray(specV2?.apis)
+        ? specV2.apis
+        : Array.isArray(arch.endpoints)
+          ? arch.endpoints
+          : Array.isArray(specV2?.apiContract?.endpoints)
+            ? specV2.apiContract.endpoints
+            : []
+    },
     proposedChanges: [],
     driftAlerts: [],
     version: 1,
