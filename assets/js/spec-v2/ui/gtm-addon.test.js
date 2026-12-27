@@ -73,11 +73,30 @@ test('hydrateLaunchChecksFromSpec restores phase keys and checklistState after r
       launchPlan: [
         { phase: 'Pre-Launch', goals: ['Finalize positioning'], tactics: ['Pitch', 'Demo'] },
         { phase: 'Launch Day', goals: ['Announce and support'], tactics: ['Announce', 'Support'] }
+      ],
+      launchChecklist: [
+        { id: 'check-positioning', phase: 'Pre-Launch', label: 'Pitch', done: true },
+        { id: 'check-demo', phase: 'Pre-Launch', label: 'Demo', done: false },
+        { id: 'check-announce', phase: 'Launch Day', label: 'Announce', done: true },
+        { id: 'check-support', phase: 'Launch Day', label: 'Support', done: false }
       ]
     },
     { checked }
   );
   assert.match(html, /aria-valuenow="[1-9]\d*"/);
-  assert.match(html, /launch-check-phase-0-0[^>]*checked/);
+  assert.match(html, /data-item-id="check-positioning"/);
+  assert.match(html, /launch-check-check-positioning[^>]*checked/);
   assert.match(html, /is-done/);
+});
+
+test('normalizeLaunchChecklist prefers stable item.id and done flags', () => {
+  const checklist = normalizeLaunchChecklist([], {
+    launchChecklist: [
+      { id: 'check-demo', phase: 'Pre-Launch', label: 'Record demo', done: true },
+      { id: 'check-announce', phase: 'Launch Day', label: 'Announce', done: false }
+    ]
+  });
+  assert.equal(checklist[0].items[0].id, 'check-demo');
+  assert.equal(checklist[0].items[0].done, true);
+  assert.equal(checklist[1].items[0].id, 'check-announce');
 });

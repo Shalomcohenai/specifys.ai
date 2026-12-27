@@ -7,13 +7,17 @@ export const DEFAULT_WORKSPACE_TEMPLATE_ID = 'saas-mvp';
 export const DEFAULT_WORKSPACE_SPEC_ID = 'template-saas-mvp';
 export const DEFAULT_SPEC_EXAMPLE_ID = 'saas-crm';
 
-/** Spec 2.0 catalog example ids (3). */
+/** Spec 2.0 catalog example ids (core + Sprint 10 gallery). */
 export const SPEC_EXAMPLE_IDS = Object.freeze([
   'saas-crm',
   'habit-tracker-mobile',
   'habit-tracker',
   'ai-support-agent',
-  'ai-code-reviewer'
+  'ai-code-reviewer',
+  'loyalcart',
+  'glowdesk',
+  'mathtrack',
+  'clientsprint'
 ]);
 
 /** Workspace v2 starter template ids (3). */
@@ -23,14 +27,18 @@ export const WORKSPACE_TEMPLATE_IDS = Object.freeze([
   'ai-agent-tool'
 ]);
 
-/** All 6 first-class template keys promised on the homepage. */
+/** First-class template keys (homepage six + Sprint 10 gallery). */
 export const UNIFIED_TEMPLATE_IDS = Object.freeze([
   'saas-crm',
   'habit-tracker-mobile',
   'ai-support-agent',
   'saas-mvp',
   'mobile-app',
-  'ai-agent-tool'
+  'ai-agent-tool',
+  'loyalcart',
+  'glowdesk',
+  'mathtrack',
+  'clientsprint'
 ]);
 
 /**
@@ -73,7 +81,11 @@ export const SPEC_TO_TEMPLATE = Object.freeze({
   'template-mobile-app': 'mobile-app',
   'template-ai-agent-tool': 'ai-agent-tool',
   launchpad: 'saas-mvp',
-  LaunchPad: 'saas-mvp'
+  LaunchPad: 'saas-mvp',
+  loyalcart: 'loyalcart',
+  glowdesk: 'glowdesk',
+  mathtrack: 'mathtrack',
+  clientsprint: 'clientsprint'
 });
 
 /**
@@ -164,5 +176,9 @@ export const UNIFIED_TEMPLATE_META = Object.freeze([
   { id: 'ai-support-agent', title: 'Aether Assist', kind: 'spec-example' },
   { id: 'saas-mvp', title: 'LaunchPad — B2B SaaS MVP', kind: 'workspace-template' },
   { id: 'mobile-app', title: 'Habitide — Habit & Health Companion', kind: 'workspace-template' },
-  { id: 'ai-agent-tool', title: 'ReviewerMCP — AI Code-Review & MCP Agent Tool', kind: 'workspace-template' }
+  { id: 'ai-agent-tool', title: 'ReviewerMCP — AI Code-Review & MCP Agent Tool', kind: 'workspace-template' },
+  { id: 'loyalcart', title: 'LoyalCart · E-Commerce Loyalty & Referrals', kind: 'spec-example' },
+  { id: 'glowdesk', title: 'GlowDesk · Clinic & Salon Booking CRM', kind: 'spec-example' },
+  { id: 'mathtrack', title: 'MathTrack · Online Academy & Parent Portal', kind: 'spec-example' },
+  { id: 'clientsprint', title: 'ClientSprint · Agency Discovery & Sign-Off Portal', kind: 'spec-example' }
 ]);

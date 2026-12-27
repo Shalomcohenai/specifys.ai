@@ -2,8 +2,8 @@
  * Adapt Control Plane starter templates into Workspace v2 living-board shape.
  */
 
-import { REQ_STATUSES } from './constants.js?v=20261226b';
-import { cloneTemplateToWorkspaceState } from './telemetry/templates-loader.js?v=20261226b';
+import { REQ_STATUSES } from './constants.js?v=20261227a';
+import { cloneTemplateToWorkspaceState } from './telemetry/templates-loader.js?v=20261227a';
 
 const STATE_TO_STATUS = Object.freeze({
   draft: 'Draft',

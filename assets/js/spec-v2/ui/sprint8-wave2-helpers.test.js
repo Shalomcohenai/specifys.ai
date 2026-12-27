@@ -64,5 +64,6 @@ test('founderFriendlyChecklistCopy replaces technical API token docs item', () =
       tactics: ['Publish API token docs on /pages/spec-v2.html example']
     }
   ]);
-  assert.match(checklist[0].items.join(' '), /beta testers/i);
+  assert.match(checklist[0].items.map((item) => item.label || item).join(' '), /beta testers/i);
+  assert.ok(checklist[0].items[0].id);
 });

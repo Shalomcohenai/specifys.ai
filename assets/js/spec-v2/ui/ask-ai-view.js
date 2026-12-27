@@ -3,7 +3,7 @@
  * Never mutates the spec.
  */
 
-import { el, escapeHtml } from './dom.js?v=20261226c';
+import { el, escapeHtml } from './dom.js?v=20261227a';
 
 export const ASK_AI_STARTERS = Object.freeze([
   {

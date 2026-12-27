@@ -18,26 +18,28 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '../../../..');
 const jsonPath = path.join(root, 'assets/data/spec-v2-examples.json');
 
-const EXPECTED_IDS = ['saas-crm', 'habit-tracker-mobile', 'ai-support-agent'];
+const BASE_IDS = ['saas-crm', 'habit-tracker-mobile', 'ai-support-agent'];
+const SPRINT10_IDS = ['loyalcart', 'glowdesk', 'mathtrack', 'clientsprint'];
+const EXPECTED_IDS = [...BASE_IDS, ...SPRINT10_IDS];
 
 function deepClone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-test('spec-v2-examples.json exists with exactly 3 examples', () => {
+test('spec-v2-examples.json exists with exactly 3 base examples', () => {
   assert.equal(fs.existsSync(jsonPath), true);
   const catalog = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
   assert.equal(catalog.schemaVersion, '2.0');
   assert.equal(catalog.examples.length, 3);
   assert.deepEqual(
     catalog.examples.map((ex) => ex.id),
-    EXPECTED_IDS
+    BASE_IDS
   );
 });
 
-test('listSpecV2Examples returns all 3 ids', () => {
+test('listSpecV2Examples merges base + Sprint 10 gallery ids', () => {
   const list = listSpecV2Examples();
-  assert.equal(list.length, 3);
+  assert.equal(list.length, 7);
   assert.deepEqual(
     list.map((ex) => ex.id),
     EXPECTED_IDS
@@ -53,13 +55,14 @@ test('getSpecV2Example resolves each id (case-insensitive) and misses unknown', 
     assert.equal(ex.defaultView, 'brief_map');
   }
   assert.equal(getSpecV2Example('SAAS-CRM').id, 'saas-crm');
+  assert.equal(getSpecV2Example('LOYALCART').id, 'loyalcart');
   assert.equal(getSpecV2Example('not-real'), null);
   assert.equal(getSpecV2Example(''), null);
 });
 
 test('all examples include goToMarket with distinct pillars and tactics', () => {
   const withGtm = listSpecV2Examples().filter((ex) => ex.goToMarket != null);
-  assert.equal(withGtm.length, 3);
+  assert.equal(withGtm.length, 7);
   for (const ex of withGtm) {
     assert.ok(ex.goToMarket.positioning);
     assert.ok(Array.isArray(ex.goToMarket.acquisitionChannels));
@@ -76,7 +79,7 @@ test('all examples include goToMarket with distinct pillars and tactics', () => 
   }
 });
 
-test('all 3 examples pass full Spec 2.0 structure + cross-link validation', () => {
+test('all catalog examples pass full Spec 2.0 structure + cross-link validation', () => {
   for (const ex of listSpecV2Examples()) {
     const result = validateSpecV2Example(ex);
     assert.equal(result.ok, true, `${ex.id}: ${result.errors.join('; ')}`);
@@ -226,5 +229,5 @@ test('negative: wrong schemaVersion / defaultView fails', () => {
 test('exposes SpecifysSpecV2Examples on globalThis', () => {
   assert.ok(globalThis.SpecifysSpecV2Examples);
   assert.equal(typeof globalThis.SpecifysSpecV2Examples.validateSpecV2Example, 'function');
-  assert.equal(globalThis.SpecifysSpecV2Examples.listSpecV2Examples().length, 3);
+  assert.equal(globalThis.SpecifysSpecV2Examples.listSpecV2Examples().length, 7);
 });

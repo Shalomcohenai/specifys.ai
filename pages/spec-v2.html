@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/spec-v2/spec-v2.css?v=20261226c">
+  <link rel="stylesheet" href="/assets/css/spec-v2/spec-v2.css?v=20261227a">
   <script src="/assets/js/core/config.js"></script>
 </head>
 <body class="spec-v2-page">
@@ -43,7 +43,7 @@
     async function boot() {
       // Dynamic import so a stale/broken module graph surfaces here instead of
       // leaving the page stuck on "Loading Spec 2.0…".
-      const { autoMountSpecV2 } = await import('/assets/js/spec-v2/ui/app.js?v=20261226c');
+      const { autoMountSpecV2 } = await import('/assets/js/spec-v2/ui/app.js?v=20261227a');
       return autoMountSpecV2();
     }
 

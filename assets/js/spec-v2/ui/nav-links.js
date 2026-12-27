@@ -2,7 +2,7 @@
  * Cross-navigation helpers between Spec 2.0 and Workspace v2.
  */
 
-import { isKnownSpecExample, templateIdForSpec } from './handoff-map.js?v=20261226c';
+import { isKnownSpecExample, templateIdForSpec } from './handoff-map.js?v=20261227a';
 
 /**
  * @param {URLSearchParams|string|object|null|undefined} search
@@ -34,7 +34,24 @@ export function asSearchParams(search) {
 export function preserveDemoFlags(target, source) {
   if (source.get('e2e') === '1') target.set('e2e', '1');
   if (source.get('demo') === '1') target.set('demo', '1');
+  if (String(source.get('preview') || '').toLowerCase() === 'wizard') {
+    target.set('preview', 'wizard');
+  }
   return target;
+}
+
+/**
+ * Wizard preview handoff — never use ?id=wizard-preview (that triggers a 401).
+ * @param {URLSearchParams|string|object} [currentSearch]
+ * @returns {string}
+ */
+export function buildWizardPreviewWorkspaceUrl(currentSearch) {
+  const source = asSearchParams(currentSearch);
+  const params = new URLSearchParams();
+  params.set('preview', 'wizard');
+  if (source.get('e2e') === '1') params.set('e2e', '1');
+  const qs = params.toString();
+  return `/pages/workspace.html?${qs}`;
 }
 
 /**

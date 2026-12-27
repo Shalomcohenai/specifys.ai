@@ -3,8 +3,8 @@
  * + Add Screen, + Add Integration, + Add Feature.
  */
 
-import { el, escapeHtml } from './dom.js?v=20261226c';
-import { INTEGRATION_PRESETS, findIntegrationPreset } from './integration-presets.js?v=20261226c';
+import { el, escapeHtml } from './dom.js?v=20261227a';
+import { INTEGRATION_PRESETS, findIntegrationPreset } from './integration-presets.js?v=20261227a';
 
 /**
  * @param {'screen'|'integration'|'feature'|null} kind
@@ -39,11 +39,20 @@ export function renderQuickAddModalHtml(kind, opts = {}) {
   }
 
   if (kind === 'integration') {
+    const selectedId = opts.selectedPreset || 'stripe';
     const chips = INTEGRATION_PRESETS.map((p) => {
-      const active = (opts.selectedPreset || 'stripe') === p.id ? ' is-active' : '';
+      const active = selectedId === p.id ? ' is-active' : '';
       return `<button type="button" class="s2-preset-chip${active}" data-action="select-integration-preset" data-preset-id="${escapeHtml(p.id)}" data-testid="integration-preset-${escapeHtml(p.id)}">${escapeHtml(p.label)}</button>`;
     }).join('');
-    const preset = findIntegrationPreset(opts.selectedPreset || 'stripe');
+    const preset = findIntegrationPreset(selectedId);
+    const isCustom = preset.id === 'custom';
+    const customName = String(opts.customServiceName || '').trim();
+    const customNameField = isCustom
+      ? `<label class="s2-field" data-testid="custom-service-name-field">
+            <span>Service name</span>
+            <input type="text" name="customName" required placeholder="e.g. Shopify, Twilio SMS, HubSpot" value="${escapeHtml(customName)}" data-testid="add-integration-custom-name" />
+          </label>`
+      : '';
     return modalShell({
       testId: 'add-integration-modal',
       titleId: 's2-add-integration-title',
@@ -55,6 +64,7 @@ export function renderQuickAddModalHtml(kind, opts = {}) {
             <div class="s2-preset-grid" data-testid="integration-presets">${chips}</div>
             <input type="hidden" name="presetId" value="${escapeHtml(preset.id)}" data-testid="add-integration-preset" />
           </div>
+          ${customNameField}
           <label class="s2-field">
             <span>What should this integration do?</span>
             <textarea name="purpose" rows="3" required placeholder="${escapeHtml(preset.defaultPurpose)}" data-testid="add-integration-purpose">${escapeHtml(preset.defaultPurpose)}</textarea>
@@ -256,24 +266,39 @@ export function addScreenToSpec(spec, input) {
   const purpose = String(input.purpose || '').trim();
   if (!name || !purpose) throw new Error('Screen name and purpose required');
   const id = nextScreenId(spec.screens || []);
+  const reqId = nextRequirementId(spec.requirements || []);
   const index = (spec.screens || []).length;
   const col = index % 3;
   const row = Math.floor(index / 3);
+  const requirement = {
+    id: reqId,
+    title: `Support screen: ${name}`.slice(0, 72),
+    description: purpose,
+    priority: 'must',
+    status: 'draft',
+    state: 'draft',
+    acceptanceCriteria: [`Users can complete the primary action on ${name}`],
+    screenIds: [id],
+    apiIds: [],
+    taskIds: []
+  };
+  const reqIds = [reqId];
   const screen = {
     id,
     name,
     purpose,
     description: purpose,
-    requirementIds: [],
+    requirementIds: reqIds,
+    linkedRequirement: reqId,
     apiIds: [],
     taskIds: [],
     position: { x: 80 + col * 280, y: 80 + row * 160 },
     wireframe: {
       layout: 'stack',
       components: [
-        { id: `${id}-appbar`, type: 'appbar', label: name, requirementIds: [] },
-        { id: `${id}-body`, type: 'card', label: purpose.slice(0, 48), requirementIds: [] },
-        { id: `${id}-cta`, type: 'cta', label: 'Primary action', requirementIds: [] }
+        { id: `${id}-appbar`, type: 'appbar', label: name, requirementIds: reqIds },
+        { id: `${id}-body`, type: 'card', label: purpose.slice(0, 48), requirementIds: reqIds },
+        { id: `${id}-cta`, type: 'cta', label: 'Primary action', requirementIds: reqIds }
       ],
       states: {
         default: { banner: null, rows: 2, cta: 'Continue' },
@@ -285,34 +310,48 @@ export function addScreenToSpec(spec, input) {
   };
   return {
     ...spec,
+    requirements: [...(spec.requirements || []), requirement],
     screens: [...(spec.screens || []), screen]
   };
 }
 
 /**
  * @param {object} spec
- * @param {{presetId: string, purpose: string}} input
+ * @param {{presetId: string, purpose: string, customName?: string}} input
  */
 export function addIntegrationToSpec(spec, input) {
   const preset = findIntegrationPreset(input.presetId);
   const purpose = String(input.purpose || preset.defaultPurpose).trim();
   if (!purpose) throw new Error('Integration purpose required');
+  const customName = String(input.customName || '').trim();
+  const serviceName =
+    preset.id === 'custom'
+      ? customName || preset.label
+      : preset.label;
+  if (preset.id === 'custom' && !customName) {
+    throw new Error('Custom service name required');
+  }
   const integrations = Array.isArray(spec.integrations) ? [...spec.integrations] : [];
   const id = nextIntegrationId(integrations);
   const integration = {
     id,
     presetId: preset.id,
-    name: preset.label,
+    name: serviceName,
     purpose
   };
-  const nodeId = `node-${preset.id}-${id.toLowerCase()}`;
+  const nodeSlug = serviceName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 24) || preset.id;
+  const nodeId = `node-${nodeSlug}-${id.toLowerCase()}`;
   const architecture = {
     ...(spec.architecture || {}),
     nodes: [
       ...((spec.architecture && spec.architecture.nodes) || []),
       {
         id: nodeId,
-        label: preset.label,
+        label: serviceName,
         layer: 'external',
         tech: '3rd-party',
         description: purpose

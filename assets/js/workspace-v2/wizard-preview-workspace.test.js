@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  WIZARD_PREVIEW_STORAGE_KEY,
+  adaptWizardPreviewToWorkspace,
+  loadWizardPreviewWorkspace,
+  readWizardPreviewSpec
+} from './wizard-preview-workspace.js';
+
+function memoryStorage(seed = {}) {
+  const map = new Map(Object.entries(seed));
+  return {
+    getItem(key) {
+      return map.has(key) ? map.get(key) : null;
+    },
+    setItem(key, value) {
+      map.set(key, String(value));
+    },
+    removeItem(key) {
+      map.delete(key);
+    }
+  };
+}
+
+const SAMPLE_PREVIEW = {
+  title: 'Acme Loyalty Hub',
+  brief: {
+    problem: 'Shops lose repeat buyers',
+    valueProposition: 'Points and referrals that feel simple',
+    targetUsers: 'DTC founders',
+    coreGoals: ['Points wallet', 'Referral invites'],
+    nonGoals: ['POS hardware'],
+    successMetrics: ['30-day repeat rate']
+  },
+  requirements: [
+    {
+      id: 'REQ-001',
+      title: 'Points wallet',
+      description: 'Members see and redeem points',
+      state: 'ready',
+      priority: 'must',
+      acceptanceCriteria: ['Wallet shows balance']
+    }
+  ],
+  tasks: [
+    {
+      id: 'TASK-001',
+      title: 'Build wallet screen',
+      status: 'todo',
+      requirementIds: ['REQ-001'],
+      agentPrompt: 'Implement points wallet UI'
+    }
+  ],
+  architecture: {
+    nodes: [{ id: 'node-web', label: 'Web app', layer: 'client' }],
+    edges: [],
+    dataModels: [{ name: 'Member', fields: ['id', 'points'] }]
+  },
+  apis: [{ id: 'API-001', method: 'GET', path: '/wallet', summary: 'Fetch wallet' }]
+};
+
+test('WIZARD_PREVIEW_STORAGE_KEY is stable', () => {
+  assert.equal(WIZARD_PREVIEW_STORAGE_KEY, 'specifys_wizard_preview_spec');
+});
+
+test('adaptWizardPreviewToWorkspace keeps real title and requirements', () => {
+  const workspace = adaptWizardPreviewToWorkspace(SAMPLE_PREVIEW);
+  assert.equal(workspace.title, 'Acme Loyalty Hub');
+  assert.equal(workspace.mode, 'preview');
+  assert.equal(workspace.requirements[0].id, 'REQ-001');
+  assert.equal(workspace.tasks[0].id, 'TASK-001');
+  assert.match(workspace.cursorRulesPreview || '', /Acme Loyalty Hub/);
+  assert.ok(workspace.meta?.wizardPreview);
+});
+
+test('loadWizardPreviewWorkspace reads sessionStorage and never needs an API id', () => {
+  const storage = memoryStorage({
+    [WIZARD_PREVIEW_STORAGE_KEY]: JSON.stringify(SAMPLE_PREVIEW)
+  });
+  assert.equal(readWizardPreviewSpec(storage)?.title, 'Acme Loyalty Hub');
+  const loaded = loadWizardPreviewWorkspace(storage);
+  assert.equal(loaded.workspace.title, 'Acme Loyalty Hub');
+  assert.equal(loaded.workspace.id, 'wizard-preview');
+});

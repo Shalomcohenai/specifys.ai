@@ -205,13 +205,17 @@ test.describe('Sprint 8 Wave 4 — SEO/GEO landing pages', () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test('spec-examples gallery lists 6 examples', async ({ page }) => {
+  test('spec-examples gallery lists 10 examples', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/pages/spec-examples.html');
-    await expect(page.locator('.seo-example')).toHaveCount(6);
+    await expect(page.locator('.seo-example')).toHaveCount(10);
     await expect(page.getByRole('heading', { name: 'Pipeflow CRM' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Habitide' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'ReviewerMCP' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'LoyalCart' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'GlowDesk' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'MathTrack' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'ClientSprint' })).toBeVisible();
   });
 
   test('FAQ accordion opens on founders page', async ({ page }) => {
