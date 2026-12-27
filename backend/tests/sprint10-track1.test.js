@@ -107,16 +107,22 @@ describe('Sprint 10 Track 1 — deep wizard-generate output', () => {
       'Urban professionals',
       'Yoga class booking and monthly studio passes'
     );
-    assert.match(yoga, /FlowBook helps Urban professionals with yoga class booking/i);
-    assert.doesNotMatch(yoga, /helps Urban professionals Yoga class/i);
+    assert.equal(
+      yoga,
+      'FlowBook is yoga class booking and monthly studio passes, built for urban professionals.'
+    );
 
     const cron = composeCoreValue(
       'CronGuard',
       'Solo developers',
       'Lightweight webhook and cron monitoring for solo developers'
     );
-    assert.match(cron, /CronGuard helps Solo developers with lightweight webhook/i);
+    assert.equal(cron, 'CronGuard is lightweight webhook and cron monitoring, built for solo developers.');
     assert.doesNotMatch(cron, /helps Solo developers Lightweight/i);
+    assert.equal((cron.match(/solo developers/gi) || []).length, 1);
+
+    const acronym = composeCoreValue('ShopKit', 'SMB owners', 'Inventory sync for retail stores');
+    assert.match(acronym, /built for SMB owners\.$/);
 
     const helpLead = composeCoreValue(
       'LaunchPad CRM',
@@ -185,12 +191,61 @@ describe('Sprint 10 Track 1 — deep wizard-generate output', () => {
     assert.ok(yoga.gtm.channels.some((c) => /instagram|whatsapp/i.test(c)));
 
     const cron = buildDeterministicSpecV2(CRON_WIZARD);
-    assert.match(cron.brief.coreValue, /CronGuard helps Solo developers with /i);
+    assert.match(cron.brief.coreValue, /^CronGuard is lightweight webhook and cron monitoring/);
     assert.ok(cron.architecture.dataModels.some((m) => /Monitor|Alert|Incident/i.test(m.name)));
     assert.ok(cron.architecture.endpoints.length >= 5);
     for (const screen of cron.screens) {
       assert.ok(isNonGenericScreenName(screen.name), screen.name);
     }
+  });
+
+  test('screens are not near-duplicates and never double a suffix', () => {
+    for (const wizard of [CRM_WIZARD, YOGA_WIZARD, CRON_WIZARD]) {
+      const { screens } = buildDeterministicSpecV2(wizard);
+      for (const s of screens) {
+        assert.doesNotMatch(s.name, /\b(\w+) \1\b/i, `doubled word: ${s.name}`);
+      }
+      const keys = screens.map((s) =>
+        s.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/s\b/g, '').trim()
+      );
+      assert.equal(new Set(keys).size, keys.length, `duplicate screens: ${keys.join(' | ')}`);
+    }
+    const yoga = buildDeterministicSpecV2(YOGA_WIZARD);
+    assert.equal(
+      yoga.screens.filter((s) => /monthly pass/i.test(s.name)).length,
+      1,
+      yoga.screens.map((s) => s.name).join(' | ')
+    );
+  });
+
+  test('data model names are clean PascalCase entities', () => {
+    const wizards = [
+      CRM_WIZARD,
+      YOGA_WIZARD,
+      CRON_WIZARD,
+      { appName: 'StreakJar', ideaSummary: 'Habit tracking with daily check-ins', mustHaveFeatures: ['Daily check-in'] },
+      { appName: 'TutorLoop', ideaSummary: 'Course lessons for tutors', mustHaveFeatures: ['Lesson player'] },
+      { appName: 'Plantly', ideaSummary: 'A neighborhood plant swap community', mustHaveFeatures: [] }
+    ];
+    for (const wizard of wizards) {
+      const spec = buildDeterministicSpecV2(wizard);
+      const names = spec.architecture.dataModels.map((m) => m.name);
+      for (const name of names) {
+        assert.match(name, /^[A-Z][A-Za-z0-9]*$/, `${wizard.appName}: bad entity ${name}`);
+      }
+      assert.equal(new Set(names).size, names.length, `${wizard.appName}: duplicate entities`);
+    }
+  });
+
+  test('empty must-have features never fall back to placeholder copy', () => {
+    const spec = buildDeterministicSpecV2({
+      appName: 'Plantly',
+      ideaSummary: 'A neighborhood plant swap community',
+      targetUsers: 'Urban plant lovers'
+    });
+    const text = JSON.stringify([spec.screens, spec.requirements, spec.tasks]);
+    assert.doesNotMatch(text, /happy-path|Account entry and first-run guidance/i);
+    assert.ok(spec.requirements.length >= 3);
   });
 
   test('generateFounderSpecV2 skipLlm still returns deep deterministic output', async () => {
