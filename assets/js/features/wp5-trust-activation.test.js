@@ -55,9 +55,12 @@ test('WP5: homepage and pricing FAQ align on free unapproved Overview edit + Pro
   assert.equal(/450\+|550\+|70%\s*<\/p>\s*<p class="value-number-label">Fewer prompt iterations/s.test(index), false);
   assert.match(index, /SCR-###|REQ-###|TASK-###/);
   assert.match(index, /AGENTS\.md/);
+  assert.match(index, /Create Your Free Spec in 60s/);
   assert.match(index, /Try Live Workspace — Free/);
   assert.match(index, /\$1\.99/);
   assert.match(index, /1 full Spec 2\.0|1 full spec/i);
+  assert.match(pricing, /href="\/pages\/new-spec\.html"/);
+  assert.match(pricing, /Read-Only AI Q&amp;A/);
 });
 
 test('WP5: How page copy matches actual overview edit behavior', async () => {
@@ -66,8 +69,10 @@ test('WP5: How page copy matches actual overview edit behavior', async () => {
   assert.equal(how.includes('iterate with feedback'), false);
   assert.match(how, /Visual Spec 2\.0/);
   assert.match(how, /Spec 2\.0/);
+  assert.match(how, /\/pages\/new-spec\.html/);
   assert.match(how, /\/pages\/spec-v2\.html/);
   assert.match(how, /\/pages\/workspace\.html\?demo=1/);
   assert.match(how, /Drift/);
   assert.match(how, /AGENTS\.md/);
+  assert.match(how, /Create Your Free Spec in 60s/);
 });

@@ -10,7 +10,11 @@ test('homepage explains Spec 2.0 and Workspace Control Plane', async ({ page }) 
   for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      "Manage your app's development — from idea to shipped code."
+      'Turn your app idea into a living product spec in 60 seconds.'
+    );
+    await expect(page.getByRole('link', { name: 'Create Your Free Spec in 60s' }).first()).toHaveAttribute(
+      'href',
+      '/pages/new-spec.html'
     );
     await expect(page.getByRole('link', { name: 'Try Live Workspace — Free' }).first()).toHaveAttribute(
       'href',

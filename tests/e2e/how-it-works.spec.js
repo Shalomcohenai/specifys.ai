@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import path from 'node:path';
 
 const ARTIFACTS = '/opt/cursor/artifacts';
-const H1 = 'From rough idea to a managed app build — in four steps.';
+const H1 = 'From rough idea to a living product plan — in three steps.';
 const ORANGE_RE =
   /#(ff6b35|b33a00|c2410c|ea580c|f97316|d97706|9a3412|8f2e00|e85d04|ff5722|f59e0b|ff8551)|rgb\(\s*(255\s*,\s*107|179\s*,\s*58|194\s*,\s*65|234\s*,\s*88|249\s*,\s*115)/i;
 
@@ -108,10 +108,15 @@ test.describe('How It Works — centered control plane', () => {
 
       // Pipeline + stages + FAQ + final CTA present
       await expect(page.locator('.how-pipeline')).toBeVisible();
-      await expect(page.locator('.how-stage')).toHaveCount(4);
+      await expect(page.locator('.how-pipeline__step')).toHaveCount(3);
+      await expect(page.locator('.how-stage')).toHaveCount(3);
       await expect(page.locator('.how-ide-card')).toHaveCount(3);
       await expect(page.locator('.how-faq__item')).toHaveCount(5);
       await expect(page.locator('.how-final')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Create Your Free Spec in 60s' }).first()).toHaveAttribute(
+        'href',
+        '/pages/new-spec.html'
+      );
 
       if (viewport.shot) {
         await page.evaluate(() => window.scrollTo(0, 0));

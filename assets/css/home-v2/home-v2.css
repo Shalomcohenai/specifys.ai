@@ -1,4 +1,5 @@
-/* Homepage — App Development Control Plane (light mode only) */
+/* Homepage — founder positioning + living spec CTAs (light mode only)
+   Cache hint: home-v2.css?v=20261227a */
 
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&display=swap");
 
@@ -382,7 +383,7 @@
 @media (min-width: 900px) {
   .home-v2 .hv-hero h1,
   .home-v2 .hv-hero__copy h1 {
-    max-width: 22ch;
+    max-width: 28ch;
   }
 }
 
