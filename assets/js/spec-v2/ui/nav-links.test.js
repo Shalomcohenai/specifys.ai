@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildSpecV2Url, buildWorkspaceUrl, isDemoMode, preserveDemoFlags } from './nav-links.js';
+import {
+  buildSpecV2Url,
+  buildWizardPreviewWorkspaceUrl,
+  buildWorkspaceUrl,
+  isDemoMode,
+  preserveDemoFlags
+} from './nav-links.js';
 
 test('buildWorkspaceUrl includes spec id, demo flag, and identity-preserving template', () => {
   const href = buildWorkspaceUrl('saas-crm', 'e2e=1&tab=tasks');
@@ -18,6 +24,19 @@ test('preserveDemoFlags copies only mode flags', () => {
   preserveDemoFlags(target, new URLSearchParams('e2e=1&foo=bar'));
   assert.equal(target.get('e2e'), '1');
   assert.equal(target.get('foo'), null);
+});
+
+test('preserveDemoFlags keeps preview=wizard for Workspace handoff', () => {
+  const target = new URLSearchParams();
+  preserveDemoFlags(target, new URLSearchParams('preview=wizard&tab=overview'));
+  assert.equal(target.get('preview'), 'wizard');
+  assert.equal(target.get('tab'), null);
+});
+
+test('buildWizardPreviewWorkspaceUrl never uses id=wizard-preview', () => {
+  const href = buildWizardPreviewWorkspaceUrl('preview=wizard&e2e=1');
+  assert.equal(href, '/pages/workspace.html?preview=wizard&e2e=1');
+  assert.doesNotMatch(href, /id=wizard-preview/);
 });
 
 test('isDemoMode detects e2e and demo', () => {

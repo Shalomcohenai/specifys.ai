@@ -2,7 +2,7 @@
  * Short display names + 3-word category tags for the Example App picker.
  */
 
-import { UNIFIED_TEMPLATE_META } from './handoff-map.js?v=20261226c';
+import { UNIFIED_TEMPLATE_META } from './handoff-map.js?v=20261227a';
 
 /** @type {Record<string, { shortTitle: string, categoryTag: string }>} */
 export const EXAMPLE_DISPLAY_META = Object.freeze({
@@ -11,7 +11,11 @@ export const EXAMPLE_DISPLAY_META = Object.freeze({
   'ai-support-agent': { shortTitle: 'Aether Assist', categoryTag: 'AI Support' },
   'saas-mvp': { shortTitle: 'LaunchPad', categoryTag: 'SaaS MVP' },
   'mobile-app': { shortTitle: 'Habitide', categoryTag: 'Habit Tracker' },
-  'ai-agent-tool': { shortTitle: 'ReviewerMCP', categoryTag: 'Code Review' }
+  'ai-agent-tool': { shortTitle: 'ReviewerMCP', categoryTag: 'Code Review' },
+  loyalcart: { shortTitle: 'LoyalCart', categoryTag: 'E-Commerce Loyalty' },
+  glowdesk: { shortTitle: 'GlowDesk', categoryTag: 'Clinic Booking' },
+  mathtrack: { shortTitle: 'MathTrack', categoryTag: 'Online Academy' },
+  clientsprint: { shortTitle: 'ClientSprint', categoryTag: 'Agency Portal' }
 });
 
 /**

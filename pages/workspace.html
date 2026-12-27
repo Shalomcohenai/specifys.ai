@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/workspace-v2/workspace.css?v=20261226b">
+  <link rel="stylesheet" href="/assets/css/workspace-v2/workspace.css?v=20261227a">
   <script src="/assets/js/core/config.js"></script>
 </head>
 <body class="ws-page">
@@ -34,40 +34,46 @@
     }
 
     async function boot() {
-      const { bootWorkspaceApp } = await import('/assets/js/workspace-v2/app.js?v=20261226b');
+      const { bootWorkspaceApp } = await import('/assets/js/workspace-v2/app.js?v=20261227a');
       const { getAuthToken, waitForAuthReady } = await import(
-        '/assets/js/spec-v2/ui/auth-session.js?v=20261226b'
+        '/assets/js/spec-v2/ui/auth-session.js?v=20261227a'
       );
       const {
         DEFAULT_WORKSPACE_SPEC_ID,
         isKnownSpecExample,
         isUnifiedTemplateId,
         templateIdForSpec
-      } = await import('/assets/js/spec-v2/ui/handoff-map.js?v=20261226b');
+      } = await import('/assets/js/spec-v2/ui/handoff-map.js?v=20261227a');
 
       const params = new URLSearchParams(window.location.search);
-      const rawId = params.get('id') || params.get('specId') || DEFAULT_WORKSPACE_SPEC_ID;
+      const wizardPreview = String(params.get('preview') || '').toLowerCase() === 'wizard';
+      const rawId = wizardPreview
+        ? 'wizard-preview'
+        : params.get('id') || params.get('specId') || DEFAULT_WORKSPACE_SPEC_ID;
       const known = isUnifiedTemplateId(rawId) || isKnownSpecExample(rawId);
       const explicitId = Boolean(params.get('id') || params.get('specId'));
       // Catalog / demo flags force offline templates. Real saved ?id= hits the live API
       // with a Bearer token — never pre-mark unknown ids as not-found demos.
+      // Wizard preview loads from sessionStorage — never GET /api/v2/workspace/wizard-preview.
       const forceDemo =
+        wizardPreview ||
         params.get('demo') === '1' ||
         params.get('e2e') === '1' ||
         !explicitId ||
         known;
       const templateHint = params.get('template') || templateIdForSpec(rawId);
 
-      if (!forceDemo) {
+      if (!forceDemo && !wizardPreview) {
         // Wait for Firebase Auth restore before the first authenticated workspace fetch.
         await waitForAuthReady(4000).catch(() => null);
       }
       return bootWorkspaceApp(root, {
         forceDemo,
+        wizardPreview,
         notFoundFallback: false,
         specId: rawId,
         requestedId: rawId,
-        templateId: forceDemo && known ? templateHint : params.get('template') || null,
+        templateId: wizardPreview ? null : forceDemo && known ? templateHint : params.get('template') || null,
         view: params.get('view') || 'mission-control',
         getAuthToken,
         getToken: getAuthToken

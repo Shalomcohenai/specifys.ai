@@ -10,6 +10,7 @@
  */
 
 import examplesCatalog from '../../../data/spec-v2-examples.json' with { type: 'json' };
+import { listSprint10GalleryExamples } from '../ui/sprint10-gallery-examples.js?v=20261227a';
 
 const FORBIDDEN_LEAK_PATTERN = /relaydesk/i;
 
@@ -43,7 +44,18 @@ let catalogCache = null;
 function getCatalog() {
   if (catalogCache) return catalogCache;
   const raw = examplesCatalog && examplesCatalog.default ? examplesCatalog.default : examplesCatalog;
-  catalogCache = raw && typeof raw === 'object' ? raw : { schemaVersion: '2.0', examples: [] };
+  const base = raw && typeof raw === 'object' ? raw : { schemaVersion: '2.0', examples: [] };
+  const baseExamples = Array.isArray(base.examples) ? base.examples : [];
+  const sprint10 = listSprint10GalleryExamples();
+  const seen = new Set(baseExamples.map((ex) => String(ex?.id || '').toLowerCase()));
+  const merged = [...baseExamples];
+  for (const ex of sprint10) {
+    const id = String(ex?.id || '').toLowerCase();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    merged.push(ex);
+  }
+  catalogCache = { ...base, examples: merged };
   return catalogCache;
 }
 

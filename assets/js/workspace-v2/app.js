@@ -2,8 +2,8 @@
  * Workspace v2 + Mission Control UI bootstrap (greenfield).
  */
 
-import { NAV_VIEWS, REQ_STATUSES, IDE_TABS, IDE_TAB_LABELS, navIconHtml } from './constants.js?v=20261226b';
-import { createApiClient } from './api-client.js?v=20261226b';
+import { NAV_VIEWS, REQ_STATUSES, IDE_TABS, IDE_TAB_LABELS, navIconHtml } from './constants.js?v=20261227a';
+import { createApiClient } from './api-client.js?v=20261227a';
 import {
   buildTraceabilityMatrix,
   detectSpecDrift,
@@ -14,9 +14,9 @@ import {
   selectNextTaskForAgent,
   buildAgentPrompt,
   normalizeReqStatus
-} from './mission-control.js?v=20261226b';
-import { buildIdeInstallBundle, buildCodexAgentsMd } from './connect-ide.js?v=20261226b';
-import { exportAgentPack, buildTaskPrompt } from './agent-pack.js?v=20261226b';
+} from './mission-control.js?v=20261227a';
+import { buildIdeInstallBundle, buildCodexAgentsMd } from './connect-ide.js?v=20261227a';
+import { exportAgentPack, buildTaskPrompt } from './agent-pack.js?v=20261227a';
 import {
   addRequirement,
   updateRequirement,
@@ -26,7 +26,7 @@ import {
   filterTasks,
   restoreVersion,
   applySuggestedActionLocally
-} from './state.js?v=20261226b';
+} from './state.js?v=20261227a';
 import {
   trackWorkspaceV2Opened,
   trackIdeConnectOpened,
@@ -37,11 +37,11 @@ import {
   trackRequirementProposalReviewed,
   trackSpecDriftDetected,
   trackNextAgentTaskLaunched
-} from './telemetry/control-plane-telemetry.js?v=20261226b';
-import { listControlPlaneTemplates } from './telemetry/templates-loader.js?v=20261226b';
-import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261226b';
-import { createDemoWorkspace } from './demo-data.js?v=20261226b';
-import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js?v=20261226b';
+} from './telemetry/control-plane-telemetry.js?v=20261227a';
+import { listControlPlaneTemplates } from './telemetry/templates-loader.js?v=20261227a';
+import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261227a';
+import { createDemoWorkspace } from './demo-data.js?v=20261227a';
+import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js?v=20261227a';
 import {
   DEFAULT_WORKSPACE_SPEC_ID,
   UNIFIED_TEMPLATE_META,
@@ -50,7 +50,7 @@ import {
   isUnifiedTemplateId,
   isWorkspaceTemplateId,
   templateIdForSpec
-} from '../spec-v2/ui/handoff-map.js?v=20261226b';
+} from '../spec-v2/ui/handoff-map.js?v=20261227a';
 import {
   ensureAuthSession,
   getAuthToken,
@@ -60,14 +60,15 @@ import {
   signOut,
   startSignIn,
   waitForAuthReady
-} from '../spec-v2/ui/auth-session.js?v=20261226b';
-import { brandLockupHtml, homeNavLinkHtml } from '../brand/brand-lockup.js?v=20261226b';
+} from '../spec-v2/ui/auth-session.js?v=20261227a';
+import { brandLockupHtml, homeNavLinkHtml } from '../brand/brand-lockup.js?v=20261227a';
 import {
   toolbarMenuHtml,
   templatePickerHtml,
   TOOLBAR_ICONS,
   bindToolbarMenus
-} from '../brand/toolbar-menu.js?v=20261226b';
+} from '../brand/toolbar-menu.js?v=20261227a';
+import { loadWizardPreviewWorkspace } from './wizard-preview-workspace.js?v=20261227a';
 
 function $(sel, root = document) {
   return root.querySelector(sel);
@@ -152,8 +153,14 @@ export async function bootWorkspaceApp(root, options = {}) {
   if (!root) throw new Error('Workspace root element required');
 
   const urlParams = new URLSearchParams(window.location.search);
-  const bootSpecId = options.specId || specIdFromUrl();
+  const wizardPreview =
+    options.wizardPreview === true ||
+    String(urlParams.get('preview') || '').toLowerCase() === 'wizard';
+  const bootSpecId = wizardPreview
+    ? 'wizard-preview'
+    : options.specId || specIdFromUrl();
   const forceDemo =
+    wizardPreview ||
     options.forceDemo === true ||
     urlParams.get('demo') === '1' ||
     urlParams.get('e2e') === '1' ||
@@ -161,7 +168,7 @@ export async function bootWorkspaceApp(root, options = {}) {
     !urlParams.get('id');
 
   const api = createApiClient({
-    forceDemo,
+    forceDemo: forceDemo || wizardPreview,
     getAuthToken: options.getAuthToken || options.getToken || getAuthToken,
     getToken: options.getAuthToken || options.getToken || getAuthToken,
     baseUrl: options.baseUrl
@@ -182,7 +189,7 @@ export async function bootWorkspaceApp(root, options = {}) {
   const knownBoot = isUnifiedTemplateId(bootSpecId) || isKnownSpecExample(bootSpecId);
   const notFoundFallback =
     Boolean(options.notFoundFallback) ||
-    (Boolean(urlParams.get('id')) && !knownBoot && forceDemo);
+    (Boolean(urlParams.get('id')) && !knownBoot && forceDemo && !wizardPreview);
 
   const ctx = {
     api,
@@ -192,7 +199,7 @@ export async function bootWorkspaceApp(root, options = {}) {
     workspace: null,
     /** Parent Spec title when workspace/state omits one (live saved Specs). */
     specTitle: options.specTitle || null,
-    source: 'demo',
+    source: wizardPreview ? 'preview' : 'demo',
     ideToken: null,
     ideTab: 'cursor',
     taskFilter: { status: 'all', query: '' },
@@ -203,7 +210,8 @@ export async function bootWorkspaceApp(root, options = {}) {
     compileModal: null,
     notFoundFallback,
     requestedId,
-    shareFeedback: ''
+    shareFeedback: '',
+    wizardPreview
   };
 
   function toast(message, tone = 'info') {
@@ -230,7 +238,12 @@ export async function bootWorkspaceApp(root, options = {}) {
   function setView(viewId) {
     ctx.view = NAV_VIEWS.some((v) => v.id === viewId) ? viewId : 'mission-control';
     const url = new URL(window.location.href);
-    url.searchParams.set('id', ctx.specId);
+    if (ctx.wizardPreview) {
+      url.searchParams.delete('id');
+      url.searchParams.set('preview', 'wizard');
+    } else {
+      url.searchParams.set('id', ctx.specId);
+    }
     url.searchParams.set('view', ctx.view);
     window.history.replaceState({}, '', url);
     render();
@@ -276,6 +289,7 @@ export async function bootWorkspaceApp(root, options = {}) {
   }
 
   function templateSwitcherHtml() {
+    if (ctx.wizardPreview) return '';
     if (!forceDemo || !templates.length) return '';
     const activeId =
       canonicalizeProjectId(ctx.workspace?.templateId || ctx.templateId || ctx.specId) ||
@@ -398,7 +412,22 @@ export async function bootWorkspaceApp(root, options = {}) {
     });
   }
 
+  function previewBannerHtml() {
+    if (!ctx.wizardPreview) return '';
+    return `
+      <div class="ws-preview-banner" data-testid="workspace-preview-banner" role="status">
+        <div>
+          <strong>Preview mode — Sign in free to save this Workspace permanently and enable cloud sync</strong>
+          <p class="ws-muted" style="margin:0.25rem 0 0;">Your generated Spec stays local until you sign in.</p>
+        </div>
+        <div class="ws-fallback-banner__actions">
+          <a class="ws-btn ws-btn--primary" href="/pages/auth.html" data-testid="workspace-preview-sign-in">Sign In</a>
+        </div>
+      </div>`;
+  }
+
   function fallbackBannerHtml() {
+    if (ctx.wizardPreview) return '';
     if (!ctx.notFoundFallback) return '';
     return `
       <div class="ws-fallback-banner" data-testid="spec-not-found-banner" role="status">
@@ -448,9 +477,13 @@ export async function bootWorkspaceApp(root, options = {}) {
               <span class="ws-context-dot" aria-hidden="true">·</span>
               <h1 class="ws-brand__title" data-testid="workspace-title">${escapeHtml(workspaceHeaderTitle())}</h1>
             </div>
-            ${forceDemo || String(ctx.source || '').toLowerCase().includes('demo')
-              ? `<span class="ws-demo-badge" data-testid="workspace-source">Demo</span>`
-              : `<span class="ws-demo-badge" data-testid="workspace-source" hidden>${escapeHtml(ctx.source || '')}</span>`}
+            ${
+              ctx.wizardPreview
+                ? `<span class="ws-demo-badge" data-testid="workspace-source">Preview</span>`
+                : forceDemo || String(ctx.source || '').toLowerCase().includes('demo')
+                  ? `<span class="ws-demo-badge" data-testid="workspace-source">Demo</span>`
+                  : `<span class="ws-demo-badge" data-testid="workspace-source" hidden>${escapeHtml(ctx.source || '')}</span>`
+            }
           </div>
           <div class="ws-actions">
             <div class="ws-auth-slot" data-role="auth-slot">${renderAuthControlsHtml(ctx.authUser)}</div>
@@ -459,6 +492,7 @@ export async function bootWorkspaceApp(root, options = {}) {
             <button type="button" class="ws-btn ws-btn--primary" data-action="connect-ide" data-testid="connect-ide-btn" title="Opens setup to connect Cursor, Claude Code, or Codex">Connect Your AI Coder</button>
           </div>
         </header>
+        ${previewBannerHtml()}
         ${fallbackBannerHtml()}
         ${templateSwitcherHtml()}
         <div class="ws-body">
@@ -1695,7 +1729,32 @@ export async function bootWorkspaceApp(root, options = {}) {
       .catch(() => {});
   }
 
-  if (forceDemo) {
+  if (wizardPreview) {
+    const loadedPreview = loadWizardPreviewWorkspace(
+      options.storage || globalThis.sessionStorage || null
+    );
+    if (loadedPreview?.workspace) {
+      ctx.workspace = loadedPreview.workspace;
+      ctx.specTitle = loadedPreview.workspace.title || null;
+      ctx.specId = 'wizard-preview';
+      ctx.templateId = null;
+      ctx.source = 'preview';
+      ctx.notFoundFallback = false;
+      // Never call GET /api/v2/workspace/wizard-preview — stay offline.
+    } else {
+      // Empty/missing preview — soft fallback without the LaunchPad demo claim.
+      ctx.workspace = {
+        ...createDemoWorkspace(DEFAULT_WORKSPACE_SPEC_ID),
+        title: 'Untitled Preview Spec',
+        mode: 'preview',
+        id: 'wizard-preview'
+      };
+      ctx.specId = 'wizard-preview';
+      ctx.source = 'preview';
+      ctx.notFoundFallback = false;
+      toast('Preview Spec not found — regenerate from the Idea Wizard', 'error');
+    }
+  } else if (forceDemo) {
     try {
       // Always resolve by exact project id so Spec↔Workspace handoff preserves identity.
       ctx.workspace = createDemoWorkspace(ctx.specId);

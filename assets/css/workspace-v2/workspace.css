@@ -91,7 +91,8 @@ body.ws-page {
   flex: 0 0 auto;
 }
 
-.ws-fallback-banner {
+.ws-fallback-banner,
+.ws-preview-banner {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
@@ -103,6 +104,14 @@ body.ws-page {
   border-radius: var(--ws-radius);
   background: #ecfdf5;
   color: var(--ws-ink);
+}
+
+.ws-preview-banner a.ws-btn {
+  text-decoration: none;
+}
+
+.ws-preview-banner a.ws-btn:hover {
+  text-decoration: none;
 }
 
 .ws-fallback-banner__actions {

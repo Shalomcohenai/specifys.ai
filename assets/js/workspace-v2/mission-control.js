@@ -2,7 +2,7 @@
  * Mission Control pure helpers — traceability, drift, proposals, next-task launcher.
  */
 
-import { REQ_STATUSES, REQ_STATUS_SET } from './constants.js?v=20261226b';
+import { REQ_STATUSES, REQ_STATUS_SET } from './constants.js?v=20261227a';
 
 function asArray(value) {
   return Array.isArray(value) ? value : [];

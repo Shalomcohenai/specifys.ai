@@ -2,7 +2,7 @@
  * Connect IDE drawer — deeplinks, config previews, scoped token helpers.
  */
 
-import { API_BASE_DEFAULT, MCP_HTTP_URL } from './constants.js?v=20261226b';
+import { API_BASE_DEFAULT, MCP_HTTP_URL } from './constants.js?v=20261227a';
 
 const TOKEN_PLACEHOLDER = '<TOKEN>';
 

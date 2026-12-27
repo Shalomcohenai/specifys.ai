@@ -27,6 +27,10 @@ test('addScreenToSpec appends a live SCR card with wireframe', () => {
   assert.match(added.id, /^SCR-\d{3}$/);
   assert.equal(added.name, 'Checkout Page');
   assert.ok(added.wireframe?.components?.length);
+  assert.match(added.requirementIds[0], /^REQ-\d{3}$/);
+  assert.equal(added.linkedRequirement, added.requirementIds[0]);
+  assert.ok(added.wireframe.components.every((c) => c.requirementIds?.length));
+  assert.ok(next.requirements.some((r) => r.id === added.requirementIds[0]));
 });
 
 test('addIntegrationToSpec adds service + architecture node', () => {
@@ -38,6 +42,20 @@ test('addIntegrationToSpec adds service + architecture node', () => {
   assert.equal(next.integrations.length, 1);
   assert.equal(next.integrations[0].name, 'Stripe Payments');
   assert.ok(next.architecture.nodes.some((n) => /Stripe/i.test(n.label)));
+});
+
+test('Custom Service reveals name input and saves custom name', () => {
+  const html = renderQuickAddModalHtml('integration', { selectedPreset: 'custom' });
+  assert.match(html, /data-testid="add-integration-custom-name"/);
+  assert.match(html, /Service name/);
+  const base = { ...createDemoSpecV2(), integrations: [] };
+  const next = addIntegrationToSpec(base, {
+    presetId: 'custom',
+    customName: 'Shopify',
+    purpose: 'Sync loyalty points to Shopify orders'
+  });
+  assert.equal(next.integrations[0].name, 'Shopify');
+  assert.doesNotMatch(next.integrations[0].name, /^Custom Service$/);
 });
 
 test('addFeatureToSpec appends REQ and must-have goal', () => {

@@ -2,22 +2,22 @@
  * Spec 2.0 visual-first interactive UI bootstrap.
  */
 
-import { createSpecV2Api } from './spec-v2-api.js?v=20261226c';
-import { createDemoSpecV2 } from './demo-data.js?v=20261226c';
-import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261226c';
-import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261226c';
-import { renderBriefHtml } from './brief-view.js?v=20261226c';
-import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261226c';
-import { renderWireframeHtml } from './wireframe-view.js?v=20261226c';
-import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261226c';
-import { renderApiExplorerHtml } from './api-explorer.js?v=20261226c';
-import { renderRequirementsHtml } from './requirements-view.js?v=20261226c';
-import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261226c';
-import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261226c';
-import { buildWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261226c';
-import { adaptSpecV2Example } from './example-adapter.js?v=20261226c';
-import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261226c';
-import { createSpecV2Telemetry } from '../telemetry/spec-v2-telemetry.js?v=20261226c';
+import { createSpecV2Api } from './spec-v2-api.js?v=20261227a';
+import { createDemoSpecV2 } from './demo-data.js?v=20261227a';
+import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261227a';
+import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261227a';
+import { renderBriefHtml } from './brief-view.js?v=20261227a';
+import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261227a';
+import { renderWireframeHtml } from './wireframe-view.js?v=20261227a';
+import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261227a';
+import { renderApiExplorerHtml } from './api-explorer.js?v=20261227a';
+import { renderRequirementsHtml } from './requirements-view.js?v=20261227a';
+import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261227a';
+import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261227a';
+import { buildWorkspaceUrl, buildWizardPreviewWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261227a';
+import { adaptSpecV2Example } from './example-adapter.js?v=20261227a';
+import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261227a';
+import { createSpecV2Telemetry } from '../telemetry/spec-v2-telemetry.js?v=20261227a';
 import {
   ensureAuthSession,
   getAuthToken,
@@ -27,18 +27,18 @@ import {
   signOut,
   startSignIn,
   waitForAuthReady
-} from './auth-session.js?v=20261226c';
-import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js?v=20261226c';
-import { brandLockupHtml, homeNavLinkHtml } from '../../brand/brand-lockup.js?v=20261226c';
+} from './auth-session.js?v=20261227a';
+import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js?v=20261227a';
+import { brandLockupHtml, homeNavLinkHtml } from '../../brand/brand-lockup.js?v=20261227a';
 import {
   toolbarMenuHtml,
   templatePickerHtml,
   TOOLBAR_ICONS,
   bindToolbarMenus
-} from '../../brand/toolbar-menu.js?v=20261226c';
-import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261226c';
-import { tabIconHtml } from './tab-icons.js?v=20261226c';
-import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js?v=20261226c';
+} from '../../brand/toolbar-menu.js?v=20261227a';
+import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261227a';
+import { tabIconHtml } from './tab-icons.js?v=20261227a';
+import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js?v=20261227a';
 import {
   renderQuickAddBarHtml,
   renderQuickAddModalHtml,
@@ -47,16 +47,16 @@ import {
   addScreenToSpec,
   addIntegrationToSpec,
   addFeatureToSpec
-} from './quick-add.js?v=20261226c';
+} from './quick-add.js?v=20261227a';
 import {
   renderAskAiHtml,
   answerSpecQuestion,
   starterQuestionText,
   normalizeAskAiAnswer
-} from './ask-ai-view.js?v=20261226c';
-import { findIntegrationPreset } from './integration-presets.js?v=20261226c';
-import { adaptGoToMarket } from './example-adapter.js?v=20261226c';
-import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261226c';
+} from './ask-ai-view.js?v=20261227a';
+import { findIntegrationPreset } from './integration-presets.js?v=20261227a';
+import { adaptGoToMarket } from './example-adapter.js?v=20261227a';
+import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261227a';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 const WIZARD_PREVIEW_STORAGE_KEY = 'specifys_wizard_preview_spec';
@@ -124,16 +124,27 @@ export function readBootOptions(params) {
   const preview = String(get('preview') || '').toLowerCase();
   const wizardPreview = preview === 'wizard';
   const shareToken = String(get('share') || '').trim() || null;
-  const hasId = Boolean(get('id') || get('specId'));
+  const exampleParam = String(get('example') || '').trim();
+  const exampleId =
+    exampleParam && exampleParam !== '1' && exampleParam.toLowerCase() !== 'true'
+      ? exampleParam
+      : null;
+  const hasId = Boolean(get('id') || get('specId') || exampleId);
   const demo =
     !shareToken &&
     (get('e2e') === '1' ||
       get('demo') === '1' ||
       get('example') === '1' ||
+      Boolean(exampleId) ||
       legacyDemo ||
       (!hasId && !wizardPreview));
   return {
-    specId: get('specId') || get('id') || (wizardPreview ? 'wizard-preview' : 'saas-crm'),
+    specId:
+      get('specId') ||
+      get('id') ||
+      exampleId ||
+      (wizardPreview ? 'wizard-preview' : 'saas-crm'),
+    exampleId,
     legacyDemo,
     demo,
     wizardPreview,
@@ -204,6 +215,8 @@ export function createSpecV2App(root, options = {}) {
   let detachAuth = null;
   /** @type {string} */
   let integrationPresetId = 'stripe';
+  /** Custom service display name when preset is `custom`. */
+  let customServiceName = '';
   /** @type {string} */
   let askQuestion = '';
   /** @type {{ title: string, body: string, bullets: string[] } | null} */
@@ -244,6 +257,10 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function workspaceHref() {
+    // Wizard preview → Workspace preview handoff (sessionStorage, ZERO 401).
+    if (isWizardPreview || boot.wizardPreview) {
+      return buildWizardPreviewWorkspaceUrl(globalThis.location?.search || '');
+    }
     // Live saved Specs must open Workspace with the real id — never demo=1.
     const id = resolvedSpecId();
     if (isPersistedSpec && id && !isSharedReadOnly) {
@@ -253,6 +270,14 @@ export function createSpecV2App(root, options = {}) {
       return '/pages/workspace.html';
     }
     return buildWorkspaceUrl(id || boot.specId, globalThis.location?.search || '');
+  }
+
+  function showShareButton() {
+    return !isSharedReadOnly;
+  }
+
+  function isPreviewOrDemoShare() {
+    return Boolean(isWizardPreview || boot.wizardPreview || !isPersistedSpec || boot.demo);
   }
 
   function selectedScreen() {
@@ -363,7 +388,7 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function exportMenuHtml() {
-    /** @type {import('../../brand/toolbar-menu.js?v=20261226c').ToolbarMenuItem[]} */
+    /** @type {import('../../brand/toolbar-menu.js?v=20261227a').ToolbarMenuItem[]} */
     const items = [
       {
         title: 'Open in Workspace',
@@ -375,10 +400,12 @@ export function createSpecV2App(root, options = {}) {
         attrs: { 'data-action': 'open-control-plane' }
       }
     ];
-    if (isPersistedSpec && !isSharedReadOnly && !isWizardPreview) {
+    if (showShareButton()) {
       items.push({
         title: shareBusy ? 'Creating Share Link…' : 'Share Link',
-        subtitle: 'Copy a read-only link anyone can open — no sign-in required',
+        subtitle: isPreviewOrDemoShare()
+          ? 'Sign in free to save this Spec and generate a shareable read-only link'
+          : 'Copy a read-only link anyone can open — no sign-in required',
         icon: TOOLBAR_ICONS.share,
         testId: 'export-share-link',
         attrs: { 'data-action': 'share-link', disabled: shareBusy ? true : null }
@@ -437,10 +464,29 @@ export function createSpecV2App(root, options = {}) {
 
   function modalHtml() {
     if (!modalOpen) return '';
+    if (modalMode === 'share-preview') {
+      return `
+      <div class="s2-modal" data-testid="share-preview-modal" role="dialog" aria-modal="true" aria-labelledby="s2-share-preview-title">
+        <div class="s2-modal__dialog">
+          <header class="s2-modal__header">
+            <h2 id="s2-share-preview-title">Share this Spec</h2>
+            <button type="button" class="s2-icon-btn" data-action="close-modal" aria-label="Close">×</button>
+          </header>
+          <div class="s2-modal__body" data-testid="share-preview-body">
+            <p>Sign in free (takes 10 seconds) to save this Spec and generate a shareable read-only link for your developer or client.</p>
+            <footer class="s2-modal__footer s2-modal__footer--stack">
+              <a class="s2-btn s2-btn-primary" href="/pages/auth.html" data-testid="share-preview-sign-in">Sign In &amp; Save</a>
+              <button type="button" class="s2-btn s2-btn-ghost" data-action="close-modal">Not now</button>
+            </footer>
+          </div>
+        </div>
+      </div>`;
+    }
     if (modalMode === 'screen' || modalMode === 'integration' || modalMode === 'feature') {
       return renderQuickAddModalHtml(modalMode, {
         busy: generateBusy,
-        selectedPreset: integrationPresetId
+        selectedPreset: integrationPresetId,
+        customServiceName: customServiceName
       });
     }
     if (modalMode === 'signin') {
@@ -541,7 +587,7 @@ export function createSpecV2App(root, options = {}) {
               isSharedReadOnly
                 ? ''
                 : `${
-                    isPersistedSpec && !isWizardPreview
+                    showShareButton()
                       ? `<button type="button" class="s2-btn s2-btn-ghost s2-share-btn" data-action="share-link" data-testid="subheader-share-link">${shareBusy ? 'Sharing…' : 'Share Link'}</button>`
                       : ''
                   }${renderQuickAddBarHtml({ activeTab })}`
@@ -634,7 +680,8 @@ export function createSpecV2App(root, options = {}) {
         return renderGtmAddonHtml(resolveGoToMarket(spec), {
           busy: gtmBusy,
           source: sourceLabel,
-          checked: launchChecks
+          checked: launchChecks,
+          launchChecklist: spec?.gtm?.launchChecklist || spec?.goToMarket?.launchChecklist
         });
       case 'ask':
         return renderAskAiHtml(spec, {
@@ -695,8 +742,16 @@ export function createSpecV2App(root, options = {}) {
   }
 
   async function onShareLink() {
+    if (isSharedReadOnly || shareBusy) return;
+    // Preview / demo: discoverability modal — sign in to save & share.
+    if (isPreviewOrDemoShare()) {
+      modalOpen = true;
+      modalMode = 'share-preview';
+      paint();
+      return;
+    }
     const id = resolvedSpecId();
-    if (!isPersistedSpec || !id || isSharedReadOnly || shareBusy) return;
+    if (!isPersistedSpec || !id) return;
     shareBusy = true;
     paint();
     try {
@@ -794,7 +849,7 @@ export function createSpecV2App(root, options = {}) {
     const subActions = qs(root, '.s2-subheader-actions');
     if (subActions) {
       let shareBtn = qs(subActions, '[data-testid="subheader-share-link"]');
-      if (isPersistedSpec && !isSharedReadOnly && !isWizardPreview) {
+      if (showShareButton()) {
         if (!shareBtn) {
           shareBtn = globalThis.document?.createElement?.('button');
           if (shareBtn) {
@@ -1052,41 +1107,57 @@ export function createSpecV2App(root, options = {}) {
     const data = new FormData(form);
     const presetId = String(data.get('presetId') || integrationPresetId || 'stripe');
     const purpose = String(data.get('purpose') || '').trim();
+    const customName = String(data.get('customName') || customServiceName || '').trim();
     if (!purpose) {
       showToast('Describe what this integration should do');
+      return;
+    }
+    if (presetId === 'custom' && !customName) {
+      showToast('Enter a service name (e.g. Shopify)');
       return;
     }
     ensureIntegrationsArray();
     trackQuickAdd('integration');
     const preset = findIntegrationPreset(presetId);
+    const displayName = presetId === 'custom' ? customName : preset.label;
 
     if (canPersistQuickAdd()) {
       generateBusy = true;
       paint();
       const result = await persistQuickAdd({
         kind: 'integration',
-        service: presetId,
-        purpose
+        service: presetId === 'custom' ? customName || 'custom' : presetId,
+        purpose,
+        customName: presetId === 'custom' ? customName : undefined
       });
       generateBusy = false;
       if (result?.specV2) {
+        // Offline rename when backend still stores "Custom Service".
+        if (presetId === 'custom' && customName && Array.isArray(spec.integrations)) {
+          const last = spec.integrations[spec.integrations.length - 1];
+          if (last && /custom service/i.test(String(last.name || ''))) {
+            last.name = customName;
+          }
+        }
         activeTab = 'system';
         modalOpen = false;
         modalMode = 'form';
+        customServiceName = '';
         paint();
-        showToast(`Added ${preset.label}`);
+        showToast(`Added ${displayName}`);
         return;
       }
       paint();
       return;
     }
 
-    spec = addIntegrationToSpec(spec, { presetId, purpose });
+    spec = addIntegrationToSpec(spec, { presetId, purpose, customName });
     api.seedCache(spec);
     const added = spec.integrations[spec.integrations.length - 1];
     activeTab = 'system';
     modalOpen = false;
     modalMode = 'form';
+    customServiceName = '';
     paint();
     showToast(`Added ${added.name}`);
   }
@@ -1390,6 +1461,7 @@ export function createSpecV2App(root, options = {}) {
         modalOpen = true;
         modalMode = 'integration';
         integrationPresetId = 'stripe';
+        customServiceName = '';
         paint();
         break;
       case 'open-add-feature':
@@ -1404,6 +1476,7 @@ export function createSpecV2App(root, options = {}) {
         break;
       case 'select-integration-preset': {
         integrationPresetId = target.getAttribute('data-preset-id') || 'stripe';
+        if (integrationPresetId !== 'custom') customServiceName = '';
         paint();
         break;
       }

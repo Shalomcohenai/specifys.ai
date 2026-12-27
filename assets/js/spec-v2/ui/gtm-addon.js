@@ -3,7 +3,7 @@
  * (Module id kept as gtm-addon for import/test compatibility.)
  */
 
-import { el, escapeHtml } from './dom.js?v=20261226c';
+import { el, escapeHtml } from './dom.js?v=20261227a';
 
 const CHANNEL_BUCKETS = [
   {
@@ -68,22 +68,101 @@ export function founderFriendlyChecklistCopy(text) {
 }
 
 /**
- * Map launch phases into Pre-Launch → Launch Day → First 100 Users.
- * @param {Array<object>} launchPlan
+ * Stable checklist item id — prefers canonical item.id, else deterministic phase key/slug.
+ * @param {object|string} item
+ * @param {number} phaseIndex
+ * @param {number} itemIndex
  */
-export function normalizeLaunchChecklist(launchPlan = []) {
+export function checklistItemId(item, phaseIndex, itemIndex) {
+  if (item && typeof item === 'object') {
+    const explicit = String(item.id || '').trim();
+    if (explicit) return explicit;
+    const label = String(item.label || item.title || item.text || '').trim();
+    if (label) {
+      const slug = label
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 40);
+      if (slug) return `phase-${phaseIndex}-${slug}`;
+    }
+  }
+  return `phase-${phaseIndex}-${itemIndex}`;
+}
+
+/**
+ * Normalize one checklist row into { id, label, done }.
+ * @param {object|string} raw
+ * @param {number} phaseIndex
+ * @param {number} itemIndex
+ */
+function normalizeChecklistItem(raw, phaseIndex, itemIndex) {
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const label = founderFriendlyChecklistCopy(
+      raw.label || raw.title || raw.text || raw.goal || raw.tactic || ''
+    );
+    return {
+      id: checklistItemId(raw, phaseIndex, itemIndex),
+      label: label || `Checklist item ${itemIndex + 1}`,
+      done: Boolean(raw.done)
+    };
+  }
+  const label = founderFriendlyChecklistCopy(raw);
+  return {
+    id: checklistItemId(null, phaseIndex, itemIndex),
+    label: label || `Checklist item ${itemIndex + 1}`,
+    done: false
+  };
+}
+
+/**
+ * Map launch phases into Pre-Launch → Launch Day → First 100 Users.
+ * Prefers structured `launchChecklist` rows (with stable ids + done) when provided.
+ * @param {Array<object>} launchPlan
+ * @param {{ launchChecklist?: Array<object> }} [opts]
+ */
+export function normalizeLaunchChecklist(launchPlan = [], opts = {}) {
   const labels = ['Pre-Launch', 'Launch Day', 'First 100 Users'];
+  const structured = Array.isArray(opts.launchChecklist) ? opts.launchChecklist : null;
+
+  // Founder / persisted checklist rows: group by phase order.
+  if (structured && structured.length && structured.every((row) => row && typeof row === 'object')) {
+    const phaseNames = [];
+    for (const row of structured) {
+      const phase = String(row.phase || 'Custom');
+      if (!phaseNames.includes(phase)) phaseNames.push(phase);
+    }
+    while (phaseNames.length < 3) phaseNames.push(labels[phaseNames.length]);
+    return labels.map((label, index) => {
+      const phaseName = phaseNames[index] || label;
+      const rows = structured.filter((row) => String(row.phase || 'Custom') === phaseName);
+      const items = rows.map((row, i) => normalizeChecklistItem(row, index, i));
+      if (!items.length) {
+        items.push(
+          normalizeChecklistItem(
+            index === 0
+              ? 'Finalize positioning and demo assets'
+              : index === 1
+                ? 'Announce launch to your warm audience'
+                : 'Onboard early users and collect feedback',
+            index,
+            0
+          )
+        );
+      }
+      return { id: `phase-${index}`, label, items: items.slice(0, 6) };
+    });
+  }
+
   const phases = Array.isArray(launchPlan) ? launchPlan : [];
   return labels.map((label, index) => {
     const phase = phases[index] || {};
-    const items = [
+    const rawItems = [
       ...(Array.isArray(phase.goals) ? phase.goals : []),
       ...(Array.isArray(phase.tactics) ? phase.tactics : [])
-    ]
-      .map((t) => founderFriendlyChecklistCopy(t))
-      .filter(Boolean);
-    if (!items.length) {
-      items.push(
+    ].filter(Boolean);
+    if (!rawItems.length) {
+      rawItems.push(
         index === 0
           ? 'Finalize positioning and demo assets'
           : index === 1
@@ -91,10 +170,11 @@ export function normalizeLaunchChecklist(launchPlan = []) {
             : 'Onboard early users and collect feedback'
       );
     }
+    const items = rawItems.slice(0, 6).map((raw, i) => normalizeChecklistItem(raw, index, i));
     return {
       id: `phase-${index}`,
       label,
-      items: items.slice(0, 6)
+      items
     };
   });
 }
@@ -140,13 +220,25 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
     : [];
   const hooks = [goToMarket.positioning, ...pillars].filter(Boolean).slice(0, 4);
   const buckets = bucketChannels(channels);
-  const checklist = normalizeLaunchChecklist(goToMarket.launchPlan || []);
+  const structuredChecklist =
+    Array.isArray(opts.launchChecklist)
+      ? opts.launchChecklist
+      : Array.isArray(goToMarket.launchChecklist)
+        ? goToMarket.launchChecklist
+        : Array.isArray(goToMarket.gtm?.launchChecklist)
+          ? goToMarket.gtm.launchChecklist
+          : null;
+  const checklist = normalizeLaunchChecklist(goToMarket.launchPlan || [], {
+    launchChecklist: structuredChecklist || undefined
+  });
   const checked = opts.checked && typeof opts.checked === 'object' ? opts.checked : {};
-  const allKeys = checklist.flatMap((phase) =>
-    phase.items.map((_, i) => `${phase.id}-${i}`)
-  );
-  const doneCount = allKeys.filter((k) => checked[k]).length;
-  const progress = allKeys.length ? Math.round((doneCount / allKeys.length) * 100) : 0;
+  const allItems = checklist.flatMap((phase) => phase.items);
+  const doneCount = allItems.filter((item) => {
+    if (checked[item.id] === true) return true;
+    if (checked[item.id] === false) return false;
+    return Boolean(item.done);
+  }).length;
+  const progress = allItems.length ? Math.round((doneCount / allItems.length) * 100) : 0;
 
   const audienceCard = el('article', { class: 's2-launch-card', 'data-testid': 'gtm-icp' }, [
     el('p', { class: 's2-kicker' }, 'Who It’s For'),
@@ -207,18 +299,20 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
   const checklistHtml = checklist
     .map((phase) => {
       const items = phase.items
-        .map((item, index) => {
-          const key = `${phase.id}-${index}`;
-          const isChecked = Boolean(checked[key]);
+        .map((item) => {
+          const key = item.id;
+          const isChecked =
+            checked[key] === true ? true : checked[key] === false ? false : Boolean(item.done);
           return el('label', { class: `s2-launch-check${isChecked ? ' is-done' : ''}` }, [
             el('input', {
               type: 'checkbox',
               'data-action': 'toggle-launch-check',
               'data-check-key': key,
+              'data-item-id': key,
               'data-testid': `launch-check-${key}`,
               checked: isChecked ? true : undefined
             }),
-            el('span', {}, escapeHtml(item))
+            el('span', {}, escapeHtml(item.label || item))
           ]);
         })
         .join('');
