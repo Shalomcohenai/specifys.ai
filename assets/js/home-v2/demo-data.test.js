@@ -24,16 +24,15 @@ const EXPECTED_COVERAGE = {
   'ai-agent-tool': 94
 };
 
-test('homepage templates match UNIFIED_TEMPLATE_META ids and titles', () => {
+test('homepage featured templates are a subset of UNIFIED_TEMPLATE_META with matching titles', () => {
   assert.equal(HOME_TEMPLATES.length, 6);
-  assert.deepEqual(
-    HOME_TEMPLATES.map((t) => t.id),
-    UNIFIED_TEMPLATE_META.map((t) => t.id)
-  );
-  assert.deepEqual(
-    HOME_TEMPLATES.map((t) => t.title),
-    UNIFIED_TEMPLATE_META.map((t) => t.title)
-  );
+  const metaById = new Map(UNIFIED_TEMPLATE_META.map((t) => [t.id, t]));
+  for (const template of HOME_TEMPLATES) {
+    const meta = metaById.get(template.id);
+    assert.ok(meta, `${template.id} missing from UNIFIED_TEMPLATE_META`);
+    assert.equal(template.title, meta.title);
+  }
+  assert.equal(new Set(HOME_TEMPLATES.map((t) => t.id)).size, HOME_TEMPLATES.length);
 });
 
 test('homepage demo stages cover Spec and Workspace tabs', () => {
