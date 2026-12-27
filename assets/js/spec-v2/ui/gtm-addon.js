@@ -10,21 +10,30 @@ const CHANNEL_BUCKETS = [
     id: 'organic',
     title: 'Organic / Content',
     hint: 'Write, post, and publish so the right people find you',
-    match: /content|seo|geo|linkedin|twitter|blog|organic|founder|narrative|write|publish/i
+    match:
+      /content|seo|geo|linkedin|twitter|blog|organic|founder|narrative|write|publish|instagram|tiktok|reel|thread|builds?-in-public/i
   },
   {
     id: 'communities',
     title: 'Communities',
     hint: 'Show up where your buyers already hang out',
-    match: /community|indie|product hunt|discord|slack|reddit|forum|hackers/i
+    match:
+      /community|communities|indie|product hunt|discord|slack|reddit|forum|hackers|whatsapp|facebook group|buy\/sell|hacker news/i
   },
   {
     id: 'partners',
     title: 'Partnerships / Ads',
     hint: 'Borrow trust — partners, coaches, and paid reach',
-    match: /partner|ads?|coach|accelerator|paid|sponsor|affiliate/i
+    match:
+      /partner|ads?|coach|accelerator|paid|sponsor|affiliate|instructor|influencer|newsletter|intro|pilot rollout|warm contact/i
   }
 ];
+
+const CHANNEL_STARTERS = Object.freeze({
+  organic: 'Publish one short post this week that shows the core happy path',
+  communities: 'Join one community where your buyers hang out and offer a free pilot',
+  partners: 'Ask 3 warm contacts for intros or a co-marketing shoutout'
+});
 
 /**
  * @param {string[]} channels
@@ -35,16 +44,40 @@ export function bucketChannels(channels = []) {
     communities: [],
     partners: []
   };
+  const used = new Set();
   for (const raw of channels) {
     const text = String(raw || '').trim();
     if (!text) continue;
     const hit = CHANNEL_BUCKETS.find((b) => b.match.test(text));
-    lists[hit?.id || 'organic'].push(text);
+    const id = hit?.id || 'organic';
+    lists[id].push(text);
+    used.add(text.toLowerCase());
   }
-  // Ensure each bucket has at least a starter action when empty
-  if (!lists.organic.length && channels.length) lists.organic.push(channels[0]);
-  if (!lists.communities.length && channels.length > 1) lists.communities.push(channels[1]);
-  if (!lists.partners.length && channels.length > 2) lists.partners.push(channels[2]);
+
+  // Fill empty buckets with unused channel text only — never duplicate WhatsApp / same line.
+  const fillEmpty = (id, preferredIndex) => {
+    if (lists[id].length) return;
+    const preferred = String(channels[preferredIndex] || '').trim();
+    if (preferred && !used.has(preferred.toLowerCase())) {
+      lists[id].push(preferred);
+      used.add(preferred.toLowerCase());
+      return;
+    }
+    const unused = channels
+      .map((c) => String(c || '').trim())
+      .find((c) => c && !used.has(c.toLowerCase()));
+    if (unused) {
+      lists[id].push(unused);
+      used.add(unused.toLowerCase());
+      return;
+    }
+    lists[id].push(CHANNEL_STARTERS[id]);
+  };
+
+  fillEmpty('organic', 0);
+  fillEmpty('communities', 1);
+  fillEmpty('partners', 2);
+
   return CHANNEL_BUCKETS.map((b) => ({
     ...b,
     actions: lists[b.id].slice(0, 3)

@@ -39,3 +39,24 @@ test('enforceTokenBudget and task prompt helpers', () => {
   assert.match(prompt, /TASK-002/);
   assert.match(prompt, /REQ-002/);
 });
+
+test('buildAgentsMd never emits undefined for label-only architecture components', () => {
+  const agents = buildAgentsMd({
+    title: 'FlowMat',
+    overview: { ideaSummary: 'Yoga booking', nonGoals: ['Payroll'] },
+    technical: { frontend: 'React', backend: 'Node', database: 'Postgres' },
+    architecture: {
+      summary: 'Studio booking stack',
+      components: [
+        { id: 'n1', label: 'Web App', type: 'client' },
+        { id: 'n2', label: 'API', description: 'Booking rules' },
+        { id: 'n3', name: 'Database', role: 'Stores classes' },
+        { id: 'n4', title: 'Jobs', type: 'worker' },
+        { id: 'n5', label: 'Stripe', tech: 'Payments' }
+      ]
+    }
+  });
+  assert.doesNotMatch(agents, /undefined/);
+  assert.match(agents, /Web App/);
+  assert.match(agents, /Database/);
+});

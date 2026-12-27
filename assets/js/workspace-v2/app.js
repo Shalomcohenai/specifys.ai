@@ -767,7 +767,30 @@ export async function bootWorkspaceApp(root, options = {}) {
   function renderArchitecture() {
     const arch = ctx.workspace.architecture || {};
     const components = (arch.components || [])
-      .map((c) => `<li><strong>${escapeHtml(c.name)}</strong> — ${escapeHtml(c.role || '')}</li>`)
+      .map((c) => {
+        const name = c.name || c.label || c.title || 'Component';
+        const role = c.role || c.description || '';
+        return `<li><strong>${escapeHtml(name)}</strong>${role ? ` — ${escapeHtml(role)}` : ''}</li>`;
+      })
+      .join('');
+    const screens = (ctx.workspace.screens || [])
+      .map((s) => {
+        const req =
+          (Array.isArray(s.requirementIds) && s.requirementIds[0]) ||
+          s.linkedRequirement ||
+          '';
+        return `<li data-testid="workspace-screen-${escapeHtml(s.id)}"><strong>${escapeHtml(s.id)}</strong> · ${escapeHtml(s.name || '')}${
+          req ? ` <span class="ws-muted">(${escapeHtml(req)})</span>` : ''
+        }</li>`;
+      })
+      .join('');
+    const integrations = (ctx.workspace.integrations || [])
+      .map(
+        (i) =>
+          `<li data-testid="workspace-integration-${escapeHtml(i.id || i.name)}"><strong>${escapeHtml(
+            i.name || i.service || 'Service'
+          )}</strong>${i.purpose ? ` — ${escapeHtml(i.purpose)}` : ''}</li>`
+      )
       .join('');
     return `
       <section class="ws-panel" data-testid="architecture-view">
@@ -787,6 +810,16 @@ export async function bootWorkspaceApp(root, options = {}) {
         </label>
         <h3>Components</h3>
         <ul class="ws-list">${components || '<li class="ws-muted">No components listed.</li>'}</ul>
+        ${
+          screens
+            ? `<h3>Screens</h3><ul class="ws-list" data-testid="workspace-screens-list">${screens}</ul>`
+            : ''
+        }
+        ${
+          integrations
+            ? `<h3>Integrations</h3><ul class="ws-list" data-testid="workspace-integrations-list">${integrations}</ul>`
+            : ''
+        }
         <button type="button" class="ws-btn ws-btn--primary" data-save-arch>Save Architecture</button>
       </section>`;
   }

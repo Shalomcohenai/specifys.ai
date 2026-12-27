@@ -198,6 +198,42 @@ function detectDomain(ideaSummary, features) {
   return 'general';
 }
 
+const TOKEN_STOPWORDS = new Set([
+  'a',
+  'an',
+  'and',
+  'the',
+  'of',
+  'for',
+  'to',
+  'in',
+  'on',
+  'with',
+  'my',
+  'your',
+  'view',
+  'page',
+  'screen'
+]);
+
+function significantTokens(value) {
+  return cleanString(value)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t && !TOKEN_STOPWORDS.has(t))
+    .map((t) => (t.length > 3 && t.endsWith('s') ? t.slice(0, -1) : t));
+}
+
+function isNearDuplicateName(a, b) {
+  const ta = new Set(significantTokens(a));
+  const tb = new Set(significantTokens(b));
+  if (!ta.size || !tb.size) return false;
+  let shared = 0;
+  for (const t of ta) if (tb.has(t)) shared += 1;
+  const union = new Set([...ta, ...tb]).size;
+  return shared / union >= 0.5;
+}
+
 function featureScreenName(feature, domain, index) {
   const feat = titleCase(feature);
   if (!feat) return null;
@@ -205,15 +241,32 @@ function featureScreenName(feature, domain, index) {
   if (GENERIC_SCREEN_NAMES.has(lower)) return null;
 
   if (/board|pipeline/i.test(feat)) {
-    return /pipeline/i.test(feat) ? feat : `${feat.replace(/Board/i, '').trim()} Pipeline Board`.replace(/\s+/g, ' ').trim();
+    return /pipeline/i.test(feat)
+      ? feat
+      : `${feat.replace(/Board/i, '').trim()} Pipeline Board`.replace(/\s+/g, ' ').trim();
   }
-  if (/remind/i.test(feat)) return `${feat} Inbox`;
-  if (/report|analytic|insight/i.test(feat)) return `${feat} Dashboard`;
-  if (/book|schedul|calendar/i.test(feat)) return `${feat} Calendar`;
-  if (/checkout|pay|billing|pass/i.test(feat)) return `${feat} Checkout`;
-  if (/search|discover|find/i.test(feat)) return `${feat} Discovery`;
-  if (/chat|message|inbox/i.test(feat)) return `${feat} Thread`;
-  if (/monitor|alert|webhook|cron/i.test(feat)) return `${feat} Console`;
+
+  // Never append a suffix the feature already contains (avoids "Bookings/Calendar Calendar").
+  const withSuffix = (suffix) =>
+    new RegExp(`\\b${suffix}\\b`, 'i').test(feat) ? feat : `${feat} ${suffix}`;
+  const SUFFIX_RULES = [
+    [/remind/i, 'Inbox'],
+    [/report|analytic|insight/i, 'Dashboard'],
+    [/book|schedul|calendar/i, 'Calendar'],
+    [/checkout|pay|billing|pass/i, 'Checkout'],
+    [/search|discover|find/i, 'Discovery'],
+    [/chat|message|inbox|thread/i, 'Thread'],
+    [/monitor|alert|webhook|cron|console/i, 'Console']
+  ];
+  for (const [pattern, suffix] of SUFFIX_RULES) {
+    if (pattern.test(feat)) {
+      return /inbox|thread|dashboard|console|calendar|checkout|discovery|player|timeline|editor|board/i.test(
+        feat
+      )
+        ? feat
+        : withSuffix(suffix);
+    }
+  }
 
   const domainSuffix = {
     booking: 'Studio View',
@@ -227,10 +280,15 @@ function featureScreenName(feature, domain, index) {
     general: 'Flow'
   }[domain];
 
+  // Single-token features: skip awkward domain suffixes like "Notifications Studio View".
   if (feat.split(/\s+/).length === 1) {
-    return `${feat} ${domainSuffix}`;
+    if (/notif|profile|setting|account|admin|dashboard/i.test(feat)) {
+      return feat;
+    }
+    return withSuffix(domainSuffix);
   }
-  return index === 0 ? `${feat}` : `${feat} View`;
+  // Multi-word feature names are already descriptive; avoid trailing "View".
+  return feat;
 }
 
 function buildDomainScreenDefs(appName, ideaSummary, features, domain) {
@@ -458,6 +516,7 @@ function buildDomainScreenDefs(appName, ideaSummary, features, domain) {
   const pushUnique = (def) => {
     const key = cleanString(def.name).toLowerCase();
     if (!key || seen.has(key) || GENERIC_SCREEN_NAMES.has(key)) return;
+    if (merged.some((m) => isNearDuplicateName(m.name, def.name))) return;
     seen.add(key);
     merged.push({
       name: def.name.slice(0, 56),
@@ -473,8 +532,75 @@ function buildDomainScreenDefs(appName, ideaSummary, features, domain) {
   return merged.slice(0, 6);
 }
 
+function primaryActionLabel(screenName, purpose) {
+  const text = `${screenName} ${purpose}`;
+  if (/book|class|session|schedule/i.test(text)) return 'Book class';
+  if (/checkout|pay|pass|billing/i.test(text)) return 'Complete checkout';
+  if (/pipeline|deal|lead/i.test(text)) return 'Move deal';
+  if (/remind|follow-?up/i.test(text)) return 'Snooze reminder';
+  if (/check-?in|habit|streak/i.test(text)) return 'Log check-in';
+  if (/monitor|alert|incident|cron/i.test(text)) return 'Acknowledge alert';
+  if (/ticket|support|queue/i.test(text)) return 'Claim ticket';
+  if (/order|cart|product/i.test(text)) return 'Place order';
+  if (/notif/i.test(text)) return 'Update preferences';
+  if (/account|profile|sign.?in/i.test(text)) return 'Save profile';
+  return `Open ${cleanString(screenName, 'screen')}`;
+}
+
+function sampleTableRows(screenName, purpose) {
+  const text = `${screenName} ${purpose}`.toLowerCase();
+  if (/deal|pipeline|crm|lead|sales/.test(text)) {
+    return [
+      ['Acme deal', 'Alex', 'Open'],
+      ['Beta lead', 'Sam', 'New']
+    ];
+  }
+  if (/class|studio|book|yoga|pass|fitness/.test(text)) {
+    return [
+      ['Sunrise Yoga', 'Maya', 'Open'],
+      ['Power Flow', 'Jordan', 'Full']
+    ];
+  }
+  if (/habit|streak|check/.test(text)) {
+    return [
+      ['Morning run', 'You', 'Done'],
+      ['Read 20 min', 'You', 'Due']
+    ];
+  }
+  if (/monitor|alert|incident|cron|webhook/.test(text)) {
+    return [
+      ['api.health', 'Pager', 'OK'],
+      ['nightly-job', 'On-call', 'Fail']
+    ];
+  }
+  if (/ticket|support|queue|inbox/.test(text)) {
+    return [
+      ['Billing glitch', 'Alex', 'Open'],
+      ['Login help', 'Sam', 'New']
+    ];
+  }
+  if (/order|cart|product|commerce|shop/.test(text)) {
+    return [
+      ['Merino Hoodie', 'Alex', 'Shipped'],
+      ['Trail Bottle', 'Sam', 'New']
+    ];
+  }
+  if (/course|lesson|student|tutor/.test(text)) {
+    return [
+      ['Intro Algebra', 'Casey', 'Live'],
+      ['Essay Clinic', 'Riley', 'Draft']
+    ];
+  }
+  return [
+    ['First item', 'Alex', 'Open'],
+    ['Second item', 'Sam', 'New']
+  ];
+}
+
 function buildWireframe(screenName, purpose, reqId) {
   const slug = slugify(screenName);
+  const cta = primaryActionLabel(screenName, purpose);
+  const rows = sampleTableRows(screenName, purpose);
   const components = [
     {
       id: `${slug}-bar`,
@@ -491,13 +617,14 @@ function buildWireframe(screenName, purpose, reqId) {
     {
       id: `${slug}-primary`,
       type: 'primary-button',
-      label: 'Primary action',
+      label: cta,
       requirementIds: reqId ? [reqId] : []
     },
     {
       id: `${slug}-list`,
       type: 'table',
       label: `${screenName} list`,
+      sampleRows: rows,
       requirementIds: reqId ? [reqId] : []
     }
   ];
@@ -507,7 +634,7 @@ function buildWireframe(screenName, purpose, reqId) {
     blocks: components,
     elements: components,
     states: {
-      default: { banner: null, rows: 3, cta: 'Continue' },
+      default: { banner: null, rows: 3, cta },
       loading: { banner: `Loading ${screenName}…`, rows: 0, cta: null },
       empty: { banner: `Nothing on ${screenName} yet — get started.`, rows: 0, cta: 'Get started' },
       error: { banner: `Could not load ${screenName}. Retry.`, rows: 0, cta: 'Retry' }
@@ -1047,10 +1174,11 @@ function inferComponents(appName, integrations, domain) {
 
 function pickAcquisitionChannels(domain, targetUsers, appName) {
   const users = cleanString(targetUsers, 'early adopters');
+  // Exactly 3 channels mapped to Organic / Communities / Partnerships — never duplicate WhatsApp.
   const map = {
     booking: [
       `Instagram Reels + Stories aimed at ${users} showing a 30s class booking`,
-      `WhatsApp broadcast to warm studio contacts offering a free trial week in ${appName}`,
+      `Post in local fitness Facebook groups and studio Discord communities about ${appName}`,
       'Partner with 3 local instructors for a co-hosted launch week'
     ],
     crm: [
@@ -1069,14 +1197,14 @@ function pickAcquisitionChannels(domain, targetUsers, appName) {
       'Internal pilot rollout with 3 friendly engineering teams'
     ],
     edu: [
-      `LinkedIn + teacher Facebook groups for ${users}`,
-      'Partner newsletters with tutors and course creators',
-      'Invite 10 instructors to a private cohort pilot'
+      `LinkedIn posts aimed at ${users} with a short lesson demo`,
+      'Teacher Facebook groups and educator Discords with a free pilot invite',
+      'Partner newsletters with tutors and course creators'
     ],
     commerce: [
-      `Instagram + WhatsApp catalogs for ${users}`,
-      'Local creator shoutouts and micro-influencer unboxings',
-      'Email launch to an existing waitlist with a limited drop'
+      `Instagram Reels and Stories catalogs aimed at ${users}`,
+      'Local creator communities and Facebook buy/sell groups with a limited drop',
+      'Micro-influencer partnerships and affiliate shoutouts for launch week'
     ],
     support: [
       `LinkedIn outreach to ${users} ops/support leads`,
@@ -1191,8 +1319,40 @@ function buildLaunchChecklist(appName, domain, targetUsers, launchGoal) {
   return items;
 }
 
+/**
+ * Turn a feature noun/title into a natural verb phrase for requirement copy.
+ * Avoids garbled lines like "lets users user Accounts".
+ */
+function featureVerbPhrase(feature) {
+  const feat = stripTrailingPunct(feature);
+  if (!feat) return 'complete the core journey';
+  if (/^(manage|create|view|track|book|send|receive|set|build|complete|share|schedule|invite|pay|connect)\b/i.test(feat)) {
+    return lowerFirst(feat);
+  }
+  if (/^user accounts?\b/i.test(feat) || /^accounts?\b/i.test(feat)) {
+    return 'manage their accounts';
+  }
+  if (/notif/i.test(feat)) return `receive and manage ${lowerFirst(feat)}`;
+  if (/dashboard|report|insight/i.test(feat)) return `review their ${lowerFirst(feat)}`;
+  if (/book|schedul|calendar/i.test(feat)) return `manage ${lowerFirst(feat)}`;
+  if (/pipeline|deal|lead/i.test(feat)) return `work their ${lowerFirst(feat)}`;
+  if (/check-?in|habit|streak/i.test(feat)) return `log ${lowerFirst(feat)}`;
+  if (/admin|panel|settings|prefer/i.test(feat)) return `configure ${lowerFirst(feat)}`;
+  if (/assistant|chat|ai\b/i.test(feat)) return `use ${lowerFirst(feat)}`;
+  return `manage ${lowerFirst(feat)}`;
+}
+
 function requirementDescription(feature, ideaSummary, appName) {
-  return `${appName} lets users ${lowerFirst(stripTrailingPunct(feature))} so the product delivers on: ${stripTrailingPunct(ideaSummary).slice(0, 140)}.`;
+  const verbPhrase = featureVerbPhrase(feature);
+  return `${appName} lets users ${verbPhrase} so the product delivers on: ${stripTrailingPunct(ideaSummary).slice(0, 140)}.`;
+}
+
+function buildBuyerPersona(targetUsers, ideaSummary) {
+  const users = cleanString(targetUsers, 'early adopters');
+  const pain = lowerFirst(stripTrailingPunct(ideaSummary)).slice(0, 120) ||
+    'getting a usable MVP into real customers’ hands';
+  // Never "A Yoga students and boutique studios buyer who…"
+  return `${users} who feel the pain of ${pain}`;
 }
 
 function requirementAcceptance(feature, screenName) {
@@ -1459,7 +1619,7 @@ function buildDeterministicSpecV2(input = {}) {
 
   const launchChecklist = buildLaunchChecklist(appName, domain, targetUsers, launchGoal);
   const channels = pickAcquisitionChannels(domain, targetUsers, appName);
-  const buyerPersona = `A ${targetUsers} buyer who feels the pain in: ${ideaSummary.slice(0, 100)}`;
+  const buyerPersona = buildBuyerPersona(targetUsers, ideaSummary);
 
   const ts = nowIso();
   const overview = {
@@ -1980,5 +2140,11 @@ module.exports = {
   composeCoreValue,
   detectDomain,
   shortEdgeLabel,
-  isNonGenericScreenName
+  isNonGenericScreenName,
+  featureVerbPhrase,
+  buildBuyerPersona,
+  pickAcquisitionChannels,
+  featureScreenName,
+  primaryActionLabel,
+  sampleTableRows
 };

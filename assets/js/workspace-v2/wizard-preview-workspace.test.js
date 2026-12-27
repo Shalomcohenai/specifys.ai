@@ -5,8 +5,11 @@ import {
   WIZARD_PREVIEW_STORAGE_KEY,
   adaptWizardPreviewToWorkspace,
   loadWizardPreviewWorkspace,
-  readWizardPreviewSpec
+  readWizardPreviewSpec,
+  writeWizardPreviewSpec
 } from './wizard-preview-workspace.js';
+import { buildAgentsMd } from './agent-pack.js';
+import { addFeatureToSpec, addIntegrationToSpec, addScreenToSpec } from '../spec-v2/ui/quick-add.js';
 
 function memoryStorage(seed = {}) {
   const map = new Map(Object.entries(seed));
@@ -82,4 +85,78 @@ test('loadWizardPreviewWorkspace reads sessionStorage and never needs an API id'
   const loaded = loadWizardPreviewWorkspace(storage);
   assert.equal(loaded.workspace.title, 'Acme Loyalty Hub');
   assert.equal(loaded.workspace.id, 'wizard-preview');
+});
+
+test('AGENTS.md from wizard preview contains zero undefined Architecture bullets', () => {
+  const preview = {
+    ...SAMPLE_PREVIEW,
+    architecture: {
+      summary: 'Loyalty hub architecture',
+      components: [
+        { id: 'cmp-web', name: 'Web App', role: 'Member screens' },
+        { id: 'cmp-api', name: 'API', role: 'Domain rules' },
+        { id: 'cmp-db', name: 'Database', role: 'Stores points' }
+      ],
+      nodes: [
+        { id: 'node-web', label: 'Web app', layer: 'client' },
+        { id: 'node-api', label: 'API', layer: 'backend' },
+        { id: 'node-db', label: 'DB', layer: 'data' },
+        { id: 'node-jobs', label: 'Jobs', layer: 'backend' },
+        { id: 'node-stripe', label: 'Stripe', layer: 'external' }
+      ]
+    }
+  };
+  const workspace = adaptWizardPreviewToWorkspace(preview);
+  const agents = buildAgentsMd(workspace);
+  assert.doesNotMatch(agents, /undefined/);
+  assert.match(agents, /Web App|Web app/);
+  assert.match(agents, /## Architecture/);
+});
+
+test('AGENTS.md from node-only architecture uses labels (never undefined)', () => {
+  const workspace = adaptWizardPreviewToWorkspace(SAMPLE_PREVIEW);
+  const agents = buildAgentsMd(workspace);
+  assert.doesNotMatch(agents, /- undefined:/);
+  assert.doesNotMatch(agents, /undefined/);
+  assert.match(agents, /Web app/);
+});
+
+test('Quick-Add mutations write preview storage that Workspace reads', () => {
+  const storage = memoryStorage({
+    [WIZARD_PREVIEW_STORAGE_KEY]: JSON.stringify({
+      ...SAMPLE_PREVIEW,
+      screens: [{ id: 'SCR-001', name: 'Wallet', purpose: 'See points', requirementIds: ['REQ-001'] }],
+      integrations: [],
+      requirements: SAMPLE_PREVIEW.requirements
+    })
+  });
+
+  let preview = readWizardPreviewSpec(storage);
+  preview = addFeatureToSpec(preview, { title: 'Studio Reviews', priority: 'must' });
+  const newReq = preview.requirements[preview.requirements.length - 1];
+  assert.match(newReq.id, /^REQ-\d+$/);
+
+  preview = addScreenToSpec(preview, {
+    name: 'Studio Reviews',
+    purpose: 'Members leave and read studio reviews'
+  });
+  const newScreen = preview.screens[preview.screens.length - 1];
+  assert.match(newScreen.id, /^SCR-\d+$/);
+
+  preview = addIntegrationToSpec(preview, {
+    presetId: 'stripe',
+    purpose: 'Collect review unlock fees'
+  });
+  const newInt = preview.integrations[preview.integrations.length - 1];
+  assert.ok(newInt?.name);
+
+  assert.equal(writeWizardPreviewSpec(storage, preview), true);
+
+  const loaded = loadWizardPreviewWorkspace(storage);
+  assert.ok(loaded.workspace.requirements.some((r) => r.id === newReq.id));
+  assert.ok(loaded.workspace.screens.some((s) => s.id === newScreen.id && s.name === 'Studio Reviews'));
+  assert.ok(loaded.workspace.integrations.some((i) => i.id === newInt.id));
+
+  const agents = buildAgentsMd(loaded.workspace);
+  assert.doesNotMatch(agents, /undefined/);
 });
