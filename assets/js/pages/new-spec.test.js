@@ -9,6 +9,9 @@ import {
   createIdeaWizard
 } from './new-spec.js';
 
+// Events are fire-and-forget: keep the suite from posting to the production backend.
+globalThis.fetch = async () => ({ ok: true, status: 202, json: async () => ({}) });
+
 test('wizard exports founder-friendly starters and samples', () => {
   assert.ok(FEATURE_STARTERS.includes('User Accounts'));
   assert.ok(FEATURE_STARTERS.includes('AI Assistant'));
