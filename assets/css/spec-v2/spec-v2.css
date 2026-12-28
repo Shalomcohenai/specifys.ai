@@ -2150,7 +2150,72 @@ body.spec-v2-page {
 .s2-ask-answer__body {
   margin: 0;
   color: var(--s2-ink);
+  line-height: 1.55;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.s2-ask-answer__body > :first-child {
+  margin-top: 0;
+}
+
+.s2-ask-answer__body > :last-child {
+  margin-bottom: 0;
+}
+
+.s2-ask-md-h2,
+.s2-ask-md-h3 {
+  margin: 0;
+  color: var(--s2-ink);
+  font-weight: 650;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.s2-ask-md-h2 {
+  font-size: 1.05rem;
+}
+
+.s2-ask-md-h3 {
+  font-size: 0.98rem;
+}
+
+.s2-ask-md-p {
+  margin: 0;
+  color: var(--s2-ink);
+  line-height: 1.55;
+  text-decoration: none;
+}
+
+.s2-ask-md-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--s2-ink);
   line-height: 1.5;
+}
+
+.s2-ask-md-list li {
+  margin: 0.2rem 0;
+}
+
+.s2-ask-md-list li + li {
+  margin-top: 0.28rem;
+}
+
+.s2-ask-answer strong {
+  font-weight: 650;
+  color: var(--s2-ink);
+}
+
+.s2-ask-md-code {
+  font-family: var(--s2-mono);
+  font-size: 0.86em;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  background: var(--s2-surface-2);
+  border: 1px solid var(--s2-line);
+  color: var(--s2-ink);
+  text-decoration: none;
 }
 
 .s2-ask-answer__list {

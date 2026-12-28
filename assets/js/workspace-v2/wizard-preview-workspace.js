@@ -3,8 +3,8 @@
  * Source of truth: sessionStorage `specifys_wizard_preview_spec`.
  */
 
-import { adaptSpecExampleToWorkspace } from './spec-example-to-workspace.js?v=20261228b';
-import { buildAgentsMd } from './agent-pack.js?v=20261228b';
+import { adaptSpecExampleToWorkspace } from './spec-example-to-workspace.js?v=20261228c';
+import { buildAgentsMd } from './agent-pack.js?v=20261228c';
 
 export const WIZARD_PREVIEW_STORAGE_KEY = 'specifys_wizard_preview_spec';
 

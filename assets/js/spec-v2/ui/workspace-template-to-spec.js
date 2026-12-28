@@ -2,9 +2,9 @@
  * Adapt Workspace v2 control-plane templates into Spec 2.0 UI document shape.
  */
 
-import { adaptSpecV2Example } from './example-adapter.js?v=20261228b';
-import { getControlPlaneTemplate } from '../../workspace-v2/telemetry/templates-loader.js?v=20261228b';
-import { canonicalizeProjectId, isWorkspaceTemplateId } from './handoff-map.js?v=20261228b';
+import { adaptSpecV2Example } from './example-adapter.js?v=20261228c';
+import { getControlPlaneTemplate } from '../../workspace-v2/telemetry/templates-loader.js?v=20261228c';
+import { canonicalizeProjectId, isWorkspaceTemplateId } from './handoff-map.js?v=20261228c';
 
 /** Domain-specific architecture + API richness for the three workspace-native templates. */
 const DOMAIN_BY_ID = Object.freeze({

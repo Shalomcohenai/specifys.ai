@@ -3,8 +3,8 @@
  * + Add Screen, + Add Integration, + Add Feature.
  */
 
-import { el, escapeHtml } from './dom.js?v=20261228b';
-import { INTEGRATION_PRESETS, findIntegrationPreset } from './integration-presets.js?v=20261228b';
+import { el, escapeHtml } from './dom.js?v=20261228c';
+import { INTEGRATION_PRESETS, findIntegrationPreset } from './integration-presets.js?v=20261228c';
 
 /**
  * @param {'screen'|'integration'|'feature'|null} kind

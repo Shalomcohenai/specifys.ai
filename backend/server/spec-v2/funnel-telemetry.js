@@ -14,7 +14,12 @@ const FUNNEL_EVENT_ALLOWLIST = Object.freeze([
   'ask_ai_used',
   'ide_sync_copied',
   'pro_upgrade_clicked',
-  'example_switched'
+  'example_switched',
+  // Sprint 11 — frontend funnel-telemetry.js / spec-brief.js events
+  'brief_opened',
+  'workspace_opened',
+  'agents_md_copied',
+  'pro_cta_clicked'
 ]);
 
 const FUNNEL_EVENT_SET = new Set(FUNNEL_EVENT_ALLOWLIST);
