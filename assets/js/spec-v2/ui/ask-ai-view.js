@@ -105,7 +105,7 @@ export function answerSpecQuestion(spec, question) {
     };
   }
 
-  if (/which screen|build first|first screen|start with which/i.test(q)) {
+  if (/which screen|first screen/i.test(q)) {
     const first = screens[0];
     const mustLinked = requirements.find((r) => /must/i.test(String(r.priority || '')));
     const linkedScreen =
@@ -140,7 +140,7 @@ export function answerSpecQuestion(spec, question) {
     const weeksHigh = weeksLow + Math.max(1, Math.ceil(nice / 2) + Math.ceil(intCount / 2));
     return {
       title: 'MVP scope & freelancer timeline',
-      body: `For a focused MVP of ${title}, plan roughly ${weeksLow}–${weeksHigh} weeks for one experienced freelancer — assuming clear Spec, weekly demos, and no major redesigns mid-build.`,
+      body: `For a focused MVP of ${title}, a rough rule of thumb is ${weeksLow}–${weeksHigh} weeks for one experienced freelancer. This is based only on the number of features, screens, and integrations in this Spec, so ask for a real quote before you commit.`,
       bullets: [
         `Must-have features: ${must || requirements.length}`,
         `Screens in plan: ${screenCount || 'not listed yet'}`,
@@ -193,7 +193,7 @@ export function answerSpecQuestion(spec, question) {
     };
   }
 
-  if (/how many|count|screens and features|plan size|size of/i.test(q)) {
+  if (/how many|count|screens|features|requirements|size/i.test(q)) {
     const must = requirements.filter((r) => /must/i.test(String(r.priority || ''))).length;
     const nice = requirements.filter((r) => /nice|should|could/i.test(String(r.priority || ''))).length;
     return {

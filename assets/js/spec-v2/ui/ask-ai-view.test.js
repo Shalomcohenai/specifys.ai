@@ -50,6 +50,16 @@ test('answerSpecQuestion names the first screen to build', () => {
   assert.match(answer.body, /SCR-001|Today/);
 });
 
+test('typed MVP and feature-count questions keep their own answers', () => {
+  const spec = createDemoSpecV2();
+  assert.match(answerSpecQuestion(spec, 'What should we build first for an MVP?').title, /MVP/);
+  assert.match(answerSpecQuestion(spec, 'What features are included?').title, /Plan size/);
+  assert.match(
+    answerSpecQuestion(spec, 'How many screens and features are in this plan?').title,
+    /Plan size/
+  );
+});
+
 test('answerSpecQuestion lists hiring questions for founders', () => {
   const spec = {
     title: 'Demo',
