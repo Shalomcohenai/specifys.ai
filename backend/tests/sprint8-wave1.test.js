@@ -261,9 +261,11 @@ describe('Sprint 8 Wave 1 — ask-ai read-only responder', () => {
   });
 
   test('answerAskAi uses LLM source when provided', async () => {
+    const scr = spec.screens[0]?.id || 'SCR-001';
+    const req = spec.requirements[0]?.id || 'REQ-001';
     const result = await answerAskAi(spec, 'Hello', {
       answerWithLlm: async () => ({
-        answer: 'LLM says hi from the Spec.',
+        answer: `LLM says hi from the Spec — see ${scr} and ${req}.`,
         suggestedFollowUps: ['More?']
       })
     });
@@ -271,6 +273,7 @@ describe('Sprint 8 Wave 1 — ask-ai read-only responder', () => {
     assert.equal(result.readOnly, true);
     assert.equal(result.mutated, false);
     assert.match(result.answer, /LLM says hi/);
+    assert.match(result.answer, new RegExp(`${scr}|${req}`));
   });
 });
 
