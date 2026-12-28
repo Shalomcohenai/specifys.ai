@@ -42,7 +42,7 @@ import { listControlPlaneTemplates } from './telemetry/templates-loader.js?v=202
 import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261227a';
 import { createDemoWorkspace } from './demo-data.js?v=20261227a';
 import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js?v=20261227a';
-import { trackFunnelEventAsync } from '../shared/funnel-telemetry.js?v=20261228a';
+import { trackFunnelEventAsync } from '../shared/funnel-telemetry.js?v=20261228b';
 import {
   DEFAULT_WORKSPACE_SPEC_ID,
   UNIFIED_TEMPLATE_META,
@@ -68,7 +68,7 @@ import {
   templatePickerHtml,
   TOOLBAR_ICONS,
   bindToolbarMenus
-} from '../brand/toolbar-menu.js?v=20261227a';
+} from '../brand/toolbar-menu.js?v=20261228b';
 import { loadWizardPreviewWorkspace } from './wizard-preview-workspace.js?v=20261227a';
 
 function $(sel, root = document) {
@@ -1423,7 +1423,8 @@ export async function bootWorkspaceApp(root, options = {}) {
         if (ok) {
           trackFunnelEventAsync('agents_md_copied', {
             specId: ctx.specId || undefined,
-            meta: { surface: 'workspace-ide-sync' }
+            meta: { surface: 'workspace-ide-sync' },
+            getAuthToken
           });
         }
         toast(ok ? 'AGENTS.md copied — paste it into your AI coding tool' : 'Could not copy — select the text manually', ok ? 'success' : 'error');
@@ -1858,6 +1859,11 @@ export async function bootWorkspaceApp(root, options = {}) {
       source: ctx.source
     })
   );
+  trackFunnelEventAsync('workspace_opened', {
+    specId: ctx.specId || undefined,
+    meta: { surface: 'workspace', source: ctx.source },
+    getAuthToken
+  });
 
   return {
     getWorkspace: () => ctx.workspace,
