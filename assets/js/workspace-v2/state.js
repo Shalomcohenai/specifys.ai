@@ -2,8 +2,8 @@
  * Workspace v2 state helpers — requirements, tasks, versions.
  */
 
-import { REQ_STATUS_SET, REQ_STATUSES } from './constants.js?v=20261228a';
-import { normalizeReqStatus } from './mission-control.js?v=20261228a';
+import { REQ_STATUS_SET, REQ_STATUSES } from './constants.js?v=20261228b';
+import { normalizeReqStatus } from './mission-control.js?v=20261228b';
 
 function asArray(value) {
   return Array.isArray(value) ? value : [];

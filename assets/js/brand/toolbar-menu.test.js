@@ -64,6 +64,33 @@ test('toolbarMenuHtml supports anchor items with href', () => {
   assert.match(html, /Export \/ Sync/);
 });
 
+test('toolbarMenuHtml renders optional Pro callout footer', () => {
+  const html = toolbarMenuHtml({
+    id: 'export-menu',
+    label: 'Export / Sync',
+    items: [
+      {
+        title: 'Client / Freelancer Brief (PDF)',
+        subtitle: 'Printable brief',
+        tag: 'a',
+        href: '/pages/spec-brief.html?example=loyalcart',
+        testId: 'export-client-brief'
+      }
+    ],
+    callout: {
+      text: 'Want unlimited specs & ongoing AI updates? Pro is $1.99/mo',
+      href: '/pages/pricing.html',
+      cta: 'Upgrade to Pro — $1.99/mo',
+      testId: 'export-pro-callout',
+      ctaTestId: 'export-pro-cta'
+    }
+  });
+  assert.match(html, /export-pro-callout/);
+  assert.match(html, /export-pro-cta/);
+  assert.match(html, /\$1\.99\/mo/);
+  assert.match(html, /data-pro-cta="1"/);
+});
+
 test('templatePickerHtml keeps per-item test ids for existing switcher tests', () => {
   const html = templatePickerHtml({
     id: 'ws-templates',

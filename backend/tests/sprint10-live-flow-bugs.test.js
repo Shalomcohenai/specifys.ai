@@ -31,14 +31,15 @@ describe('Sprint 10 live-flow — GTM generated source + distinct channels', () 
     assert.notEqual(spec.gtm.source, 'demo');
   });
 
-  test('buyer persona is natural English (no “A X buyer who”)', () => {
+  test('buyer persona is natural English (no “A X buyer who”, no audience echo)', () => {
     const persona = buildBuyerPersona(
       'Yoga students and boutique studios',
       'Yoga class booking and monthly studio passes'
     );
-    assert.match(persona, /Yoga students and boutique studios who feel the pain of/i);
+    assert.match(persona, /Yoga students and boutique studios looking for a simpler way to handle/i);
     assert.doesNotMatch(persona, /^A Yoga students/i);
     assert.doesNotMatch(persona, /buyer who feels the pain in:/i);
+    assert.doesNotMatch(persona, /who feel the pain of an app for yoga students/i);
   });
 
   test('booking channels are distinct across organic / communities / partnerships', () => {

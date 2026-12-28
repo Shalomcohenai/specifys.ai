@@ -1,4 +1,4 @@
-import { el, escapeHtml, escapeAttr } from './dom.js?v=20261228a';
+import { el, escapeHtml, escapeAttr } from './dom.js?v=20261228b';
 
 /**
  * Auto-layout screens on a grid when positions are missing.

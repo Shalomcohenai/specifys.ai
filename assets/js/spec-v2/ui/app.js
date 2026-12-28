@@ -2,22 +2,22 @@
  * Spec 2.0 visual-first interactive UI bootstrap.
  */
 
-import { createSpecV2Api } from './spec-v2-api.js?v=20261228a';
-import { createDemoSpecV2 } from './demo-data.js?v=20261228a';
-import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261228a';
-import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261228a';
-import { renderBriefHtml } from './brief-view.js?v=20261228a';
-import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261228a';
-import { renderWireframeHtml } from './wireframe-view.js?v=20261228a';
-import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261228a';
-import { renderApiExplorerHtml } from './api-explorer.js?v=20261228a';
-import { renderRequirementsHtml } from './requirements-view.js?v=20261228a';
-import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261228a';
-import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261228a';
-import { buildWorkspaceUrl, buildWizardPreviewWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261228a';
-import { adaptSpecV2Example } from './example-adapter.js?v=20261228a';
-import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261228a';
-import { createSpecV2Telemetry } from '../telemetry/spec-v2-telemetry.js?v=20261228a';
+import { createSpecV2Api } from './spec-v2-api.js?v=20261228b';
+import { createDemoSpecV2 } from './demo-data.js?v=20261228b';
+import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261228b';
+import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261228b';
+import { renderBriefHtml } from './brief-view.js?v=20261228b';
+import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261228b';
+import { renderWireframeHtml } from './wireframe-view.js?v=20261228b';
+import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261228b';
+import { renderApiExplorerHtml } from './api-explorer.js?v=20261228b';
+import { renderRequirementsHtml } from './requirements-view.js?v=20261228b';
+import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261228b';
+import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261228b';
+import { buildWorkspaceUrl, buildWizardPreviewWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261228b';
+import { adaptSpecV2Example } from './example-adapter.js?v=20261228b';
+import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261228b';
+import { createSpecV2Telemetry } from '../telemetry/spec-v2-telemetry.js?v=20261228b';
 import {
   ensureAuthSession,
   getAuthToken,
@@ -27,18 +27,18 @@ import {
   signOut,
   startSignIn,
   waitForAuthReady
-} from './auth-session.js?v=20261228a';
-import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js?v=20261228a';
-import { brandLockupHtml, homeNavLinkHtml } from '../../brand/brand-lockup.js?v=20261228a';
+} from './auth-session.js?v=20261228b';
+import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js?v=20261228b';
+import { brandLockupHtml, homeNavLinkHtml } from '../../brand/brand-lockup.js?v=20261228b';
 import {
   toolbarMenuHtml,
   templatePickerHtml,
   TOOLBAR_ICONS,
   bindToolbarMenus
-} from '../../brand/toolbar-menu.js?v=20261228a';
-import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261228a';
-import { tabIconHtml } from './tab-icons.js?v=20261228a';
-import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js?v=20261228a';
+} from '../../brand/toolbar-menu.js?v=20261228b';
+import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261228b';
+import { tabIconHtml } from './tab-icons.js?v=20261228b';
+import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js?v=20261228b';
 import {
   renderQuickAddBarHtml,
   renderQuickAddModalHtml,
@@ -47,20 +47,23 @@ import {
   addScreenToSpec,
   addIntegrationToSpec,
   addFeatureToSpec
-} from './quick-add.js?v=20261228a';
+} from './quick-add.js?v=20261228b';
 import {
   renderAskAiHtml,
   answerSpecQuestion,
   starterQuestionText,
   normalizeAskAiAnswer
-} from './ask-ai-view.js?v=20261228a';
-import { findIntegrationPreset } from './integration-presets.js?v=20261228a';
-import { adaptGoToMarket } from './example-adapter.js?v=20261228a';
-import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261228a';
+} from './ask-ai-view.js?v=20261228b';
+import { findIntegrationPreset } from './integration-presets.js?v=20261228b';
+import { adaptGoToMarket } from './example-adapter.js?v=20261228b';
+import {
+  trackFunnelEventAsync,
+  trackProCtaClicked
+} from '../../shared/funnel-telemetry.js?v=20261228a';
 import {
   WIZARD_PREVIEW_STORAGE_KEY,
   writeWizardPreviewSpec
-} from '../../workspace-v2/wizard-preview-workspace.js?v=20261228a';
+} from '../../workspace-v2/wizard-preview-workspace.js?v=20261228b';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 const WIZARD_SAVE_BANNER =
@@ -403,8 +406,26 @@ export function createSpecV2App(root, options = {}) {
     });
   }
 
+  function clientBriefHref() {
+    if (boot.wizardPreview || isWizardPreview) {
+      return '/pages/spec-brief.html?preview=wizard';
+    }
+    if (boot.exampleId) {
+      return `/pages/spec-brief.html?example=${encodeURIComponent(boot.exampleId)}`;
+    }
+    const id = String(spec?.id || boot.specId || '').trim();
+    if (id && boot.demo && !options.params?.get?.('id') && !boot.shareToken) {
+      // Demo / catalog mode — prefer example query for offline brief rendering.
+      return `/pages/spec-brief.html?example=${encodeURIComponent(id)}`;
+    }
+    if (id && id !== 'wizard-preview') {
+      return `/pages/spec-brief.html?id=${encodeURIComponent(id)}`;
+    }
+    return '/pages/spec-brief.html?example=loyalcart';
+  }
+
   function exportMenuHtml() {
-    /** @type {import('../../brand/toolbar-menu.js?v=20261228a').ToolbarMenuItem[]} */
+    /** @type {import('../../brand/toolbar-menu.js?v=20261228b').ToolbarMenuItem[]} */
     const items = [
       {
         title: 'Open in Workspace',
@@ -427,26 +448,45 @@ export function createSpecV2App(root, options = {}) {
         attrs: { 'data-action': 'share-link', disabled: shareBusy ? true : null }
       });
     }
-    items.push({
-      title: 'Copy Agent Brief',
-      subtitle: 'Download-ready text for Cursor, Claude Code, or Codex',
-      icon: TOOLBAR_ICONS.copy,
-      testId: 'export-copy-agent-brief',
-      attrs: {
-        'data-action': 'copy-agent-brief',
-        'data-task-id':
-          (selection?.type === 'task' && selection.id) ||
-          spec?.tasks?.find((t) => t.status !== 'done')?.id ||
-          spec?.tasks?.[0]?.id ||
-          ''
+    items.push(
+      {
+        title: 'Client / Freelancer Brief (PDF)',
+        subtitle: 'Clean printable brief for quotes, clients, and developers',
+        icon: TOOLBAR_ICONS.brief,
+        tag: 'a',
+        href: clientBriefHref(),
+        testId: 'export-client-brief',
+        attrs: { 'data-action': 'open-client-brief', target: '_blank', rel: 'noopener' }
+      },
+      {
+        title: 'Copy Agent Brief',
+        subtitle: 'Download-ready text for Cursor, Claude Code, or Codex',
+        icon: TOOLBAR_ICONS.copy,
+        testId: 'export-copy-agent-brief',
+        attrs: {
+          'data-action': 'copy-agent-brief',
+          'data-task-id':
+            (selection?.type === 'task' && selection.id) ||
+            spec?.tasks?.find((t) => t.status !== 'done')?.id ||
+            spec?.tasks?.[0]?.id ||
+            ''
+        }
       }
-    });
+    );
     return toolbarMenuHtml({
       id: 'export-menu',
       label: 'Export / Sync',
       testId: 'export-menu-toggle',
       btnClass: 's2-btn s2-btn-ghost',
-      items
+      items,
+      callout: {
+        text: 'Want unlimited specs & ongoing AI updates? Pro is $1.99/mo',
+        href: '/pages/pricing.html',
+        cta: 'Upgrade to Pro — $1.99/mo',
+        testId: 'export-pro-callout',
+        ctaTestId: 'export-pro-cta',
+        surface: 'spec-export'
+      }
     });
   }
 
@@ -1475,7 +1515,15 @@ export function createSpecV2App(root, options = {}) {
             spec?.tasks?.find((t) => t.status !== 'done')?.id ||
             spec?.tasks?.[0]?.id
         );
+        trackFunnelEventAsync('agents_md_copied', {
+          specId: resolvedSpecId(),
+          meta: { surface: 'spec-export', kind: 'agent-brief' },
+          getAuthToken
+        });
         break;
+      case 'open-client-brief':
+        // Anchor opens /pages/spec-brief.html — brief page fires brief_opened.
+        return;
       case 'share-link':
         onShareLink();
         break;
@@ -1578,6 +1626,11 @@ export function createSpecV2App(root, options = {}) {
             href: workspaceHref()
           })
         );
+        trackFunnelEventAsync('workspace_opened', {
+          specId: resolvedSpecId(),
+          meta: { surface: 'spec-export', href: workspaceHref() },
+          getAuthToken
+        });
         // Let the anchor navigate.
         return;
       default:
@@ -1626,11 +1679,26 @@ export function createSpecV2App(root, options = {}) {
       ) {
         return;
       }
-      if (action === 'open-control-plane' || action === 'create-own-spec') {
+      if (
+        action === 'open-control-plane' ||
+        action === 'create-own-spec' ||
+        action === 'open-client-brief'
+      ) {
         onAction(action, target, event);
         return;
       }
       onAction(action, target, event);
+    });
+
+    root.addEventListener('click', (event) => {
+      const cta = event.target?.closest?.('[data-pro-cta]');
+      if (!cta || !root.contains(cta)) return;
+      trackProCtaClicked({
+        surface: cta.getAttribute('data-pro-surface') || 'spec-export',
+        href: cta.getAttribute('href') || '/pages/pricing.html',
+        specId: resolvedSpecId(),
+        getAuthToken
+      });
     });
 
     root.addEventListener('keydown', (event) => {

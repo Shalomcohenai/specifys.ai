@@ -206,7 +206,14 @@ describe('Sprint 10 Track 1 — deep wizard-generate output', () => {
     });
     assert.equal(yoga.gtm.source, 'generated');
     assert.doesNotMatch(yoga.gtm.buyerPersona || '', /^A .+ buyer who/i);
-    assert.match(yoga.gtm.buyerPersona || '', /Yoga students and boutique studios who feel the pain of/i);
+    assert.match(
+      yoga.gtm.buyerPersona || '',
+      /Yoga students and boutique studios looking for a simpler way to handle/i
+    );
+    assert.doesNotMatch(
+      yoga.gtm.buyerPersona || '',
+      /who feel the pain of an app for yoga students/i
+    );
 
     for (const screen of yoga.screens) {
       assert.doesNotMatch(screen.name, /\b(\w+)\s+\1\b/i, `duplicated word in ${screen.name}`);
@@ -224,6 +231,7 @@ describe('Sprint 10 Track 1 — deep wizard-generate output', () => {
     assert.ok(accountsReq);
     assert.match(accountsReq.description || '', /lets users manage their accounts/i);
     assert.doesNotMatch(accountsReq.description || '', /lets users user /i);
+    assert.doesNotMatch(accountsReq.description || '', /manage browse|manage pick/i);
   });
 
   test('generateFounderSpecV2 skipLlm still returns deep deterministic output', async () => {

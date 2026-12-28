@@ -1,4 +1,4 @@
-import { el, escapeHtml } from './dom.js?v=20261228a';
+import { el, escapeHtml } from './dom.js?v=20261228b';
 
 export const REQ_STATUSES = ['draft', 'approved', 'in_dev', 'done', 'verified'];
 

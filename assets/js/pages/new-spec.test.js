@@ -104,5 +104,29 @@ test('402 INSUFFICIENT_CREDITS shows Pro upgrade banner linking to pricing', asy
   assert.match(root.innerHTML, /wizard-insufficient-credits/);
   assert.match(root.innerHTML, /pricing\.html/);
   assert.match(root.innerHTML, /Upgrade to Pro/i);
+  assert.match(root.innerHTML, /\$1\.99\/mo/);
+  assert.match(root.innerHTML, /wizard-view-specs/);
+});
+
+test('signed-in Free user with 0 credits sees upgrade card on visit', async () => {
+  const root = {
+    innerHTML: '',
+    querySelector() {
+      return null;
+    },
+    addEventListener() {}
+  };
+  const wizard = createIdeaWizard(root, {
+    fetchImpl: async () => ({ ok: true, status: 200, async json() { return {}; } }),
+    getAuthToken: async () => 'tok',
+    getCurrentUser: () => ({ uid: 'u-free', email: 'free@example.com' }),
+    fetchCredits: async () => ({ unlimited: false, total: 0 }),
+    navigate: () => {}
+  });
+  wizard.boot();
+  await wizard.refreshCreditGate();
+  assert.equal(wizard.getState().upgradeCredits, true);
+  assert.match(root.innerHTML, /Unlimited Specs/);
+  assert.match(root.innerHTML, /\$1\.99\/mo/);
 });
 

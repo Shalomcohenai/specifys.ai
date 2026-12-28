@@ -1,6 +1,7 @@
 /**
- * Sprint 8 — fire-and-forget activation funnel telemetry.
- * POSTs to /api/v2/telemetry/funnel. Never blocks UI; swallows all errors.
+ * Sprint 8 + Sprint 11 — fire-and-forget activation funnel telemetry.
+ * POSTs to /api/v2/telemetry/funnel via sendBeacon or keepalive fetch.
+ * Never blocks UI; swallows all errors.
  */
 
 export const FUNNEL_EVENTS = Object.freeze([
@@ -10,7 +11,11 @@ export const FUNNEL_EVENTS = Object.freeze([
   'quick_add_used',
   'ask_ai_used',
   'example_switched',
-  'pro_upgrade_clicked'
+  'pro_upgrade_clicked',
+  'pro_cta_clicked',
+  'workspace_opened',
+  'agents_md_copied',
+  'brief_opened'
 ]);
 
 const FUNNEL_EVENT_SET = new Set(FUNNEL_EVENTS);
@@ -71,7 +76,32 @@ export function isAllowedFunnelEvent(event) {
 }
 
 /**
+ * @param {string} url
+ * @param {string} payload
+ * @param {{ sendBeaconImpl?: (url: string, data: Blob) => boolean }} [options]
+ * @returns {boolean}
+ */
+export function trySendBeacon(url, payload, options = {}) {
+  try {
+    const sendBeacon =
+      options.sendBeaconImpl ||
+      (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function'
+        ? navigator.sendBeacon.bind(navigator)
+        : null);
+    if (!sendBeacon) return false;
+    const blob = new Blob([payload], { type: 'application/json' });
+    return Boolean(sendBeacon(url, blob));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Fire-and-forget funnel event. Returns a settled promise; never throws.
+ *
+ * Prefers navigator.sendBeacon when unauthenticated (survives navigation),
+ * otherwise uses fetch with keepalive: true so clicks that navigate away
+ * still deliver the event.
  *
  * @param {string} event
  * @param {{
@@ -80,9 +110,11 @@ export function isAllowedFunnelEvent(event) {
  *   meta?: Record<string, unknown>,
  *   baseUrl?: string,
  *   fetchImpl?: typeof fetch,
+ *   sendBeaconImpl?: (url: string, data: Blob) => boolean,
+ *   preferBeacon?: boolean,
  *   getAuthToken?: () => Promise<string|null>|string|null
  * }} [options]
- * @returns {Promise<{ ok: boolean, skipped?: boolean, status?: number }>}
+ * @returns {Promise<{ ok: boolean, skipped?: boolean, status?: number, transport?: string }>}
  */
 export async function trackFunnelEvent(event, options = {}) {
   const name = String(event || '').trim();
@@ -97,31 +129,57 @@ export async function trackFunnelEvent(event, options = {}) {
     specId: options.specId ? String(options.specId).slice(0, 128) : undefined,
     meta: options.meta && typeof options.meta === 'object' ? options.meta : undefined
   };
+  const payload = JSON.stringify(body);
+  const baseUrl = resolveFunnelApiBase(options.baseUrl);
+  const url = `${baseUrl}/api/v2/telemetry/funnel`;
 
   try {
-    const fetchImpl =
-      options.fetchImpl ||
-      (typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null);
-    if (!fetchImpl) return { ok: false, skipped: true };
-
-    const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
+    let authHeader = null;
     if (typeof options.getAuthToken === 'function') {
       try {
         const token = await options.getAuthToken();
-        if (token) headers.Authorization = `Bearer ${token}`;
+        if (token) authHeader = `Bearer ${token}`;
       } catch {
         /* unauthenticated is fine */
       }
     }
 
-    const baseUrl = resolveFunnelApiBase(options.baseUrl);
-    const res = await fetchImpl(`${baseUrl}/api/v2/telemetry/funnel`, {
+    const preferBeacon = options.preferBeacon !== false;
+    // Prefer beacon for unauthenticated events so navigations don't abort them.
+    if (preferBeacon && !authHeader) {
+      const beaconOk = trySendBeacon(url, payload, {
+        sendBeaconImpl: options.sendBeaconImpl
+      });
+      if (beaconOk) return { ok: true, status: 202, transport: 'beacon' };
+    }
+
+    const fetchImpl =
+      options.fetchImpl ||
+      (typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null);
+    if (!fetchImpl) {
+      // Last-chance beacon even if auth was present / preferBeacon false.
+      const beaconOk = trySendBeacon(url, payload, {
+        sendBeaconImpl: options.sendBeaconImpl
+      });
+      return beaconOk
+        ? { ok: true, status: 202, transport: 'beacon' }
+        : { ok: false, skipped: true };
+    }
+
+    const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
+    if (authHeader) headers.Authorization = authHeader;
+
+    const res = await fetchImpl(url, {
       method: 'POST',
       headers,
-      body: JSON.stringify(body),
+      body: payload,
       keepalive: true
     });
-    return { ok: Boolean(res?.ok || res?.status === 202), status: res?.status };
+    return {
+      ok: Boolean(res?.ok || res?.status === 202),
+      status: res?.status,
+      transport: 'fetch'
+    };
   } catch {
     return { ok: false };
   }
@@ -139,4 +197,36 @@ export function trackFunnelEventAsync(event, options = {}) {
   } catch {
     /* never throw */
   }
+}
+
+/**
+ * Track a Pro CTA click. Fires `pro_cta_clicked` and legacy `pro_upgrade_clicked`
+ * so older funnel dashboards still receive the signal.
+ * @param {{
+ *   surface?: string,
+ *   href?: string,
+ *   specId?: string|null,
+ *   baseUrl?: string,
+ *   getAuthToken?: () => Promise<string|null>|string|null,
+ *   fetchImpl?: typeof fetch,
+ *   sendBeaconImpl?: (url: string, data: Blob) => boolean,
+ *   preferBeacon?: boolean
+ * }} [meta]
+ */
+export function trackProCtaClicked(meta = {}) {
+  const shared = {
+    baseUrl: meta.baseUrl,
+    specId: meta.specId || undefined,
+    meta: {
+      surface: meta.surface || 'unknown',
+      href: meta.href || '/pages/pricing.html',
+      price: '$1.99/mo'
+    },
+    getAuthToken: meta.getAuthToken,
+    fetchImpl: meta.fetchImpl,
+    sendBeaconImpl: meta.sendBeaconImpl,
+    preferBeacon: meta.preferBeacon
+  };
+  trackFunnelEventAsync('pro_cta_clicked', shared);
+  trackFunnelEventAsync('pro_upgrade_clicked', shared);
 }

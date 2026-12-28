@@ -252,7 +252,7 @@ test.describe('Sprint 11 Track 2 frontend', () => {
   test('source files keep Sprint 11 cache-bust for Track 2 surfaces', async () => {
     const specHtml = fs.readFileSync(path.join(process.cwd(), 'pages/spec-v2.html'), 'utf8');
     const wsHtml = fs.readFileSync(path.join(process.cwd(), 'pages/workspace.html'), 'utf8');
-    expect(specHtml).toMatch(/\?v=20261228a/);
-    expect(wsHtml).toMatch(/\?v=20261228a/);
+    expect(specHtml).toMatch(/\?v=20261228b/);
+    expect(wsHtml).toMatch(/\?v=20261228b/);
   });
 });
