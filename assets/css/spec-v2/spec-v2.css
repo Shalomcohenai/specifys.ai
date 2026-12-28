@@ -1753,6 +1753,42 @@ body.spec-v2-page {
   color: var(--s2-ink-soft);
 }
 
+.tb-menu__callout {
+  margin: 0.35rem 0.55rem 0.65rem;
+  padding: 0.7rem 0.75rem;
+  border-top: 1px solid var(--s2-line);
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(180deg, #ecfdf5 0%, #f8fafc 100%);
+}
+
+.tb-menu__callout-text {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--s2-ink-soft);
+}
+
+.tb-menu__callout-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  background: #0f7a6c;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tb-menu__callout-cta:hover,
+.tb-menu__callout-cta:focus-visible {
+  background: #0b6156;
+  color: #ffffff;
+  text-decoration: none;
+  outline: none;
+}
+
 .s2-topbar-meta .tb-menu__toggle.s2-btn,
 .s2-topbar-meta .tb-menu__toggle {
   height: 36px;

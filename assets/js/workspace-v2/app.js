@@ -42,6 +42,7 @@ import { listControlPlaneTemplates } from './telemetry/templates-loader.js?v=202
 import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261227a';
 import { createDemoWorkspace } from './demo-data.js?v=20261227a';
 import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js?v=20261227a';
+import { trackFunnelEventAsync } from '../shared/funnel-telemetry.js?v=20261228a';
 import {
   DEFAULT_WORKSPACE_SPEC_ID,
   UNIFIED_TEMPLATE_META,
@@ -1419,6 +1420,12 @@ export async function bootWorkspaceApp(root, options = {}) {
         const source = root.querySelector('[data-agents-md-source]');
         const text = source?.value || buildCodexAgentsMd(ctx.workspace);
         const ok = await copyText(text);
+        if (ok) {
+          trackFunnelEventAsync('agents_md_copied', {
+            specId: ctx.specId || undefined,
+            meta: { surface: 'workspace-ide-sync' }
+          });
+        }
         toast(ok ? 'AGENTS.md copied — paste it into your AI coding tool' : 'Could not copy — select the text manually', ok ? 'success' : 'error');
         return;
       }
