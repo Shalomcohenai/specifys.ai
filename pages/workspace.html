@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/workspace-v2/workspace.css?v=20261227a">
+  <link rel="stylesheet" href="/assets/css/workspace-v2/workspace.css?v=20261228b">
   <script src="/assets/js/core/config.js"></script>
 </head>
 <body class="ws-page">
@@ -34,16 +34,16 @@
     }
 
     async function boot() {
-      const { bootWorkspaceApp } = await import('/assets/js/workspace-v2/app.js?v=20261227a');
+      const { bootWorkspaceApp } = await import('/assets/js/workspace-v2/app.js?v=20261228b');
       const { getAuthToken, waitForAuthReady } = await import(
-        '/assets/js/spec-v2/ui/auth-session.js?v=20261227a'
+        '/assets/js/spec-v2/ui/auth-session.js?v=20261228b'
       );
       const {
         DEFAULT_WORKSPACE_SPEC_ID,
         isKnownSpecExample,
         isUnifiedTemplateId,
         templateIdForSpec
-      } = await import('/assets/js/spec-v2/ui/handoff-map.js?v=20261227a');
+      } = await import('/assets/js/spec-v2/ui/handoff-map.js?v=20261228b');
 
       const params = new URLSearchParams(window.location.search);
       const wizardPreview = String(params.get('preview') || '').toLowerCase() === 'wizard';

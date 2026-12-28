@@ -16,6 +16,10 @@ test('the homepage mounts the control-plane demo and home-v2 styles', async () =
   assert.match(html, /Your App Idea/);
   assert.match(html, /Subsystem|Requirements &amp; Flows|Screens &amp; UI Map/);
   assert.match(html, /Synced to AI Agents/);
+  assert.match(html, /Ready for your dev or AI coder/);
+  assert.match(html, /Database · Login · Offline Sync/);
+  assert.doesNotMatch(html, /hv-bd-sync__via[^>]*>Remote MCP/);
+  assert.doesNotMatch(html, /DB · Auth · Sync Queue/);
   assert.match(html, /data-bd-detail/);
   assert.match(html, /data-bd-tasks/);
   assert.match(html, /data-bd-highlights/);

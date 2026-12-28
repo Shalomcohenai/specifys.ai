@@ -12,6 +12,10 @@ test('homepage breakdown markup exposes stage detail panel and top sync header',
   assert.match(html, /Tasks generated in this stage/);
   assert.match(html, /Key highlights &amp; guardrails/);
   assert.match(html, /Synced to AI Agents/);
+  assert.match(html, /Ready for your dev or AI coder/);
+  assert.match(html, /Database · Login · Offline Sync/);
+  assert.doesNotMatch(html, /Remote MCP &amp; AGENTS\.md/);
+  assert.doesNotMatch(html, /DB · Auth · Sync Queue/);
   assert.match(html, /hv-bd-sync__link/);
   assert.match(html, /data-bd-sub="2"[^>]*role="button"/);
   assert.match(html, /role="button"[^>]*data-bd-phase="2"|data-bd-phase="2"[^>]*role="button"/);
@@ -33,6 +37,7 @@ test('homepage breakdown script cycles stages at 6s and seeds stage task copy', 
   assert.match(js, /Every requirement gets a stable REQ ID/);
   assert.match(js, /SCR-001/);
   assert.match(js, /DB-001/);
+  assert.doesNotMatch(js, /sync queue|Remote MCP/i);
   assert.match(js, /TASK-003/);
   assert.match(js, /DRIFT-002/);
   assert.doesNotMatch(js, /Pause/);

@@ -56,6 +56,8 @@ test('Custom Service reveals name input and saves custom name', () => {
   });
   assert.equal(next.integrations[0].name, 'Shopify');
   assert.doesNotMatch(next.integrations[0].name, /^Custom Service$/);
+  assert.ok(next.architecture.nodes.some((n) => /Shopify/i.test(n.label)));
+  assert.ok(next.architecture.components.some((c) => /Shopify/i.test(c.name || c.label || '')));
 });
 
 test('addFeatureToSpec appends REQ and must-have goal', () => {

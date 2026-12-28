@@ -125,6 +125,20 @@ test('Quick-Add mutations write preview storage that Workspace reads', () => {
   const storage = memoryStorage({
     [WIZARD_PREVIEW_STORAGE_KEY]: JSON.stringify({
       ...SAMPLE_PREVIEW,
+      // Seed components so Quick-Add must also sync via integrations/nodes path.
+      architecture: {
+        summary: 'Loyalty hub with seeded components',
+        components: [
+          { id: 'cmp-web', name: 'Web App', role: 'Member screens' },
+          { id: 'cmp-api', name: 'API', role: 'Domain rules' }
+        ],
+        nodes: [
+          { id: 'node-web', label: 'Web app', layer: 'client' },
+          { id: 'node-api', label: 'API', layer: 'backend' }
+        ],
+        edges: [],
+        dataModels: [{ name: 'Member', fields: ['id', 'points'] }]
+      },
       screens: [{ id: 'SCR-001', name: 'Wallet', purpose: 'See points', requirementIds: ['REQ-001'] }],
       integrations: [],
       requirements: SAMPLE_PREVIEW.requirements
@@ -132,7 +146,7 @@ test('Quick-Add mutations write preview storage that Workspace reads', () => {
   });
 
   let preview = readWizardPreviewSpec(storage);
-  preview = addFeatureToSpec(preview, { title: 'Studio Reviews', priority: 'must' });
+  preview = addFeatureToSpec(preview, { title: 'Studio Reviews feature', priority: 'must' });
   const newReq = preview.requirements[preview.requirements.length - 1];
   assert.match(newReq.id, /^REQ-\d+$/);
 
@@ -142,21 +156,32 @@ test('Quick-Add mutations write preview storage that Workspace reads', () => {
   });
   const newScreen = preview.screens[preview.screens.length - 1];
   assert.match(newScreen.id, /^SCR-\d+$/);
+  const screenReqId = newScreen.requirementIds?.[0] || newScreen.linkedRequirement;
 
   preview = addIntegrationToSpec(preview, {
-    presetId: 'stripe',
-    purpose: 'Collect review unlock fees'
+    presetId: 'custom',
+    customName: 'Shopify',
+    purpose: 'Sync studio merch orders'
   });
   const newInt = preview.integrations[preview.integrations.length - 1];
-  assert.ok(newInt?.name);
+  assert.equal(newInt?.name, 'Shopify');
+  assert.ok(preview.architecture.components.some((c) => /Shopify/i.test(c.name || c.label || '')));
 
   assert.equal(writeWizardPreviewSpec(storage, preview), true);
 
   const loaded = loadWizardPreviewWorkspace(storage);
   assert.ok(loaded.workspace.requirements.some((r) => r.id === newReq.id));
   assert.ok(loaded.workspace.screens.some((s) => s.id === newScreen.id && s.name === 'Studio Reviews'));
-  assert.ok(loaded.workspace.integrations.some((i) => i.id === newInt.id));
+  assert.ok(loaded.workspace.integrations.some((i) => i.id === newInt.id && i.name === 'Shopify'));
 
   const agents = buildAgentsMd(loaded.workspace);
   assert.doesNotMatch(agents, /undefined/);
+  assert.match(agents, new RegExp(newScreen.id));
+  assert.match(agents, /Studio Reviews/);
+  assert.match(agents, new RegExp(screenReqId));
+  assert.match(agents, /Shopify/);
+  assert.match(agents, /Sync studio merch orders/);
+  assert.match(agents, /## Screens \/ UI/);
+  assert.match(agents, /## Integrations/);
+  assert.match(agents, /## Requirements/);
 });

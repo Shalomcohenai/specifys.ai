@@ -3,24 +3,24 @@
  * Never mutates the spec.
  */
 
-import { el, escapeHtml } from './dom.js?v=20261227a';
+import { el, escapeHtml } from './dom.js?v=20261228b';
 
 export const ASK_AI_STARTERS = Object.freeze([
   {
-    id: 'explain',
-    label: 'Explain what this app does in plain English'
+    id: 'mvp-scope',
+    label: 'Estimate MVP scope & timeline for a freelancer'
   },
   {
-    id: 'integrations',
-    label: 'Which 3rd-party integrations does this app need?'
+    id: 'tech-risk',
+    label: 'What is the biggest technical risk in this plan?'
   },
   {
-    id: 'mvp',
-    label: 'What should we build first for an MVP?'
+    id: 'first-screen',
+    label: 'Which screen should we build first?'
   },
   {
-    id: 'counts',
-    label: 'How many screens and features are in this plan?'
+    id: 'ask-dev',
+    label: 'What should I ask a developer before hiring them?'
   }
 ]);
 
@@ -50,6 +50,104 @@ export function answerSpecQuestion(spec, question) {
       title: 'No spec loaded',
       body: 'Load an example app or generate a Spec first, then ask again.',
       bullets: []
+    };
+  }
+
+  if (/ask a developer|before hiring|interview|hire/i.test(q)) {
+    const musts = requirements.filter((r) => /must/i.test(String(r.priority || ''))).slice(0, 4);
+    const intNames = [
+      ...integrations.map((i) => i.name || i.label),
+      ...externalNodes.map((n) => n.label)
+    ].filter(Boolean);
+    return {
+      title: 'Questions to ask before hiring',
+      body: `Use this Spec for ${title} as the interview brief. Ask candidates how they would ship the must-have goals, which screen they would build first, and how they would handle the listed integrations — without inventing scope.`,
+      bullets: [
+        'Can you walk me through building the first screen from this Spec?',
+        musts.length
+          ? `How would you verify these must-haves: ${musts.map((r) => r.id || r.title).join(', ')}?`
+          : 'How do you keep builds aligned with a written Spec?',
+        intNames.length
+          ? `Have you shipped with ${[...new Set(intNames)].slice(0, 3).join(', ')} before?`
+          : 'Which third-party services would you add only when needed?',
+        'How will you demo progress against the Build Plan each week?'
+      ]
+    };
+  }
+
+  if (/technical risk|biggest risk|risk in this plan|risky/i.test(q)) {
+    const offline = /offline|sync|conflict|queue/i.test(
+      JSON.stringify({ brief, requirements: requirements.slice(0, 8), screens: screens.slice(0, 6) })
+    );
+    const manyIntegrations = integrations.length + externalNodes.length >= 3;
+    const manyScreens = screens.length >= 6;
+    const risk =
+      offline
+        ? 'Offline sync and conflict handling'
+        : manyIntegrations
+          ? 'Third-party integration reliability'
+          : manyScreens
+            ? 'Scope creep across too many screens'
+            : 'Unclear MVP boundaries';
+    return {
+      title: 'Biggest technical risk',
+      body: `For ${title}, the biggest risk right now looks like: ${risk}. Keep the first release tight, prove one user journey end-to-end, and delay nice-to-haves.`,
+      bullets: [
+        risk,
+        mustsHint(requirements),
+        integrations.length || externalNodes.length
+          ? `Integrations in plan: ${[...new Set([...integrations.map((i) => i.name), ...externalNodes.map((n) => n.label)].filter(Boolean))].slice(0, 5).join(', ')}`
+          : 'No third-party services listed yet — add only what the MVP needs',
+        tasks.length
+          ? `${tasks.filter((t) => !/done|complete/i.test(String(t.status || ''))).length} unfinished build tasks`
+          : 'Add a Build Plan so risk stays visible'
+      ].filter(Boolean)
+    };
+  }
+
+  if (/which screen|first screen/i.test(q)) {
+    const first = screens[0];
+    const mustLinked = requirements.find((r) => /must/i.test(String(r.priority || '')));
+    const linkedScreen =
+      screens.find((s) =>
+        (s.requirementIds || []).some((id) => id === mustLinked?.id)
+      ) || first;
+    const pick = linkedScreen || first;
+    if (!pick) {
+      return {
+        title: 'First screen to build',
+        body: `${title} does not list screens yet. Add the primary user journey screen first (usually sign-in or the main home action).`,
+        bullets: ['Use + Add Screen for the core user action', 'Link it to a must-have feature']
+      };
+    }
+    return {
+      title: 'Build this screen first',
+      body: `Start with ${pick.id || 'the first screen'} · ${pick.name || pick.title || 'primary screen'}. It anchors the core user journey for ${title}.`,
+      bullets: [
+        `${pick.id || 'Screen'}: ${pick.name || pick.title || 'Primary screen'}`,
+        pick.purpose || pick.description || 'Primary user action lives here',
+        mustLinked ? `Tied to ${mustLinked.id}: ${mustLinked.title}` : 'Keep the first release to one happy path'
+      ].filter(Boolean)
+    };
+  }
+
+  if (/mvp scope|timeline|freelancer|estimate|how long|weeks?/i.test(q)) {
+    const must = requirements.filter((r) => /must/i.test(String(r.priority || ''))).length;
+    const nice = requirements.filter((r) => /nice|should|could/i.test(String(r.priority || ''))).length;
+    const screenCount = screens.length;
+    const intCount = integrations.length || externalNodes.length;
+    const weeksLow = Math.max(2, Math.ceil((must || requirements.length || 3) / 2) + Math.ceil(screenCount / 4));
+    const weeksHigh = weeksLow + Math.max(1, Math.ceil(nice / 2) + Math.ceil(intCount / 2));
+    return {
+      title: 'MVP scope & freelancer timeline',
+      body: `For a focused MVP of ${title}, a rough rule of thumb is ${weeksLow}–${weeksHigh} weeks for one experienced freelancer. This is based only on the number of features, screens, and integrations in this Spec, so ask for a real quote before you commit.`,
+      bullets: [
+        `Must-have features: ${must || requirements.length}`,
+        `Screens in plan: ${screenCount || 'not listed yet'}`,
+        `Integrations: ${intCount}`,
+        `Build tasks: ${tasks.length}`,
+        'Ship one core journey first; park nice-to-haves for v1.1'
+      ]
     };
   }
 
@@ -130,6 +228,15 @@ export function answerSpecQuestion(spec, question) {
       requirements.length ? `${requirements.length} features / requirements` : null
     ].filter(Boolean)
   };
+}
+
+function mustsHint(requirements) {
+  const musts = requirements.filter((r) => /must/i.test(String(r.priority || '')));
+  if (!musts.length) return 'Lock must-have features before coding starts';
+  return `Protect must-haves first: ${musts
+    .slice(0, 3)
+    .map((r) => r.id || r.title)
+    .join(', ')}`;
 }
 
 /**

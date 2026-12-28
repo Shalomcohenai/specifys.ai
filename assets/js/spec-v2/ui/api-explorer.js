@@ -1,4 +1,4 @@
-import { el, escapeHtml } from './dom.js?v=20261227a';
+import { el, escapeHtml } from './dom.js?v=20261228b';
 
 /**
  * @param {string|null|undefined} auth

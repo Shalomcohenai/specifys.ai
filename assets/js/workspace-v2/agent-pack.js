@@ -4,9 +4,9 @@
  * PRD.md, and tasks.md from live workspace state.
  */
 
-import { AGENTS_MD_TOKEN_BUDGET } from './constants.js?v=20261227a';
-import { buildCursorRulesMdc } from './connect-ide.js?v=20261227a';
-import { normalizeReqStatus } from './mission-control.js?v=20261227a';
+import { AGENTS_MD_TOKEN_BUDGET } from './constants.js?v=20261228b';
+import { buildCursorRulesMdc } from './connect-ide.js?v=20261228b';
+import { normalizeReqStatus } from './mission-control.js?v=20261228b';
 
 export { AGENTS_MD_TOKEN_BUDGET };
 
@@ -44,10 +44,29 @@ export function enforceTokenBudget(content, budget = AGENTS_MD_TOKEN_BUDGET) {
   return `${text.slice(0, hardChars).trimEnd()}${note}`;
 }
 
+/**
+ * Coerce a value to a trimmed display string; never emit "undefined"/"null".
+ * @param {unknown} value
+ * @param {string} [fallback]
+ * @returns {string}
+ */
+function safeText(value, fallback = '') {
+  if (value == null) return fallback;
+  if (typeof value === 'object') {
+    const nested =
+      value.name || value.label || value.title || value.id || value.text || value.description;
+    if (nested != null && typeof nested !== 'object') return safeText(nested, fallback);
+    return fallback;
+  }
+  const s = String(value).trim();
+  if (!s || s === 'undefined' || s === 'null') return fallback;
+  return s;
+}
+
 function list(items, bullet = '-') {
   if (!Array.isArray(items) || !items.length) return '';
   return items
-    .map((i) => String(i || '').trim())
+    .map((i) => safeText(i))
     .filter(Boolean)
     .map((i) => `${bullet} ${i}`)
     .join('\n');
@@ -57,23 +76,101 @@ function list(items, bullet = '-') {
  * @param {object} workspace
  * @returns {string}
  */
+function formatRequirementsSection(workspace) {
+  const requirements = Array.isArray(workspace?.requirements) ? workspace.requirements : [];
+  if (!requirements.length) return '';
+  const lines = requirements
+    .map((r) => {
+      const id = safeText(r?.id);
+      const title = safeText(r?.title || r?.name);
+      if (!id && !title) return '';
+      const label = [id, title].filter(Boolean).join(' — ');
+      return `- ${label}`;
+    })
+    .filter(Boolean);
+  return lines.length ? lines.join('\n') : '';
+}
+
+/**
+ * @param {object} workspace
+ * @returns {string}
+ */
+function formatScreensSection(workspace) {
+  const screens = Array.isArray(workspace?.screens) ? workspace.screens : [];
+  if (!screens.length) return '';
+  const lines = screens
+    .map((s) => {
+      const id = safeText(s?.id);
+      const name = safeText(s?.name || s?.title || s?.label);
+      const purpose = safeText(s?.purpose || s?.description);
+      if (!id && !name) return '';
+      const label = [id, name].filter(Boolean).join(' · ');
+      return purpose ? `- ${label}: ${purpose}` : `- ${label}`;
+    })
+    .filter(Boolean);
+  return lines.length ? lines.join('\n') : '';
+}
+
+/**
+ * Integrations from workspace.integrations plus external architecture components.
+ * @param {object} workspace
+ * @returns {string}
+ */
+function formatIntegrationsSection(workspace) {
+  const seen = new Set();
+  const lines = [];
+
+  const push = (name, purpose) => {
+    const n = safeText(name);
+    if (!n) return;
+    const key = n.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    const p = safeText(purpose);
+    lines.push(p ? `- ${n}: ${p}` : `- ${n}`);
+  };
+
+  for (const item of Array.isArray(workspace?.integrations) ? workspace.integrations : []) {
+    push(item?.name || item?.label || item?.title, item?.purpose || item?.description);
+  }
+
+  for (const c of Array.isArray(workspace?.architecture?.components)
+    ? workspace.architecture.components
+    : []) {
+    const layer = safeText(c?.layer || c?.type).toLowerCase();
+    const role = safeText(c?.role || c?.description || c?.tech);
+    if (
+      layer === 'external' ||
+      /external|integration|3rd|third/i.test(`${layer} ${role}`)
+    ) {
+      push(c?.name || c?.label || c?.title, role);
+    }
+  }
+
+  return lines.length ? lines.join('\n') : '';
+}
+
+/**
+ * @param {object} workspace
+ * @returns {string}
+ */
 export function buildAgentsMd(workspace) {
-  const title = workspace?.title || 'Untitled Spec';
+  const title = safeText(workspace?.title, 'Untitled Spec');
   const overview = workspace?.overview || {};
   const technical = workspace?.technical || {};
   const arch = workspace?.architecture || {};
   const stack = [
-    technical.frontend && `- Frontend: ${technical.frontend}`,
-    technical.backend && `- Backend: ${technical.backend}`,
-    technical.database && `- Database: ${technical.database}`,
-    technical.hosting && `- Hosting: ${technical.hosting}`
+    safeText(technical.frontend) && `- Frontend: ${safeText(technical.frontend)}`,
+    safeText(technical.backend) && `- Backend: ${safeText(technical.backend)}`,
+    safeText(technical.database) && `- Database: ${safeText(technical.database)}`,
+    safeText(technical.hosting) && `- Hosting: ${safeText(technical.hosting)}`
   ].filter(Boolean);
 
   const components = Array.isArray(arch.components)
     ? arch.components
         .map((c) => {
-          const name = String(c?.name || c?.label || c?.title || '').trim();
-          const role = String(c?.role || c?.description || c?.type || '').trim();
+          const name = safeText(c?.name || c?.label || c?.title);
+          const role = safeText(c?.role || c?.description || c?.type);
           if (!name) return '';
           return role ? `- ${name}: ${role}` : `- ${name}`;
         })
@@ -81,22 +178,35 @@ export function buildAgentsMd(workspace) {
         .join('\n')
     : '';
 
+  const requirementsBlock = formatRequirementsSection(workspace);
+  const screensBlock = formatScreensSection(workspace);
+  const integrationsBlock = formatIntegrationsSection(workspace);
+
+  // Screens / requirements / integrations sit early — truncation cuts from the end.
   const parts = [
     `# AGENTS.md — ${title}`,
     '',
     '> Always-on project rules for coding agents. Keep this file short and authoritative.',
     '',
     '## Project',
-    overview.ideaSummary || title,
-    overview.valueProposition ? `\n**Value proposition:** ${overview.valueProposition}` : '',
+    safeText(overview.ideaSummary, title),
+    safeText(overview.valueProposition)
+      ? `\n**Value proposition:** ${safeText(overview.valueProposition)}`
+      : '',
     '',
     '## Tech stack',
     stack.length ? stack.join('\n') : '- Follow conventions already present in the repository.',
     '',
+    requirementsBlock ? '## Requirements' : '',
+    requirementsBlock,
+    screensBlock ? '## Screens / UI' : '',
+    screensBlock,
     '## Architecture',
-    arch.summary || 'See PRD.md for structure.',
+    safeText(arch.summary, 'See PRD.md for structure.'),
     components ? `\n${components}` : '',
     '',
+    integrationsBlock ? '## Integrations' : '',
+    integrationsBlock,
     '## Constraints',
     list(overview.nonGoals) || '- Do not invent product scope beyond PRD non-goals.',
     '',
@@ -137,14 +247,14 @@ export function buildClaudeMd(workspace) {
  * @param {object} workspace
  */
 export function buildPrdMd(workspace) {
-  const title = workspace?.title || 'Untitled Spec';
+  const title = safeText(workspace?.title, 'Untitled Spec');
   const overview = workspace?.overview || {};
   const requirements = Array.isArray(workspace?.requirements) ? workspace.requirements : [];
   const lines = [`# PRD — ${title}`, '', '## Overview'];
 
-  if (overview.ideaSummary) lines.push(overview.ideaSummary);
-  if (overview.valueProposition) {
-    lines.push('', '### Value proposition', overview.valueProposition);
+  if (safeText(overview.ideaSummary)) lines.push(safeText(overview.ideaSummary));
+  if (safeText(overview.valueProposition)) {
+    lines.push('', '### Value proposition', safeText(overview.valueProposition));
   }
   if (Array.isArray(overview.nonGoals) && overview.nonGoals.length) {
     lines.push('', '## Non-goals', list(overview.nonGoals));
@@ -155,11 +265,13 @@ export function buildPrdMd(workspace) {
     lines.push('_No requirements yet._');
   } else {
     for (const req of requirements) {
+      const id = safeText(req?.id, 'REQ');
+      const reqTitle = safeText(req?.title, 'Untitled requirement');
       lines.push('');
-      lines.push(`### ${req.id} — ${req.title}`);
+      lines.push(`### ${id} — ${reqTitle}`);
       lines.push(`- Status: ${normalizeReqStatus(req.status)}`);
-      if (req.priority) lines.push(`- Priority: ${req.priority}`);
-      if (req.description) lines.push(req.description);
+      if (safeText(req.priority)) lines.push(`- Priority: ${safeText(req.priority)}`);
+      if (safeText(req.description)) lines.push(safeText(req.description));
       if (Array.isArray(req.acceptanceCriteria) && req.acceptanceCriteria.length) {
         lines.push('', '**Acceptance criteria**', list(req.acceptanceCriteria));
       }
@@ -168,10 +280,10 @@ export function buildPrdMd(workspace) {
 
   const technical = workspace?.technical || {};
   const stack = [
-    technical.frontend && `- Frontend: ${technical.frontend}`,
-    technical.backend && `- Backend: ${technical.backend}`,
-    technical.database && `- Database: ${technical.database}`,
-    technical.hosting && `- Hosting: ${technical.hosting}`
+    safeText(technical.frontend) && `- Frontend: ${safeText(technical.frontend)}`,
+    safeText(technical.backend) && `- Backend: ${safeText(technical.backend)}`,
+    safeText(technical.database) && `- Database: ${safeText(technical.database)}`,
+    safeText(technical.hosting) && `- Hosting: ${safeText(technical.hosting)}`
   ].filter(Boolean);
   if (stack.length) {
     lines.push('', '## Tech stack', ...stack);
@@ -185,7 +297,7 @@ export function buildPrdMd(workspace) {
  * @param {object} workspace
  */
 export function buildTasksMd(workspace) {
-  const title = workspace?.title || 'Untitled Spec';
+  const title = safeText(workspace?.title, 'Untitled Spec');
   const tasks = Array.isArray(workspace?.tasks) ? workspace.tasks : [];
   const lines = [
     `# Tasks — ${title}`,
@@ -195,14 +307,18 @@ export function buildTasksMd(workspace) {
   ];
 
   for (const task of tasks) {
-    const reqLinks = (task.requirementIds || (task.requirementId ? [task.requirementId] : [])).join(
-      ', '
-    ) || '_n/a_';
+    const reqLinks =
+      (task.requirementIds || (task.requirementId ? [task.requirementId] : []))
+        .map((id) => safeText(id))
+        .filter(Boolean)
+        .join(', ') || '_n/a_';
     const checked = task.status === 'done' ? 'x' : ' ';
-    lines.push(`## ${task.id} — ${task.title}`);
+    const taskId = safeText(task?.id, 'TASK');
+    const taskTitle = safeText(task?.title, 'Untitled task');
+    lines.push(`## ${taskId} — ${taskTitle}`);
     lines.push('');
-    lines.push(`- [${checked}] ${task.description || task.title}`);
-    lines.push(`- Status: ${task.status}`);
+    lines.push(`- [${checked}] ${safeText(task.description, taskTitle)}`);
+    lines.push(`- Status: ${safeText(task.status, 'todo')}`);
     lines.push(`- Requirements: ${reqLinks}`);
     lines.push('');
   }
@@ -251,8 +367,8 @@ export function buildTaskPrompt(workspace, taskOrId) {
   if (!task) {
     task = {
       id: 'TASK-CUSTOM',
-      title: String(taskOrId || 'Custom task'),
-      description: String(taskOrId || ''),
+      title: safeText(taskOrId, 'Custom task'),
+      description: safeText(taskOrId),
       requirementIds: [],
       status: 'todo'
     };
@@ -260,18 +376,24 @@ export function buildTaskPrompt(workspace, taskOrId) {
 
   const reqIds = task.requirementIds || (task.requirementId ? [task.requirementId] : []);
   const linked = (workspace?.requirements || []).filter((r) => reqIds.includes(r.id));
+  const taskId = safeText(task.id, 'TASK');
+  const taskTitle = safeText(task.title, 'Untitled task');
   const lines = [
-    `# Coding task: ${task.id} — ${task.title}`,
+    `# Coding task: ${taskId} — ${taskTitle}`,
     '',
-    `Project: ${workspace?.title || 'Spec'}`,
+    `Project: ${safeText(workspace?.title, 'Spec')}`,
     '',
     '## Task',
-    task.description || task.title,
+    safeText(task.description, taskTitle),
     '',
     '## Linked requirements',
     linked.length
       ? linked
-          .map((r) => `- ${r.id} [${normalizeReqStatus(r.status)}] ${r.title}`)
+          .map((r) => {
+            const id = safeText(r.id, 'REQ');
+            const title = safeText(r.title, 'Untitled requirement');
+            return `- ${id} [${normalizeReqStatus(r.status)}] ${title}`;
+          })
           .join('\n')
       : '- None linked',
     '',

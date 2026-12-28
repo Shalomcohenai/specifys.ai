@@ -2,9 +2,9 @@
  * Adapt Spec 2.0 catalog examples into Workspace v2 living-board shape.
  */
 
-import { REQ_STATUSES } from './constants.js?v=20261227a';
-import { getSpecV2Example } from '../spec-v2/telemetry/spec-v2-examples-loader.js?v=20261227a';
-import { canonicalizeProjectId, isKnownSpecExample } from '../spec-v2/ui/handoff-map.js?v=20261227a';
+import { REQ_STATUSES } from './constants.js?v=20261228b';
+import { getSpecV2Example } from '../spec-v2/telemetry/spec-v2-examples-loader.js?v=20261228b';
+import { canonicalizeProjectId, isKnownSpecExample } from '../spec-v2/ui/handoff-map.js?v=20261228b';
 
 const STATE_TO_STATUS = Object.freeze({
   draft: 'Draft',

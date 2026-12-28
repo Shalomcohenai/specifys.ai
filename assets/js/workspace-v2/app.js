@@ -2,8 +2,8 @@
  * Workspace v2 + Mission Control UI bootstrap (greenfield).
  */
 
-import { NAV_VIEWS, REQ_STATUSES, IDE_TABS, IDE_TAB_LABELS, navIconHtml } from './constants.js?v=20261227a';
-import { createApiClient } from './api-client.js?v=20261227a';
+import { NAV_VIEWS, REQ_STATUSES, IDE_TABS, IDE_TAB_LABELS, navIconHtml } from './constants.js?v=20261228b';
+import { createApiClient } from './api-client.js?v=20261228b';
 import {
   buildTraceabilityMatrix,
   detectSpecDrift,
@@ -14,9 +14,9 @@ import {
   selectNextTaskForAgent,
   buildAgentPrompt,
   normalizeReqStatus
-} from './mission-control.js?v=20261227a';
-import { buildIdeInstallBundle, buildCodexAgentsMd } from './connect-ide.js?v=20261227a';
-import { exportAgentPack, buildTaskPrompt } from './agent-pack.js?v=20261227a';
+} from './mission-control.js?v=20261228b';
+import { buildIdeInstallBundle, buildCodexAgentsMd } from './connect-ide.js?v=20261228b';
+import { exportAgentPack, buildTaskPrompt } from './agent-pack.js?v=20261228b';
 import {
   addRequirement,
   updateRequirement,
@@ -26,7 +26,7 @@ import {
   filterTasks,
   restoreVersion,
   applySuggestedActionLocally
-} from './state.js?v=20261227a';
+} from './state.js?v=20261228b';
 import {
   trackWorkspaceV2Opened,
   trackIdeConnectOpened,
@@ -37,11 +37,11 @@ import {
   trackRequirementProposalReviewed,
   trackSpecDriftDetected,
   trackNextAgentTaskLaunched
-} from './telemetry/control-plane-telemetry.js?v=20261227a';
-import { listControlPlaneTemplates } from './telemetry/templates-loader.js?v=20261227a';
-import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261227a';
-import { createDemoWorkspace } from './demo-data.js?v=20261227a';
-import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js?v=20261227a';
+} from './telemetry/control-plane-telemetry.js?v=20261228b';
+import { listControlPlaneTemplates } from './telemetry/templates-loader.js?v=20261228b';
+import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261228b';
+import { createDemoWorkspace } from './demo-data.js?v=20261228b';
+import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js?v=20261228b';
 import { trackFunnelEventAsync } from '../shared/funnel-telemetry.js?v=20261228a';
 import {
   DEFAULT_WORKSPACE_SPEC_ID,
@@ -51,7 +51,7 @@ import {
   isUnifiedTemplateId,
   isWorkspaceTemplateId,
   templateIdForSpec
-} from '../spec-v2/ui/handoff-map.js?v=20261227a';
+} from '../spec-v2/ui/handoff-map.js?v=20261228b';
 import {
   ensureAuthSession,
   getAuthToken,
@@ -61,15 +61,15 @@ import {
   signOut,
   startSignIn,
   waitForAuthReady
-} from '../spec-v2/ui/auth-session.js?v=20261227a';
-import { brandLockupHtml, homeNavLinkHtml } from '../brand/brand-lockup.js?v=20261227a';
+} from '../spec-v2/ui/auth-session.js?v=20261228b';
+import { brandLockupHtml, homeNavLinkHtml } from '../brand/brand-lockup.js?v=20261228b';
 import {
   toolbarMenuHtml,
   templatePickerHtml,
   TOOLBAR_ICONS,
   bindToolbarMenus
-} from '../brand/toolbar-menu.js?v=20261227a';
-import { loadWizardPreviewWorkspace } from './wizard-preview-workspace.js?v=20261227a';
+} from '../brand/toolbar-menu.js?v=20261228b';
+import { loadWizardPreviewWorkspace } from './wizard-preview-workspace.js?v=20261228b';
 
 function $(sel, root = document) {
   return root.querySelector(sel);

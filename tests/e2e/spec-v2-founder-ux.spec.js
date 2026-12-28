@@ -88,10 +88,9 @@ test.describe('Spec Viewer founder UX', () => {
     await page.getByRole('tab', { name: /Ask AI/i }).click();
     await expect(page.getByTestId('ask-ai-panel')).toBeVisible();
     await expect(page.getByTestId('ask-ai-banner')).toContainText(/never edit or overwrite/i);
-    await page.getByTestId('ask-ai-starter-counts').click();
+    await page.getByTestId('ask-ai-starter-mvp-scope').click();
     await expect(page.getByTestId('ask-ai-answer')).toBeVisible();
-    await expect(page.getByTestId('ask-ai-answer')).toContainText(/screen/i);
-    await expect(page.getByTestId('ask-ai-answer')).toContainText(/feature/i);
+    await expect(page.getByTestId('ask-ai-answer')).toContainText(/week|MVP|freelancer|scope/i);
 
     await page.screenshot({
       path: path.join(ARTIFACTS, 'spec-v2-ask-ai-answered-1440.png'),
@@ -142,14 +141,14 @@ test.describe('Spec Viewer founder UX', () => {
 
     await page.getByRole('tab', { name: /Ask AI/i }).click();
     await expect(page.getByTestId('ask-ai-panel')).toBeVisible();
-    await page.getByTestId('ask-ai-starter-counts').click();
+    await page.getByTestId('ask-ai-starter-mvp-scope').click();
     await expect(page.getByTestId('ask-ai-answer')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('ask-ai-followups')).toBeVisible();
 
     expect(askAiPosts.length).toBeGreaterThanOrEqual(1);
     expect(askAiPosts[0].method).toBe('POST');
     expect(askAiPosts[0].url).toMatch(/\/api\/v2\/spec\/demo\/ask-ai/);
-    expect(askAiPosts[0].body?.question).toMatch(/screens|features/i);
+    expect(askAiPosts[0].body?.question).toMatch(/MVP scope|timeline|freelancer/i);
     expect(askAiPosts[0].body?.specV2).toBeTruthy();
 
     // Offline / backend failure still answers via local grounded fallback.
@@ -157,9 +156,9 @@ test.describe('Spec Viewer founder UX', () => {
     await page.route('**/api/v2/spec/*/ask-ai', async (route) => {
       await route.abort('failed');
     });
-    await page.getByTestId('ask-ai-starter-integrations').click();
+    await page.getByTestId('ask-ai-starter-tech-risk').click();
     await expect(page.getByTestId('ask-ai-answer')).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId('ask-ai-answer')).toContainText(/integrat/i);
+    await expect(page.getByTestId('ask-ai-answer')).toContainText(/risk/i);
   });
 
   test('Launch & Marketing visual dashboard is scannable', async ({ page, baseURL }) => {

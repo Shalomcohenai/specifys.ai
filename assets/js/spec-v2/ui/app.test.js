@@ -459,7 +459,7 @@ test('saved Spec without document id still persists Quick-Add, Ask AI, and Share
       target: {
         getAttribute(name) {
           if (name === 'data-action') return 'ask-ai-starter';
-          if (name === 'data-starter-id') return 'counts';
+          if (name === 'data-starter-id') return 'mvp-scope';
           return null;
         },
         closest() {

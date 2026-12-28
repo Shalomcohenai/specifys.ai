@@ -232,11 +232,11 @@ test.describe('Sprint 10 Track 3 — preview handoff & gallery', () => {
     }
   });
 
-  test('source files keep cache-bust for Track 3 surfaces', async () => {
+  test('source files keep cache-bust 20261228b for Track 3 surfaces', async () => {
     const specHtml = fs.readFileSync(path.join(process.cwd(), 'pages/spec-v2.html'), 'utf8');
     const wsHtml = fs.readFileSync(path.join(process.cwd(), 'pages/workspace.html'), 'utf8');
-    expect(specHtml).toMatch(/\?v=20261228a/);
-    expect(wsHtml).toMatch(/\?v=20261227a/);
+    expect(specHtml).toMatch(/\?v=20261228b/);
+    expect(wsHtml).toMatch(/\?v=20261228b/);
     expect(wsHtml).toMatch(/preview=wizard|wizardPreview/);
   });
 });

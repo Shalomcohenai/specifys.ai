@@ -1,5 +1,5 @@
 /* Homepage — founder positioning + living spec CTAs (light mode only)
-   Cache hint: home-v2.css?v=20261227a */
+   Cache hint: home-v2.css?v=20261228b */
 
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&display=swap");
 
@@ -649,6 +649,7 @@
 }
 
 .hv-bd-sub__meta code {
+  display: inline-block;
   font-family: var(--mono);
   font-size: 0.72rem;
   font-weight: 500;

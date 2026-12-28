@@ -38,7 +38,7 @@ const STAGE_DETAILS = Object.freeze({
     coverage: 91,
     tasks: Object.freeze([
       Object.freeze({ id: 'DB-001', title: 'Local SQLite habit log schema', status: 'Ready' }),
-      Object.freeze({ id: 'API-002', title: 'Idempotent sync queue endpoint', status: 'Ready' }),
+      Object.freeze({ id: 'API-002', title: 'Offline sync that never saves twice', status: 'Ready' }),
       Object.freeze({ id: 'AUTH-003', title: 'Device token refresh flow', status: 'Verified' })
     ]),
     highlights: Object.freeze([
@@ -50,7 +50,7 @@ const STAGE_DETAILS = Object.freeze({
   4: Object.freeze({
     coverage: 94,
     tasks: Object.freeze([
-      Object.freeze({ id: 'TASK-003', title: 'Implement local-first sync queue', status: 'In progress' }),
+      Object.freeze({ id: 'TASK-003', title: 'Build offline habit sync', status: 'In progress' }),
       Object.freeze({ id: 'TASK-005', title: 'Wire SCR-002 conflict banner', status: 'Queued' }),
       Object.freeze({ id: 'DRIFT-002', title: 'Change Proposal #2: update REQ-003', status: 'Needs review' })
     ]),
