@@ -37,6 +37,7 @@ test('homepage breakdown script cycles stages at 6s and seeds stage task copy', 
   assert.match(js, /Every requirement gets a stable REQ ID/);
   assert.match(js, /SCR-001/);
   assert.match(js, /DB-001/);
+  assert.doesNotMatch(js, /sync queue|Remote MCP/i);
   assert.match(js, /TASK-003/);
   assert.match(js, /DRIFT-002/);
   assert.doesNotMatch(js, /Pause/);
