@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
 
 const {
   buildDeterministicSpecV2,
+  mergeEnrichment,
   featureVerbPhrase,
   buildBuyerPersona,
   summarizeCleanly,
@@ -17,7 +18,8 @@ const {
 const {
   answerFromSpec,
   answerAskAi,
-  countGroundingHits
+  countGroundingHits,
+  isWellGrounded
 } = require('../server/spec-v2/ask-ai-responder');
 
 const YOGA = {
@@ -75,10 +77,19 @@ const DOMAINS = [
 ];
 
 function assertNoMidSentenceCutoff(text, label) {
-  const s = String(text || '');
-  // Truncation with ellipsis mid-token, or dangling partial words after a hard slice.
-  assert.doesNotMatch(s, /\w…$/, `${label} ends with mid-word ellipsis: ${s}`);
-  assert.doesNotMatch(s, /\b(ac|fricti|professiona|membershi|boutique)$/i, `${label} looks cut off: ${s}`);
+  const s = String(text || '').replace(/[.]$/, '');
+  assert.doesNotMatch(s, /(…|\.\.\.)$/, `${label} ends with an ellipsis: ${s}`);
+  assert.doesNotMatch(
+    s,
+    /\s(a|an|and|at|but|for|from|in|of|on|or|that|the|to|want|which|who|with|without)$/i,
+    `${label} ends on a dangling word: ${s}`
+  );
+}
+
+/** Shortened copy must be a prefix of the source that stops between words. */
+function assertWholeWordPrefix(short, source) {
+  assert.ok(source.startsWith(short), `not a prefix: ${short}`);
+  assert.match(source.slice(short.length), /^($|[\s.,;:!?])/, `cut inside a word: ${short}`);
 }
 
 function assertEveryScreenLinkedToOwnReq(spec) {
@@ -189,7 +200,12 @@ describe('Sprint 11 Track 1 — wizard-generate clean copy across domains', () =
     const short = summarizeCleanly(long, 120);
     assert.ok(short.length <= 120);
     assertNoMidSentenceCutoff(short, 'summarizeCleanly');
-    assert.doesNotMatch(short, /friction ac$/i);
+    for (let max = 40; max < long.length; max += 1) {
+      const cut = summarizeCleanly(long, max);
+      assert.ok(cut.length <= max);
+      assertWholeWordPrefix(cut, long);
+      assertNoMidSentenceCutoff(cut, `max ${max}`);
+    }
     assert.match(short, /yoga class booking/i);
   });
 
@@ -205,10 +221,10 @@ describe('Sprint 11 Track 1 — wizard-generate clean copy across domains', () =
   });
 
   test('taskTitleFor is domain-specific (not Ship X for MVP)', () => {
-    assert.match(taskTitleFor('User Accounts', 0, 'FlowMat'), /FlowMat/);
-    assert.doesNotMatch(taskTitleFor('User Accounts', 0, 'FlowMat'), /for MVP$/i);
-    assert.match(taskTitleFor('User Accounts', 0, 'FlowMat'), /member sign-up|profiles/i);
-    assert.match(taskTitleFor('Monthly Pass & Checkout', 4, 'FlowMat'), /checkout|payment/i);
+    assert.match(taskTitleFor('User Accounts', 'FlowMat'), /FlowMat/);
+    assert.doesNotMatch(taskTitleFor('User Accounts', 'FlowMat'), /for MVP$/i);
+    assert.match(taskTitleFor('User Accounts', 'FlowMat'), /member sign-up|profiles/i);
+    assert.match(taskTitleFor('Monthly Pass & Checkout', 'FlowMat'), /checkout|payment/i);
   });
 
   for (const { key, input } of DOMAINS) {
@@ -271,4 +287,128 @@ describe('Sprint 11 Track 1 — wizard-generate clean copy across domains', () =
       }
     });
   }
+});
+
+describe('Sprint 11 Track 1 — copy regressions', () => {
+  test('features that start with a verb are never given a second verb', () => {
+    assert.equal(featureVerbPhrase('Earn stamps'), 'earn stamps');
+    assert.equal(featureVerbPhrase('Redeem rewards'), 'redeem rewards');
+    assert.equal(featureVerbPhrase('Create invoice'), 'create invoices');
+    assert.equal(featureVerbPhrase('Payment tracking'), 'track payments');
+    assert.equal(featureVerbPhrase('SMS alerts'), 'receive and manage SMS alerts');
+  });
+
+  test('buyer personas read naturally for different idea shapes', () => {
+    assert.equal(
+      buildBuyerPersona(YOGA.targetUsers, 'An app for yoga students and boutique studios to book classes'),
+      'Yoga students and boutique studios who want to book classes'
+    );
+    assert.equal(
+      buildBuyerPersona('Founder-led B2B teams', 'Help founder-led sales teams track deals without spreadsheet chaos'),
+      'Founder-led B2B teams who want to track deals without spreadsheet chaos'
+    );
+    assert.equal(
+      buildDeterministicSpecV2(SAAS_INVOICING).gtm.buyerPersona,
+      'Independent freelancers and tiny agencies looking for a simpler way to handle SaaS invoicing and recurring billing'
+    );
+  });
+
+  test('an owner dashboard does not become a deal pipeline', () => {
+    const spec = buildDeterministicSpecV2(LOYALTY);
+    assert.ok(spec.screens.some((s) => s.name === 'Owner Dashboard'));
+    assert.doesNotMatch(JSON.stringify([spec.screens.map((s) => s.name), spec.tasks]), /pipeline/i);
+  });
+
+  for (const { key, input } of DOMAINS) {
+    test(`${key}: task titles are distinct and match their requirement`, () => {
+      const spec = buildDeterministicSpecV2(input);
+      const titles = spec.tasks.map((t) => t.title);
+      assert.equal(new Set(titles).size, titles.length, titles.join(' | '));
+      spec.screens.forEach((screen, i) => {
+        const feature = input.mustHaveFeatures.find((f) => screen.name.toLowerCase().includes(f.toLowerCase()));
+        if (feature) assert.equal(spec.requirements[i].title.toLowerCase(), feature.toLowerCase());
+      });
+    });
+  }
+
+  test('features without their own screen keep a requirement, task and valid link', () => {
+    const mustHaveFeatures = ['Settings', 'Browse studios', 'Studios browse', 'Pick a session', 'User Accounts'];
+    const spec = buildDeterministicSpecV2({ ...YOGA, mustHaveFeatures });
+    const titles = spec.requirements.map((r) => r.title.toLowerCase());
+    for (const f of mustHaveFeatures) assert.ok(titles.includes(f.toLowerCase()), `lost feature: ${f}`);
+    assertEveryScreenLinkedToOwnReq(spec);
+    for (const req of spec.requirements) {
+      const screen = spec.screens.find((s) => s.id === req.screenIds[0]);
+      assert.ok(screen.linkedRequirements.includes(req.id));
+      assert.ok(spec.tasks.some((t) => t.id === req.taskIds[0] && t.requirementIds[0] === req.id));
+    }
+  });
+
+  test('LLM enrichment cannot bring back broken links or copy', () => {
+    const base = buildDeterministicSpecV2(YOGA);
+    const out = mergeEnrichment(base, {
+      requirements: [{ id: 'REQ-002', description: 'FlowMat lets users manage pick a session.' }],
+      screens: [{ id: 'SCR-006', purpose: 'Find a class', linkedRequirements: ['REQ-005', 'REQ-999'] }],
+      tasks: [{ id: 'TASK-004', title: 'Ship User Accounts for MVP' }],
+      gtm: {
+        buyerPersona: `${YOGA.targetUsers} who feel the pain of an app for ${YOGA.targetUsers}`,
+        targetAudience: { buyerPersona: 'stale' }
+      }
+    });
+    assert.deepEqual(out.screens[5].linkedRequirements, ['REQ-006', 'REQ-005']);
+    assert.equal(out.screens[5].purpose, 'Find a class');
+    assert.equal(out.screens[0].purpose, base.screens[0].purpose);
+    assert.equal(out.requirements[1].description, base.requirements[1].description);
+    assert.equal(out.tasks[3].title, base.tasks[3].title);
+    assert.equal(out.gtm.buyerPersona, base.gtm.buyerPersona);
+    assert.equal(out.gtm.targetAudience.buyerPersona, base.gtm.buyerPersona);
+  });
+});
+
+describe('Sprint 11 Track 1 — Ask AI regressions', () => {
+  const spec = buildDeterministicSpecV2(YOGA);
+
+  test('invented ids are not grounding, and reject the LLM answer', async () => {
+    assert.equal(countGroundingHits('See SCR-998 and REQ-999', spec), 0);
+    const result = await answerAskAi(spec, 'What does it do?', {
+      answerWithLlm: async () => ({ answer: 'See SCR-001, REQ-001 and SCR-998.' })
+    });
+    assert.equal(result.source, 'spec-grounded');
+    assert.doesNotMatch(result.answer, /SCR-998/);
+    assert.ok(isWellGrounded('SCR-998 is not in the Spec. See SCR-001 and REQ-001.', spec, 'What is SCR-998?'));
+  });
+
+  test('a Spec with one citable item can still use the LLM', () => {
+    const tiny = { screens: [{ id: 'SCR-001', name: 'Inbox' }] };
+    assert.equal(isWellGrounded('It starts at SCR-001.', tiny), true);
+    assert.equal(isWellGrounded('It is an app.', tiny), false);
+  });
+
+  test('question wording reaches the right answer', () => {
+    const cases = [
+      ['What are the biggest technical risks?', /^Biggest technical risks/],
+      ['What is the riskiest API?', /^Biggest technical risks/],
+      ['How much would the API and screens cost?', /^Freelancer estimate/],
+      ['How long will it take?', /^Freelancer estimate/],
+      ['Which screens should we build first?', /^Build order/],
+      ['Which screens are in this plan?', /includes these screens/]
+    ];
+    for (const [question, expected] of cases) assert.match(answerFromSpec(spec, question).answer, expected, question);
+  });
+
+  test('phase weeks add up to the headline estimate', () => {
+    const { answer } = answerFromSpec(spec, 'Estimate the cost');
+    const [, low, high] = answer.match(/about (\d+)–(\d+) weeks/).map(Number);
+    const phases = [...answer.matchAll(/\((\d+)(?:–(\d+))? wks?\)/g)];
+    assert.equal(phases.length, 4);
+    assert.equal(phases.reduce((sum, m) => sum + Number(m[1]), 0), low);
+    assert.equal(phases.reduce((sum, m) => sum + Number(m[2] || m[1]), 0), high);
+  });
+
+  test('risks only mention bookings when the Spec has them, and scope is not repeated', () => {
+    const invoicing = buildDeterministicSpecV2(SAAS_INVOICING);
+    assert.doesNotMatch(answerFromSpec(invoicing, 'Biggest risks?').answer, /booking|studio/i);
+    const lines = answerFromSpec(spec, 'What is out of scope?').answer.split('\n').filter((l) => l.startsWith('- '));
+    assert.equal(new Set(lines).size, lines.length);
+  });
 });

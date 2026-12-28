@@ -39,7 +39,7 @@ function defaultFollowUps(spec) {
 function collectOutOfScope(spec) {
   const brief = spec?.brief || {};
   const overview = spec?.overview || {};
-  return [
+  const items = [
     ...(Array.isArray(brief.outOfScope) ? brief.outOfScope : []),
     ...(Array.isArray(brief.nonGoals) ? brief.nonGoals : []),
     ...(Array.isArray(brief.constraints) ? brief.constraints : []),
@@ -48,6 +48,7 @@ function collectOutOfScope(spec) {
   ]
     .map((item) => cleanString(item))
     .filter(Boolean);
+  return [...new Set(items)];
 }
 
 function collectChannels(gtm) {
@@ -116,59 +117,73 @@ function integrationNames(spec, externalNodes = []) {
   return [...new Set(names)];
 }
 
-/**
- * Count how many concrete Spec identifiers an answer cites.
- * Used to reject generic LLM fallbacks that ignore the Spec.
- */
+const SPEC_ID = /\b(?:SCR|REQ|TASK|API|INT)-\d+\b/gi;
+
+/** Everything in the Spec an answer can cite, as [key, pattern] pairs. */
+function citableItems(spec) {
+  const list = (items) => (Array.isArray(items) ? items.filter(Boolean) : []);
+  const named = (value, flags = 'i') =>
+    new RegExp(`(?<![\\w-])${escapeRegExp(value)}(?![\\w-])`, flags);
+  const items = new Map();
+
+  const add = (item, name, flags) => {
+    const id = cleanString(item.id);
+    const label = cleanString(name);
+    const patterns = [id && named(id), label && named(label, flags)].filter(Boolean);
+    if (patterns.length) items.set(id || label, [...(items.get(id || label) || []), ...patterns]);
+  };
+  list(spec?.screens).forEach((s) => add(s, s.name));
+  list(spec?.requirements).forEach((r) => add(r));
+  list(spec?.tasks).forEach((t) => add(t));
+  collectDataModels(spec).filter(Boolean).forEach((m) => add({ id: '' }, m.name, ''));
+  collectEndpoints(spec).filter(Boolean).forEach((e) => add(e, e.path));
+  list(spec?.integrations).forEach((i) => add(i, i.name || i.service || i.label));
+  return items;
+}
+
+/** Count the distinct Spec items an answer cites. Ids that are not in the Spec never count. */
 function countGroundingHits(answer, spec) {
-  if (!spec || typeof spec !== 'object') return 0;
   const text = String(answer || '');
-  if (!text) return 0;
-
-  const hits = new Set();
-  const idMatches = text.match(/\b(?:SCR|REQ|TASK|API|INT)-\d{3}\b/gi) || [];
-  for (const id of idMatches) hits.add(id.toUpperCase());
-
-  for (const screen of Array.isArray(spec.screens) ? spec.screens : []) {
-    if (screen?.id && text.includes(screen.id)) hits.add(screen.id);
-    if (screen?.name && new RegExp(`\\b${escapeRegExp(screen.name)}\\b`, 'i').test(text)) {
-      hits.add(`screen:${screen.name}`);
-    }
-  }
-  for (const req of Array.isArray(spec.requirements) ? spec.requirements : []) {
-    if (req?.id && text.includes(req.id)) hits.add(req.id);
-  }
-  for (const task of Array.isArray(spec.tasks) ? spec.tasks : []) {
-    if (task?.id && text.includes(task.id)) hits.add(task.id);
-  }
-  for (const model of collectDataModels(spec)) {
-    if (model?.name && new RegExp(`\\b${escapeRegExp(model.name)}\\b`).test(text)) {
-      hits.add(`model:${model.name}`);
-    }
-  }
-  for (const ep of collectEndpoints(spec)) {
-    if (ep?.path && text.includes(ep.path)) hits.add(`ep:${ep.path}`);
-    if (ep?.id && text.includes(ep.id)) hits.add(ep.id);
-  }
-  for (const name of integrationNames(spec)) {
-    if (name && new RegExp(`\\b${escapeRegExp(name)}\\b`, 'i').test(text)) {
-      hits.add(`int:${name}`);
-    }
-  }
-  return hits.size;
+  if (!text || !spec || typeof spec !== 'object') return 0;
+  return [...citableItems(spec).values()].filter((patterns) => patterns.some((p) => p.test(text)))
+    .length;
 }
 
-function isWellGrounded(answer, spec) {
-  return countGroundingHits(answer, spec) >= 2;
+/**
+ * True when an answer cites two Spec items (or all of them, for a smaller Spec)
+ * and invents no ids. An id the user asked about may be mentioned as missing.
+ */
+function isWellGrounded(answer, spec, question = '') {
+  if (!spec || typeof spec !== 'object') return false;
+  const items = citableItems(spec);
+  const known = new Set([...items.keys()].map((key) => key.toUpperCase()));
+  const asked = new Set((String(question).match(SPEC_ID) || []).map((id) => id.toUpperCase()));
+  const invented = (String(answer || '').match(SPEC_ID) || [])
+    .map((id) => id.toUpperCase())
+    .some((id) => !known.has(id) && !asked.has(id));
+  return !invented && countGroundingHits(answer, spec) >= Math.min(2, items.size);
 }
 
-function estimatePhaseCost(screenCount, modelCount, integrationCount) {
+function byBuildOrder(tasks) {
+  return [...tasks].sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+}
+
+function estimateEffort(screenCount, modelCount, integrationCount) {
   const complexity = screenCount + modelCount * 0.5 + integrationCount * 1.5;
   const weeksLow = Math.max(4, Math.round(complexity * 0.55));
   const weeksHigh = Math.max(weeksLow + 2, Math.round(complexity * 0.95));
-  const costLow = Math.round((weeksLow * 2200) / 500) * 500;
-  const costHigh = Math.round((weeksHigh * 3200) / 500) * 500;
-  return { weeksLow, weeksHigh, costLow, costHigh };
+  return { weeksLow, weeksHigh };
+}
+
+/** Split whole weeks across the four phases so the phases add up to the total. */
+function splitWeeks(total) {
+  const weeks = [1, 1, 1, 1];
+  const share = [0.2, 0.4, 0.25, 0.15];
+  for (let left = total - 4; left > 0; left -= 1) {
+    const gaps = share.map((part, i) => part * total - weeks[i]);
+    weeks[gaps.indexOf(Math.max(...gaps))] += 1;
+  }
+  return weeks;
 }
 
 function answerFreelancerEstimate(ctx) {
@@ -184,88 +199,54 @@ function answerFreelancerEstimate(ctx) {
     followUps
   } = ctx;
 
-  const orderedTasks = [...tasks]
-    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
-    .slice(0, 8);
-  const { weeksLow, weeksHigh, costLow, costHigh } = estimatePhaseCost(
+  const orderedTasks = byBuildOrder(tasks);
+  const { weeksLow, weeksHigh } = estimateEffort(
     screens.length,
     dataModels.length,
     integrations.length
   );
 
-  const screenLines = screens
-    .slice(0, 6)
-    .map((s, i) => `  ${i + 1}. ${screenRef(s)}`)
-    .join('\n');
-  const modelLines = dataModels
-    .slice(0, 6)
-    .map((m) => `  - ${modelRef(m)}`)
-    .filter(Boolean)
-    .join('\n');
-  const integLine = integrations.length
-    ? integrations.map((n) => `- ${n}`).join('\n')
-    : '- None listed yet';
-  const taskLines = orderedTasks.map((t, i) => `  ${i + 1}. ${taskRef(t)}`).join('\n');
-  const reqLines = requirements
-    .slice(0, 6)
-    .map((r) => `  - ${reqRef(r)}`)
-    .join('\n');
-  const epHint = endpoints
-    .slice(0, 4)
-    .map((ep) => `${ep.method || 'GET'} ${ep.path}`)
-    .join(', ');
+  const weeklyRate = [2200, 3200];
+  const usd = (value) => `$${value.toLocaleString('en-US')}`;
+  const roundedUsd = (value) => usd(Math.round(value / 500) * 500);
+  const bullets = (label, lines) =>
+    lines.length ? `${label}:\n${lines.map((line) => `- ${line}`).join('\n')}` : null;
 
-  const phase1Screens = screens.slice(0, 2).map(screenRef).join(', ') || 'core auth screens';
-  const phase2Screens = screens.slice(2, 4).map(screenRef).join(', ') || 'core workflow screens';
-  const phase3Screens = screens.slice(4, 6).map(screenRef).join(', ') || 'checkout / polish screens';
-  const earlyModels = dataModels
-    .slice(0, 3)
-    .map((m) => m.name)
-    .filter(Boolean)
-    .join(', ');
-  const laterModels = dataModels
-    .slice(3, 6)
-    .map((m) => m.name)
-    .filter(Boolean)
-    .join(', ');
+  const low = splitWeeks(weeksLow);
+  const high = splitWeeks(weeksHigh);
+  const span = (i) => (low[i] === high[i] ? `${low[i]} wk` : `${low[i]}–${high[i]} wks`);
+  const firstCount = Math.max(1, Math.ceil(screens.length / 3));
+  const refs = (items) => items.map(screenRef).join(', ');
+  const modelNames = listNames(dataModels, (m) => m.name);
+
+  const phases = [
+    `Foundation (${span(0)}): ${refs(screens.slice(0, firstCount)) || 'first screen'}` +
+      (modelNames.length ? `, plus storage for ${modelNames.slice(0, 3).join(', ')}` : ''),
+    `Core product (${span(1)}): ${refs(screens.slice(firstCount)) || 'remaining requirements'}` +
+      (modelNames.length > 3 ? `, plus ${modelNames.slice(3).join(', ')}` : ''),
+    `Integrations and edge cases (${span(2)}): ${integrations.join(', ') || 'none listed in the Spec'}`,
+    `Testing and launch (${span(3)}): test all ${screens.length} screens and close ${
+      orderedTasks.slice(-2).map((t) => t.id).filter(Boolean).join(', ') || 'open tasks'
+    }`
+  ];
 
   const answer = [
-    `Freelancer MVP estimate for ${title}, grounded in this Spec (not a generic guess):`,
-    '',
-    'Scope from the Spec:',
-    screenLines ? `Screens:\n${screenLines}` : 'Screens: none listed yet',
-    reqLines ? `Requirements:\n${reqLines}` : null,
-    modelLines ? `Data models:\n${modelLines}` : null,
-    `Integrations:\n${integLine}`,
-    epHint ? `Sample endpoints: ${epHint}` : null,
-    taskLines ? `Build tasks:\n${taskLines}` : null,
-    '',
-    'Realistic phase breakdown (solo senior freelancer):',
-    `1. Foundation (week 1–2): ship ${phase1Screens}` +
-      (earlyModels ? ` on ${earlyModels}` : '') +
-      ` — auth, empty states, and the first ${requirements[0] ? reqRef(requirements[0]) : 'must-have'}.`,
-    `2. Core product (week 3–5): deliver ${phase2Screens}` +
-      (laterModels ? ` with ${laterModels}` : '') +
-      ` and wire the primary APIs.`,
-    `3. Integrations & edge cases (week 5–${Math.min(weeksHigh - 1, 7)}): connect ${
-      integrations.slice(0, 3).join(', ') || 'listed third-party services'
-    }; harden bookings/concurrency, payments, and messaging where the Spec calls for them.`,
-    `4. Launch polish (final 1–2 weeks): finish remaining tasks (${
-      orderedTasks
-        .slice(-2)
-        .map((t) => t.id)
-        .filter(Boolean)
-        .join(', ') || 'TASK tail'
-    }), QA the ${screens.length} screens, and cut anything in out-of-scope.`,
-    '',
-    `Ballpark: ${weeksLow}–${weeksHigh} weeks · roughly $${costLow.toLocaleString()}–$${costHigh.toLocaleString()} ` +
-      `(rate and design ownership move this a lot).`,
-    outOfScope.length
-      ? `Do not price these out-of-scope items: ${outOfScope.slice(0, 3).join('; ')}.`
-      : null
+    `Freelancer estimate for the ${title} MVP: about ${weeksLow}–${weeksHigh} weeks, roughly ` +
+      `${roundedUsd(weeksLow * weeklyRate[0])}–${roundedUsd(weeksHigh * weeklyRate[1])}.`,
+    `This is a rough planning range, not a quote. It counts ${screens.length} screens, ` +
+      `${dataModels.length} data models and ${integrations.length} integrations, and assumes one ` +
+      `freelancer at ${usd(weeklyRate[0])}–${usd(weeklyRate[1])} per week.`,
+    `Phases:\n${phases.map((phase, i) => `${i + 1}. ${phase}`).join('\n')}`,
+    bullets('Requirements to price', requirements.map(reqRef)),
+    bullets('Data models', dataModels.map(modelRef).filter(Boolean)),
+    bullets('Build tasks', orderedTasks.map(taskRef)),
+    endpoints.length
+      ? `Endpoints include ${endpoints.slice(0, 4).map((ep) => `${ep.method || 'GET'} ${ep.path}`).join(', ')}.`
+      : null,
+    outOfScope.length ? `Leave out of the quote: ${outOfScope.slice(0, 3).join('; ')}.` : null
   ]
-    .filter((line) => line != null)
-    .join('\n');
+    .filter(Boolean)
+    .join('\n\n');
 
   return { answer, suggestedFollowUps: followUps, source: 'spec-grounded' };
 }
@@ -286,19 +267,19 @@ function answerTechnicalRisk(ctx) {
   const risks = [];
   const integLower = integrations.map((n) => n.toLowerCase());
   const modelNames = dataModels.map((m) => cleanString(m.name)).filter(Boolean);
-  const screenBlob = screens.map((s) => `${s.id} ${s.name} ${s.purpose || ''}`).join(' ');
   const bookingScreen =
-    screens.find((s) => /book|calendar|session|schedule|reserv/i.test(`${s.name} ${s.purpose || ''}`)) ||
+    screens.find((s) => /\bbook|calendar|class|session|reserv/i.test(`${s.name} ${s.purpose || ''}`)) ||
     null;
   const checkoutScreen =
     screens.find((s) => /checkout|pay|pass|billing|cart/i.test(`${s.name} ${s.purpose || ''}`)) ||
     null;
   const authScreen =
-    screens.find((s) => /account|auth|sign|profile|member/i.test(`${s.name} ${s.purpose || ''}`)) ||
-    screens[0] ||
+    screens.find((s) => /account|auth|sign.?(in|up)|profile/i.test(`${s.name} ${s.purpose || ''}`)) ||
     null;
   const bookingModel =
-    dataModels.find((m) => /book|reserv|session|appoint/i.test(String(m.name || ''))) || null;
+    dataModels.find((m) => /book|reserv|appoint/i.test(String(m.name || ''))) ||
+    dataModels.find((m) => /session/i.test(String(m.name || ''))) ||
+    null;
   const paymentModel =
     dataModels.find((m) => /pass|subscr|order|payment|invoice/i.test(String(m.name || ''))) || null;
 
@@ -310,16 +291,12 @@ function answerTechnicalRisk(ctx) {
         ' — failed charges, renewals, webhook reconciliation, and refund edge cases.'
     );
   }
-  if (
-    bookingScreen ||
-    /book|calendar|session|capacity|concurr/i.test(screenBlob) ||
-    bookingModel
-  ) {
+  if (bookingModel) {
     risks.push(
       `Booking concurrency on ${
         bookingScreen ? screenRef(bookingScreen) : 'the scheduling screens'
       }` +
-        (bookingModel ? ` writing ${bookingModel.name}` : '') +
+        ` writing ${bookingModel.name}` +
         ' — double-booking, capacity races, and timezone/cancellation edge cases.'
     );
   }
@@ -333,8 +310,8 @@ function answerTechnicalRisk(ctx) {
   if (authScreen || integLower.some((n) => /auth|clerk|firebase|oauth/i.test(n))) {
     risks.push(
       `Auth & ownership on ${authScreen ? screenRef(authScreen) : 'account screens'} — ` +
-        `ensure ${requirements[0] ? reqRef(requirements[0]) : 'early requirements'} cannot leak ` +
-        `studio/team data across ${modelNames.slice(0, 2).join(' / ') || 'shared models'}.`
+        `every read and write of ${modelNames.slice(0, 3).join(', ') || 'stored records'} must check ` +
+        'that the signed-in user owns the record.'
     );
   }
   if (!risks.length) {
@@ -352,8 +329,7 @@ function answerTechnicalRisk(ctx) {
     }
   }
 
-  const mitigateTasks = [...tasks]
-    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+  const mitigateTasks = byBuildOrder(tasks)
     .slice(0, 3)
     .map(taskRef);
 
@@ -364,7 +340,9 @@ function answerTechnicalRisk(ctx) {
     mitigateTasks.length
       ? `Mitigate in build order before launch: ${mitigateTasks.join('; ')}.`
       : null,
-    requirements[1] ? `Keep ${reqRef(requirements[0])} and ${reqRef(requirements[1])} honest in acceptance tests.` : null,
+    requirements[1]
+      ? `Cover ${reqRef(requirements[0])} and ${reqRef(requirements[1])} with acceptance tests first.`
+      : null,
     outOfScope.length
       ? `Stay out of: ${outOfScope.slice(0, 2).join('; ')} — that scope expands risk without helping MVP.`
       : null
@@ -379,27 +357,32 @@ function answerBuildOrder(ctx) {
   const { title, screens, requirements, tasks, dataModels, followUps } = ctx;
   const musts = requirements.filter((r) => /must/i.test(String(r.priority || '')));
   const orderedReqs = (musts.length ? musts : requirements).slice(0, 6);
-  const earlyTasks = [...tasks]
-    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+  const earlyTasks = byBuildOrder(tasks)
     .filter((t) => !/done|complete/i.test(String(t.status || '')))
     .slice(0, 6);
 
-  const lines = [];
-  const limit = Math.max(orderedReqs.length, earlyTasks.length, screens.length);
-  for (let i = 0; i < Math.min(limit, 6); i += 1) {
-    const req = orderedReqs[i];
-    const screen = screens[i];
-    const task = earlyTasks[i];
-    const parts = [];
-    if (req) parts.push(reqRef(req));
-    if (screen) parts.push(screenRef(screen));
-    if (task) parts.push(taskRef(task));
-    if (parts.length) lines.push(`${i + 1}. ${parts.join(' → ')}`);
+  const linkedTo = (item, items, keys) => {
+    const ids = keys.flatMap((key) => (Array.isArray(item[key]) ? item[key] : []));
+    return items.filter((other) => ids.includes(other.id));
+  };
+  const steps = earlyTasks.length
+    ? earlyTasks.map((task) => [
+        taskRef(task),
+        ...linkedTo(task, requirements, ['requirementIds', 'linkedReqIds']).map(reqRef),
+        ...linkedTo(task, screens, ['screenIds', 'linkedScreenIds']).map(screenRef)
+      ])
+    : orderedReqs.map((req) => [
+        reqRef(req),
+        ...linkedTo(req, screens, ['screenIds', 'linkedScreenIds']).map(screenRef)
+      ]);
+  const lines = steps.map((parts, i) => `${i + 1}. ${parts.join(' → ')}`);
+  if (earlyTasks.length && !requirements.some((r) => lines.join('\n').includes(r.id))) {
+    lines.push(...orderedReqs.map((r) => `- Must-have: ${reqRef(r)}`));
   }
 
   return {
     answer: [
-      `Build order for an MVP of ${title}, in dependency order from the Spec:`,
+      `Build order for an MVP of ${title}, in the order the Spec plans it:`,
       lines.join('\n') || '- Add a must-have feature to get started.',
       dataModels.length
         ? `Stand up persistence early for: ${dataModels
@@ -472,6 +455,24 @@ function answerFromSpec(spec, question) {
     outOfScope,
     followUps
   };
+
+  // Cost, risk and build order come first: these questions often also mention
+  // screens, APIs or services, which the list matchers below would claim.
+  const asksCost =
+    /\b(costs?|pric(e|ing)|budget|estimates?|how much|quotes?|timeline|how long|how many (weeks|months))\b/i.test(q) ||
+    /\b(freelancers?|contractors?|agency)\b.*\b(build|hire|develop|mvp|scope|ship)\b/i.test(q) ||
+    /\b(build|hire|develop|mvp|scope|ship)\b.*\b(freelancers?|contractors?|agency)\b/i.test(q);
+  if (asksCost) return answerFreelancerEstimate(ctx);
+
+  if (
+    /\b(risk(s|y|iest)?|edge cases?|gotchas?|hardest|technical challenges?|failure modes?|concurrency|race conditions?|go wrong)\b/i.test(q)
+  ) {
+    return answerTechnicalRisk(ctx);
+  }
+
+  if (/\b(build order|build first|start with|start building)\b|\bfirst\b.*\bbuild\b/i.test(q)) {
+    return answerBuildOrder(ctx);
+  }
 
   const wantsListScreens =
     /\b(list|which|what|show|name)\b.*\bscreens?\b|\bscreens?\b.*\b(list|are|included|in this)\b/i.test(
@@ -563,14 +564,18 @@ function answerFromSpec(spec, question) {
       };
     }
     return {
-      answer: `${title} explicitly leaves these out of the MVP:\n${outOfScope.map((g) => `- ${g}`).join('\n')}`,
+      answer: [
+        `${title} explicitly leaves these out of the MVP:\n${outOfScope.map((g) => `- ${g}`).join('\n')}`,
+        requirements.length ? `In scope instead: ${requirements.slice(0, 4).map(reqRef).join('; ')}.` : null
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
       suggestedFollowUps: followUps,
       source: 'spec-grounded'
     };
   }
 
-  if (/integrat|3rd|third|service|stripe|slack|email|whatsapp/i.test(q) &&
-      !/\brisk|edge case|cost|freelancer|estimate|budget\b/i.test(q)) {
+  if (/integrat|3rd|third|service|stripe|slack|email|whatsapp/i.test(q)) {
     if (!integrations.length) {
       return {
         answer: `${title} does not list third-party services yet. Use Quick-Add → Add Integration to name payments, sign-in, email, AI, and more.`,
@@ -601,19 +606,6 @@ function answerFromSpec(spec, question) {
       suggestedFollowUps: followUps,
       source: 'spec-grounded'
     };
-  }
-
-  // Freelancer / cost / timeline — before generic MVP matcher.
-  if (
-    /\b(freelancer|contractor|agency|cost|price|budget|estimate|how much|quote|bid)\b/i.test(q) ||
-    /\b(timeline|how long|weeks?|months?)\b.*\b(build|mvp|ship|develop)/i.test(q) ||
-    /\b(build|mvp|ship|develop)\b.*\b(timeline|how long|weeks?|months?|cost|budget)\b/i.test(q)
-  ) {
-    return answerFreelancerEstimate(ctx);
-  }
-
-  if (/\b(risk|edge cases?|gotchas?|danger|hardest|technical challenge|failure mode|concurrency|race condition)\b/i.test(q)) {
-    return answerTechnicalRisk(ctx);
   }
 
   if (/mvp|first|build first|priority|build order|what should we build|tasks?/i.test(q)) {
@@ -799,16 +791,11 @@ async function defaultLlmAnswer(spec, question, deps = {}) {
       requirementIds: t.requirementIds || t.linkedReqIds || [],
       screenIds: t.screenIds || t.linkedScreenIds || []
     })),
-    dataModels: (spec?.dataModels || spec?.architecture?.dataModels || []).map((m) => ({
+    dataModels: collectDataModels(spec).map((m) => ({
       name: m.name,
       fields: m.fields
     })),
-    endpoints: (
-      spec?.apis ||
-      spec?.architecture?.endpoints ||
-      spec?.apiContract?.endpoints ||
-      []
-    ).map((ep) => ({
+    endpoints: collectEndpoints(spec).map((ep) => ({
       id: ep.id,
       method: ep.method,
       path: ep.path,
@@ -881,7 +868,7 @@ async function answerAskAi(spec, question, deps = {}) {
     try {
       const llm = await llmFn(spec, q, deps);
       // Reject generic LLM answers that fail to cite the Spec.
-      if (llm && llm.answer && isWellGrounded(llm.answer, spec)) {
+      if (llm && llm.answer && isWellGrounded(llm.answer, spec, q)) {
         return {
           answer: llm.answer,
           readOnly: true,
