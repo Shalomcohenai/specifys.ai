@@ -128,6 +128,16 @@ a:focus {
   background: #fff1f2;
 }
 
+.brief-error p {
+  margin: 0;
+}
+
+.brief-error__action {
+  display: inline-block;
+  margin-top: 0.85rem;
+  font-weight: 600;
+}
+
 .brief-doc {
   background: var(--brief-surface);
   border: 1px solid var(--brief-line);

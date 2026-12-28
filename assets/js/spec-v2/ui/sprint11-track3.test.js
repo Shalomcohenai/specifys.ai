@@ -23,6 +23,9 @@ import { createIdeaWizard } from '../../pages/new-spec.js';
 import { getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js';
 import { adaptSpecV2Example } from './example-adapter.js';
 
+// Events are fire-and-forget: keep the suite from posting to the production backend.
+globalThis.fetch = async () => ({ ok: true, status: 202, json: async () => ({}) });
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../../../../');
 
@@ -134,33 +137,6 @@ test('createSpecBriefApp boots example mode and exposes print action', async () 
   assert.match(root.innerHTML, /data-testid="brief-brand"/);
 });
 
-test('wizard upgrade card shows $1.99/mo Pro copy and profile link', () => {
-  const root = {
-    innerHTML: '',
-    querySelector() {
-      return null;
-    },
-    addEventListener() {}
-  };
-  const wizard = createIdeaWizard(root, {
-    fetchImpl: async () => ({ ok: true, status: 200, async json() { return {}; } }),
-    getAuthToken: async () => null,
-    getCurrentUser: () => null,
-    navigate: () => {}
-  });
-  wizard.boot();
-  wizard.showUpgradeCredits(
-    'You’ve used your free Spec credits. Specifys Pro is $1.99/mo for unlimited Specs & Workspace updates.'
-  );
-  assert.equal(wizard.getState().upgradeCredits, true);
-  assert.match(root.innerHTML, /wizard-insufficient-credits/);
-  assert.match(root.innerHTML, /\$1\.99\/mo/);
-  assert.match(root.innerHTML, /Unlimited Specs/);
-  assert.match(root.innerHTML, /wizard-view-specs/);
-  assert.match(root.innerHTML, /profile\.html/);
-  assert.match(root.innerHTML, /pricing\.html/);
-});
-
 test('wizard refreshCreditGate shows upgrade card for signed-in Free user with 0 credits', async () => {
   const root = {
     innerHTML: '',
@@ -186,6 +162,80 @@ test('wizard refreshCreditGate shows upgrade card for signed-in Free user with 0
   await wizard.refreshCreditGate();
   assert.equal(wizard.getState().upgradeCredits, true);
   assert.match(root.innerHTML, /\$1\.99\/mo/);
+  assert.match(root.innerHTML, /Unlimited Specs/);
+  assert.match(root.innerHTML, /href="\/pages\/profile\.html"[^>]*data-testid="wizard-view-specs"/);
+  assert.match(root.innerHTML, /href="\/pages\/pricing\.html"/);
+  assert.doesNotMatch(root.innerHTML, /data-testid="wizard-error"/);
+});
+
+test('wizard keeps validation errors separate from the Pro card', async () => {
+  const listeners = {};
+  const root = {
+    innerHTML: '',
+    querySelector: () => null,
+    contains: () => true,
+    addEventListener: (type, fn) => {
+      (listeners[type] ||= []).push(fn);
+    }
+  };
+  const wizard = createIdeaWizard(root, {
+    getAuthToken: async () => 'tok',
+    getCurrentUser: () => ({ uid: 'u1' }),
+    fetchCredits: async () => ({ unlimited: false, total: 0 }),
+    navigate: () => {}
+  });
+  wizard.boot();
+  await wizard.refreshCreditGate();
+  await wizard.runGenerate();
+  assert.match(root.innerHTML, /data-testid="wizard-error">Please give your app a name\./);
+  assert.match(root.innerHTML, /data-testid="wizard-insufficient-credits"/);
+});
+
+function briefRoot() {
+  return { innerHTML: '', addEventListener() {} };
+}
+
+test('saved-spec brief shows an error instead of the demo Spec getSpec falls back to', async () => {
+  for (const [errorStatus, pattern] of [
+    [401, /Sign in to open the brief[\s\S]*auth\.html\?next=%2Fpages%2Fspec-brief\.html%3Fid%3Dreal-id/],
+    [404, /couldn’t find this Spec/],
+    [500, /couldn’t load this Spec right now/],
+    [null, /couldn’t load this Spec right now/]
+  ]) {
+    const root = briefRoot();
+    const app = createSpecBriefApp(root, {
+      boot: { specId: 'real-id' },
+      api: {
+        getSpec: async () => ({
+          spec: { title: 'Pipeflow CRM' },
+          source: 'demo',
+          usedFallback: true,
+          notFoundFallback: true,
+          errorStatus
+        })
+      }
+    });
+    await app.boot();
+    assert.match(root.innerHTML, pattern, String(errorStatus));
+    assert.doesNotMatch(root.innerHTML, /Pipeflow|brief-print-btn/, String(errorStatus));
+  }
+});
+
+test('shared-spec brief reads the share link endpoint', async () => {
+  const root = briefRoot();
+  const app = createSpecBriefApp(root, {
+    boot: readBriefBootOptions('share=tok_1'),
+    getAuthToken: async () => null,
+    api: {
+      getSharedSpec: async (token) => {
+        assert.equal(token, 'tok_1');
+        return { title: 'Shared App', specV2: { requirements: [{ id: 'REQ-001', title: 'Login' }] } };
+      }
+    }
+  });
+  await app.boot();
+  assert.match(root.innerHTML, /Shared App/);
+  assert.match(root.innerHTML, /REQ-001/);
 });
 
 test('profile upgrade banner markup includes $1.99/mo Specifys.AI copy', () => {
