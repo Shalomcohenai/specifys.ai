@@ -22,6 +22,8 @@ test('shared funnel telemetry allowlist is Sprint 8 complete', () => {
   assert.ok(FUNNEL_EVENTS.includes('wizard_started'));
   assert.ok(FUNNEL_EVENTS.includes('spec_generated'));
   assert.equal(isAllowedFunnelEvent('ask_ai_used'), true);
+  assert.ok(FUNNEL_EVENTS.includes('pro_cta_clicked'));
+  assert.ok(FUNNEL_EVENTS.includes('brief_opened'));
 });
 
 test('trackFunnelEvent posts to /api/v2/telemetry/funnel', async () => {

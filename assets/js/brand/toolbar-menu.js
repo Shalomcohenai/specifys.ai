@@ -62,7 +62,15 @@ export const TOOLBAR_ICONS = Object.freeze({
  *   testId?: string,
  *   items: ToolbarMenuItem[],
  *   btnClass?: string,
- *   align?: 'left' | 'right'
+ *   align?: 'left' | 'right',
+ *   callout?: {
+ *     text: string,
+ *     href?: string,
+ *     cta?: string,
+ *     testId?: string,
+ *     ctaTestId?: string,
+ *     surface?: string
+ *   } | null
  * }} opts
  * @returns {string}
  */
@@ -105,6 +113,23 @@ export function toolbarMenuHtml(opts) {
     })
     .join('');
 
+  const callout = opts.callout && typeof opts.callout === 'object' ? opts.callout : null;
+  const calloutHtml = callout
+    ? `
+      <div class="tb-menu__callout" data-testid="${escapeHtml(callout.testId || `${id}-pro-callout`)}" role="note">
+        <p class="tb-menu__callout-text">${escapeHtml(callout.text || '')}</p>
+        ${
+          callout.href
+            ? `<a class="tb-menu__callout-cta" href="${escapeHtml(callout.href)}" data-testid="${escapeHtml(
+                callout.ctaTestId || `${id}-pro-cta`
+              )}" data-pro-cta="1" data-pro-surface="${escapeHtml(callout.surface || id)}">${escapeHtml(
+                callout.cta || 'Upgrade to Pro'
+              )}</a>`
+            : ''
+        }
+      </div>`
+    : '';
+
   return `
     <div class="tb-menu ${align}" data-tb-menu data-testid="${escapeHtml(id)}" data-tb-menu-id="${escapeHtml(id)}">
       <button
@@ -130,6 +155,7 @@ export function toolbarMenuHtml(opts) {
         data-testid="${escapeHtml(id)}-panel"
       >
         ${rows}
+        ${calloutHtml}
       </div>
     </div>`;
 }

@@ -9,6 +9,7 @@ import {
     getSpecV2ProgressItems,
     getLegacyProgressItems
 } from './spec-card-helpers.js';
+import { trackProCtaClicked } from '../../shared/funnel-telemetry.js?v=20261228a';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { 
             createUserWithEmailAndPassword, 
@@ -143,6 +144,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
         // Prevent multiple event listeners and debouncing
         let eventListenersSetup = false;
         let updateTimeout;
+
+        // Sprint 11 — non-blocking Pro CTA telemetry (never interrupts navigation).
+        document.addEventListener('click', (event) => {
+            const cta = event.target?.closest?.('[data-pro-cta]');
+            if (!cta) return;
+            trackProCtaClicked({
+                surface: cta.getAttribute('data-pro-surface') || 'profile',
+                href: cta.getAttribute('href') || '/pages/pricing.html'
+            });
+        });
 
         // Auth state change handler
         onAuthStateChanged(auth, async (user) => {
@@ -1236,7 +1247,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 
             const upgradeBannerEl = document.getElementById('profile-upgrade-banner');
             if (upgradeBannerEl) {
-                if (!unlimited) {
+                // Show for Free users with 0 remaining credits (value moment beside the Spec list).
+                const showUpgrade = !unlimited && Number(credits) === 0;
+                if (showUpgrade) {
                     upgradeBannerEl.hidden = false;
                     upgradeBannerEl.removeAttribute('hidden');
                 } else {

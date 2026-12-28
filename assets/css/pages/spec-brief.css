@@ -1,0 +1,276 @@
+/* Client / Freelancer Brief — Specifys.AI Sprint 11 Track 3
+   Emerald / teal / slate palette. No orange. No underlines. */
+
+:root {
+  --brief-ink: #0f172a;
+  --brief-muted: #475569;
+  --brief-line: #e2e8f0;
+  --brief-surface: #ffffff;
+  --brief-bg: #f8fafc;
+  --brief-teal: #0f7a6c;
+  --brief-teal-deep: #0b6156;
+  --brief-mint: #ecfdf5;
+  --brief-font: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --brief-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(1200px 480px at 12% -10%, rgba(15, 122, 108, 0.12), transparent 60%),
+    linear-gradient(180deg, #f1f5f9 0%, var(--brief-bg) 42%, #eef2f7 100%);
+  color: var(--brief-ink);
+  font-family: var(--brief-font);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--brief-teal);
+  text-decoration: none;
+}
+
+a:hover,
+a:focus {
+  color: var(--brief-teal-deep);
+  text-decoration: none;
+}
+
+.brief-page {
+  min-height: 100vh;
+}
+
+.brief-chrome {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(248, 250, 252, 0.92);
+  border-bottom: 1px solid var(--brief-line);
+  backdrop-filter: blur(10px);
+}
+
+.brief-chrome__inner {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 0.85rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.brief-brand.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--brief-ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.brief-brand .brand-wordmark {
+  font-size: 1.05rem;
+}
+
+.brief-brand .brand-ai {
+  color: var(--brief-teal);
+}
+
+.brief-print-btn {
+  appearance: none;
+  border: 1px solid var(--brief-teal);
+  background: var(--brief-teal);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.925rem;
+  min-height: 40px;
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.brief-print-btn:hover,
+.brief-print-btn:focus-visible {
+  background: var(--brief-teal-deep);
+  border-color: var(--brief-teal-deep);
+  outline: none;
+}
+
+.brief-main {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+.brief-boot,
+.brief-error {
+  padding: 2rem 1.25rem;
+  border: 1px solid var(--brief-line);
+  border-radius: 14px;
+  background: var(--brief-surface);
+  color: var(--brief-muted);
+}
+
+.brief-error {
+  color: #9f1239;
+  border-color: rgba(159, 18, 57, 0.25);
+  background: #fff1f2;
+}
+
+.brief-doc {
+  background: var(--brief-surface);
+  border: 1px solid var(--brief-line);
+  border-radius: 16px;
+  padding: 2rem 1.75rem 1.75rem;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.05);
+}
+
+.brief-doc__hero {
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--brief-line);
+}
+
+.brief-kicker {
+  margin: 0 0 0.45rem;
+  color: var(--brief-teal);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.brief-doc__title {
+  margin: 0 0 0.55rem;
+  font-size: clamp(1.6rem, 2.4vw, 2.1rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.brief-doc__oneliner {
+  margin: 0;
+  color: var(--brief-muted);
+  font-size: 1.05rem;
+  max-width: 42rem;
+}
+
+.brief-section {
+  margin: 0 0 1.6rem;
+}
+
+.brief-section h2 {
+  margin: 0 0 0.65rem;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+
+.brief-section h3 {
+  margin: 0.85rem 0 0.4rem;
+  font-size: 0.92rem;
+  color: var(--brief-muted);
+  font-weight: 600;
+}
+
+.brief-lead {
+  margin: 0 0 0.5rem;
+  color: var(--brief-ink);
+}
+
+.brief-list {
+  margin: 0;
+  padding-left: 1.15rem;
+}
+
+.brief-list li {
+  margin: 0.28rem 0;
+}
+
+.brief-id {
+  display: inline-block;
+  font-family: var(--brief-mono);
+  font-size: 0.82rem;
+  color: var(--brief-teal);
+  background: var(--brief-mint);
+  border-radius: 4px;
+  padding: 0.05rem 0.35rem;
+  margin-right: 0.25rem;
+}
+
+.brief-status {
+  font-size: 0.8rem;
+  color: var(--brief-muted);
+  text-transform: capitalize;
+}
+
+.brief-muted {
+  color: var(--brief-muted);
+  font-size: 0.92rem;
+}
+
+.brief-empty {
+  margin: 0;
+  color: var(--brief-muted);
+}
+
+.brief-doc__footer {
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--brief-line);
+  color: var(--brief-muted);
+  font-size: 0.88rem;
+}
+
+.brief-doc__footer p {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .brief-chrome__inner {
+    flex-wrap: wrap;
+  }
+
+  .brief-doc {
+    padding: 1.35rem 1.1rem 1.25rem;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff;
+  }
+
+  .no-print,
+  .brief-chrome {
+    display: none;
+  }
+
+  .brief-main {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .brief-doc {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

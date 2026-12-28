@@ -104,13 +104,13 @@ test.describe('Sprint 9 Wave 1 — Auth readiness, Auth UX & Share UI', () => {
     expect(html).toMatch(/forceDemo[\s\S]*known/);
   });
 
-  test('spec-v2 page bumps cache-bust to 20261227a', async () => {
+  test('spec-v2 page bumps cache-bust for Sprint 11 surfaces', async () => {
     const specHtml = fs.readFileSync('pages/spec-v2.html', 'utf8');
     const wsHtml = fs.readFileSync('pages/workspace.html', 'utf8');
-    expect(specHtml).toMatch(/\?v=20261227a/);
+    expect(specHtml).toMatch(/\?v=20261228a/);
     expect(wsHtml).toMatch(/\?v=20261227a/);
     // Entry modules must be dynamically imported so a broken graph can show a boot error.
-    expect(specHtml).toMatch(/await import\('\/assets\/js\/spec-v2\/ui\/app\.js\?v=20261227a'\)/);
+    expect(specHtml).toMatch(/await import\('\/assets\/js\/spec-v2\/ui\/app\.js\?v=20261228a'\)/);
     expect(specHtml).toMatch(/spec-v2-boot-error|showBootError/);
     expect(wsHtml).toMatch(/await import\('\/assets\/js\/workspace-v2\/app\.js\?v=20261227a'\)/);
   });
@@ -119,7 +119,7 @@ test.describe('Sprint 9 Wave 1 — Auth readiness, Auth UX & Share UI', () => {
     const appJs = fs.readFileSync('assets/js/spec-v2/ui/app.js', 'utf8');
     expect(appJs).toMatch(/from '\.\/dom\.js\?v=20261227a'/);
     expect(appJs).toMatch(/from '\.\/auth-session\.js\?v=20261227a'/);
-    expect(appJs).toMatch(/from '\.\.\/\.\.\/shared\/funnel-telemetry\.js\?v=20261227a'/);
+    expect(appJs).toMatch(/from '\.\.\/\.\.\/shared\/funnel-telemetry\.js\?v=20261228a'/);
     const authSession = fs.readFileSync('assets/js/spec-v2/ui/auth-session.js', 'utf8');
     expect(authSession).toMatch(/from '\.\.\/\.\.\/shared\/auth-ready\.js\?v=20261227a'/);
   });
