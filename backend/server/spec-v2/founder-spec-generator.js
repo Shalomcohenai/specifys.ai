@@ -118,6 +118,60 @@ function stripTrailingPunct(value) {
   return cleanString(value).replace(/[.!?;:,]+$/g, '');
 }
 
+/**
+ * Truncate copy at sentence/clause/word boundaries — never mid-word mid-thought.
+ * Used for requirement descriptions, buyer personas, and screen purposes.
+ */
+function summarizeCleanly(text, maxLen = 140) {
+  const raw = stripTrailingPunct(text);
+  if (!raw) return '';
+  if (raw.length <= maxLen) return raw;
+
+  const slice = raw.slice(0, maxLen);
+  const minKeep = Math.floor(maxLen * 0.45);
+
+  const sentenceMatch = slice.match(/^[\s\S]*[.!?]/);
+  if (sentenceMatch && sentenceMatch[0].length >= minKeep) {
+    return stripTrailingPunct(sentenceMatch[0]);
+  }
+
+  const boundaries = [
+    ', ',
+    '; ',
+    ' — ',
+    ' – ',
+    ' - ',
+    ' and ',
+    ' for ',
+    ' who ',
+    ' that ',
+    ' which ',
+    ' with ',
+    ' without ',
+    ' across ',
+    ' to '
+  ];
+  let best = -1;
+  for (const boundary of boundaries) {
+    let from = 0;
+    while (from < slice.length) {
+      const idx = slice.indexOf(boundary, from);
+      if (idx === -1) break;
+      if (idx >= minKeep && idx > best) best = idx;
+      from = idx + boundary.length;
+    }
+  }
+  if (best >= 0) {
+    return stripTrailingPunct(slice.slice(0, best));
+  }
+
+  const lastSpace = slice.lastIndexOf(' ');
+  if (lastSpace >= Math.floor(maxLen * 0.5)) {
+    return stripTrailingPunct(slice.slice(0, lastSpace));
+  }
+  return stripTrailingPunct(slice);
+}
+
 function shortEdgeLabel(value, max = 22) {
   const s = cleanString(value);
   if (s.length <= max) return s;
@@ -308,7 +362,7 @@ function buildDomainScreenDefs(appName, ideaSummary, features, domain) {
     booking: [
       {
         name: 'Studio Discovery & Class Search',
-        purpose: `Browse studios and classes that match the idea: ${ideaSummary.slice(0, 100)}`
+        purpose: 'Browse studios and classes by time, style, and availability'
       },
       {
         name: 'Class Schedule & One-Tap Booking',
@@ -496,7 +550,7 @@ function buildDomainScreenDefs(appName, ideaSummary, features, domain) {
       },
       {
         name: 'Core Journey Workspace',
-        purpose: `Complete the main job: ${ideaSummary.slice(0, 120)}`
+        purpose: `Complete the main job: ${summarizeCleanly(ideaSummary, 120)}`
       },
       {
         name: 'Activity & Progress Feed',
@@ -1321,38 +1375,101 @@ function buildLaunchChecklist(appName, domain, targetUsers, launchGoal) {
 
 /**
  * Turn a feature noun/title into a natural verb phrase for requirement copy.
- * Avoids garbled lines like "lets users user Accounts".
+ * Avoids garbled lines like "lets users user Accounts" or "manage browse studios".
  */
 function featureVerbPhrase(feature) {
   const feat = stripTrailingPunct(feature);
   if (!feat) return 'complete the core journey';
-  if (/^(manage|create|view|track|book|send|receive|set|build|complete|share|schedule|invite|pay|connect)\b/i.test(feat)) {
-    return lowerFirst(feat);
+
+  // Normalize slash compounds: "Bookings/Calendar" → "bookings and calendar"
+  const normalized = feat.replace(/\s*\/\s*/g, ' and ').replace(/\s+/g, ' ').trim();
+  // Mid-sentence phrases should be lowercase throughout.
+  const lower = normalized.toLowerCase();
+
+  // Already starts with a natural verb — never prefix another verb.
+  if (
+    /^(manage|create|view|track|book|browse|pick|search|find|discover|review|open|buy|renew|send|receive|set|build|complete|share|schedule|invite|pay|connect|log|claim|submit|approve|configure|use|work|add|edit|update|delete|list|filter|sort)\b/i.test(
+      normalized
+    )
+  ) {
+    return lower;
   }
-  if (/^user accounts?\b/i.test(feat) || /^accounts?\b/i.test(feat)) {
+
+  if (/^user accounts?\b/i.test(normalized) || /^accounts?\b/i.test(normalized)) {
     return 'manage their accounts';
   }
-  if (/notif/i.test(feat)) return `receive and manage ${lowerFirst(feat)}`;
-  if (/dashboard|report|insight/i.test(feat)) return `review their ${lowerFirst(feat)}`;
-  if (/book|schedul|calendar/i.test(feat)) return `manage ${lowerFirst(feat)}`;
-  if (/pipeline|deal|lead/i.test(feat)) return `work their ${lowerFirst(feat)}`;
-  if (/check-?in|habit|streak/i.test(feat)) return `log ${lowerFirst(feat)}`;
-  if (/admin|panel|settings|prefer/i.test(feat)) return `configure ${lowerFirst(feat)}`;
-  if (/assistant|chat|ai\b/i.test(feat)) return `use ${lowerFirst(feat)}`;
-  return `manage ${lowerFirst(feat)}`;
+  if (/notif/i.test(normalized)) return `receive and manage ${lower}`;
+  if (/dashboard|report|insight/i.test(normalized)) return `review their ${lower}`;
+  if (/book|schedul|calendar/i.test(normalized)) return `manage ${lower}`;
+  if (/pipeline|deal|lead/i.test(normalized)) return `work their ${lower}`;
+  if (/check-?in|habit|streak/i.test(normalized)) return `log ${lower}`;
+  if (/admin|panel|settings|prefer/i.test(normalized)) return `configure ${lower}`;
+  if (/assistant|chat|ai\b/i.test(normalized)) return `use ${lower}`;
+  if (/checkout|pass|pay|billing|cart/i.test(normalized)) return `complete ${lower}`;
+  if (/discovery|class search/i.test(normalized)) return `browse and search on ${lower}`;
+  if (/invoice|billing|saas/i.test(normalized)) return `manage ${lower}`;
+  if (/loyalty|reward|points/i.test(normalized)) return `earn and redeem ${lower}`;
+  if (/roster|owner/i.test(normalized)) return `run ${lower}`;
+  if (/workspace|setup/i.test(normalized)) return `set up ${lower}`;
+  if (/lead capture|assignment/i.test(normalized)) return `capture and assign leads on ${lower}`;
+  // Noun phrases: prefer "use" over "manage" to avoid "manage browse"-style doubles
+  // when a leading verb was missed by the regex above.
+  return `use ${lower}`;
 }
 
-function requirementDescription(feature, ideaSummary, appName) {
+function requirementDescription(feature, ideaSummary, appName, purpose) {
+  const ideaBit = summarizeCleanly(ideaSummary, 120);
+  // Prefer a purpose that already starts with a clean verb (domain extras).
+  const purposeClean = stripTrailingPunct(purpose || '');
+  if (
+    purposeClean &&
+    /^(browse|pick|buy|renew|create|manage|see|watch|define|connect|complete|capture|control|describe|tune|approve|submit|review|log|claim|open|ship|wire)\b/i.test(
+      purposeClean
+    )
+  ) {
+    const phrase = lowerFirst(summarizeCleanly(purposeClean, 90));
+    return `${appName} lets users ${phrase} so the product delivers on: ${ideaBit}.`;
+  }
   const verbPhrase = featureVerbPhrase(feature);
-  return `${appName} lets users ${verbPhrase} so the product delivers on: ${stripTrailingPunct(ideaSummary).slice(0, 140)}.`;
+  return `${appName} lets users ${verbPhrase} so the product delivers on: ${ideaBit}.`;
 }
 
 function buildBuyerPersona(targetUsers, ideaSummary) {
   const users = cleanString(targetUsers, 'early adopters');
-  const pain = lowerFirst(stripTrailingPunct(ideaSummary)).slice(0, 120) ||
-    'getting a usable MVP into real customers’ hands';
-  // Never "A Yoga students and boutique studios buyer who…"
-  return `${users} who feel the pain of ${pain}`;
+  let idea = stripTrailingPunct(ideaSummary);
+  if (!idea) {
+    return `${users} looking for a clearer path from idea to a usable MVP`;
+  }
+
+  // Strip audience echo so we never write
+  // "Yoga students … who feel the pain of an app for yoga students …".
+  const usersLower = users.toLowerCase();
+  let pain = lowerFirst(idea);
+  const audiencePattern = usersLower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (audiencePattern && new RegExp(audiencePattern, 'i').test(pain)) {
+    pain = pain
+      .replace(new RegExp(`\\b${audiencePattern}\\b`, 'ig'), ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  pain = pain
+    .replace(/^(an?\s+)?(app|product|tool|platform|service)\s+for\s+/i, '')
+    .replace(/^(to|that|who|which)\s+/i, '')
+    .replace(/^(for|of)\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  pain = lowerFirst(stripTrailingPunct(pain));
+  pain = summarizeCleanly(pain, 100);
+
+  if (!pain || pain.length < 12) {
+    return `${users} looking for a clearer path from idea to a usable MVP`;
+  }
+
+  // Concise, non-repetitive templates — never "who feel the pain of {users}…".
+  if (/^(get|getting|book|manage|track|run|build|ship)/i.test(pain)) {
+    return `${users} who need help ${pain}`;
+  }
+  return `${users} looking for a simpler way to handle ${pain}`;
 }
 
 function requirementAcceptance(feature, screenName) {
@@ -1363,11 +1480,58 @@ function requirementAcceptance(feature, screenName) {
   ];
 }
 
-function taskTitleFor(feature, index) {
+/**
+ * Domain-specific, actionable Build Plan titles — never generic "Ship X for MVP".
+ */
+function taskTitleFor(feature, index, appName = 'the app', _domain = 'general') {
   const feat = cleanString(feature);
-  const verbs = ['Ship', 'Wire', 'Polish', 'Validate', 'Connect', 'Instrument', 'Harden', 'Launch'];
-  const verb = verbs[index % verbs.length];
-  return `${verb} ${feat} for MVP`.slice(0, 72);
+  const name = cleanString(appName, 'the app');
+  const lower = feat.toLowerCase();
+
+  let title;
+  if (/account|sign.?up|profile|member|^user accounts?\b/i.test(lower)) {
+    title = `Build member sign-up & profiles for ${name}`;
+  } else if (/studio discovery|class search/i.test(lower)) {
+    title = `Ship studio discovery & class search for ${name}`;
+  } else if (/browse.*studio|studio.*browse/i.test(lower)) {
+    title = `Ship studio browsing for ${name}`;
+  } else if (/browse|search|discover|catalog/i.test(lower)) {
+    title = `Ship discovery & search for ${name}`;
+  } else if (/pick|session|one-?tap/i.test(lower)) {
+    title = `Implement session pick & booking for ${name}`;
+  } else if (/book|calendar|schedule/i.test(lower)) {
+    title = `Implement booking & calendar flow for ${name}`;
+  } else if (/checkout|pass|pay|billing|cart/i.test(lower)) {
+    title = `Wire checkout & payments for ${name}`;
+  } else if (/notif/i.test(lower)) {
+    title = `Add notification preferences for ${name}`;
+  } else if (/pipeline|deal|board/i.test(lower)) {
+    title = `Build deal pipeline board for ${name}`;
+  } else if (/remind|follow-?up/i.test(lower)) {
+    title = `Wire follow-up reminder inbox for ${name}`;
+  } else if (/report|insight|dashboard|analytic/i.test(lower)) {
+    title = `Ship pipeline reports & insights for ${name}`;
+  } else if (/invoice|billing|saas/i.test(lower)) {
+    title = `Build invoicing & billing flows for ${name}`;
+  } else if (/loyalty|reward|points/i.test(lower)) {
+    title = `Launch loyalty rewards checkout for ${name}`;
+  } else if (/monitor|alert|webhook|cron|incident/i.test(lower)) {
+    title = `Wire monitoring & alerts for ${name}`;
+  } else if (/workspace|setup|onboard/i.test(lower)) {
+    title = `Stand up workspace setup for ${name}`;
+  } else if (/lead|capture|assign/i.test(lower)) {
+    title = `Add lead capture & assignment for ${name}`;
+  } else if (/roster|owner|attendance/i.test(lower)) {
+    title = `Build studio owner roster for ${name}`;
+  } else if (/order|inventory|product/i.test(lower)) {
+    title = `Ship catalog & order tracking for ${name}`;
+  } else {
+    const verbs = ['Build', 'Wire', 'Polish', 'Validate', 'Connect', 'Instrument', 'Harden', 'Launch'];
+    const verb = verbs[index % verbs.length];
+    const shortFeat = lowerFirst(feat.replace(/\s*\/\s*/g, ' & '));
+    title = `${verb} ${shortFeat} for ${name}`;
+  }
+  return title.slice(0, 72);
 }
 
 /**
@@ -1413,22 +1577,31 @@ function buildDeterministicSpecV2(input = {}) {
   const nonGoals = domainNonGoals(domain, appName);
   const successMetrics = domainSuccessMetrics(domain, launchGoal, appName);
 
-  const screenDefs = buildDomainScreenDefs(appName, ideaSummary, featureList, domain);
+  const screenDefs = buildDomainScreenDefs(appName, ideaSummary, featureList, domain).slice(0, 6);
 
-  const requirements = featureList.slice(0, 7).map((title, index) => {
+  // One requirement per screen (1:1 SCR-00N ↔ REQ-00N). Never reuse REQ-005 for SCR-006.
+  const requirements = screenDefs.map((screenDef, index) => {
     const id = padId('REQ', index + 1);
-    const screenDef = screenDefs[Math.min(index, screenDefs.length - 1)];
-    const screenId = padId('SCR', Math.min(index + 1, screenDefs.length));
+    const screenId = padId('SCR', index + 1);
     const taskId = padId('TASK', index + 1);
-    const screenName = screenDef?.name || `${titleCase(title)} View`;
+    const featureTitle =
+      screenDef.feature || featureList[index] || screenDef.name || `Feature ${index + 1}`;
+    const titleSource = cleanString(featureTitle);
+    const title =
+      titleSource.length > 72 ? `${titleSource.slice(0, 69)}…` : titleCase(titleSource);
     return {
       id,
-      title: title.length > 72 ? `${title.slice(0, 69)}…` : titleCase(title),
-      description: requirementDescription(title, ideaSummary, appName),
-      priority: 'must',
+      title,
+      description: requirementDescription(
+        featureTitle,
+        ideaSummary,
+        appName,
+        screenDef.feature ? null : screenDef.purpose
+      ),
+      priority: index < 5 ? 'must' : 'nice',
       status: 'approved',
       state: 'ready',
-      acceptanceCriteria: requirementAcceptance(title, screenName),
+      acceptanceCriteria: requirementAcceptance(featureTitle, screenDef.name),
       screenIds: [screenId],
       linkedScreenIds: [screenId],
       apiIds: [padId('API', Math.min(index + 2, 7))],
@@ -1439,21 +1612,21 @@ function buildDeterministicSpecV2(input = {}) {
     };
   });
 
-  // Ensure 5–7 requirements when few features were provided.
-  while (requirements.length < 5 && screenDefs[requirements.length]) {
+  // Ensure at least 5 requirements when the domain produced fewer screens.
+  while (requirements.length < 5) {
     const index = requirements.length;
-    const screenDef = screenDefs[index];
     const id = padId('REQ', index + 1);
     const screenId = padId('SCR', index + 1);
     const taskId = padId('TASK', index + 1);
+    const fallbackName = `${appName} Core Flow ${index + 1}`;
     requirements.push({
       id,
-      title: screenDef.name,
-      description: requirementDescription(screenDef.purpose, ideaSummary, appName),
+      title: fallbackName,
+      description: requirementDescription(fallbackName, ideaSummary, appName),
       priority: index < 3 ? 'must' : 'nice',
       status: 'approved',
       state: 'ready',
-      acceptanceCriteria: requirementAcceptance(screenDef.name, screenDef.name),
+      acceptanceCriteria: requirementAcceptance(fallbackName, fallbackName),
       screenIds: [screenId],
       linkedScreenIds: [screenId],
       apiIds: [padId('API', Math.min(index + 1, 7))],
@@ -1462,12 +1635,17 @@ function buildDeterministicSpecV2(input = {}) {
       linkedTaskIds: [taskId],
       notes: `Linked to screen ${screenId} and build task ${taskId}`
     });
+    screenDefs.push({
+      name: fallbackName,
+      purpose: `Complete the core journey step for ${appName}.`,
+      feature: null
+    });
   }
 
-  const screens = screenDefs.slice(0, 6).map((def, index) => {
+  const screens = screenDefs.slice(0, Math.max(requirements.length, screenDefs.length)).map((def, index) => {
     const id = padId('SCR', index + 1);
-    const req = requirements[Math.min(index, requirements.length - 1)];
-    const reqId = req?.id || 'REQ-001';
+    const req = requirements[index];
+    const reqId = req?.id || padId('REQ', index + 1);
     const col = index % 3;
     const row = Math.floor(index / 3);
     const wireframe = buildWireframe(def.name, def.purpose, reqId);
@@ -1481,19 +1659,25 @@ function buildDeterministicSpecV2(input = {}) {
       linkedRequirements: [reqId],
       linkedReqIds: [reqId],
       apiIds: req?.apiIds?.slice() || [],
-      taskIds: [padId('TASK', Math.min(index + 1, requirements.length))],
+      taskIds: [padId('TASK', index + 1)],
       userFlowNextIds: index < screenDefs.length - 1 ? [padId('SCR', index + 2)] : [],
       position: { x: 80 + col * 280, y: 80 + row * 160 },
       wireframe
     };
-  });
+  }).slice(0, 6);
+
+  // Keep requirements aligned to the final screen list (max 6).
+  while (requirements.length > screens.length) {
+    requirements.pop();
+  }
 
   const tasks = requirements.slice(0, 8).map((req, index) => {
     const screenIds = req.screenIds.slice();
-    const featureTitle = featureList[index] || req.title;
+    const featureTitle =
+      screenDefs[index]?.feature || featureList[index] || screenDefs[index]?.name || req.title;
     return {
       id: padId('TASK', index + 1),
-      title: taskTitleFor(featureTitle, index),
+      title: taskTitleFor(featureTitle, index, appName, domain),
       description: `Implement “${req.title}” for the MVP of ${appName}, linked to ${screenIds.join(', ') || 'the core screens'}.`,
       status: 'todo',
       priority: index === 0 ? 'P0' : index < 3 ? 'P1' : 'P2',
@@ -1511,10 +1695,10 @@ function buildDeterministicSpecV2(input = {}) {
   while (tasks.length < 6 && screens[tasks.length]) {
     const index = tasks.length;
     const screen = screens[index];
-    const req = requirements[Math.min(index, requirements.length - 1)];
+    const req = requirements[index] || requirements[requirements.length - 1];
     tasks.push({
       id: padId('TASK', index + 1),
-      title: taskTitleFor(screen.name, index),
+      title: taskTitleFor(screen.name, index, appName, domain),
       description: `Stand up ${screen.name} wired to ${req.id}.`,
       status: 'todo',
       priority: 'P2',
@@ -1699,11 +1883,11 @@ function buildDeterministicSpecV2(input = {}) {
     contentPillars: [
       `Stories about how ${targetUsers} solve this without ${appName}`,
       `Playbooks for the first week inside ${appName}`,
-      `Before/after narratives tied to: ${ideaSummary.slice(0, 80)}`
+      `Before/after narratives tied to: ${summarizeCleanly(ideaSummary, 80)}`
     ],
     seoGeoKeywordThemes: [
       `${appName} for ${targetUsers}`.slice(0, 80),
-      stripTrailingPunct(ideaSummary).slice(0, 80),
+      summarizeCleanly(ideaSummary, 80),
       `${domain} software for ${targetUsers}`.slice(0, 80)
     ]
   };
@@ -2146,5 +2330,7 @@ module.exports = {
   pickAcquisitionChannels,
   featureScreenName,
   primaryActionLabel,
-  sampleTableRows
+  sampleTableRows,
+  summarizeCleanly,
+  taskTitleFor
 };
