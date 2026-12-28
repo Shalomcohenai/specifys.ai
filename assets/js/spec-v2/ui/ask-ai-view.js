@@ -3,7 +3,7 @@
  * Never mutates the spec.
  */
 
-import { el, escapeHtml } from './dom.js?v=20261228b';
+import { el, escapeHtml } from './dom.js?v=20261228c';
 
 export const ASK_AI_STARTERS = Object.freeze([
   {
@@ -23,6 +23,103 @@ export const ASK_AI_STARTERS = Object.freeze([
     label: 'What should I ask a developer before hiring them?'
   }
 ]);
+
+/**
+ * Inline Markdown on already-escaped text: **bold** and `code`.
+ * @param {string} escapedText
+ * @returns {string}
+ */
+export function formatAskAiInline(escapedText) {
+  let s = String(escapedText ?? '');
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, code) => {
+    const idx = codes.length;
+    codes.push(`<code class="s2-ask-md-code">${code}</code>`);
+    return `\u0000CODE${idx}\u0000`;
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codes[Number(idx)]);
+  return s;
+}
+
+/**
+ * XSS-safe Markdown → HTML for Ask AI answer bubbles.
+ * Escapes HTML first, then formats ###/## headings, **bold**, inline `code`,
+ * numbered/bulleted lists, and paragraphs. No links (keeps answer bubbles safe).
+ * @param {unknown} raw
+ * @returns {string}
+ */
+export function formatAskAiMarkdown(raw) {
+  const text = String(raw ?? '');
+  if (!text.trim()) return '';
+
+  const escaped = escapeHtml(text);
+  const lines = escaped.split(/\r?\n/);
+  const blocks = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const trimmed = lines[i].trim();
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    const h3 = trimmed.match(/^###\s+(.+)$/);
+    if (h3) {
+      blocks.push(`<h3 class="s2-ask-md-h3">${formatAskAiInline(h3[1])}</h3>`);
+      i += 1;
+      continue;
+    }
+    const h2 = trimmed.match(/^##\s+(.+)$/);
+    if (h2) {
+      blocks.push(`<h2 class="s2-ask-md-h2">${formatAskAiInline(h2[1])}</h2>`);
+      i += 1;
+      continue;
+    }
+
+    if (/^[-*•]\s+/.test(trimmed)) {
+      const items = [];
+      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*•]\s+/, ''));
+        i += 1;
+      }
+      blocks.push(
+        `<ul class="s2-ask-md-list">${items
+          .map((it) => `<li>${formatAskAiInline(it)}</li>`)
+          .join('')}</ul>`
+      );
+      continue;
+    }
+
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
+        i += 1;
+      }
+      blocks.push(
+        `<ol class="s2-ask-md-list">${items
+          .map((it) => `<li>${formatAskAiInline(it)}</li>`)
+          .join('')}</ol>`
+      );
+      continue;
+    }
+
+    const para = [];
+    while (i < lines.length) {
+      const t = lines[i].trim();
+      if (!t) break;
+      if (/^###\s+/.test(t) || /^##\s+/.test(t)) break;
+      if (/^[-*•]\s+/.test(t) || /^\d+\.\s+/.test(t)) break;
+      para.push(t);
+      i += 1;
+    }
+    blocks.push(`<p class="s2-ask-md-p">${formatAskAiInline(para.join(' '))}</p>`);
+  }
+
+  return blocks.join('');
+}
 
 /**
  * Build a grounded plain-English answer from the live spec document.
@@ -256,18 +353,11 @@ export function normalizeAskAiAnswer(raw, question = '') {
   }
   const text = String(raw).trim();
   if (!text) return null;
-  const lines = text
-    .split(/\n+/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  const bullets = lines
-    .filter((l) => /^[-*•]\s+/.test(l) || /^\d+\.\s+/.test(l))
-    .map((l) => l.replace(/^[-*•]\s+/, '').replace(/^\d+\.\s+/, ''));
-  const bodyLines = lines.filter((l) => !/^[-*•]\s+/.test(l) && !/^\d+\.\s+/.test(l));
+  // Keep full Markdown (headings, lists, bold) so formatAskAiMarkdown can render it.
   return {
     title: question ? 'Answer' : 'Answer',
-    body: bodyLines.join(' ') || text,
-    bullets
+    body: text,
+    bullets: []
   };
 }
 
@@ -332,20 +422,24 @@ export function renderAskAiHtml(spec, opts = {}) {
       ])
     : '';
 
+  const answerBodyHtml = formatAskAiMarkdown(opts.answer?.body || '');
+  const answerBulletsHtml =
+    Array.isArray(opts.answer?.bullets) && opts.answer.bullets.length
+      ? el(
+          'ul',
+          { class: 's2-ask-answer__list' },
+          opts.answer.bullets.map((b) => el('li', {}, formatAskAiInline(escapeHtml(b))))
+        )
+      : '';
+
   const answer = opts.answer
     ? el('article', { class: 's2-ask-answer', 'data-testid': 'ask-ai-answer' }, [
         el('div', { class: 's2-ask-answer__meta' }, [
           el('h3', { class: 's2-ask-answer__title' }, escapeHtml(opts.answer.title || 'Answer')),
           el('span', { class: 's2-ask-badge s2-ask-badge--inline', 'data-testid': 'ask-ai-readonly-badge' }, 'READ-ONLY')
         ]),
-        el('p', { class: 's2-ask-answer__body' }, escapeHtml(opts.answer.body || '')),
-        Array.isArray(opts.answer.bullets) && opts.answer.bullets.length
-          ? el(
-              'ul',
-              { class: 's2-ask-answer__list' },
-              opts.answer.bullets.map((b) => el('li', {}, escapeHtml(b)))
-            )
-          : '',
+        el('div', { class: 's2-ask-answer__body', 'data-testid': 'ask-ai-answer-body' }, answerBodyHtml),
+        answerBulletsHtml,
         followUpHtml
       ])
     : opts.busy

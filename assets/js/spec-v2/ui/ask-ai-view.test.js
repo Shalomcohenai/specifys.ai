@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   ASK_AI_STARTERS,
   answerSpecQuestion,
+  formatAskAiMarkdown,
   normalizeAskAiAnswer,
   renderAskAiHtml,
   starterQuestionText
@@ -111,12 +112,59 @@ test('renderAskAiHtml includes read-only banner and founder starters', () => {
   assert.doesNotMatch(html, /text-decoration:\s*underline/);
 });
 
-test('normalizeAskAiAnswer maps live string answers', () => {
+test('normalizeAskAiAnswer maps live string answers and preserves Markdown', () => {
   const answer = normalizeAskAiAnswer(
     'This app helps founders plan.\n- Screens first\n- Then integrations'
   );
   assert.match(answer.body, /helps founders/i);
-  assert.equal(answer.bullets.length, 2);
+  assert.match(answer.body, /- Screens first/);
+  assert.equal(answer.bullets.length, 0);
+});
+
+test('formatAskAiMarkdown formats bold, headings, lists, and escapes XSS', () => {
+  const html = formatAskAiMarkdown(
+    [
+      '### Heading',
+      'Intro with **bold** and `SCR-001`.',
+      '',
+      '- First bullet',
+      '- Second **item**',
+      '',
+      '1. **User Accounts** (SCR-001)',
+      '2. Billing',
+      '',
+      'Ignore <script>alert(1)</script> please.'
+    ].join('\n')
+  );
+
+  assert.match(html, /<h3 class="s2-ask-md-h3">Heading<\/h3>/);
+  assert.match(html, /<strong>bold<\/strong>/);
+  assert.match(html, /<code class="s2-ask-md-code">SCR-001<\/code>/);
+  assert.match(html, /<ul class="s2-ask-md-list">/);
+  assert.match(html, /<li>First bullet<\/li>/);
+  assert.match(html, /<li>Second <strong>item<\/strong><\/li>/);
+  assert.match(html, /<ol class="s2-ask-md-list">/);
+  assert.match(html, /<li><strong>User Accounts<\/strong> \(SCR-001\)<\/li>/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>/);
+  assert.doesNotMatch(html, /text-decoration:\s*underline/);
+  assert.doesNotMatch(html, /#f59e0b|#eab308|#f97316|orange|amber/i);
+});
+
+test('renderAskAiHtml renders Markdown answer body safely', () => {
+  const html = renderAskAiHtml(createDemoSpecV2(), {
+    answer: {
+      title: 'Answer',
+      body: '### Scope\n1. **User Accounts** (SCR-001)\n\n<script>x</script>',
+      bullets: ['Plain **bullet**']
+    }
+  });
+  assert.match(html, /data-testid="ask-ai-answer-body"/);
+  assert.match(html, /<h3 class="s2-ask-md-h3">Scope<\/h3>/);
+  assert.match(html, /<strong>User Accounts<\/strong>/);
+  assert.match(html, /<strong>bullet<\/strong>/);
+  assert.match(html, /&lt;script&gt;x&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>x<\/script>/);
 });
 
 test('renderAskAiHtml shows suggested follow-ups and loading dots', () => {

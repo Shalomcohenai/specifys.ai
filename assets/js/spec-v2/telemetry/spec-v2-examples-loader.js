@@ -10,7 +10,7 @@
  */
 
 import examplesCatalog from '../../../data/spec-v2-examples.json' with { type: 'json' };
-import { listSprint10GalleryExamples } from '../ui/sprint10-gallery-examples.js?v=20261228b';
+import { listSprint10GalleryExamples } from '../ui/sprint10-gallery-examples.js?v=20261228c';
 
 const FORBIDDEN_LEAK_PATTERN = /relaydesk/i;
 

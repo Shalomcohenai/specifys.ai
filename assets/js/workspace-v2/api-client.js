@@ -2,9 +2,9 @@
  * Cloud Workspace v2 API client with graceful offline / demo fallbacks.
  */
 
-import { API_BASE_DEFAULT, paths, STORAGE_PREFIX } from './constants.js?v=20261228b';
-import { createDemoWorkspace, createEmptyWorkspace } from './demo-data.js?v=20261228b';
-import { createDemoToken, normalizeTokenList } from './connect-ide.js?v=20261228b';
+import { API_BASE_DEFAULT, paths, STORAGE_PREFIX } from './constants.js?v=20261228c';
+import { createDemoWorkspace, createEmptyWorkspace } from './demo-data.js?v=20261228c';
+import { createDemoToken, normalizeTokenList } from './connect-ide.js?v=20261228c';
 
 function resolveBaseUrl(explicit) {
   if (explicit) return String(explicit).replace(/\/$/, '');

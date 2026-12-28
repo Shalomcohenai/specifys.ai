@@ -282,6 +282,15 @@ describe('Sprint 8 Wave 1 — funnel telemetry helpers', () => {
     assert.equal(isAllowedFunnelEvent('wizard_started'), true);
     assert.equal(isAllowedFunnelEvent('password_steal'), false);
     assert.ok(FUNNEL_EVENT_ALLOWLIST.includes('ask_ai_used'));
+    for (const event of [
+      'brief_opened',
+      'workspace_opened',
+      'agents_md_copied',
+      'pro_cta_clicked'
+    ]) {
+      assert.equal(isAllowedFunnelEvent(event), true, event);
+      assert.ok(FUNNEL_EVENT_ALLOWLIST.includes(event), event);
+    }
   });
 
   test('sanitizeMeta strips PII keys and email-looking values', () => {
@@ -531,6 +540,27 @@ describe('Sprint 8 Wave 1 — HTTP routes', () => {
         body: { event: 'steal_password' }
       });
       assert.equal(bad.status, 400);
+    });
+  });
+
+  test('POST /telemetry/funnel accepts Sprint 11 frontend events as 2xx', async () => {
+    await withSprint8Server({ specRouter, telemetryRouter }, async (base) => {
+      for (const event of [
+        'brief_opened',
+        'workspace_opened',
+        'agents_md_copied',
+        'pro_cta_clicked'
+      ]) {
+        const res = await request(base, 'POST', '/api/v2/telemetry/funnel', {
+          body: { event, sessionId: 'sess-s11', meta: { surface: 'e2e' } }
+        });
+        assert.ok(
+          res.status >= 200 && res.status < 300,
+          `${event} expected 2xx, got ${res.status}`
+        );
+        assert.notEqual(res.status, 400, `${event} must not be VALIDATION_ERROR`);
+        assert.equal(res.json.ok, true, event);
+      }
     });
   });
 
