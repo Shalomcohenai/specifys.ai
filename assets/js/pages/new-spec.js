@@ -5,8 +5,8 @@
 
 import { brandLockupHtml } from '../brand/brand-lockup.js?v=20261228a';
 import { resolveSpecV2BaseUrl } from '../spec-v2/ui/spec-v2-api.js?v=20261228a';
-import { getAuthToken, getCurrentUser, ensureAuthSession } from '../spec-v2/ui/auth-session.js?v=20261228a';
-import { trackFunnelEventAsync, trackProCtaClicked } from '../shared/funnel-telemetry.js?v=20261228a';
+import { getAuthToken, getCurrentUser, ensureAuthSession, waitForAuthReady } from '../spec-v2/ui/auth-session.js?v=20261228a';
+import { trackFunnelEventAsync, trackProCtaClicked } from '../shared/funnel-telemetry.js?v=20261228b';
 
 export const WIZARD_PREVIEW_STORAGE_KEY = 'specifys_wizard_preview_spec';
 
@@ -94,7 +94,8 @@ export function createIdeaWizard(root, options = {}) {
   const storage =
     options.sessionStorage ||
     (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
-  const getUser = options.getCurrentUser || getCurrentUser;
+  // currentUser is null until Firebase restores the session, so wait for it.
+  const resolveUser = options.getCurrentUser || (() => waitForAuthReady());
   const fetchCredits =
     options.fetchCredits ||
     (async () => {
@@ -102,8 +103,7 @@ export function createIdeaWizard(root, options = {}) {
       if (!token || !fetchImpl) return null;
       try {
         const res = await fetchImpl(`${baseUrl}/api/v3/credits`, {
-          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-          keepalive: true
+          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }
         });
         if (!res?.ok) return null;
         return await res.json();
@@ -133,10 +133,7 @@ export function createIdeaWizard(root, options = {}) {
     return `
         <div class="wizard-upgrade" data-testid="wizard-insufficient-credits" role="status">
           <p class="wizard-upgrade__title">Unlimited Specs &amp; Workspace Updates — $1.99/mo</p>
-          <p class="wizard-upgrade__copy">${escapeHtml(
-            errorMsg ||
-              'You’ve used your free Spec credits. Upgrade to Specifys Pro for unlimited living specs, AI Q&A, and ongoing Workspace updates. 30-day money-back guarantee.'
-          )}</p>
+          <p class="wizard-upgrade__copy">You’ve used your free Spec credits. Upgrade to Specifys Pro for unlimited living specs, AI Q&amp;A, and ongoing Workspace updates. 30-day money-back guarantee.</p>
           <div class="wizard-upgrade__actions">
             <a class="wizard-btn wizard-btn-primary" href="/pages/pricing.html" data-testid="wizard-upgrade-pro" data-pro-cta="1" data-pro-surface="wizard">Upgrade to Pro — $1.99/mo</a>
             <a class="wizard-btn wizard-btn-ghost" href="/pages/profile.html" data-testid="wizard-view-specs">View my existing Specs</a>
@@ -145,9 +142,10 @@ export function createIdeaWizard(root, options = {}) {
   }
 
   function errorBannerHtml() {
-    if (upgradeCredits) return upgradeCardHtml();
-    if (!errorMsg) return '';
-    return `<p class="wizard-error" data-testid="wizard-error">${escapeHtml(errorMsg)}</p>`;
+    const error = errorMsg
+      ? `<p class="wizard-error" data-testid="wizard-error">${escapeHtml(errorMsg)}</p>`
+      : '';
+    return `${error}<div data-role="wizard-upgrade-slot">${upgradeCardHtml()}</div>`;
   }
 
   function trackStartedOnce() {
@@ -464,8 +462,7 @@ export function createIdeaWizard(root, options = {}) {
         code === 'INSUFFICIENT_CREDITS' ||
         /insufficient[_\s-]?credits/i.test(String(err?.message || ''));
       if (isCredits) {
-        errorMsg =
-          'You’ve used your free Spec credits. Specifys Pro is $1.99/mo for unlimited Specs & Workspace updates.';
+        errorMsg = '';
         upgradeCredits = true;
       } else if (err?.status === 401) {
         errorMsg =
@@ -564,8 +561,7 @@ export function createIdeaWizard(root, options = {}) {
 
   async function refreshCreditGate() {
     try {
-      await ensureAuthSession().catch(() => null);
-      const user = getUser();
+      const user = await resolveUser();
       if (!user) return;
       const credits = await fetchCredits();
       if (!credits || typeof credits !== 'object') return;
@@ -578,11 +574,10 @@ export function createIdeaWizard(root, options = {}) {
             : null;
       if (!unlimited && remaining === 0) {
         upgradeCredits = true;
-        if (!errorMsg) {
-          errorMsg =
-            'You’ve used your free Spec credits. Specifys Pro is $1.99/mo for unlimited Specs & Workspace updates.';
-        }
-        paint();
+        // Fill only the card slot: a full repaint would drop focus while the user is typing.
+        const slot = root.querySelector('[data-role="wizard-upgrade-slot"]');
+        if (slot) slot.innerHTML = upgradeCardHtml();
+        else if (!busy) paint();
       }
     } catch {
       /* never block the wizard */
@@ -592,9 +587,7 @@ export function createIdeaWizard(root, options = {}) {
   function boot() {
     bindEvents();
     paint();
-    ensureAuthSession()
-      .then(() => refreshCreditGate())
-      .catch(() => {});
+    refreshCreditGate();
     root.addEventListener('click', (event) => {
       const cta = event.target?.closest?.('[data-pro-cta]');
       if (!cta || !root.contains(cta)) return;
@@ -613,11 +606,6 @@ export function createIdeaWizard(root, options = {}) {
     paint,
     runGenerate: onGenerate,
     refreshCreditGate,
-    showUpgradeCredits: (msg) => {
-      upgradeCredits = true;
-      if (msg) errorMsg = String(msg);
-      paint();
-    },
     getState: () => ({
       step,
       busy,

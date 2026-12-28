@@ -9,7 +9,7 @@ import {
     getSpecV2ProgressItems,
     getLegacyProgressItems
 } from './spec-card-helpers.js';
-import { trackProCtaClicked } from '../../shared/funnel-telemetry.js?v=20261228a';
+import { trackProCtaClicked } from '../../shared/funnel-telemetry.js?v=20261228b';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { 
             createUserWithEmailAndPassword, 
@@ -1248,7 +1248,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
             const upgradeBannerEl = document.getElementById('profile-upgrade-banner');
             if (upgradeBannerEl) {
                 // Show for Free users with 0 remaining credits (value moment beside the Spec list).
-                const showUpgrade = !unlimited && Number(credits) === 0;
+                // A failed credits request leaves no total, and must not read as "out of credits".
+                const showUpgrade = !unlimited && typeof ent.total === 'number' && credits === 0;
                 if (showUpgrade) {
                     upgradeBannerEl.hidden = false;
                     upgradeBannerEl.removeAttribute('hidden');
