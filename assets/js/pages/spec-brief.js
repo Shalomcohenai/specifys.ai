@@ -1,15 +1,15 @@
 /**
  * Sprint 11 Track 3 — Client / Freelancer Brief (Print / Save as PDF).
- * Loads Spec 2.0 from ?preview=wizard, ?example=<id>, or ?id=<specId>.
+ * Loads Spec 2.0 from ?preview=wizard, ?example=<id>, ?id=<specId>, or ?share=<token>.
  */
 
 import { brandLockupHtml } from '../brand/brand-lockup.js?v=20261228a';
 import { getSpecV2Example } from '../spec-v2/telemetry/spec-v2-examples-loader.js?v=20261228a';
 import { adaptSpecV2Example } from '../spec-v2/ui/example-adapter.js?v=20261228a';
 import { createSpecV2Api, resolveSpecV2BaseUrl } from '../spec-v2/ui/spec-v2-api.js?v=20261228a';
-import { getAuthToken, ensureAuthSession } from '../spec-v2/ui/auth-session.js?v=20261228a';
+import { getAuthToken } from '../spec-v2/ui/auth-session.js?v=20261228a';
 import { WIZARD_PREVIEW_STORAGE_KEY } from '../workspace-v2/wizard-preview-workspace.js?v=20261228a';
-import { trackFunnelEventAsync } from '../shared/funnel-telemetry.js?v=20261228a';
+import { trackFunnelEventAsync } from '../shared/funnel-telemetry.js?v=20261228b';
 
 /**
  * @param {unknown} value
@@ -37,11 +37,44 @@ export function readBriefBootOptions(params) {
   const preview = String(get('preview') || '').toLowerCase();
   const exampleId = String(get('example') || '').trim() || null;
   const specId = String(get('id') || get('specId') || '').trim() || null;
+  const shareToken = String(get('share') || '').trim() || null;
   return {
     wizardPreview: preview === 'wizard',
     exampleId: exampleId && exampleId !== '1' ? exampleId : null,
-    specId
+    specId,
+    shareToken
   };
+}
+
+/**
+ * An error whose message is safe to show, with an optional recovery link.
+ * @param {string} message
+ * @param {{ href: string, label: string }|null} [action]
+ */
+function briefError(message, action = null) {
+  const err = new Error(message);
+  err.action = action;
+  return err;
+}
+
+/**
+ * Explain why a saved Spec could not be loaded.
+ * @param {number|null|undefined} status
+ * @param {string} specId
+ */
+export function savedSpecError(status, specId) {
+  const mySpecs = { href: '/pages/profile.html', label: 'Go to my Specs' };
+  if (status === 401) {
+    const next = encodeURIComponent(`/pages/spec-brief.html?id=${encodeURIComponent(specId)}`);
+    return briefError('Sign in to open the brief for this Spec.', {
+      href: `/pages/auth.html?next=${next}`,
+      label: 'Sign in'
+    });
+  }
+  if (status === 403 || status === 404) {
+    return briefError('We couldn’t find this Spec in your account.', mySpecs);
+  }
+  return briefError('We couldn’t load this Spec right now. Please reload the page to try again.', mySpecs);
 }
 
 /**
@@ -246,19 +279,24 @@ export function createSpecBriefApp(root, options = {}) {
     });
 
   let sections = null;
-  let errorMsg = '';
+  /** @type {(Error & { action?: { href: string, label: string }|null })|null} */
+  let loadError = null;
   let loading = true;
 
-  function shellHtml(body) {
+  function shellHtml(body, { printable = false } = {}) {
     return `
       <header class="brief-chrome no-print" data-testid="brief-header">
         <div class="brief-chrome__inner">
           ${brandLockupHtml({ className: 'brief-brand', testId: 'brief-brand', href: '/' })}
-          <div class="brief-chrome__actions">
+          ${
+            printable
+              ? `<div class="brief-chrome__actions">
             <button type="button" class="brief-print-btn" data-action="print" data-testid="brief-print-btn">
               Print / Save as PDF
             </button>
-          </div>
+          </div>`
+              : ''
+          }
         </div>
       </header>
       <main class="brief-main" id="brief-main" data-testid="brief-main">
@@ -271,13 +309,20 @@ export function createSpecBriefApp(root, options = {}) {
       root.innerHTML = shellHtml(`<p class="brief-boot" data-testid="brief-loading">Preparing your brief…</p>`);
       return;
     }
-    if (errorMsg) {
+    if (loadError) {
+      const { action } = loadError;
       root.innerHTML = shellHtml(
-        `<div class="brief-error" role="alert" data-testid="brief-error"><p>${escapeHtml(errorMsg)}</p></div>`
+        `<div class="brief-error" role="alert" data-testid="brief-error"><p>${escapeHtml(
+          loadError.message || 'Could not load this brief.'
+        )}</p>${
+          action
+            ? `<a class="brief-error__action" href="${escapeHtml(action.href)}" data-testid="brief-error-action">${escapeHtml(action.label)}</a>`
+            : ''
+        }</div>`
       );
       return;
     }
-    root.innerHTML = shellHtml(renderBriefDocumentHtml(sections));
+    root.innerHTML = shellHtml(renderBriefDocumentHtml(sections), { printable: true });
   }
 
   function loadWizardPreview() {
@@ -295,14 +340,20 @@ export function createSpecBriefApp(root, options = {}) {
     if (boot.wizardPreview) {
       const preview = loadWizardPreview();
       if (preview) return { spec: preview, source: 'wizard-preview' };
-      throw new Error(
-        'No wizard preview found. Generate a Spec from the 60-Second Idea Wizard first, then open the brief again.'
+      throw briefError(
+        'This preview isn’t available in this tab. Open the brief from your Spec’s Export / Sync menu, or create a new Spec.',
+        { href: '/pages/new-spec.html', label: 'Open the Idea Wizard' }
       );
     }
 
     if (boot.exampleId) {
       const example = getSpecV2Example(boot.exampleId);
-      if (!example) throw new Error(`Example “${boot.exampleId}” was not found.`);
+      if (!example) {
+        throw briefError(`Example “${boot.exampleId}” was not found.`, {
+          href: '/pages/example-specs.html',
+          label: 'Browse examples'
+        });
+      }
       const adapted = adaptSpecV2Example(example);
       return {
         spec: {
@@ -318,16 +369,25 @@ export function createSpecBriefApp(root, options = {}) {
       };
     }
 
+    const api = options.api || createSpecV2Api({ baseUrl, getAuthToken: getToken });
+
+    if (boot.shareToken) {
+      try {
+        const shared = await api.getSharedSpec(boot.shareToken);
+        const doc = shared?.specV2 || shared?.spec || shared;
+        return { spec: { ...doc, title: shared?.title || doc?.title }, source: 'share' };
+      } catch {
+        throw briefError('This shared Spec link is no longer available.');
+      }
+    }
+
     if (boot.specId) {
-      const api =
-        options.api ||
-        createSpecV2Api({
-          baseUrl,
-          getAuthToken: getToken,
-          forceDemo: Boolean(options.forceDemo)
-        });
-      await ensureAuthSession().catch(() => null);
       const result = await api.getSpec(boot.specId);
+      // getSpec substitutes demo content on failure. A client document must never
+      // present someone else's product as the user's own.
+      if (result.usedFallback || result.notFoundFallback) {
+        throw savedSpecError(result.errorStatus, boot.specId);
+      }
       return { spec: result.spec, source: result.source || 'api' };
     }
 
@@ -343,7 +403,7 @@ export function createSpecBriefApp(root, options = {}) {
       const { spec, source } = await resolveSpec();
       sections = extractBriefSections(spec);
       loading = false;
-      errorMsg = '';
+      loadError = null;
       paint();
       trackFunnelEventAsync('brief_opened', {
         baseUrl,
@@ -357,7 +417,7 @@ export function createSpecBriefApp(root, options = {}) {
       });
     } catch (err) {
       loading = false;
-      errorMsg = err?.message || 'Could not load this brief.';
+      loadError = err instanceof Error ? err : new Error('Could not load this brief.');
       paint();
     }
 
