@@ -3,8 +3,8 @@
  * Source of truth: sessionStorage `specifys_wizard_preview_spec`.
  */
 
-import { adaptSpecExampleToWorkspace } from './spec-example-to-workspace.js?v=20261227a';
-import { buildAgentsMd } from './agent-pack.js?v=20261227a';
+import { adaptSpecExampleToWorkspace } from './spec-example-to-workspace.js?v=20261228a';
+import { buildAgentsMd } from './agent-pack.js?v=20261228a';
 
 export const WIZARD_PREVIEW_STORAGE_KEY = 'specifys_wizard_preview_spec';
 
@@ -90,6 +90,33 @@ export function adaptWizardPreviewToWorkspace(previewSpec) {
   workspace.integrations = Array.isArray(previewSpec.integrations)
     ? previewSpec.integrations.slice()
     : [];
+
+  // Quick-Add may append integrations only to architecture.nodes while components
+  // already exist — merge missing external services so Architecture + AGENTS.md stay in sync.
+  if (workspace.integrations.length) {
+    const components = Array.isArray(workspace.architecture?.components)
+      ? workspace.architecture.components.slice()
+      : [];
+    const existing = new Set(
+      components.map((c) => String(c?.name || c?.label || '').trim().toLowerCase()).filter(Boolean)
+    );
+    for (const item of workspace.integrations) {
+      const name = String(item?.name || item?.label || '').trim();
+      if (!name || existing.has(name.toLowerCase())) continue;
+      existing.add(name.toLowerCase());
+      components.push({
+        id: item.id || `int-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        name,
+        role: String(item.purpose || item.description || 'External integration').trim(),
+        layer: 'external'
+      });
+    }
+    workspace.architecture = {
+      ...(workspace.architecture || {}),
+      components
+    };
+  }
+
   workspace.meta = {
     ...(workspace.meta || {}),
     wizardPreview: true,

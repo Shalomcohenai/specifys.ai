@@ -2,22 +2,22 @@
  * Spec 2.0 visual-first interactive UI bootstrap.
  */
 
-import { createSpecV2Api } from './spec-v2-api.js?v=20261227a';
-import { createDemoSpecV2 } from './demo-data.js?v=20261227a';
-import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261227a';
-import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261227a';
-import { renderBriefHtml } from './brief-view.js?v=20261227a';
-import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261227a';
-import { renderWireframeHtml } from './wireframe-view.js?v=20261227a';
-import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261227a';
-import { renderApiExplorerHtml } from './api-explorer.js?v=20261227a';
-import { renderRequirementsHtml } from './requirements-view.js?v=20261227a';
-import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261227a';
-import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261227a';
-import { buildWorkspaceUrl, buildWizardPreviewWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261227a';
-import { adaptSpecV2Example } from './example-adapter.js?v=20261227a';
-import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261227a';
-import { createSpecV2Telemetry } from '../telemetry/spec-v2-telemetry.js?v=20261227a';
+import { createSpecV2Api } from './spec-v2-api.js?v=20261228a';
+import { createDemoSpecV2 } from './demo-data.js?v=20261228a';
+import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261228a';
+import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261228a';
+import { renderBriefHtml } from './brief-view.js?v=20261228a';
+import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261228a';
+import { renderWireframeHtml } from './wireframe-view.js?v=20261228a';
+import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261228a';
+import { renderApiExplorerHtml } from './api-explorer.js?v=20261228a';
+import { renderRequirementsHtml } from './requirements-view.js?v=20261228a';
+import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261228a';
+import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261228a';
+import { buildWorkspaceUrl, buildWizardPreviewWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261228a';
+import { adaptSpecV2Example } from './example-adapter.js?v=20261228a';
+import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261228a';
+import { createSpecV2Telemetry } from '../telemetry/spec-v2-telemetry.js?v=20261228a';
 import {
   ensureAuthSession,
   getAuthToken,
@@ -27,18 +27,18 @@ import {
   signOut,
   startSignIn,
   waitForAuthReady
-} from './auth-session.js?v=20261227a';
-import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js?v=20261227a';
-import { brandLockupHtml, homeNavLinkHtml } from '../../brand/brand-lockup.js?v=20261227a';
+} from './auth-session.js?v=20261228a';
+import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js?v=20261228a';
+import { brandLockupHtml, homeNavLinkHtml } from '../../brand/brand-lockup.js?v=20261228a';
 import {
   toolbarMenuHtml,
   templatePickerHtml,
   TOOLBAR_ICONS,
   bindToolbarMenus
-} from '../../brand/toolbar-menu.js?v=20261227a';
-import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261227a';
-import { tabIconHtml } from './tab-icons.js?v=20261227a';
-import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js?v=20261227a';
+} from '../../brand/toolbar-menu.js?v=20261228a';
+import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261228a';
+import { tabIconHtml } from './tab-icons.js?v=20261228a';
+import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js?v=20261228a';
 import {
   renderQuickAddBarHtml,
   renderQuickAddModalHtml,
@@ -47,20 +47,20 @@ import {
   addScreenToSpec,
   addIntegrationToSpec,
   addFeatureToSpec
-} from './quick-add.js?v=20261227a';
+} from './quick-add.js?v=20261228a';
 import {
   renderAskAiHtml,
   answerSpecQuestion,
   starterQuestionText,
   normalizeAskAiAnswer
-} from './ask-ai-view.js?v=20261227a';
-import { findIntegrationPreset } from './integration-presets.js?v=20261227a';
-import { adaptGoToMarket } from './example-adapter.js?v=20261227a';
-import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261227a';
+} from './ask-ai-view.js?v=20261228a';
+import { findIntegrationPreset } from './integration-presets.js?v=20261228a';
+import { adaptGoToMarket } from './example-adapter.js?v=20261228a';
+import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261228a';
 import {
   WIZARD_PREVIEW_STORAGE_KEY,
   writeWizardPreviewSpec
-} from '../../workspace-v2/wizard-preview-workspace.js?v=20261227a';
+} from '../../workspace-v2/wizard-preview-workspace.js?v=20261228a';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 const WIZARD_SAVE_BANNER =
@@ -404,7 +404,7 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function exportMenuHtml() {
-    /** @type {import('../../brand/toolbar-menu.js?v=20261227a').ToolbarMenuItem[]} */
+    /** @type {import('../../brand/toolbar-menu.js?v=20261228a').ToolbarMenuItem[]} */
     const items = [
       {
         title: 'Open in Workspace',
@@ -1025,8 +1025,8 @@ export function createSpecV2App(root, options = {}) {
       // Ask AI NEVER fails — seamless local grounded responder.
       askAnswer = localAskFallback(q);
       askFollowUps = [
-        'Which 3rd-party integrations does this app need?',
-        'What should we build first for an MVP?'
+        'Which screen should we build first?',
+        'What is the biggest technical risk in this plan?'
       ];
     }
 

@@ -60,3 +60,38 @@ test('buildAgentsMd never emits undefined for label-only architecture components
   assert.match(agents, /Web App/);
   assert.match(agents, /Database/);
 });
+
+test('buildAgentsMd includes Quick-Add screens, requirements, and integrations', () => {
+  const agents = buildAgentsMd({
+    title: 'Studio Hub',
+    overview: { ideaSummary: 'Studio booking and merch', nonGoals: ['Payroll'] },
+    technical: { frontend: 'React', backend: 'Node', database: 'Postgres' },
+    architecture: {
+      summary: 'Studio stack',
+      components: [
+        { id: 'n1', name: 'Web App', role: 'Member screens' },
+        { id: 'n2', name: 'API', role: 'Domain rules' }
+      ]
+    },
+    requirements: [
+      { id: 'REQ-001', title: 'Book a class' },
+      { id: 'REQ-006', title: 'Support screen: Studio Reviews' }
+    ],
+    screens: [
+      { id: 'SCR-001', name: 'Home', purpose: 'Browse classes' },
+      { id: 'SCR-007', name: 'Studio Reviews', purpose: 'Members leave and read reviews' }
+    ],
+    integrations: [
+      { id: 'INT-001', name: 'Shopify', purpose: 'Sync studio merch orders' }
+    ]
+  });
+  assert.doesNotMatch(agents, /undefined/);
+  assert.match(agents, /SCR-007/);
+  assert.match(agents, /Studio Reviews/);
+  assert.match(agents, /REQ-006/);
+  assert.match(agents, /Shopify/);
+  assert.match(agents, /Sync studio merch orders/);
+  assert.match(agents, /## Screens \/ UI/);
+  assert.match(agents, /## Integrations/);
+  assert.match(agents, /## Requirements/);
+});

@@ -1,4 +1,4 @@
-import { el, escapeHtml } from './dom.js?v=20261227a';
+import { el, escapeHtml } from './dom.js?v=20261228a';
 
 export const WIREFRAME_STATES = ['default', 'loading', 'empty', 'error'];
 

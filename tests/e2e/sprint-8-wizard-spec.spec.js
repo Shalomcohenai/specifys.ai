@@ -186,7 +186,7 @@ test.describe('Sprint 8 Wave 2 — Idea Wizard + Spec Viewer', () => {
     // Ask AI + suggested follow-ups
     await page.getByRole('tab', { name: /Ask AI/i }).click();
     await expect(page.getByTestId('ask-ai-panel')).toBeVisible();
-    await page.getByTestId('ask-ai-starter-counts').click();
+    await page.getByTestId('ask-ai-starter-first-screen').click();
     await expect(page.getByTestId('ask-ai-answer')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('ask-ai-readonly-badge')).toContainText(/READ-ONLY/i);
     await expect(page.getByTestId('ask-ai-followups')).toBeVisible();

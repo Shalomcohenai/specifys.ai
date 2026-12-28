@@ -2,7 +2,7 @@
  * Mission Control pure helpers — traceability, drift, proposals, next-task launcher.
  */
 
-import { REQ_STATUSES, REQ_STATUS_SET } from './constants.js?v=20261227a';
+import { REQ_STATUSES, REQ_STATUS_SET } from './constants.js?v=20261228a';
 
 function asArray(value) {
   return Array.isArray(value) ? value : [];
@@ -311,20 +311,30 @@ export function selectNextTaskForAgent(workspace) {
  * @param {object} workspace
  * @returns {string}
  */
+function promptText(value, fallback = '') {
+  if (value == null) return fallback;
+  if (typeof value === 'object') return fallback;
+  const s = String(value).trim();
+  if (!s || s === 'undefined' || s === 'null') return fallback;
+  return s;
+}
+
 export function buildAgentPrompt(task, workspace) {
   if (!task) return '';
   const requirements = asArray(workspace?.requirements).filter((r) => {
     const ids = asArray(task.requirementIds);
     return ids.includes(r.id) || task.requirementId === r.id;
   });
-  const title = workspace?.title || 'Spec';
+  const title = promptText(workspace?.title, 'Spec');
+  const taskId = promptText(task.id, 'TASK');
+  const taskTitle = promptText(task.title, 'Untitled task');
   const lines = [
-    `# Agent task: ${task.id} — ${task.title}`,
+    `# Agent task: ${taskId} — ${taskTitle}`,
     '',
     `Project: ${title}`,
     '',
     '## Task',
-    task.description || task.title,
+    promptText(task.description, taskTitle),
     '',
     '## Linked requirements'
   ];
@@ -333,9 +343,37 @@ export function buildAgentPrompt(task, workspace) {
     lines.push('- None linked');
   } else {
     for (const r of requirements) {
-      lines.push(`- ${r.id} [${normalizeReqStatus(r.status)}] ${r.title}`);
-      if (r.description) lines.push(`  ${r.description}`);
-      for (const ac of asArray(r.acceptanceCriteria)) lines.push(`  - AC: ${ac}`);
+      const reqId = promptText(r.id, 'REQ');
+      const reqTitle = promptText(r.title, 'Untitled requirement');
+      lines.push(`- ${reqId} [${normalizeReqStatus(r.status)}] ${reqTitle}`);
+      const desc = promptText(r.description);
+      if (desc) lines.push(`  ${desc}`);
+      for (const ac of asArray(r.acceptanceCriteria)) {
+        const criterion = promptText(ac);
+        if (criterion) lines.push(`  - AC: ${criterion}`);
+      }
+    }
+  }
+
+  const screens = asArray(workspace?.screens);
+  if (screens.length) {
+    lines.push('', '## Screens in this Spec');
+    for (const s of screens.slice(0, 8)) {
+      const sid = promptText(s.id);
+      const sname = promptText(s.name || s.title);
+      if (!sid && !sname) continue;
+      lines.push(`- ${[sid, sname].filter(Boolean).join(' · ')}`);
+    }
+  }
+
+  const integrations = asArray(workspace?.integrations);
+  if (integrations.length) {
+    lines.push('', '## Integrations in this Spec');
+    for (const i of integrations.slice(0, 8)) {
+      const iname = promptText(i.name || i.label);
+      const purpose = promptText(i.purpose || i.description);
+      if (!iname) continue;
+      lines.push(purpose ? `- ${iname}: ${purpose}` : `- ${iname}`);
     }
   }
 

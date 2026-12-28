@@ -3,8 +3,8 @@
  * + Add Screen, + Add Integration, + Add Feature.
  */
 
-import { el, escapeHtml } from './dom.js?v=20261227a';
-import { INTEGRATION_PRESETS, findIntegrationPreset } from './integration-presets.js?v=20261227a';
+import { el, escapeHtml } from './dom.js?v=20261228a';
+import { INTEGRATION_PRESETS, findIntegrationPreset } from './integration-presets.js?v=20261228a';
 
 /**
  * @param {'screen'|'integration'|'feature'|null} kind
@@ -345,6 +345,9 @@ export function addIntegrationToSpec(spec, input) {
     .replace(/^-|-$/g, '')
     .slice(0, 24) || preset.id;
   const nodeId = `node-${nodeSlug}-${id.toLowerCase()}`;
+  const priorComponents = Array.isArray(spec.architecture?.components)
+    ? spec.architecture.components.slice()
+    : [];
   const architecture = {
     ...(spec.architecture || {}),
     nodes: [
@@ -355,6 +358,20 @@ export function addIntegrationToSpec(spec, input) {
         layer: 'external',
         tech: '3rd-party',
         description: purpose
+      }
+    ],
+    // Keep components in sync with nodes so Workspace adapters that prefer
+    // architecture.components still surface Quick-Add integrations.
+    components: [
+      ...priorComponents,
+      {
+        id: nodeId,
+        name: serviceName,
+        label: serviceName,
+        role: purpose,
+        description: purpose,
+        type: 'external',
+        layer: 'external'
       }
     ],
     edges: [...((spec.architecture && spec.architecture.edges) || [])]

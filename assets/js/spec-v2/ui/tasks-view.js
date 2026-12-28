@@ -1,5 +1,5 @@
-import { el, escapeHtml } from './dom.js?v=20261227a';
-import { buildWorkspaceUrl } from './nav-links.js?v=20261227a';
+import { el, escapeHtml } from './dom.js?v=20261228a';
+import { buildWorkspaceUrl } from './nav-links.js?v=20261228a';
 
 /**
  * @param {object} task
