@@ -305,12 +305,6 @@ export function selectNextTaskForAgent(workspace) {
   return candidates[0];
 }
 
-/**
- * Copy-ready agent prompt for a Dev Task.
- * @param {object} task
- * @param {object} workspace
- * @returns {string}
- */
 function promptText(value, fallback = '') {
   if (value == null) return fallback;
   if (typeof value === 'object') return fallback;
@@ -319,6 +313,12 @@ function promptText(value, fallback = '') {
   return s;
 }
 
+/**
+ * Copy-ready agent prompt for a Dev Task.
+ * @param {object} task
+ * @param {object} workspace
+ * @returns {string}
+ */
 export function buildAgentPrompt(task, workspace) {
   if (!task) return '';
   const requirements = asArray(workspace?.requirements).filter((r) => {
