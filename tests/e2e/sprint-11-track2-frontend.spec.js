@@ -85,8 +85,10 @@ const PREVIEW_SPEC = {
 
 test.describe('Sprint 11 Track 2 frontend', () => {
   test('Quick-Add screen + Shopify appear in copied Workspace AGENTS.md with zero undefined', async ({
-    page
+    page,
+    context
   }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     // Seed once after first document load — do NOT use addInitScript, which would
     // overwrite Quick-Add mutations when navigating to Workspace.
     await page.goto('/pages/spec-v2.html?preview=wizard');
@@ -104,7 +106,6 @@ test.describe('Sprint 11 Track 2 frontend', () => {
     await page.getByTestId('add-screen-name').fill('Studio Reviews');
     await page.getByTestId('add-screen-purpose').fill('Members leave and read studio reviews');
     await page.getByTestId('add-screen-submit').click();
-    await expect(page.getByTestId('spec-v2-toast')).toBeVisible({ timeout: 10000 }).catch(() => null);
     await expect(page.getByRole('tab', { name: /App Screens/i })).toBeVisible();
     await page.getByRole('tab', { name: /App Screens/i }).click();
     await expect(page.getByTestId('spec-v2-main')).toContainText(/Studio Reviews/i);
@@ -128,24 +129,22 @@ test.describe('Sprint 11 Track 2 frontend', () => {
     await expect(page.getByTestId('copy-agents-md-btn')).toBeVisible({ timeout: 15000 });
 
     const agentsMd = await page.locator('[data-agents-md-source]').inputValue();
-    expect(agentsMd).toMatch(/SCR-\d+/);
-    expect(agentsMd).toMatch(/Studio Reviews/);
-    expect(agentsMd).toMatch(/REQ-\d+/);
-    expect(agentsMd).toMatch(/Shopify/);
-    expect(agentsMd).toMatch(/Sync studio merch orders/);
+    expect(agentsMd).toContain('SCR-002 · Studio Reviews');
+    expect(agentsMd).toContain('REQ-002 — Support screen: Studio Reviews');
+    expect(agentsMd).toContain('Shopify: Sync studio merch orders');
     expect(agentsMd).not.toMatch(/undefined/);
 
     await page.getByTestId('copy-agents-md-btn').click();
-    const clipboard = await page.evaluate(async () => {
-      try {
-        return await navigator.clipboard.readText();
-      } catch {
-        return document.querySelector('[data-agents-md-source]')?.value || '';
-      }
-    });
-    expect(clipboard).toMatch(/Studio Reviews/);
-    expect(clipboard).toMatch(/Shopify/);
-    expect(clipboard).not.toMatch(/undefined/);
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(agentsMd);
+
+    await page.getByTestId('copy-agent-prompt').click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toContain('# Agent task:');
+    const nextTaskPrompt = await page.evaluate(() => navigator.clipboard.readText());
+    expect(nextTaskPrompt).toContain('Studio Reviews');
+    expect(nextTaskPrompt).toContain('Shopify');
+    expect(nextTaskPrompt).not.toMatch(/undefined/);
   });
 
   test('Ask AI starter chip populates and submits the question', async ({ page }) => {
@@ -197,7 +196,7 @@ test.describe('Sprint 11 Track 2 frontend', () => {
     const consoleErrors = [];
     page.on('pageerror', (err) => consoleErrors.push(String(err)));
     page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
+      if (msg.type() === 'error') consoleErrors.push(`${msg.text()} ${msg.location().url}`);
     });
 
     await page.goto('/');
@@ -236,11 +235,18 @@ test.describe('Sprint 11 Track 2 frontend', () => {
       return bad;
     });
     expect(brandAudit).toEqual([]);
-    expect(
-      consoleErrors.filter(
-        (e) => !/favicon|net::ERR|404|Failed to load resource/i.test(e)
-      )
-    ).toEqual([]);
+
+    // Stage copy is rendered by script, so check every stage and not just the static labels.
+    for (const stage of [1, 2, 3, 4]) {
+      await plane.locator(`[data-bd-phase="${stage}"]`).click();
+      await expect(plane).toHaveAttribute('data-stage', String(stage));
+      await expect(plane).not.toContainText(/Remote MCP|Sync Queue/i);
+    }
+
+    // The static test server has no Vercel analytics script, backend, or guaranteed internet access.
+    const unavailableInTests =
+      /\/_vercel\/insights\/|localhost:10000\/api\/|https:\/\/[^/ ]*(google|doubleclick|googletagmanager)[^/ ]*\//i;
+    expect(consoleErrors.filter((e) => !unavailableInTests.test(e))).toEqual([]);
   });
 
   test('source files keep Sprint 11 cache-bust for Track 2 surfaces', async () => {
