@@ -649,6 +649,7 @@
 }
 
 .hv-bd-sub__meta code {
+  display: inline-block;
   font-family: var(--mono);
   font-size: 0.72rem;
   font-weight: 500;
