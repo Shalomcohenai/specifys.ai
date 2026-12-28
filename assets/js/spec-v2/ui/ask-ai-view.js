@@ -30,31 +30,95 @@ export const ASK_AI_STARTERS = Object.freeze([
  * @returns {string}
  */
 export function formatAskAiInline(escapedText) {
-  let s = String(escapedText ?? '');
-  const codes = [];
-  s = s.replace(/`([^`]+)`/g, (_, code) => {
-    const idx = codes.length;
-    codes.push(`<code class="s2-ask-md-code">${code}</code>`);
-    return `\u0000CODE${idx}\u0000`;
-  });
-  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codes[Number(idx)]);
-  return s;
+  // Splitting on code spans first keeps ** inside `code` literal.
+  return String(escapedText ?? '')
+    .split(/(`[^`]+`)/)
+    .map((part, index) =>
+      index % 2 === 1
+        ? `<code class="s2-ask-md-code">${part.slice(1, -1)}</code>`
+        : part
+    )
+    .join('')
+    .replace(/(<code class="s2-ask-md-code">.*?<\/code>)|\*\*(?=\S)(.*?\S)\*\*/g, (match, code, bold) =>
+      code ? match : `<strong>${bold}</strong>`
+    );
+}
+
+const HEADING_RE = /^(#{1,6})\s+(.+)$/;
+
+/**
+ * @param {string} line
+ * @returns {{ indent: number, ordered: boolean, start: number, text: string } | null}
+ */
+function parseListItem(line) {
+  const match = /^(\s*)(?:[-*•]|(\d{1,9})[.)])\s+(.+)$/.exec(line);
+  if (!match) return null;
+  return {
+    indent: match[1].replace(/\t/g, '    ').length,
+    ordered: match[2] !== undefined,
+    start: Number(match[2] || 1),
+    text: match[3].trim()
+  };
+}
+
+/**
+ * Consume one list, including nested lists and blank lines between items, so
+ * numbering never restarts part-way through an answer.
+ * @param {string[]} lines
+ * @param {number} from
+ * @returns {{ html: string, next: number }}
+ */
+function renderList(lines, from) {
+  const first = parseListItem(lines[from]);
+  const items = [];
+  let i = from;
+
+  while (i < lines.length) {
+    let peek = i;
+    while (peek < lines.length && !lines[peek].trim()) peek += 1;
+    if (peek >= lines.length) break;
+
+    const item = parseListItem(lines[peek]);
+    if (item) {
+      if (item.indent < first.indent) break;
+      const sameLevel = item.indent <= first.indent + 1;
+      if (sameLevel && item.ordered === first.ordered) {
+        items.push(formatAskAiInline(item.text));
+        i = peek + 1;
+        continue;
+      }
+      // Models often leave sub-bullets unindented under a numbered item.
+      const unindentedChild = sameLevel && first.ordered && peek === i;
+      if (sameLevel && !unindentedChild) break;
+      const nested = renderList(lines, peek);
+      items[items.length - 1] += nested.html;
+      i = nested.next;
+      continue;
+    }
+
+    const isContinuation = /^\s{2,}\S/.test(lines[peek]) && !HEADING_RE.test(lines[peek].trim());
+    if (!isContinuation) break;
+    items[items.length - 1] += `<br />${formatAskAiInline(lines[peek].trim())}`;
+    i = peek + 1;
+  }
+
+  const tag = first.ordered ? 'ol' : 'ul';
+  const start = first.ordered && first.start !== 1 ? ` start="${first.start}"` : '';
+  return {
+    html: `<${tag} class="s2-ask-md-list"${start}>${items.map((it) => `<li>${it}</li>`).join('')}</${tag}>`,
+    next: i
+  };
 }
 
 /**
  * XSS-safe Markdown → HTML for Ask AI answer bubbles.
- * Escapes HTML first, then formats ###/## headings, **bold**, inline `code`,
- * numbered/bulleted lists, and paragraphs. No links (keeps answer bubbles safe).
+ * Escapes HTML first, then formats headings, **bold**, inline `code`,
+ * numbered/bulleted lists, and paragraphs. Links are deliberately unsupported.
  * @param {unknown} raw
  * @returns {string}
  */
 export function formatAskAiMarkdown(raw) {
-  const text = String(raw ?? '');
-  if (!text.trim()) return '';
-
-  const escaped = escapeHtml(text);
-  const lines = escaped.split(/\r?\n/);
+  const lines = escapeHtml(raw).split(/\r?\n/);
   const blocks = [];
   let i = 0;
 
@@ -65,54 +129,29 @@ export function formatAskAiMarkdown(raw) {
       continue;
     }
 
-    const h3 = trimmed.match(/^###\s+(.+)$/);
-    if (h3) {
-      blocks.push(`<h3 class="s2-ask-md-h3">${formatAskAiInline(h3[1])}</h3>`);
-      i += 1;
-      continue;
-    }
-    const h2 = trimmed.match(/^##\s+(.+)$/);
-    if (h2) {
-      blocks.push(`<h2 class="s2-ask-md-h2">${formatAskAiInline(h2[1])}</h2>`);
+    const heading = HEADING_RE.exec(trimmed);
+    if (heading) {
+      const level = heading[1].length <= 2 ? 2 : 3;
+      blocks.push(`<h${level} class="s2-ask-md-h${level}">${formatAskAiInline(heading[2])}</h${level}>`);
       i += 1;
       continue;
     }
 
-    if (/^[-*•]\s+/.test(trimmed)) {
-      const items = [];
-      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*•]\s+/, ''));
-        i += 1;
-      }
-      blocks.push(
-        `<ul class="s2-ask-md-list">${items
-          .map((it) => `<li>${formatAskAiInline(it)}</li>`)
-          .join('')}</ul>`
-      );
-      continue;
-    }
-
-    if (/^\d+\.\s+/.test(trimmed)) {
-      const items = [];
-      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
-        i += 1;
-      }
-      blocks.push(
-        `<ol class="s2-ask-md-list">${items
-          .map((it) => `<li>${formatAskAiInline(it)}</li>`)
-          .join('')}</ol>`
-      );
+    if (parseListItem(lines[i])) {
+      const list = renderList(lines, i);
+      blocks.push(list.html);
+      i = list.next;
       continue;
     }
 
     const para = [];
-    while (i < lines.length) {
-      const t = lines[i].trim();
-      if (!t) break;
-      if (/^###\s+/.test(t) || /^##\s+/.test(t)) break;
-      if (/^[-*•]\s+/.test(t) || /^\d+\.\s+/.test(t)) break;
-      para.push(t);
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !HEADING_RE.test(lines[i].trim()) &&
+      !parseListItem(lines[i])
+    ) {
+      para.push(lines[i].trim());
       i += 1;
     }
     blocks.push(`<p class="s2-ask-md-p">${formatAskAiInline(para.join(' '))}</p>`);

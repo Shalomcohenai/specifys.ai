@@ -151,6 +151,40 @@ test('formatAskAiMarkdown formats bold, headings, lists, and escapes XSS', () =>
   assert.doesNotMatch(html, /#f59e0b|#eab308|#f97316|orange|amber/i);
 });
 
+test('formatAskAiMarkdown keeps one numbered list across blank lines, sub-bullets, and details', () => {
+  const count = (html, re) => (html.match(re) || []).length;
+
+  const spaced = formatAskAiMarkdown('1. **A**\n\n2. **B**\n\n3. **C**');
+  assert.equal(count(spaced, /<ol/g), 1);
+  assert.equal(count(spaced, /<li>/g), 3);
+
+  for (const pad of ['   ', '']) {
+    const nested = formatAskAiMarkdown(`1. **A**\n${pad}- one\n${pad}- two\n2. **B**\n${pad}- three`);
+    assert.equal(count(nested, /<ol/g), 1);
+    assert.match(nested, /<li><strong>A<\/strong><ul class="s2-ask-md-list"><li>one<\/li><li>two<\/li><\/ul><\/li>/);
+  }
+
+  const detail = formatAskAiMarkdown('1. **A**\n   detail\n2. **B**');
+  assert.match(detail, /<li><strong>A<\/strong><br \/>detail<\/li><li><strong>B<\/strong><\/li>/);
+
+  assert.match(formatAskAiMarkdown('1. A\n\nThen:\n\n2. B'), /<ol class="s2-ask-md-list" start="2"><li>B<\/li>/);
+});
+
+test('formatAskAiMarkdown handles other heading levels, bold edge cases, and escaped payloads', () => {
+  assert.equal(
+    formatAskAiMarkdown('# Top\n#### Deep'),
+    '<h2 class="s2-ask-md-h2">Top</h2><h3 class="s2-ask-md-h3">Deep</h3>'
+  );
+  assert.match(formatAskAiMarkdown('**a * b**'), /<strong>a \* b<\/strong>/);
+  assert.match(formatAskAiMarkdown('`**raw**`'), /<code class="s2-ask-md-code">\*\*raw\*\*<\/code>/);
+  assert.match(formatAskAiMarkdown('**`GET /x`**'), /<strong><code class="s2-ask-md-code">GET \/x<\/code><\/strong>/);
+  assert.doesNotMatch(
+    formatAskAiMarkdown('- **<img src=x onerror=alert(1)>**\n- `<svg onload=1>`\n### <script>x</script>'),
+    /<(img|svg|script)/
+  );
+  assert.equal(formatAskAiMarkdown(null), '');
+});
+
 test('renderAskAiHtml renders Markdown answer body safely', () => {
   const html = renderAskAiHtml(createDemoSpecV2(), {
     answer: {
