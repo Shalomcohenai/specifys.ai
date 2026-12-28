@@ -35,7 +35,7 @@ import {
   templatePickerHtml,
   TOOLBAR_ICONS,
   bindToolbarMenus
-} from '../../brand/toolbar-menu.js?v=20261227a';
+} from '../../brand/toolbar-menu.js?v=20261228b';
 import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261227a';
 import { tabIconHtml } from './tab-icons.js?v=20261227a';
 import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js?v=20261227a';
@@ -59,7 +59,7 @@ import { adaptGoToMarket } from './example-adapter.js?v=20261227a';
 import {
   trackFunnelEventAsync,
   trackProCtaClicked
-} from '../../shared/funnel-telemetry.js?v=20261228a';
+} from '../../shared/funnel-telemetry.js?v=20261228b';
 import {
   WIZARD_PREVIEW_STORAGE_KEY,
   writeWizardPreviewSpec
@@ -406,26 +406,41 @@ export function createSpecV2App(root, options = {}) {
     });
   }
 
+  /** Link to the brief for the Spec on screen, which may differ from the one in the URL. */
   function clientBriefHref() {
-    if (boot.wizardPreview || isWizardPreview) {
-      return '/pages/spec-brief.html?preview=wizard';
+    const base = '/pages/spec-brief.html';
+    if (isSharedReadOnly && shareTokenLoaded && !notFoundFallback) {
+      return `${base}?share=${encodeURIComponent(shareTokenLoaded)}`;
     }
-    if (boot.exampleId) {
-      return `/pages/spec-brief.html?example=${encodeURIComponent(boot.exampleId)}`;
+    // Until the Spec loads, only the URL says which one this is.
+    if (!spec && !boot.wizardPreview) {
+      return `${base}?id=${encodeURIComponent(boot.specId)}`;
     }
-    const id = String(spec?.id || boot.specId || '').trim();
-    if (id && boot.demo && !options.params?.get?.('id') && !boot.shareToken) {
-      // Demo / catalog mode — prefer example query for offline brief rendering.
-      return `/pages/spec-brief.html?example=${encodeURIComponent(id)}`;
+    if (isPersistedSpec && resolvedSpecId()) {
+      return `${base}?id=${encodeURIComponent(resolvedSpecId())}`;
     }
-    if (id && id !== 'wizard-preview') {
-      return `/pages/spec-brief.html?id=${encodeURIComponent(id)}`;
+    if (isWizardPreview && !notFoundFallback) return `${base}?preview=wizard`;
+    const exampleId = canonicalizeProjectId(spec?.id) || spec?.id;
+    if (exampleId && getSpecV2Example(exampleId)) {
+      return `${base}?example=${encodeURIComponent(exampleId)}`;
     }
-    return '/pages/spec-brief.html?example=loyalcart';
+    if (exampleId && getWorkspaceTemplateAsSpec(exampleId)) {
+      return `${base}?id=${encodeURIComponent(exampleId)}`;
+    }
+    return `${base}?preview=wizard`;
+  }
+
+  /** Unsaved Specs exist only in this tab, so stash the current one for the brief tab. */
+  function stashUnsavedSpecForBrief() {
+    if (!spec || !clientBriefHref().endsWith('?preview=wizard')) return;
+    const storage =
+      options.sessionStorage ||
+      (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
+    writeWizardPreviewSpec(storage, spec);
   }
 
   function exportMenuHtml() {
-    /** @type {import('../../brand/toolbar-menu.js?v=20261227a').ToolbarMenuItem[]} */
+    /** @type {import('../../brand/toolbar-menu.js?v=20261228b').ToolbarMenuItem[]} */
     const items = [
       {
         title: 'Open in Workspace',
@@ -456,7 +471,8 @@ export function createSpecV2App(root, options = {}) {
         tag: 'a',
         href: clientBriefHref(),
         testId: 'export-client-brief',
-        attrs: { 'data-action': 'open-client-brief', target: '_blank', rel: 'noopener' }
+        // rel="opener" copies sessionStorage into the new tab, which is where previews live.
+        attrs: { 'data-action': 'open-client-brief', target: '_blank', rel: 'opener' }
       },
       {
         title: 'Copy Agent Brief',
@@ -993,10 +1009,13 @@ export function createSpecV2App(root, options = {}) {
     if (!task) return;
     const text = buildAgentBriefClipboardText(task);
     try {
-      if (globalThis.navigator?.clipboard?.writeText) {
-        await globalThis.navigator.clipboard.writeText(text);
-      }
+      await globalThis.navigator.clipboard.writeText(text);
       showToast(`Copied ${task.id} agent brief`);
+      trackFunnelEventAsync('agents_md_copied', {
+        specId: resolvedSpecId(),
+        meta: { surface: 'spec-export', kind: 'agent-brief' },
+        getAuthToken
+      });
     } catch {
       showToast('Could not copy brief');
     }
@@ -1515,14 +1534,10 @@ export function createSpecV2App(root, options = {}) {
             spec?.tasks?.find((t) => t.status !== 'done')?.id ||
             spec?.tasks?.[0]?.id
         );
-        trackFunnelEventAsync('agents_md_copied', {
-          specId: resolvedSpecId(),
-          meta: { surface: 'spec-export', kind: 'agent-brief' },
-          getAuthToken
-        });
         break;
       case 'open-client-brief':
-        // Anchor opens /pages/spec-brief.html — brief page fires brief_opened.
+        stashUnsavedSpecForBrief();
+        // Let the anchor navigate; the brief page fires brief_opened.
         return;
       case 'share-link':
         onShareLink();
@@ -1626,11 +1641,6 @@ export function createSpecV2App(root, options = {}) {
             href: workspaceHref()
           })
         );
-        trackFunnelEventAsync('workspace_opened', {
-          specId: resolvedSpecId(),
-          meta: { surface: 'spec-export', href: workspaceHref() },
-          getAuthToken
-        });
         // Let the anchor navigate.
         return;
       default:
