@@ -97,11 +97,28 @@ export function trySendBeacon(url, payload, options = {}) {
 }
 
 /**
+ * Events still waiting on an auth token. Resolving a token can take seconds, so a
+ * click that navigates away would otherwise unload the page before anything is sent.
+ * @type {Set<() => void>}
+ */
+const awaitingToken = new Set();
+let unloadFlushBound = false;
+
+function bindUnloadFlush() {
+  if (unloadFlushBound || typeof globalThis.addEventListener !== 'function') return;
+  unloadFlushBound = true;
+  globalThis.addEventListener('pagehide', () => {
+    for (const flush of [...awaitingToken]) flush();
+  });
+}
+
+/**
  * Fire-and-forget funnel event. Returns a settled promise; never throws.
  *
- * Prefers navigator.sendBeacon when unauthenticated (survives navigation),
- * otherwise uses fetch with keepalive: true so clicks that navigate away
- * still deliver the event.
+ * Unauthenticated events go through navigator.sendBeacon. Authenticated events use
+ * fetch with keepalive: true, because beacons cannot carry an Authorization header.
+ * If the page unloads before the token resolves, the event is sent as an anonymous
+ * beacon instead of being lost.
  *
  * @param {string} event
  * @param {{
@@ -136,12 +153,22 @@ export async function trackFunnelEvent(event, options = {}) {
   try {
     let authHeader = null;
     if (typeof options.getAuthToken === 'function') {
+      let flushed = false;
+      const flush = () => {
+        awaitingToken.delete(flush);
+        flushed = trySendBeacon(url, payload, { sendBeaconImpl: options.sendBeaconImpl });
+      };
+      bindUnloadFlush();
+      awaitingToken.add(flush);
       try {
         const token = await options.getAuthToken();
         if (token) authHeader = `Bearer ${token}`;
       } catch {
         /* unauthenticated is fine */
+      } finally {
+        awaitingToken.delete(flush);
       }
+      if (flushed) return { ok: true, status: 202, transport: 'beacon' };
     }
 
     const preferBeacon = options.preferBeacon !== false;

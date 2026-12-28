@@ -134,3 +134,36 @@ test('trackProCtaClicked fires pro_cta_clicked and legacy pro_upgrade_clicked', 
 test('trySendBeacon returns false without an implementation', () => {
   assert.equal(trySendBeacon('https://example.test/x', '{}', { sendBeaconImpl: null }), false);
 });
+
+test('an event still waiting on its auth token is beaconed once when the page unloads', async () => {
+  const realAdd = globalThis.addEventListener;
+  const handlers = [];
+  globalThis.addEventListener = (type, fn) => type === 'pagehide' && handlers.push(fn);
+  try {
+    // Fresh module instance, so the unload listener binds to the stub above.
+    const mod = await import('./funnel-telemetry.js?unload-test');
+    const beacons = [];
+    const fetches = [];
+    let resolveToken;
+    const pending = mod.trackFunnelEvent('pro_cta_clicked', {
+      baseUrl: 'https://example.test',
+      getAuthToken: () => new Promise((resolve) => { resolveToken = resolve; }),
+      sendBeaconImpl: (url) => beacons.push(url) > 0,
+      fetchImpl: async (url) => {
+        fetches.push(url);
+        return { ok: true, status: 202 };
+      }
+    });
+    assert.equal(handlers.length, 1);
+    handlers[0]();
+    assert.equal(beacons.length, 1);
+
+    resolveToken('late-token');
+    assert.equal((await pending).transport, 'beacon');
+    handlers[0]();
+    assert.equal(beacons.length, 1);
+    assert.equal(fetches.length, 0);
+  } finally {
+    globalThis.addEventListener = realAdd;
+  }
+});
