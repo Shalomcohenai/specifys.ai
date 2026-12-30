@@ -40,10 +40,13 @@ test('analytics-schema defines all 12 funnel events + WP5 hooks', () => {
 
 test('analytics.html loads gtag async on optimize_lcp (no 20s deferral)', () => {
   const html = read('_includes/analytics.html');
+  const bootstrap = read('assets/js/shared/journey/analytics-bootstrap.js');
   assert.doesNotMatch(html, /setTimeout\(loadGtag,\s*20000\)/);
-  assert.match(html, /defer_gtag and optimize_lcp != true/);
-  assert.match(html, /script async src="https:\/\/www\.googletagmanager\.com\/gtag\/js/);
-  assert.match(html, /landing_page_visit/);
+  assert.match(html, /bootstrapSiteAnalytics/);
+  assert.match(html, /deferGtag/);
+  assert.match(html, /optimizeLcp/);
+  assert.match(bootstrap, /googletagmanager\.com\/gtag\/js/);
+  assert.match(bootstrap, /requestIdleCallback/);
 });
 
 test('analytics-tracker exposes dual-write helpers for all funnel + WP5 events', () => {
@@ -88,7 +91,9 @@ test('auth flow wires signup_started, signup_completed, and anon stitch', () => 
   const auth = read('pages/auth.html');
   assert.match(auth, /trackSignupStarted\('email'\)/);
   assert.match(auth, /trackSignupStarted\('google'\)/);
-  assert.match(auth, /trackSignupCompleted/);
+  // Sprint 12 journey layer replaced the analyticsTracker signup_completed emitter.
+  assert.match(auth, /signup_completed/);
+  assert.match(auth, /specifysJourney/);
   assert.match(auth, /requestBody\.anonId/);
   assert.match(auth, /requestBody\.anon_id/);
 });

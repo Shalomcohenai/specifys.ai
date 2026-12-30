@@ -1,6 +1,9 @@
 /**
  * Admin Configuration
  * Centralized admin email list
+ *
+ * Sprint 12: internal traffic also includes *@mail.grokbot.com
+ * (see backend/server/journey/traffic-classify.js — isInternalEmail).
  */
 
 const ADMIN_EMAILS = [

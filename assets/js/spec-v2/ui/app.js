@@ -57,9 +57,11 @@ import {
 import { findIntegrationPreset } from './integration-presets.js?v=20261228c';
 import { adaptGoToMarket } from './example-adapter.js?v=20261228c';
 import {
-  trackFunnelEventAsync,
-  trackProCtaClicked
-} from '../../shared/funnel-telemetry.js?v=20261228a';
+  trackJourneyStepAsync,
+  trackProCtaJourney
+} from '../../shared/journey/journey-telemetry.js?v=20261230a';
+import { mountSpecFeedbackPrompt } from '../../shared/journey/spec-feedback.js?v=20261230a';
+import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261228a';
 import {
   WIZARD_PREVIEW_STORAGE_KEY,
   writeWizardPreviewSpec
@@ -68,6 +70,26 @@ import {
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 const WIZARD_SAVE_BANNER =
   'Sign in free to save this spec permanently to your account';
+
+/**
+ * @param {{
+ *   isWizardPreview?: boolean,
+ *   isSharedReadOnly?: boolean,
+ *   isPersistedSpec?: boolean,
+ *   boot?: { exampleId?: string|null, demo?: boolean, wizardPreview?: boolean },
+ *   sourceLabel?: string
+ * }} state
+ * @returns {'preview'|'example'|'saved'|'share'}
+ */
+export function resolveSpecViewMode(state = {}) {
+  if (state.isSharedReadOnly) return 'share';
+  if (state.isWizardPreview || state.boot?.wizardPreview) return 'preview';
+  if (state.boot?.exampleId || state.sourceLabel === 'example' || state.boot?.demo) {
+    return 'example';
+  }
+  if (state.isPersistedSpec) return 'saved';
+  return 'example';
+}
 
 /**
  * Prefer GTM `source: "generated"` for wizard previews — never show "demo".
@@ -1044,9 +1066,12 @@ export function createSpecV2App(root, options = {}) {
     activeTab = 'ask';
     paint();
 
-    trackFunnelEventAsync('ask_ai_used', {
-      specId: isPersistedSpec ? spec.id : undefined,
-      meta: { preview: isWizardPreview || Boolean(spec.preview) }
+    trackJourneyStepAsync('ask_ai_used', {
+      meta: {
+        preview: isWizardPreview || Boolean(spec.preview),
+        surface: 'spec-v2'
+      },
+      getAuthToken
     });
 
     try {
@@ -1075,6 +1100,7 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function trackQuickAdd(kind) {
+    // Not a journey step — keep legacy funnel reporting.
     trackFunnelEventAsync('quick_add_used', {
       specId: isPersistedSpec ? resolvedSpecId() || undefined : undefined,
       meta: { kind, persisted: canPersistQuickAdd() }
@@ -1515,8 +1541,7 @@ export function createSpecV2App(root, options = {}) {
             spec?.tasks?.find((t) => t.status !== 'done')?.id ||
             spec?.tasks?.[0]?.id
         );
-        trackFunnelEventAsync('agents_md_copied', {
-          specId: resolvedSpecId(),
+        trackJourneyStepAsync('agents_md_copied', {
           meta: { surface: 'spec-export', kind: 'agent-brief' },
           getAuthToken
         });
@@ -1626,8 +1651,8 @@ export function createSpecV2App(root, options = {}) {
             href: workspaceHref()
           })
         );
-        trackFunnelEventAsync('workspace_opened', {
-          specId: resolvedSpecId(),
+        trackJourneyStepAsync('workspace_opened', {
+          dedupeKey: String(resolvedSpecId() || 'workspace'),
           meta: { surface: 'spec-export', href: workspaceHref() },
           getAuthToken
         });
@@ -1693,10 +1718,9 @@ export function createSpecV2App(root, options = {}) {
     root.addEventListener('click', (event) => {
       const cta = event.target?.closest?.('[data-pro-cta]');
       if (!cta || !root.contains(cta)) return;
-      trackProCtaClicked({
+      trackProCtaJourney({
         surface: cta.getAttribute('data-pro-surface') || 'spec-export',
         href: cta.getAttribute('href') || '/pages/pricing.html',
-        specId: resolvedSpecId(),
         getAuthToken
       });
     });
@@ -1952,6 +1976,37 @@ export function createSpecV2App(root, options = {}) {
           shared: isSharedReadOnly
         })
       );
+
+      const viewMode = resolveSpecViewMode({
+        isWizardPreview,
+        isSharedReadOnly,
+        isPersistedSpec,
+        boot,
+        sourceLabel
+      });
+      const viewKey = String(
+        resolvedSpecId() || boot.exampleId || boot.shareToken || boot.specId || viewMode
+      );
+      trackJourneyStepAsync('spec_viewed', {
+        dedupeKey: `${viewMode}:${viewKey}`,
+        meta: { mode: viewMode, surface: 'spec-v2' },
+        getAuthToken
+      });
+
+      // Feedback after a generated (preview/saved) spec — once per spec key.
+      if (viewMode === 'preview' || viewMode === 'saved') {
+        const slot =
+          root.querySelector('[data-role="preview-slot"]') ||
+          root.querySelector('[data-testid="spec-v2-toolbar"]') ||
+          root;
+        mountSpecFeedbackPrompt({
+          container: slot,
+          specKey: viewKey,
+          specMode: viewMode,
+          getAuthToken
+        });
+      }
+
       return { spec, source: sourceLabel };
     } catch (err) {
       showSpecV2BootError(root, err);

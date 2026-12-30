@@ -443,6 +443,18 @@ logger.info({ type: 'route_mount', path: '/api/v2/spec', route: 'sprint8Spec' },
       authOptionalMiddleware: verifyFirebaseTokenOptional
     })
   );
+  // Sprint 12 Track A — journey measurement layer (journey_events + spec_feedback).
+  // Mounted on the same /api/v2/telemetry prefix; does not replace legacy funnel.
+  const { createJourneyTelemetryRouter } = require('./journey');
+  const adminSdk = require('./firebase-admin');
+  app.use(
+    '/api/v2/telemetry',
+    createJourneyTelemetryRouter({
+      db,
+      admin: adminSdk.admin || adminSdk,
+      authOptionalMiddleware: verifyFirebaseTokenOptional
+    })
+  );
 }
 logger.info({ type: 'route_mounted', path: '/api/v2/spec' }, '[UNIFIED SERVER] ✅ Sprint 8 Spec + telemetry routes mounted');
 

@@ -120,6 +120,7 @@ test.describe('Sprint 9 Wave 1 — Auth readiness, Auth UX & Share UI', () => {
     expect(appJs).toMatch(/from '\.\/dom\.js\?v=20261228c'/);
     expect(appJs).toMatch(/from '\.\/auth-session\.js\?v=20261228c'/);
     expect(appJs).toMatch(/from '\.\.\/\.\.\/shared\/funnel-telemetry\.js\?v=20261228a'/);
+    expect(appJs).toMatch(/from '\.\.\/\.\.\/shared\/journey\/journey-telemetry\.js\?v=20261230a'/);
     const authSession = fs.readFileSync('assets/js/spec-v2/ui/auth-session.js', 'utf8');
     expect(authSession).toMatch(/from '\.\.\/\.\.\/shared\/auth-ready\.js\?v=20261228c'/);
   });
