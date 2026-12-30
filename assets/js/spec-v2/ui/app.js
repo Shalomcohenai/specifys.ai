@@ -78,6 +78,14 @@ import {
 } from './spec-title-edit.js?v=20261230k';
 import { attachCodeTipBehavior } from './spec-codes.js?v=20261230c';
 import { createFirstRunTour } from './first-run-tour.js?v=20261230k';
+import {
+  accountCanSavePreview,
+  clearSaveLimit,
+  previewSaveStatusHtml,
+  readSaveError,
+  readSaveLimit,
+  saveWizardPreview
+} from './save-preview.js?v=20261230p';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 const WIZARD_SAVE_BANNER =
@@ -763,6 +771,7 @@ export function createSpecV2App(root, options = {}) {
           </div>
         </header>
         <div data-role="fallback-slot">${fallbackBannerHtml()}</div>
+        <div data-role="preview-save-slot">${previewSaveHtml()}</div>
         <div class="s2-subheader" data-testid="spec-subheader">
           ${exampleSwitcherHtml()}
           <div class="s2-subheader-actions" data-role="viewer-actions-slot">
@@ -947,6 +956,56 @@ export function createSpecV2App(root, options = {}) {
     return '';
   }
 
+  let previewSaveBusy = false;
+  let previewSaveSaving = false;
+
+  function previewScope() {
+    return {
+      userId: authUser?.uid || '',
+      previewId: String(spec?.previewId || spec?.metadata?.previewId || '').trim()
+    };
+  }
+
+  function previewSaveHtml() {
+    if (!isWizardPreview && !boot.wizardPreview) return '';
+    const limit = readSaveLimit(previewScope());
+    return previewSaveStatusHtml({
+      saving: previewSaveSaving,
+      limit: previewSaveSaving ? false : limit,
+      error: previewSaveSaving ? '' : readSaveError()
+    });
+  }
+
+  async function saveSignedInPreview({ force = false } = {}) {
+    if (!isWizardPreview || !authUser || previewSaveBusy) return;
+    const scope = previewScope();
+    // Free-limit for this account+preview: do not POST again unless they can save now
+    // (credits/plan read) or they pressed Save again.
+    if (!force && readSaveLimit(scope)) {
+      const token = await getAuthToken().catch(() => '');
+      const canSave = await accountCanSavePreview({ token });
+      if (!canSave) {
+        paint();
+        return;
+      }
+      clearSaveLimit();
+    }
+    if (force) clearSaveLimit();
+    previewSaveBusy = true;
+    previewSaveSaving = true;
+    paint();
+    if (spec) persistWizardPreviewSpec(spec);
+    const token = await getAuthToken().catch(() => '');
+    const saved = await saveWizardPreview({ token, userId: authUser.uid });
+    previewSaveBusy = false;
+    previewSaveSaving = false;
+    if (saved.ok) {
+      globalThis.location?.assign?.(saved.viewerUrl);
+      return;
+    }
+    paint();
+  }
+
   function canPersistQuickAdd() {
     return Boolean(
       isPersistedSpec &&
@@ -1094,6 +1153,8 @@ export function createSpecV2App(root, options = {}) {
     if (topWorkspace) topWorkspace.setAttribute('href', workspaceHref());
     if (authSlot) setHtmlIfChanged(authSlot, authControlsHtml());
     if (fallbackSlot) setHtmlIfChanged(fallbackSlot, fallbackBannerHtml());
+    const previewSaveSlot = qs(root, '[data-role="preview-save-slot"]');
+    if (previewSaveSlot) setHtmlIfChanged(previewSaveSlot, previewSaveHtml());
     if (modalSlot) setHtmlIfChanged(modalSlot, modalHtml());
 
     const toolsSlot = qs(root, '[data-role="tools-menu-slot"]');
@@ -1931,6 +1992,9 @@ export function createSpecV2App(root, options = {}) {
       case 'sign-in':
         startSignIn();
         break;
+      case 'retry-save-preview':
+        saveSignedInPreview({ force: true });
+        break;
       case 'sign-out':
         signOut().then(() => {
           authUser = null;
@@ -2217,45 +2281,14 @@ export function createSpecV2App(root, options = {}) {
           if (!authInitialized) {
             authInitialized = true;
             if (changed && spec) paint();
+            if (user && spec && isWizardPreview) await saveSignedInPreview();
             return;
           }
           if (!changed || !spec) return;
           paint();
-          // Header "Sign in to save" returned here after auth — persist the on-screen preview once.
-          if (
-            !prevUser &&
-            user &&
-            (isWizardPreview || boot.wizardPreview || spec?.preview) &&
-            typeof api?.wizardGenerate === 'function'
-          ) {
-            try {
-              const result = await api.wizardGenerate({
-                ideaSummary:
-                  spec.brief?.problem ||
-                  spec.overview?.vision ||
-                  spec.title ||
-                  'Saved preview Spec',
-                appName: displayAppName(spec),
-                targetUsers: spec.brief?.targetUsers,
-                mustHaveFeatures: Array.isArray(spec.brief?.coreGoals)
-                  ? spec.brief.coreGoals
-                  : undefined,
-                selectedIntegrations: Array.isArray(spec.integrations)
-                  ? spec.integrations.map((i) => i.id || i.name).filter(Boolean)
-                  : undefined,
-                demoMode: false
-              });
-              if (result?.persisted && result?.specId) {
-                const href =
-                  result.viewerUrl ||
-                  `/pages/spec-v2.html?id=${encodeURIComponent(result.specId)}`;
-                if (typeof globalThis.location !== 'undefined') {
-                  globalThis.location.assign(href);
-                }
-              }
-            } catch {
-              /* keep preview; user can retry */
-            }
+          // Header "Sign in to save" returned here after auth — save the preview the visitor saw.
+          if (!prevUser && user && (isWizardPreview || boot.wizardPreview || spec?.preview)) {
+            await saveSignedInPreview();
           }
         })
           .then((unsub) => {
@@ -2314,6 +2347,7 @@ export function createSpecV2App(root, options = {}) {
           notFoundFallback = false;
           requestedMissingId = null;
           api.seedCache(spec);
+          if (authUser) await saveSignedInPreview();
         } else {
           const result = await api.getSpec('saas-crm');
           spec = normalizeLoadedSpec(result.spec);

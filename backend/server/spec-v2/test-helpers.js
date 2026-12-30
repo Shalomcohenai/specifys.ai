@@ -62,6 +62,13 @@ function createMemoryDb(seed = {}) {
         }
         store.set(path, deepMerge(store.get(path), data));
       },
+      async delete() {
+        store.delete(path);
+        const prefix = `${path}/`;
+        for (const key of [...store.keys()]) {
+          if (key.startsWith(prefix)) store.delete(key);
+        }
+      },
       collection(subName) {
         return makeCollection(`${path}/${subName}`);
       }

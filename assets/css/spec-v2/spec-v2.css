@@ -1172,6 +1172,29 @@ body.spec-v2-page {
   background: var(--s2-accent-soft);
 }
 
+.s2-preview-save-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.75rem 1rem 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--s2-radius);
+  border: 1px solid var(--s2-accent);
+  background: var(--s2-accent-soft);
+}
+
+.s2-preview-save-status p {
+  margin: 0;
+}
+
+.s2-preview-save-status__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .s2-modal__footer--stack {
   flex-direction: column;
   align-items: stretch;

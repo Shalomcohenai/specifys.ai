@@ -29,14 +29,29 @@ const { runWizardEnglishPipeline } = require('./wizard-english-pipeline');
 const { normalizeUserText, TRANSLATION_ERROR_CODE } = require('./english-input-normalizer');
 const { sanitizeSpecForOutput } = require('./english-language');
 const {
+  sendInsufficientCredits,
+  gatePersistCredits,
+  consumePersistCredit,
+  creditsPayload
+} = require('./wizard-persist-credits');
+const {
+  newPreviewId,
+  assertBodySize,
+  preparePreviewSpec,
+  readPreviewId,
+  withClaimLock,
+  readPreviewSave,
+  writePreviewSave,
+  deletePreviewSaveAndSpec,
+  previewSaveDocId
+} = require('./save-preview');
+const {
   CURRENT_DOC_ID,
   createSpecV2StorageService,
   pickFresherSpecV2
 } = require('./storage-service');
 
-const INSUFFICIENT_CREDITS_MESSAGE =
-  "You've used your free spec credit. Upgrade to Specifys Pro ($1.99/mo) for unlimited living specs.";
-const UPGRADE_URL = '/pages/pricing.html';
+const { INSUFFICIENT_CREDITS_MESSAGE, UPGRADE_URL } = require('./wizard-persist-credits');
 
 function nowIso() {
   return new Date().toISOString();
@@ -77,6 +92,9 @@ function mapError(err, next, fallbackMessage) {
     return next(
       createHttpError(err.message || 'Unauthorized', status || 401, err.code || 'UNAUTHORIZED', err.details)
     );
+  }
+  if (status === 413 || err.code === 'PAYLOAD_TOO_LARGE') {
+    return next(createHttpError(err.message || 'Payload too large', 413, 'PAYLOAD_TOO_LARGE', err.details));
   }
   if (status === 400 || err.code === 'VALIDATION_ERROR' || err.code === 'MISSING_REQUIRED_FIELD') {
     return next(
@@ -122,17 +140,6 @@ function mapError(err, next, fallbackMessage) {
       details: err.message
     })
   );
-}
-
-function sendInsufficientCredits(res) {
-  return res.status(402).json({
-    success: false,
-    error: {
-      code: 'INSUFFICIENT_CREDITS',
-      message: INSUFFICIENT_CREDITS_MESSAGE,
-      upgradeUrl: UPGRADE_URL
-    }
-  });
 }
 
 function cleanString(value) {
@@ -450,18 +457,9 @@ function createSprint8SpecRouter(deps = {}) {
 
       let creditGate = { unlimited: false, total: null };
       if (!demoMode) {
-        try {
-          creditGate = (await getAvailableCreditsFn(req.user.uid)) || creditGate;
-        } catch (creditErr) {
-          // Missing credits doc → treat as zero free credits
-          creditGate = { unlimited: false, total: 0 };
-        }
-        if (creditGate.unlimited !== true) {
-          const remaining = Number(creditGate.total);
-          if (!Number.isFinite(remaining) || remaining <= 0) {
-            return sendInsufficientCredits(res);
-          }
-        }
+        const gated = await gatePersistCredits(req.user.uid, getAvailableCreditsFn);
+        creditGate = gated.creditGate;
+        if (gated.blocked) return sendInsufficientCredits(res);
       }
 
       // Sprint 13: normalize to English before generation. Failures happen
@@ -490,9 +488,19 @@ function createSprint8SpecRouter(deps = {}) {
       const safeSpecV2 = sanitizeSpecForOutput(specV2);
 
       if (demoMode) {
+        const previewId = newPreviewId();
+        const previewSpec = {
+          ...safeSpecV2,
+          previewId,
+          metadata: {
+            ...(safeSpecV2.metadata && typeof safeSpecV2.metadata === 'object' ? safeSpecV2.metadata : {}),
+            previewId
+          }
+        };
         return res.status(200).json({
           specId: null,
-          specV2: safeSpecV2,
+          previewId,
+          specV2: previewSpec,
           persisted: false,
           demoMode: true,
           source,
@@ -506,24 +514,14 @@ function createSprint8SpecRouter(deps = {}) {
 
       const { specId } = await persistNewSpec(req.user.uid, safeSpecV2);
 
-      let creditResult = null;
-      if (creditGate.unlimited === true) {
-        creditResult = { unlimited: true, consumed: false };
-      } else {
-        try {
-          creditResult = await consumeCreditFn(req.user.uid, specId, {
-            priority: ['free', 'bonus', 'paid']
-          });
-        } catch (consumeErr) {
-          if (
-            consumeErr &&
-            /insufficient credits/i.test(String(consumeErr.message || ''))
-          ) {
-            return sendInsufficientCredits(res);
-          }
-          throw consumeErr;
-        }
-      }
+      const consumed = await consumePersistCredit(
+        req.user.uid,
+        specId,
+        creditGate,
+        consumeCreditFn
+      );
+      if (consumed.insufficient) return sendInsufficientCredits(res);
+      const creditResult = consumed.creditResult;
 
       return res.status(201).json({
         specId,
@@ -535,18 +533,111 @@ function createSprint8SpecRouter(deps = {}) {
         translated: Boolean(translated),
         viewerUrl: `/pages/spec-v2.html?id=${specId}`,
         workspaceUrl: `/pages/workspace.html?id=${specId}`,
-        credits: {
-          unlimited: Boolean(creditResult?.unlimited),
-          remaining:
-            creditResult?.remaining != null ? creditResult.remaining : creditGate.total,
-          consumed: creditResult?.unlimited !== true
-        }
+        credits: creditsPayload(creditResult, creditGate)
       });
     } catch (err) {
       if (err && (err.code === TRANSLATION_ERROR_CODE || err.code === 'MIXED_LANGUAGE')) {
         return sendTranslationFailure(res, err);
       }
       return mapError(err, next, 'Failed to generate Spec from wizard');
+    }
+  });
+
+  /**
+   * POST /save-preview
+   * Authenticated. Persists the previewed Spec. No AI call.
+   * Same free-plan and credit rules as a persisted wizard-generate.
+   */
+  const savePreviewRateLimit =
+    deps.savePreviewRateLimit ||
+    deps.rateLimit ||
+    ((req, res, next) => {
+      try {
+        const { rateLimiters } = require('../security');
+        return rateLimiters.general(req, res, next);
+      } catch (_err) {
+        return next();
+      }
+    });
+
+  router.post('/save-preview', savePreviewRateLimit, authRequired, async (req, res, next) => {
+    try {
+      if (!req.user?.uid) {
+        throw createHttpError('Sign in to save your Spec.', 401, 'UNAUTHORIZED');
+      }
+      assertBodySize(req);
+      const previewId = readPreviewId(req.body || {});
+      const userId = req.user.uid;
+      const lockKey = previewSaveDocId(userId, previewId);
+
+      const replay = await withClaimLock(lockKey, async () => {
+        const existing = await readPreviewSave(db, userId, previewId);
+        if (existing?.specId) return existing;
+        return null;
+      });
+      if (replay?.specId) {
+        const owned = await loadOwnedSpec(replay.specId, userId);
+        const fresh = await loadFreshSpecV2(replay.specId, owned.data);
+        return res.status(200).json({
+          specId: replay.specId,
+          specV2: sanitizeSpecForOutput(fresh || owned.data.specV2),
+          persisted: true,
+          idempotent: true,
+          viewerUrl: `/pages/spec-v2.html?id=${replay.specId}`,
+          workspaceUrl: `/pages/workspace.html?id=${replay.specId}`
+        });
+      }
+
+      const gated = await gatePersistCredits(userId, getAvailableCreditsFn);
+      if (gated.blocked) return sendInsufficientCredits(res);
+
+      const now = nowIso();
+      const safeSpecV2 = preparePreviewSpec(req.body?.specV2, now);
+      const saved = await withClaimLock(lockKey, async () => {
+        const existing = await readPreviewSave(db, userId, previewId);
+        if (existing?.specId) return { replay: existing };
+        const created = await persistNewSpec(userId, safeSpecV2);
+        await writePreviewSave(db, userId, previewId, created.specId, now);
+        const consumed = await consumePersistCredit(
+          userId,
+          created.specId,
+          gated.creditGate,
+          consumeCreditFn
+        );
+        if (consumed.insufficient) {
+          await deletePreviewSaveAndSpec(db, userId, previewId, created.specId);
+          return { insufficient: true };
+        }
+        return { created, consumed };
+      });
+
+      if (saved.replay?.specId) {
+        const owned = await loadOwnedSpec(saved.replay.specId, userId);
+        const fresh = await loadFreshSpecV2(saved.replay.specId, owned.data);
+        return res.status(200).json({
+          specId: saved.replay.specId,
+          specV2: sanitizeSpecForOutput(fresh || owned.data.specV2),
+          persisted: true,
+          idempotent: true,
+          viewerUrl: `/pages/spec-v2.html?id=${saved.replay.specId}`,
+          workspaceUrl: `/pages/workspace.html?id=${saved.replay.specId}`
+        });
+      }
+
+      if (saved.insufficient) return sendInsufficientCredits(res);
+
+      const specId = saved.created.specId;
+      return res.status(201).json({
+        specId,
+        specV2: saved.created.specV2,
+        persisted: true,
+        idempotent: false,
+        viewerUrl: `/pages/spec-v2.html?id=${specId}`,
+        workspaceUrl: `/pages/workspace.html?id=${specId}`,
+        credits: creditsPayload(saved.consumed.creditResult, gated.creditGate)
+      });
+    } catch (err) {
+      return mapError(err, next, 'Failed to save preview Spec');
     }
   });
 
