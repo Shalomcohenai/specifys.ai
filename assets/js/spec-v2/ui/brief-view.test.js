@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { formatTargetUsers, renderBriefHtml } from './brief-view.js';
+import { formatTargetUsers, renderBriefHtml, resolveCoreGoals } from './brief-view.js';
 
 test('formatTargetUsers joins arrays and comma lists with readable spacing', () => {
   assert.equal(
@@ -27,4 +27,37 @@ test('brief Target Users card shows spaced list text', () => {
     /E-commerce businesses, Local retailers, Individuals needing parcel delivery/
   );
   assert.doesNotMatch(html, /businesses,Local/);
+});
+
+test('empty coreGoals fall back to requirement titles', () => {
+  const requirements = [
+    { id: 'REQ-001', title: 'Online booking' },
+    { id: 'REQ-002', title: 'Client list' },
+    { id: 'REQ-003', title: 'Reminders' }
+  ];
+  assert.deepEqual(resolveCoreGoals({ coreGoals: [] }, requirements), [
+    'Online booking',
+    'Client list',
+    'Reminders'
+  ]);
+  const html = renderBriefHtml(
+    { problem: 'Walk-ins', targetUsers: 'Barbers', valueProposition: 'Book online', coreGoals: [] },
+    { requirements }
+  );
+  assert.match(html, /Online booking/);
+  assert.match(html, /Client list/);
+  assert.doesNotMatch(html, /Nothing listed yet/);
+});
+
+test('authored coreGoals keep every chosen feature (no 5-item cap)', () => {
+  const goals = [
+    'One',
+    'Two',
+    'Three',
+    'Four',
+    'Five',
+    'Six',
+    'Seven'
+  ];
+  assert.deepEqual(resolveCoreGoals({ coreGoals: goals }, []), goals);
 });

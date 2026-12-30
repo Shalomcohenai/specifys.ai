@@ -649,16 +649,161 @@ body.spec-v2-page {
   transform: translate(-50%, 0);
 }
 
+/* Keep every Spec Viewer tab inside the viewport — no page-level sideways scroll. */
+.spec-v2-page-shell,
+.s2-app,
+.s2-main,
+[data-testid='spec-v2-main'],
+.s2-wireframes,
+.s2-architecture,
+.s2-wf-layout,
+.s2-wf-canvas-col,
+.s2-wf-canvas,
+.s2-wf-header,
+.s2-screen-switcher,
+.s2-entity-grid,
+.s2-gtm,
+.s2-brief,
+.s2-tasks {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.s2-architecture,
+.s2-wireframes,
+.s2-wf-canvas-col,
+.s2-wf-canvas {
+  overflow-x: clip;
+}
+
+.s2-arch-canvas {
+  max-width: 100%;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+/* Phone: stacked boxes with connection text between — never shrink graph labels. */
+.s2-arch-stack {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.s2-arch-stack__node {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--s2-line);
+  border-radius: 12px;
+  background: var(--s2-surface, #fff);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.s2-arch-stack__type {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--s2-ink-soft);
+}
+
+.s2-arch-stack__label,
+.s2-arch-stack__edge-text {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--s2-ink);
+  overflow-wrap: anywhere;
+}
+
+.s2-arch-stack__label {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.s2-arch-stack__edge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.15rem 0.5rem;
+  color: var(--s2-ink-soft);
+  text-align: center;
+}
+
+.s2-arch-stack__edge-arrow {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.s2-arch-stack__edge-text {
+  font-size: 12px;
+  font-weight: 550;
+}
+
+@media (max-width: 767px) {
+  .s2-arch-canvas {
+    display: none;
+  }
+
+  .s2-arch-stack {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.s2-tech-details {
+  margin-top: 1rem;
+  border: 1px solid var(--s2-line);
+  border-radius: var(--s2-radius, 12px);
+  background: var(--s2-surface, #fff);
+  padding: 0.65rem 0.85rem 0.85rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.s2-tech-details__summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--s2-ink);
+  list-style: none;
+}
+
+.s2-tech-details__summary::-webkit-details-marker {
+  display: none;
+}
+
+.s2-tech-details__plain {
+  margin: 0.65rem 0 0.85rem;
+  padding-left: 1.1rem;
+  color: var(--s2-ink-soft);
+  line-height: 1.45;
+}
+
+.s2-tech-details[open] .s2-entity-grid {
+  margin-top: 0.35rem;
+}
+
+.s2-screen-switcher {
+  max-width: 100%;
+}
+
 /* —— Screen mockups —— */
 .s2-mockup {
   width: 100%;
-  max-width: 390px;
+  max-width: min(390px, 100%);
   margin: 0 auto;
   border: 1px solid var(--s2-line);
   border-radius: 22px;
   background: #ffffff;
   box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
   overflow: hidden;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .s2-mockup__chrome {
@@ -749,22 +894,32 @@ body.spec-v2-page {
 .s2-mockup__list {
   display: grid;
   gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .s2-mockup__list-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
+  display: grid;
+  gap: 0.25rem;
   padding: 0.55rem 0.65rem;
   border: 1px solid #e8eef5;
   border-radius: 10px;
   background: #fff;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .s2-mockup__list-row.is-selected {
   border-color: color-mix(in srgb, var(--s2-accent) 45%, var(--s2-line));
   background: color-mix(in srgb, var(--s2-accent-soft) 70%, #fff);
+}
+
+.s2-mockup__list-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
 .s2-mockup__list-main {
@@ -774,6 +929,8 @@ body.spec-v2-page {
 }
 
 .s2-mockup__list-name {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--s2-ink);
@@ -782,15 +939,16 @@ body.spec-v2-page {
 }
 
 .s2-mockup__list-detail {
+  display: block;
   font-size: 0.78rem;
   color: var(--s2-ink-soft);
   overflow-wrap: anywhere;
   white-space: normal;
+  min-width: 0;
 }
 
 .s2-mockup__status {
-  flex: 0 1 auto;
-  max-width: 46%;
+  flex: 0 0 auto;
   padding: 0.15rem 0.45rem;
   border-radius: 999px;
   font-size: 0.7rem;
@@ -798,8 +956,9 @@ body.spec-v2-page {
   line-height: 1.2;
   background: #e2e8f0;
   color: #334155;
-  overflow-wrap: anywhere;
-  white-space: normal;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
   text-align: center;
 }
 

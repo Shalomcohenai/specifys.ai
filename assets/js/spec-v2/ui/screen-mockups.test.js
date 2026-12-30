@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   FORBIDDEN_TYPE_NAMES,
+  actionButtonLabel,
   inferScreenKind,
   isColumnHeaderRow,
   renderScreenMockupHtml,
@@ -87,6 +88,92 @@ test('button component type always renders as a button with its own label', () =
   assert.match(html, /data-testid="mockup-slots"|data-testid="mockup-slot-selected"/);
   // Confirm booking must not appear only as a list row of grey boxes.
   assert.doesNotMatch(html, /s2-mockup__list-name[^>]*>Confirm booking</);
+});
+
+test('actionButtonLabel uses whole words and prefers the screen name', () => {
+  const cont = { type: 'primary-button', label: 'Continue' };
+  assert.equal(
+    actionButtonLabel(cont, {
+      name: 'Client List',
+      purpose: 'see clients and add new ones'
+    }),
+    'Add client'
+  );
+  assert.equal(
+    actionButtonLabel(cont, {
+      name: 'Dashboard',
+      purpose: 'overview with sending digests'
+    }),
+    'Continue with Dashboard'
+  );
+  assert.equal(
+    actionButtonLabel(cont, { name: 'Address Book', purpose: 'add contacts' }),
+    'Continue with Address Book'
+  );
+  assert.equal(
+    actionButtonLabel(cont, { name: 'News Feed', purpose: 'new posts arrive here' }),
+    'Continue with News Feed'
+  );
+  assert.equal(
+    actionButtonLabel(cont, { name: 'Renewals', purpose: 'renew subscriptions' }),
+    'Continue with Renewals'
+  );
+  assert.equal(actionButtonLabel(cont, { name: 'Checkout', purpose: 'pay now' }), 'Continue');
+  assert.equal(
+    actionButtonLabel(cont, { name: 'Booking', purpose: 'pick a time' }),
+    'Confirm Booking'
+  );
+  assert.equal(
+    actionButtonLabel(cont, { name: 'Settings', purpose: 'update preferences' }),
+    'Save'
+  );
+});
+
+test('destructive primary labels become create or continue actions', () => {
+  const html = renderScreenMockupHtml({
+    id: 'SCR-009',
+    name: 'Booking list',
+    purpose: 'Create and confirm appointments',
+    wireframe: {
+      components: [
+        { id: 'c1', type: 'app-bar', label: 'Booking list' },
+        {
+          id: 'c2',
+          type: 'table',
+          label: 'Today',
+          sampleRows: [['Haircut with Anna', 'Tue 10:00 · 30 mins', 'Confirmed']]
+        },
+        { id: 'c3', type: 'primary-button', label: 'Cancel' }
+      ]
+    }
+  });
+  assert.match(html, /data-testid="mockup-primary-button"/);
+  assert.doesNotMatch(html, /data-testid="mockup-primary-button"[^>]*>Cancel</);
+  assert.match(html, /Confirm Booking list|Create Booking list|Continue/);
+  assert.match(html, /s2-mockup__status[^>]*>Confirmed</);
+});
+
+test('list rows put title and status on one line with detail below', () => {
+  const html = renderScreenMockupHtml({
+    id: 'SCR-010',
+    name: 'Pipeline',
+    purpose: 'Track deals',
+    wireframe: {
+      components: [
+        { id: 'c1', type: 'app-bar', label: 'Pipeline' },
+        {
+          id: 'c2',
+          type: 'card',
+          label: 'Deals',
+          sampleRows: [['Acme Series A', '$18k · Maya', 'Negotiation']]
+        }
+      ]
+    }
+  });
+  assert.match(html, /s2-mockup__list-top/);
+  assert.match(html, /s2-mockup__list-name[^>]*>Acme Series A</);
+  assert.match(html, /s2-mockup__status[^>]*>Negotiation</);
+  assert.match(html, /s2-mockup__list-detail[^>]*>\$18k · Maya</);
 });
 
 test('generic Continue is rewritten from the screen name; duplicate text+card is collapsed', () => {

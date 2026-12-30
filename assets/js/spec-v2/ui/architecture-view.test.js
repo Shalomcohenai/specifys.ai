@@ -5,6 +5,9 @@ import {
   boxesOverlap,
   measureEdgeLabelSize,
   placeEdgeLabel,
+  plainArchitectureEdgeLabel,
+  plainDataModelSentence,
+  plainFieldLabel,
   resolveLabelCollisions,
   renderArchitectureHtml
 } from './architecture-view.js';
@@ -149,6 +152,97 @@ test('renderArchitectureHtml paints all edge paths before all edge labels', () =
   assert.equal(labelsChunk.includes('s2-arch-edge"'), false, 'no edge paths inside labels layer');
   assert.match(html, /s2-arch-stage/);
   assert.match(html, /data-arch-width="/);
+  assert.match(html, /sends and receives data/);
+  assert.doesNotMatch(html, /HTTPS JSON/);
+});
+
+test('plainArchitectureEdgeLabel uses word boundaries and keeps plain sentences', () => {
+  assert.equal(plainArchitectureEdgeLabel('HTTPS JSON'), 'sends and receives data');
+  assert.equal(plainArchitectureEdgeLabel('REST'), 'sends and receives data');
+  assert.equal(plainArchitectureEdgeLabel('Read/Write'), 'saves and reads');
+  assert.equal(plainArchitectureEdgeLabel('queue jobs'), 'runs background work');
+  assert.equal(plainArchitectureEdgeLabel('OAuth'), 'signs in securely');
+  // Substring traps must not rewrite ordinary words.
+  assert.equal(plainArchitectureEdgeLabel('restaurant booking'), 'restaurant booking');
+  assert.equal(plainArchitectureEdgeLabel('interest graph'), 'interest graph');
+  assert.equal(plainArchitectureEdgeLabel('author profile'), 'author profile');
+  assert.equal(plainArchitectureEdgeLabel('job listings board'), 'job listings board');
+  // Already-plain sentences stay as written.
+  assert.equal(plainArchitectureEdgeLabel('sends booking updates'), 'sends booking updates');
+});
+
+test('plainDataModelSentence drops ids, FKs, timestamps and uses plain words', () => {
+  assert.equal(plainFieldLabel('id'), '');
+  assert.equal(plainFieldLabel('user_id'), '');
+  assert.equal(plainFieldLabel('workspaceId'), '');
+  assert.equal(plainFieldLabel('createdAt'), '');
+  assert.equal(plainFieldLabel('updated_at'), '');
+  assert.equal(plainFieldLabel('fullName'), 'full name');
+  assert.equal(plainFieldLabel('due_date'), 'due date');
+  assert.equal(
+    plainDataModelSentence({
+      name: 'Booking',
+      fields: [
+        { name: 'id', type: 'uuid' },
+        { name: 'user_id', type: 'uuid' },
+        { name: 'createdAt', type: 'datetime' },
+        { name: 'fullName', type: 'string' },
+        { name: 'due_date', type: 'date' }
+      ]
+    }),
+    'Booking keeps full name, due date.'
+  );
+  assert.equal(
+    plainDataModelSentence({
+      name: 'Session',
+      fields: [{ name: 'id' }, { name: 'userId' }, { name: 'created_at' }]
+    }),
+    'Session stores the records this product needs.'
+  );
+});
+
+test('phone stack lists nodes with plain connection text between them', () => {
+  const html = renderArchitectureHtml(
+    {
+      nodes: [
+        { id: 'a', label: 'App', type: 'frontend' },
+        { id: 'b', label: 'API', type: 'backend' }
+      ],
+      edges: [{ from: 'a', to: 'b', label: 'HTTPS JSON' }]
+    },
+    []
+  );
+  assert.match(html, /data-testid="architecture-phone-stack"/);
+  assert.match(html, /s2-arch-stack__edge-text[^>]*>sends and receives data</);
+});
+
+test('data models live in a closed Technical details section with plain sentences above', () => {
+  const html = renderArchitectureHtml(
+    {
+      nodes: [{ id: 'a', label: 'App', type: 'frontend' }],
+      edges: []
+    },
+    [
+      {
+        id: 'DM-001',
+        name: 'Booking',
+        fields: [
+          { name: 'when', type: 'datetime' },
+          { name: 'client', type: 'string' }
+        ]
+      }
+    ]
+  );
+  assert.match(html, /data-testid="architecture-data-summary"/);
+  assert.match(html, /Booking keeps when, client/);
+  assert.match(html, /data-testid="architecture-tech-details"/);
+  assert.match(html, /<summary[^>]*>Technical details<\/summary>/);
+  assert.match(html, /s2-entity-fields/);
+  // Plain sentence is outside details; field list is inside the closed block.
+  const summaryIdx = html.indexOf('architecture-data-summary');
+  const detailsIdx = html.indexOf('architecture-tech-details');
+  assert.ok(summaryIdx > -1 && detailsIdx > summaryIdx);
+  assert.doesNotMatch(html, /<details[^>]*\sopen/);
 });
 
 test('workspace matrix header CSS forbids mid-word wrap on thead th', async () => {

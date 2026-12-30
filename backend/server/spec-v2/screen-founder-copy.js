@@ -564,11 +564,15 @@ function buildFounderWireframe(screenName, purpose, reqId, extras = {}) {
     : legacyRows.length
       ? legacyRows
       : sanitizeSampleRows(componentRows);
+  const destructiveCta = /^(cancel|delete|remove|discard|close)(\s|$)/i;
   const primaryAction = cleanString(extras.primaryAction || extras.primaryLabel);
-  const cta =
+  let cta =
     primaryAction && primaryAction.split(/\s+/).length >= 2
       ? primaryAction
       : primaryAction || primaryActionLabel(name, why);
+  if (destructiveCta.test(cta)) {
+    cta = primaryActionLabel(name, why);
+  }
   const heading = usableListTitle(extras.listTitle || extras.listHeading, name, why);
   const formScreen = fields.length > 0 || (isAccountOrSettingsScreen(name, why) && fields.length > 0);
 
@@ -590,8 +594,9 @@ function buildFounderWireframe(screenName, purpose, reqId, extras = {}) {
     components.push(
       ...aiComponents
         .map((c) => {
-          if (/button|cta|primary/i.test(c.type) && primaryAction) {
-            return { ...c, label: primaryAction };
+          if (/button|cta|primary/i.test(c.type)) {
+            const nextLabel = destructiveCta.test(c.label) ? cta : primaryAction || c.label || cta;
+            return { ...c, label: destructiveCta.test(nextLabel) ? cta : nextLabel };
           }
           if (/table|list/i.test(c.type)) {
             const ownRows = sanitizeSampleRows(c.sampleRows);

@@ -357,9 +357,11 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
     .join('');
 
   const showRefresh = opts.showRefresh !== false;
+  const sourceRaw = String(opts.source || '').trim();
+  // Never show "Source: generated" — it adds no value for visitors.
   const sourceLine =
-    opts.source && opts.showSource !== false
-      ? el('p', { class: 's2-muted', 'data-testid': 'launch-source' }, `Source: ${escapeHtml(opts.source)}`)
+    sourceRaw && opts.showSource !== false && !/^generated$/i.test(sourceRaw)
+      ? el('p', { class: 's2-muted', 'data-testid': 'launch-source' }, `Source: ${escapeHtml(sourceRaw)}`)
       : '';
   const refreshButton = showRefresh
     ? el(
@@ -420,7 +422,7 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
       ]),
       el('div', { class: 's2-launch-phase-grid' }, checklistHtml)
     ]),
-    renderLaunchDetailLists(goToMarket, pillars)
+    renderLaunchDetailLists(goToMarket, pillars, checklist)
   ]);
 }
 
@@ -429,7 +431,32 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
  * @param {object} goToMarket
  * @param {string[]} pillars
  */
-function renderLaunchDetailLists(goToMarket, pillars) {
+function normalizeLaunchText(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Checklist item labels already cover the launch plan — hide the tactics list
+ * when every tactic is already present there.
+ * @param {string[]} tactics
+ * @param {{ items?: { label?: string }[] }[]} checklistPhases
+ */
+function tacticsAlreadyInChecklist(tactics, checklistPhases = []) {
+  if (!tactics.length) return true;
+  const checkTexts = new Set(
+    (Array.isArray(checklistPhases) ? checklistPhases : [])
+      .flatMap((phase) => phase.items || [])
+      .map((item) => normalizeLaunchText(item.label || item))
+      .filter(Boolean)
+  );
+  if (!checkTexts.size) return false;
+  return tactics.every((tactic) => checkTexts.has(normalizeLaunchText(tactic)));
+}
+
+function renderLaunchDetailLists(goToMarket, pillars, checklistPhases = []) {
   const queries = Array.isArray(goToMarket?.geoSeo?.primaryQueries)
     ? goToMarket.geoSeo.primaryQueries.map((q) => String(q || '').trim()).filter(Boolean)
     : [];
@@ -440,6 +467,7 @@ function renderLaunchDetailLists(goToMarket, pillars) {
     .flatMap((phase) => (Array.isArray(phase?.tactics) ? phase.tactics : []))
     .map((t) => founderFriendlyChecklistCopy(t))
     .filter(Boolean);
+  const showTactics = !tacticsAlreadyInChecklist(tactics, checklistPhases);
 
   const block = (title, items, testId) => {
     if (!items.length) return '';
@@ -456,7 +484,7 @@ function renderLaunchDetailLists(goToMarket, pillars) {
   const cards = [
     block('Search terms', queries, 'launch-search-terms'),
     block('Content pillars', pillarItems, 'launch-content-pillars'),
-    block('Launch tactics', tactics, 'launch-tactics')
+    showTactics ? block('Launch tactics', tactics, 'launch-tactics') : ''
   ].filter(Boolean);
   if (!cards.length) return '';
   return el('div', { class: 's2-launch-detail-lists', 'data-testid': 'launch-detail-lists' }, cards);

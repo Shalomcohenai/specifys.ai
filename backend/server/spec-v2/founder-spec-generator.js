@@ -1723,21 +1723,21 @@ function buildDeterministicSpecV2Legacy(input = {}) {
         id: 'edge-client-api',
         from: 'node-client',
         to: 'node-api',
-        label: shortEdgeLabel('HTTPS JSON'),
+        label: shortEdgeLabel('sends and receives data'),
         protocol: 'HTTPS'
       },
       {
         id: 'edge-api-db',
         from: 'node-api',
         to: 'node-db',
-        label: shortEdgeLabel('Read/Write'),
+        label: shortEdgeLabel('saves and reads'),
         protocol: 'SQL/API'
       },
       {
         id: 'edge-api-jobs',
         from: 'node-api',
         to: 'node-jobs',
-        label: shortEdgeLabel('Enqueue jobs'),
+        label: shortEdgeLabel('runs background work'),
         protocol: 'Queue'
       },
       ...integrations.map((integ) => ({
@@ -1864,7 +1864,12 @@ function buildDeterministicSpecV2Legacy(input = {}) {
       targetUsers,
       coreValue: oneLiner,
       valueProposition: oneLiner,
-      coreGoals: featureList.slice(),
+      coreGoals: featureList.length
+        ? featureList.slice()
+        : requirements
+            .map((req) => cleanString(req.title))
+            .filter(Boolean)
+            .slice(0, 5),
       successMetrics: successMetrics.slice(),
       constraints: nonGoals.slice(),
       nonGoals: nonGoals.slice(),

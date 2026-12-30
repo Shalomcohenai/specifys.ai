@@ -188,16 +188,38 @@ test.describe('Visual polish — Workspace matrix + System Graph', () => {
   });
 
   test('System Graph remains usable at 390px and 768px', async ({ page, baseURL }) => {
-    for (const width of [390, 768]) {
-      await page.setViewportSize({ width, height: 844 });
-      await page.goto(`${baseURL}/pages/spec-v2.html?demo=1&id=saas-crm`);
-      await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
-      await expect(page.locator('.s2-arch-canvas')).toBeVisible();
-      const box = await page.locator('.s2-arch-canvas').boundingBox();
-      expect(box, `canvas missing at ${width}`).toBeTruthy();
-      expect(box.width).toBeGreaterThan(200);
-      await expect(page.locator('.s2-arch-node').first()).toBeVisible();
-      await expect(page.locator('.s2-arch-edge-label-bg').first()).toBeVisible();
-    }
+    // Below 768px: stacked phone layout with readable labels (≥12px).
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${baseURL}/pages/spec-v2.html?demo=1&id=saas-crm`);
+    await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
+    const stack = page.getByTestId('architecture-phone-stack');
+    await expect(stack).toBeVisible();
+    await expect(page.locator('.s2-arch-canvas')).toBeHidden();
+    const sizes = await stack.evaluate((el) =>
+      [...el.querySelectorAll('.s2-arch-stack__label, .s2-arch-stack__edge-text')].map((n) =>
+        Number.parseFloat(getComputedStyle(n).fontSize)
+      )
+    );
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(sizes.every((px) => px >= 12)).toBe(true);
+    const overflow390 = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1
+    );
+    expect(overflow390).toBe(false);
+
+    // 768px and up: interactive canvas graph.
+    await page.setViewportSize({ width: 768, height: 844 });
+    await page.goto(`${baseURL}/pages/spec-v2.html?demo=1&id=saas-crm`);
+    await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
+    await expect(page.locator('.s2-arch-canvas')).toBeVisible();
+    const box = await page.locator('.s2-arch-canvas').boundingBox();
+    expect(box, 'canvas missing at 768').toBeTruthy();
+    expect(box.width).toBeGreaterThan(200);
+    await expect(page.locator('.s2-arch-node').first()).toBeVisible();
+    await expect(page.locator('.s2-arch-edge-label-bg').first()).toBeVisible();
+    const overflow768 = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1
+    );
+    expect(overflow768).toBe(false);
   });
 });
