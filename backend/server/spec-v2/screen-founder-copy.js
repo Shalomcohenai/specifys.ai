@@ -59,12 +59,18 @@ function founderScreenName(feature, domain = 'general', ideaSummary = '') {
     return 'Your account';
   }
 
-  if (/book|appoint|calendar|schedul|session|class/i.test(lower)) {
+  if (/book|appoint|calendar|schedul|session|class|shift|walk|lesson|visit/i.test(lower)) {
     if (/salon|barber|hair/i.test(idea)) return 'Book an appointment';
-    if (/yoga|fitness|studio|class/i.test(idea) || domain === 'booking') {
+    if (/\b(yoga|pilates|fitness)\b/i.test(idea) || (/\bstudio\b/i.test(idea) && /\bclass/i.test(idea))) {
       return /class/i.test(lower) ? 'Pick a class & book' : 'Book a session';
     }
-    return 'Book an appointment';
+    if (/clinic|dental|dentist|doctor|patient/i.test(idea)) return 'Book a visit';
+    if (/tutor|tutoring|lesson|student/i.test(idea)) return 'Book a lesson';
+    if (/volunteer|shift/i.test(idea)) return 'Pick a shift';
+    if (/dog|walk|pet/i.test(idea)) return 'Book a walk';
+    if (/parking/i.test(idea)) return 'Reserve a spot';
+    // Neutral — never force haircut / studio wording onto unrelated ideas.
+    return 'Book a time';
   }
 
   if (/remind|notif/i.test(lower)) {
@@ -105,7 +111,7 @@ function founderPurpose(screenName, feature, ideaSummary, appName) {
   const idea = cleanString(ideaSummary);
   const featureBit = cleanString(feature);
 
-  if (/book an appointment|book a session|pick a class/i.test(name)) {
+  if (/book an appointment|book a session|pick a class|book a visit|book a lesson|book a time|book a walk|pick a shift|reserve a spot/i.test(name)) {
     return 'Choose a time that works and confirm the booking in one step.';
   }
   if (/profile|account/i.test(name)) {
@@ -159,7 +165,28 @@ function buildPlainSummary(screenName, purpose, ideaSummary = '') {
   const idea = cleanString(ideaSummary).toLowerCase();
 
   if (/book an appointment/i.test(name)) {
-    return 'The customer picks a time and books a haircut or service.';
+    if (/salon|barber|hair/i.test(idea)) {
+      return 'The customer picks a time and books a haircut or service.';
+    }
+    return 'The customer picks a time and confirms the appointment.';
+  }
+  if (/book a visit/i.test(name)) {
+    return 'The patient picks a time and books a clinic visit.';
+  }
+  if (/book a lesson/i.test(name)) {
+    return 'The student picks a time and books a lesson.';
+  }
+  if (/pick a shift/i.test(name)) {
+    return 'The volunteer chooses an open shift and signs up.';
+  }
+  if (/book a walk/i.test(name)) {
+    return 'The pet owner picks a walker and books a walk.';
+  }
+  if (/reserve a spot/i.test(name)) {
+    return 'The driver reserves an open parking spot for a time window.';
+  }
+  if (/book a time/i.test(name)) {
+    return 'The user picks a time and confirms the booking.';
   }
   if (/book a session|pick a class/i.test(name)) {
     return 'The customer chooses a session and confirms their spot.';
@@ -226,10 +253,41 @@ function primaryActionLabel(screenName, purpose) {
 
 function sampleTableRows(screenName, purpose, ideaSummary = '') {
   const text = `${screenName} ${purpose} ${ideaSummary}`.toLowerCase();
-  if (/salon|barber|hair|appoint/.test(text)) {
+  // Haircut rows only for salon/barber ideas — never for every "appointment".
+  if (/salon|barber|haircut|hairstyl/.test(text)) {
     return [
       ['Tue 10:00 · Fade haircut', 'Maya', 'Booked'],
       ['Tue 11:30 · Beard trim', 'Jordan', 'Open']
+    ];
+  }
+  if (/clinic|dental|dentist|patient|visit/.test(text)) {
+    return [
+      ['Tue 10:00 · Checkup', 'Maya', 'Booked'],
+      ['Tue 11:30 · Follow-up', 'Jordan', 'Open']
+    ];
+  }
+  if (/volunteer|shift|nonprofit|non-profit/.test(text)) {
+    return [
+      ['Sat 09:00 · Intake desk', 'Maya', 'Open'],
+      ['Sat 13:00 · Food packing', 'Jordan', 'Full']
+    ];
+  }
+  if (/dog|walk|pet sit/.test(text)) {
+    return [
+      ['Tue 07:30 · Morning loop', 'Maya', 'Booked'],
+      ['Tue 17:00 · Evening walk', 'Jordan', 'Open']
+    ];
+  }
+  if (/tutor|lesson|student/.test(text)) {
+    return [
+      ['Wed 16:00 · Algebra', 'Casey', 'Booked'],
+      ['Thu 17:30 · Essay help', 'Riley', 'Open']
+    ];
+  }
+  if (/appoint|booking|schedule|schedul/.test(text)) {
+    return [
+      ['Tue 10:00 · Visit', 'Maya', 'Booked'],
+      ['Tue 11:30 · Open slot', 'Jordan', 'Open']
     ];
   }
   if (/deal|pipeline|crm|lead|sales/.test(text)) {
@@ -281,9 +339,15 @@ function sampleTableRows(screenName, purpose, ideaSummary = '') {
     ];
   }
   if (/account|profile/.test(text)) {
+    if (/salon|barber|hair/.test(text)) {
+      return [
+        ['Next visit', 'Tue 10:00', 'Confirmed'],
+        ['Preferred stylist', 'Maya', 'Saved']
+      ];
+    }
     return [
-      ['Next visit', 'Tue 10:00', 'Confirmed'],
-      ['Preferred stylist', 'Maya', 'Saved']
+      ['Next step', 'Tue 10:00', 'Confirmed'],
+      ['Preferred contact', 'Maya', 'Saved']
     ];
   }
   // Product-specific fallback — never "First item / Alex / Open".
@@ -295,8 +359,12 @@ function sampleTableRows(screenName, purpose, ideaSummary = '') {
 
 function listHeading(screenName, purpose, ideaSummary = '') {
   const text = `${screenName} ${purpose} ${ideaSummary}`.toLowerCase();
-  if (/salon|barber|appoint/.test(text)) return 'Upcoming appointments';
-  if (/class|yoga|session/.test(text)) return 'Classes this week';
+  if (/salon|barber|haircut/.test(text)) return 'Upcoming appointments';
+  if (/clinic|dental|patient/.test(text)) return 'Upcoming visits';
+  if (/volunteer|shift/.test(text)) return 'Open shifts';
+  if (/dog|walk/.test(text)) return 'Scheduled walks';
+  if (/appoint|booking|schedule|schedul/.test(text)) return 'Upcoming bookings';
+  if (/\b(class|yoga|session)\b/.test(text)) return 'Classes this week';
   if (/deal|pipeline/.test(text)) return 'Open deals';
   if (/remind/.test(text)) return 'Reminder rules';
   if (/ticket|support/.test(text)) return 'Open requests';

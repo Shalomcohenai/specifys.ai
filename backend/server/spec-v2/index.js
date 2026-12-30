@@ -116,5 +116,9 @@ module.exports = {
   wizardBatchNeedsTranslation: englishLanguage.wizardBatchNeedsTranslation,
   sanitizeSpecForOutput: englishLanguage.sanitizeSpecForOutput,
   hasHebrewScript: englishLanguage.hasHebrewScript,
-  hasArabicScript: englishLanguage.hasArabicScript
+  hasArabicScript: englishLanguage.hasArabicScript,
+
+  // Sprint 13 content generation
+  buildSafeIdeaSpec: require('./idea-content-generator').buildSafeIdeaSpec,
+  generateIdeaContentSpec: require('./idea-content-generator').generateIdeaContentSpec
 };

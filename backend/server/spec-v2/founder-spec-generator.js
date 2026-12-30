@@ -1,10 +1,10 @@
 'use strict';
 
 /**
- * Sprint 10 Track 1 — deep, domain-specific Spec 2.0 generator for the wizard.
- * Always returns a complete, rich, non-technical founder Spec 2.0 document.
- * Optional LLM enrichment when OPENAI_API_KEY is present; never throws on LLM failure.
- * Sprint 13 Track A — founder screen plainSummary + realistic wireframes via screen-founder-copy.
+ * Sprint 10/13 — Spec 2.0 generator for the wizard.
+ * Deterministic path is idea-derived (no cross-industry domain template injection).
+ * LLM path uses parallel content parts via idea-content-generator.
+ * Never throws on LLM failure — always returns a valid Spec.
  */
 
 const {
@@ -204,7 +204,7 @@ function resolveIntegration(raw, index) {
  */
 function composeCoreValue(appName, targetUsers, ideaSummary) {
   const name = cleanString(appName, 'This app');
-  const users = cleanString(targetUsers, 'early adopters');
+  const users = cleanString(targetUsers, 'people who need this product');
   let idea = stripTrailingPunct(ideaSummary);
   if (!idea) {
     return `${name} helps ${users} get a clear, usable MVP into the hands of real customers.`;
@@ -238,18 +238,36 @@ function composeCoreValue(appName, targetUsers, ideaSummary) {
   return `${name} helps ${users} ${lowerFirst(idea)}.`.replace(/\.\.+$/, '.');
 }
 
+/**
+ * Lightweight idea hint for legacy helpers (channels/metrics). Uses WORD BOUNDARIES
+ * so "schedule" does not match "edu" and "barbershop" does not match "shop".
+ * Must NEVER be used to inject another industry's screens into an unrelated idea.
+ */
 function detectDomain(ideaSummary, features) {
   const text = `${ideaSummary} ${features.join(' ')}`.toLowerCase();
-  if (/yoga|pilates|fitness|studio|class(es)?|booking|pass\b|membership/.test(text)) {
+  if (
+    /\b(yoga|pilates|fitness)\b/.test(text) ||
+    (/\bstudio\b/.test(text) && /\bclass(es)?\b/.test(text)) ||
+    /\b(membership|monthly pass)\b/.test(text)
+  ) {
     return 'booking';
   }
-  if (/crm|deal|pipeline|sales|lead|outreach/.test(text)) return 'crm';
-  if (/habit|streak|journal|wellness|mood/.test(text)) return 'habit';
-  if (/webhook|cron|monitor|alert|uptime|devops|api\b/.test(text)) return 'ops';
-  if (/course|lesson|tutor|learn|student|teacher|edu/.test(text)) return 'edu';
-  if (/shop|store|cart|checkout|ecommerce|inventory/.test(text)) return 'commerce';
-  if (/ticket|support|helpdesk|inbox|sla/.test(text)) return 'support';
-  if (/agent|llm|prompt|ai\b|copilot/.test(text)) return 'ai';
+  if (/\b(crm|deal|pipeline|sales|outreach)\b/.test(text) || /\bleads?\b/.test(text)) return 'crm';
+  if (/\b(habit|streak|journal|wellness|mood)\b/.test(text)) return 'habit';
+  if (/\b(webhook|cron|monitor|alert|uptime|devops)\b/.test(text) || /\bapis?\b/.test(text)) {
+    return 'ops';
+  }
+  if (/\b(course|lesson|tutor|student|teacher|education)\b/.test(text) || /\blearn(ing)?\b/.test(text)) {
+    return 'edu';
+  }
+  if (
+    /\b(store|cart|checkout|ecommerce|inventory)\b/.test(text) ||
+    /\b(shops?)\b/.test(text)
+  ) {
+    return 'commerce';
+  }
+  if (/\b(ticket|support|helpdesk|inbox|sla)\b/.test(text)) return 'support';
+  if (/\b(agent|llm|prompt|copilot)\b/.test(text) || /\bai\b/.test(text)) return 'ai';
   return 'general';
 }
 
@@ -1526,11 +1544,18 @@ function closestScreenIndex(feature, screenDefs) {
  * }} input
  */
 function buildDeterministicSpecV2(input = {}) {
+  // Sprint 13 content fix: safe idea-derived Spec (no domain template injection).
+  const { buildSafeIdeaSpec } = require('./idea-content-generator');
+  return buildSafeIdeaSpec(input);
+}
+
+/** @deprecated Internal legacy builder kept for reference tests that need the old shape. */
+function buildDeterministicSpecV2Legacy(input = {}) {
   const appName = cleanString(input.appName, 'Untitled App');
   const ideaSummary = cleanString(input.ideaSummary, 'A new product idea');
   const targetUsers = cleanString(
     input.targetUsers,
-    'Early adopters who feel the pain described in the idea'
+    'People who need this product'
   );
   const launchGoal = cleanString(
     input.launchGoal,
@@ -2259,29 +2284,32 @@ async function defaultLlmEnrich(input, baseSpec, deps = {}) {
 }
 
 /**
- * Generate a complete Spec 2.0 document, optionally enriching via LLM.
- * Never throws due to LLM failures — always returns a rich deterministic spec.
+ * Generate a complete Spec 2.0 document via parallel idea-content parts.
+ * Never throws due to LLM failures — always returns a valid Spec.
+ * source: 'llm' | 'partial' | 'deterministic'
  *
  * @param {object} input wizard fields
  * @param {{ enrichWithLlm?: Function, skipLlm?: boolean }} [deps]
- * @returns {Promise<{ specV2: object, source: 'llm'|'deterministic' }>}
+ * @returns {Promise<{ specV2: object, source: 'llm'|'partial'|'deterministic', parts?: object }>}
  */
 async function generateFounderSpecV2(input, deps = {}) {
-  const base = buildDeterministicSpecV2(input);
-  if (deps.skipLlm) {
+  // Legacy single-enrich hook kept for older tests.
+  if (typeof deps.enrichWithLlm === 'function') {
+    const base = buildDeterministicSpecV2(input);
+    if (deps.skipLlm) return { specV2: base, source: 'deterministic' };
+    try {
+      const enrichment = await deps.enrichWithLlm(input, base, deps);
+      if (enrichment) {
+        return { specV2: mergeEnrichment(base, enrichment), source: 'llm' };
+      }
+    } catch (_err) {
+      // Rock-solid fallback — never 500 because the model timed out.
+    }
     return { specV2: base, source: 'deterministic' };
   }
 
-  const enrichFn = deps.enrichWithLlm || defaultLlmEnrich;
-  try {
-    const enrichment = await enrichFn(input, base, deps);
-    if (enrichment) {
-      return { specV2: mergeEnrichment(base, enrichment), source: 'llm' };
-    }
-  } catch (_err) {
-    // Rock-solid fallback — never 500 because the model timed out.
-  }
-  return { specV2: base, source: 'deterministic' };
+  const { generateIdeaContentSpec } = require('./idea-content-generator');
+  return generateIdeaContentSpec(input, deps);
 }
 
 module.exports = {
