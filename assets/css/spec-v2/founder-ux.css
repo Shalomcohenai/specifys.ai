@@ -924,6 +924,7 @@ body.spec-v2-page {
 
 .s2-mockup__input {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   min-height: 36px;
