@@ -1,0 +1,220 @@
+import { test, expect } from '@playwright/test';
+
+const PREVIEW_KEY = 'specifys_wizard_preview_spec';
+
+const PREVIEW = {
+  previewId: 'preview-e2e-001',
+  title: 'Renamed Cut Shop',
+  schemaVersion: '2.0',
+  version: 1,
+  preview: true,
+  persisted: false,
+  brief: {
+    vision: 'Keep chair time clear.',
+    problem: 'Barbershop bookings',
+    targetUsers: 'Barbershop owners',
+    coreValue: 'Clear bookings',
+    successMetrics: [],
+    constraints: []
+  },
+  screens: [
+    {
+      id: 'SCR-001',
+      name: 'Book an appointment',
+      purpose: 'Pick a time.',
+      route: '/book',
+      userFlowNextIds: [],
+      linkedReqIds: [],
+      wireframe: { layout: 'stack', components: [], states: [] }
+    },
+    {
+      id: 'SCR-099',
+      name: 'Walk-in list',
+      purpose: 'See who is waiting.',
+      route: '/walk-in-list',
+      userFlowNextIds: [],
+      linkedReqIds: [],
+      wireframe: { layout: 'stack', components: [], states: [] }
+    }
+  ],
+  requirements: [],
+  tasks: [],
+  architecture: { nodes: [], edges: [], dataModels: [] },
+  apiContract: { endpoints: [] }
+};
+
+async function dismissTour(page) {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('specifys_spec_v2_tour_done', '1');
+    } catch {
+      /* ignore */
+    }
+  });
+}
+
+async function mockSignedIn(page) {
+  await page.addInitScript(() => {
+    const user = {
+      uid: 'e2e-user-123',
+      email: 'e2e@specifys-ai.com',
+      displayName: 'E2E Founder',
+      getIdToken: async () => 'e2e-bearer-token'
+    };
+    window.auth = {
+      currentUser: user,
+      onAuthStateChanged(cb) {
+        queueMicrotask(() => cb(user));
+        return () => {};
+      },
+      signOut: async () => {
+        window.auth.currentUser = null;
+      }
+    };
+    window.firebase = {
+      apps: [{}],
+      initializeApp() {
+        return {};
+      },
+      auth() {
+        return window.auth;
+      }
+    };
+  });
+}
+
+async function seedPreview(page) {
+  await page.addInitScript(
+    ({ key, spec }) => {
+      if (!location.search.includes('preview=wizard')) return;
+      if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, JSON.stringify(spec));
+    },
+    { key: PREVIEW_KEY, spec: PREVIEW }
+  );
+}
+
+test.describe('Sprint 13 — sign in saves the previewed Spec', () => {
+  test('signed-in return saves the preview and opens the saved spec', async ({ page }) => {
+    await dismissTour(page);
+    await mockSignedIn(page);
+    await seedPreview(page);
+    const saves = [];
+    await page.route('**/api/v2/spec/save-preview', async (route) => {
+      const body = route.request().postDataJSON();
+      saves.push(body);
+      expect(route.request().headers().authorization || '').toMatch(/Bearer\s+e2e-bearer-token/i);
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          specId: 'saved-preview-1',
+          persisted: true,
+          viewerUrl: '/pages/spec-v2.html?id=saved-preview-1',
+          specV2: { ...PREVIEW, title: body.specV2.title }
+        })
+      });
+    });
+    await page.route('**/api/v2/spec/wizard-generate', async (route) => {
+      throw new Error('save must not regenerate the Spec');
+    });
+    await page.route('**/api/v2/specs/saved-preview-1', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          specId: 'saved-preview-1',
+          specV2: { ...PREVIEW, id: 'saved-preview-1', preview: false }
+        })
+      });
+    });
+
+    await page.goto('/pages/spec-v2.html?preview=wizard');
+    await expect(page).toHaveURL(/id=saved-preview-1/);
+    expect(saves.length).toBeGreaterThanOrEqual(1);
+    expect(saves[0].specV2.title).toBe('Renamed Cut Shop');
+    expect(saves[0].specV2.screens.some((screen) => screen.name === 'Walk-in list')).toBeTruthy();
+    const leftover = await page.evaluate((key) => sessionStorage.getItem(key), PREVIEW_KEY);
+    expect(leftover).toBeNull();
+  });
+
+  test('failed save keeps the preview and offers Try again', async ({ page }) => {
+    await dismissTour(page);
+    await mockSignedIn(page);
+    await seedPreview(page);
+    await page.route('**/api/v2/spec/save-preview', async (route) => {
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: { message: 'nope' } })
+      });
+    });
+
+    await page.goto('/pages/spec-v2.html?preview=wizard');
+    await expect(page.getByTestId('preview-save-retry')).toBeVisible();
+    await expect(page.getByTestId('preview-save-status')).toContainText(/Could not save your Spec/i);
+    await expect(page.getByTestId('preview-banner')).toHaveCount(0);
+    const leftover = await page.evaluate((key) => sessionStorage.getItem(key), PREVIEW_KEY);
+    expect(leftover).toBeTruthy();
+    expect(JSON.parse(leftover).title).toBe('Renamed Cut Shop');
+  });
+
+  test('rename and Add stay in the preview that sign-in saves', async ({ page }) => {
+    await dismissTour(page);
+    await seedPreview(page);
+    await page.goto('/pages/spec-v2.html?preview=wizard', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('spec-title-edit')).toBeVisible({ timeout: 20000 });
+    await page.getByTestId('start-rename').click();
+    await page.getByTestId('rename-input').fill('Neighborhood Book');
+    await page.getByTestId('commit-rename').click();
+    await expect(page.getByTestId('spec-title-edit')).toContainText('Neighborhood Book');
+
+    await page.getByTestId('add-menu-toggle').click();
+    await page.getByTestId('add-menu-screen').click();
+    await page.getByTestId('add-screen-name').fill('Chair queue');
+    await page.getByTestId('add-screen-purpose').fill('See who is waiting for a chair.');
+    await page.getByTestId('add-screen-submit').click();
+    await expect(page.getByTestId('spec-v2-toast')).toContainText(/Added/i);
+
+    const stored = await page.evaluate((key) => JSON.parse(sessionStorage.getItem(key)), PREVIEW_KEY);
+    expect(stored.title).toBe('Neighborhood Book');
+    expect(stored.overview.appName).toBe('Neighborhood Book');
+    expect(stored.screens.some((screen) => screen.name === 'Chair queue')).toBeTruthy();
+
+    await mockSignedIn(page);
+    const saves = [];
+    await page.route('**/api/v2/spec/save-preview', async (route) => {
+      saves.push(route.request().postDataJSON());
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          specId: 'saved-preview-2',
+          persisted: true,
+          viewerUrl: '/pages/spec-v2.html?id=saved-preview-2'
+        })
+      });
+    });
+    await page.route('**/api/v2/spec/wizard-generate', async () => {
+      throw new Error('save must not regenerate the Spec');
+    });
+    await page.route('**/api/v2/specs/saved-preview-2', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          specId: 'saved-preview-2',
+          specV2: { ...stored, id: 'saved-preview-2', preview: false }
+        })
+      });
+    });
+
+    await page.goto('/pages/spec-v2.html?preview=wizard');
+    await expect(page).toHaveURL(/id=saved-preview-2/);
+    expect(saves.length).toBeGreaterThanOrEqual(1);
+    expect(saves[0].specV2.title).toBe('Neighborhood Book');
+    expect(saves[0].specV2.overview.appName).toBe('Neighborhood Book');
+    expect(saves[0].specV2.screens.some((screen) => screen.name === 'Chair queue')).toBeTruthy();
+  });
+});

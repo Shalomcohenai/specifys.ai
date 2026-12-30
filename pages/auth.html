@@ -403,71 +403,30 @@
             return '/pages/profile.html';
         }
 
-        function wizardBodyFromPreview(preview) {
-            const title = String(preview?.title || preview?.brief?.productName || preview?.name || 'My App').trim();
-            const idea =
-                String(
-                    preview?.brief?.problem ||
-                    preview?.brief?.vision ||
-                    preview?.brief?.summary ||
-                    preview?.ideaSummary ||
-                    preview?.description ||
-                    title
-                ).trim();
-            const features = Array.isArray(preview?.mustHaveFeatures)
-                ? preview.mustHaveFeatures
-                : (Array.isArray(preview?.requirements)
-                    ? preview.requirements.map((r) => r.title || r.name).filter(Boolean).slice(0, 12)
-                    : []);
-            const integrations = Array.isArray(preview?.selectedIntegrations)
-                ? preview.selectedIntegrations
-                : (Array.isArray(preview?.integrations)
-                    ? preview.integrations.map((i) => i.id || i.name || i).filter(Boolean).slice(0, 12)
-                    : []);
-            return {
-                appName: title.slice(0, 120) || 'My App',
-                ideaSummary: idea.slice(0, 2000) || title,
-                targetUsers: String(preview?.brief?.audience || preview?.targetUsers || '').trim() || undefined,
-                mustHaveFeatures: features,
-                selectedIntegrations: integrations,
-                launchGoal: String(preview?.goToMarket?.launchGoal || preview?.launchGoal || '').trim() || undefined
-            };
-        }
-
         async function maybePersistWizardPreview(user) {
             let raw = null;
             try {
                 raw = sessionStorage.getItem(WIZARD_PREVIEW_STORAGE_KEY);
             } catch (_) {
-                return null;
+                return { ok: false, skipped: true };
             }
-            if (!raw || !user) return null;
-            let preview = null;
-            try {
-                preview = JSON.parse(raw);
-            } catch (_) {
-                try { sessionStorage.removeItem(WIZARD_PREVIEW_STORAGE_KEY); } catch (__) { /* ignore */ }
-                return null;
-            }
+            if (!raw || !user) return { ok: false, skipped: true };
             try {
                 const token = await user.getIdToken();
                 const apiBase = (window.getApiBaseUrl && window.getApiBaseUrl()) || window.API_BASE_URL || window.BACKEND_URL || '';
-                if (!apiBase || !token) return null;
-                const res = await fetch(String(apiBase).replace(/\/$/, '') + '/api/v2/spec/wizard-generate', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Accept: 'application/json',
-                        Authorization: 'Bearer ' + token
-                    },
-                    body: JSON.stringify(wizardBodyFromPreview(preview))
-                });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok || !data?.specId) return null;
-                try { sessionStorage.removeItem(WIZARD_PREVIEW_STORAGE_KEY); } catch (_) { /* ignore */ }
-                return data.specId;
+                const mod = await import('/assets/js/spec-v2/ui/save-preview.js?v=20261230i');
+                showSuccess(mod.SAVING_MESSAGE);
+                const successMsg = document.getElementById('success-message');
+                if (successMsg) {
+                    successMsg.textContent = mod.SAVING_MESSAGE;
+                    successMsg.classList.remove('hidden');
+                    successMsg.style.display = 'block';
+                }
+                const saved = await mod.saveWizardPreview({ token, apiBase });
+                if (saved.ok) return { ok: true, specId: saved.specId, viewerUrl: saved.viewerUrl };
+                return { ok: false, message: saved.message, limit: saved.limit };
             } catch (_) {
-                return null;
+                return { ok: false, message: 'Could not save your Spec.' };
             }
         }
 
@@ -484,18 +443,29 @@
             }
             const authUser = user || (window.auth && window.auth.currentUser) || null;
             let href = null;
+            let previewPending = false;
             try {
-                const savedSpecId = await maybePersistWizardPreview(authUser);
-                if (savedSpecId) {
-                    href = '/pages/spec-v2.html?id=' + encodeURIComponent(savedSpecId);
+                previewPending = Boolean(sessionStorage.getItem(WIZARD_PREVIEW_STORAGE_KEY));
+            } catch (_) { previewPending = false; }
+            if (previewPending) {
+                try {
+                    const saved = await maybePersistWizardPreview(authUser);
+                    if (saved?.ok && saved.specId) {
+                        href = saved.viewerUrl || ('/pages/spec-v2.html?id=' + encodeURIComponent(saved.specId));
+                    } else if (saved && !saved.skipped) {
+                        href = '/pages/spec-v2.html?preview=wizard&save=retry';
+                        showSuccess(saved.message || 'Could not save your Spec.');
+                    }
+                } catch (_) {
+                    href = '/pages/spec-v2.html?preview=wizard&save=retry';
                 }
-            } catch (_) { /* fall through to default redirect */ }
+            }
             if (!href) {
                 href = getPostAuthRedirect({ preferProfile: !!preferProfile });
             }
             setTimeout(() => {
                 window.location.href = href;
-            }, 900);
+            }, previewPending && href.indexOf('save=retry') !== -1 ? 1400 : 900);
         }
 
         // While signup is creating the account and calling /api/users/initialize,

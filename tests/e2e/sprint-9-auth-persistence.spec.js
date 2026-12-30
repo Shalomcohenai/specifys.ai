@@ -38,7 +38,8 @@ test.describe('Sprint 9 Wave 1 — Auth readiness, Auth UX & Share UI', () => {
     expect(html).toMatch(/return\s+['"]\/pages\/profile\.html['"]/);
     expect(html).toMatch(/params\.get\(['"]return['"]\)/);
     expect(html).toMatch(/specifys_wizard_preview_spec/);
-    expect(html).toMatch(/\/api\/v2\/spec\/wizard-generate/);
+    expect(html).toMatch(/\/api\/v2\/spec\/save-preview|save-preview\.js/);
+    expect(html).not.toMatch(/\/api\/v2\/spec\/wizard-generate/);
 
     await page.setContent(html, { waitUntil: 'domcontentloaded' });
     const redirect = await page.evaluate(() => {

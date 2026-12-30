@@ -499,6 +499,7 @@ export function createIdeaWizard(root, options = {}) {
       );
       const previewSpec = {
         ...(result.specV2 || {}),
+        previewId: result.previewId || result.specV2?.previewId || result.specV2?.metadata?.previewId,
         preview: true,
         persisted: false,
         demoMode: true,
