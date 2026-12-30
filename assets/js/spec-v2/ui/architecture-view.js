@@ -188,6 +188,40 @@ export function resolveLabelCollisions(placements, nodeBoxes) {
 }
 
 /**
+ * Turn technical edge labels into plain words for founders.
+ * @param {string} raw
+ * @returns {string}
+ */
+export function plainArchitectureEdgeLabel(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return '';
+  if (/https\s*json|json\s*over\s*https|rest|graphql/i.test(text)) return 'sends and receives data';
+  if (/read\s*\/?\s*write|sql|query|queries|row sets|crud/i.test(text)) return 'saves and reads';
+  if (/enqueue|queue|jobs?|async|worker/i.test(text)) return 'runs background work';
+  if (/webhook/i.test(text)) return 'sends updates';
+  if (/oauth|auth|jwt|token/i.test(text)) return 'signs in securely';
+  return text;
+}
+
+/**
+ * One plain sentence describing a data model for the open summary list.
+ * @param {object} model
+ */
+function plainDataModelSentence(model) {
+  const name = String(model?.name || 'Record').trim() || 'Record';
+  const fields = Array.isArray(model?.fields) ? model.fields : [];
+  const fieldNames = fields
+    .map((f) => (typeof f === 'string' ? f : f?.name || ''))
+    .map((n) => String(n || '').trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  if (fieldNames.length) {
+    return `${name} keeps ${fieldNames.join(', ')}.`;
+  }
+  return `${name} stores the records this product needs.`;
+}
+
+/**
  * @param {object} architecture
  * @param {Array<object>} dataModels
  */
@@ -215,7 +249,7 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
       const dy = y2 - y1;
       const midX = (x1 + x2) / 2;
       const midY = (y1 + y2) / 2;
-      const label = String(edge.label || edge.protocol || '').trim();
+      const label = plainArchitectureEdgeLabel(edge.label || edge.protocol || '');
       const path = `<path class="s2-arch-edge" d="M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}" fill="none" marker-end="url(#s2-arch-arrow)" />`;
       return { path, label, midX, midY, dx, dy, index };
     })
@@ -300,7 +334,9 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
     )
     .join('');
 
-  const models = (dataModels || [])
+  const modelList = Array.isArray(dataModels) ? dataModels : [];
+  const plainSentences = modelList.map((model) => plainDataModelSentence(model)).filter(Boolean);
+  const models = modelList
     .map((model) => {
       const fields = (model.fields || [])
         .map((f) => {
@@ -331,6 +367,21 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
     })
     .join('');
 
+  // Plain one-liners stay visible; field lists live in a closed Technical details block.
+  const dataSummary = plainSentences.length
+    ? el(
+        'ul',
+        { class: 's2-tech-details__plain', 'data-testid': 'architecture-data-summary' },
+        plainSentences.map((sentence) => el('li', {}, escapeHtml(sentence)))
+      )
+    : '';
+  const technicalDetails = modelList.length
+    ? el('details', { class: 's2-tech-details', 'data-testid': 'architecture-tech-details' }, [
+        el('summary', { class: 's2-tech-details__summary' }, 'Technical details'),
+        el('div', { class: 's2-entity-grid' }, models)
+      ])
+    : el('p', { class: 's2-empty' }, 'No data models yet.');
+
   return el('section', { class: 's2-architecture' }, [
     el('header', { class: 's2-section-header' }, [
       el('p', { class: 's2-kicker' }, 'How It Works'),
@@ -359,13 +410,14 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
         )
       ]
     ),
-    el('div', { class: 's2-entity-grid' }, models || el('p', { class: 's2-empty' }, 'No data models yet.'))
+    dataSummary,
+    technicalDetails
   ]);
 }
 
 /**
- * Scale the System Graph stage to fit the canvas width at desktop (≥1024px)
- * so scrollWidth ≤ clientWidth. On smaller viewports keep native pan/scroll.
+ * Scale the System Graph stage to fit the canvas width on every viewport
+ * so the page never scrolls sideways from 320–1440.
  * @param {HTMLElement|null} canvas
  * @returns {() => void} cleanup
  */
@@ -379,8 +431,7 @@ export function fitArchitectureCanvas(canvas) {
 
   const apply = () => {
     const available = canvas.clientWidth;
-    const desktop = window.matchMedia('(min-width: 1024px)').matches;
-    if (desktop && designW > 0 && available > 0 && designW > available) {
+    if (designW > 0 && available > 0 && designW > available) {
       const scale = available / designW;
       stage.style.transform = `scale(${scale})`;
       stage.style.transformOrigin = 'top left';
@@ -395,7 +446,7 @@ export function fitArchitectureCanvas(canvas) {
       stage.style.marginRight = '';
       stage.style.marginBottom = '';
       canvas.style.height = '';
-      canvas.style.overflowX = '';
+      canvas.style.overflowX = 'hidden';
     }
   };
 

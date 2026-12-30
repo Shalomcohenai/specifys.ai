@@ -27,7 +27,8 @@ test('renderGtmAddonHtml shows visual launch dashboard', () => {
   assert.match(html, /Interactive Launch Checklist/);
   assert.match(html, /Search terms/);
   assert.match(html, /Content pillars/);
-  assert.match(html, /Launch tactics/);
+  // Demo tactics are already checklist lines — do not repeat them.
+  assert.doesNotMatch(html, /data-testid="launch-tactics"/);
   assert.doesNotMatch(html, /Go-To-Market Channels GEO Content pillars Tactics:/);
   assert.match(html, /Source: demo/);
   assert.match(html, /Refresh Plan/);
@@ -78,10 +79,42 @@ test('bucketChannels never duplicates the same WhatsApp line across buckets', ()
   assert.ok(!communities.some((a) => /instagram/i.test(a) && /whatsapp/i.test(a) === false && /partner/i.test(a) === false && a === allActions[0]));
 });
 
-test('renderGtmAddonHtml can show Source: generated for wizard specs', () => {
+test('renderGtmAddonHtml never shows Source: generated', () => {
   const html = renderGtmAddonHtml(createDemoGoToMarket(), { source: 'generated' });
-  assert.match(html, /Source: generated/);
-  assert.doesNotMatch(html, /Source: demo/);
+  assert.doesNotMatch(html, /Source: generated/);
+  assert.doesNotMatch(html, /data-testid="launch-source"/);
+});
+
+test('Launch tactics stay when they are not already in the checklist', () => {
+  const gtm = {
+    ...createDemoGoToMarket(),
+    // Structured checklist without the tactic lines — tactics stay as their own list.
+    launchChecklist: [
+      { phase: 'Pre-Launch', label: 'Finalize positioning', done: false },
+      { phase: 'Launch Day', label: 'Announce launch', done: false },
+      { phase: 'First 100 Users', label: 'Onboard early users', done: false }
+    ],
+    launchPlan: [
+      {
+        phase: 'Pre-Launch',
+        goals: ['Finalize positioning'],
+        tactics: ['Host a live demo night for first customers']
+      },
+      {
+        phase: 'Launch Day',
+        goals: ['Announce launch'],
+        tactics: ['Email the waitlist on day one']
+      },
+      {
+        phase: 'First 100 Users',
+        goals: ['Onboard early users'],
+        tactics: ['Offer a 1:1 onboarding call']
+      }
+    ]
+  };
+  const html = renderGtmAddonHtml(gtm, { source: 'demo', showSource: false });
+  assert.match(html, /data-testid="launch-tactics"/);
+  assert.match(html, /Host a live demo night/);
 });
 
 test('hydrateLaunchChecksFromSpec restores phase keys and checklistState after reload', () => {

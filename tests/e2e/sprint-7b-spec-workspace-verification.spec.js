@@ -180,6 +180,12 @@ for (const scheme of COLOR_SCHEMES) {
         }
 
         await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
+        // Field lists live in a closed Technical details section; open it before asserting.
+        const techDetails = page.getByTestId('architecture-tech-details');
+        if (await techDetails.count()) {
+          await techDetails.locator('summary').click();
+          await expect(techDetails).toHaveAttribute('open', '');
+        }
         const entityCards = page.locator('.s2-entity-card');
         await expect(entityCards.first()).toBeVisible();
         const blankFields = await page.locator('.s2-entity-fields li code').evaluateAll((nodes) =>
@@ -434,6 +440,10 @@ test.describe('Sprint 7B handoff + edge cases', () => {
       expect(estimates.every((t) => /\d/.test(t))).toBeTruthy();
 
       await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
+      const techDetails = page.getByTestId('architecture-tech-details');
+      if (await techDetails.count()) {
+        await techDetails.locator('summary').click();
+      }
       const modelNames = await page.locator('.s2-entity-card h3').allTextContents();
       expect(modelNames.join(' ')).not.toMatch(/^Requirement\s*Task$/);
       expect(modelNames.length).toBeGreaterThanOrEqual(3);

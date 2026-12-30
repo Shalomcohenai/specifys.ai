@@ -1008,22 +1008,22 @@ function buildSafeIdeaSpec(input = {}) {
     explicitUsers: Boolean(cleanString(input.targetUsers))
   });
   const ideaLower = `${ideaSummary} ${finalFeatures.join(' ')}`.toLowerCase();
-  const flowCount = Math.max(finalFeatures.length, 1);
+  const flowCount = Math.max(finalFeatures.length, 2);
   const nonGoals = [
-    `Do not expand beyond the first ${flowCount} must-have flows in week one`,
-    `Do not add a second product line until ${clipWords(launchGoal, 48)} is met`,
-    `Do not require a native mobile app for the first release of ${appName}`
+    `Ship only the first ${flowCount} must-have flows in week one`,
+    'No second product until the first launch goal is reached',
+    'No native mobile app for the first release'
   ];
   if (/\b(crm|deal|pipeline|sales)\b/i.test(ideaLower)) {
     nonGoals.push(
-      'No marketing automation, territory planning, telephony dialer, or marketplace in the MVP'
+      'No marketing automation, territory planning, phone dialer, or marketplace in the first release'
     );
   }
   if (/\b(yoga|pilates|fitness|studio)\b/i.test(ideaLower)) {
-    nonGoals.push('No instructor marketplace or multi-city franchise tooling in the MVP');
+    nonGoals.push('No instructor marketplace or multi-city franchise tools in the first release');
   }
   if (/\b(barber|salon|clinic|dental|tutor|volunteer|dog|recipe|parking|invoice)\b/i.test(ideaLower)) {
-    nonGoals.push('No unrelated industry marketplace or social network in the MVP');
+    nonGoals.push('No unrelated industry marketplace or social network in the first release');
   }
   const successMetrics = [
     `At least 10 ${targetUsers} complete the main flow once`,
@@ -1186,21 +1186,21 @@ function buildSafeIdeaSpec(input = {}) {
         id: 'edge-client-api',
         from: 'node-client',
         to: 'node-api',
-        label: shortEdgeLabel('HTTPS JSON'),
+        label: shortEdgeLabel('sends and receives data'),
         protocol: 'HTTPS'
       },
       {
         id: 'edge-api-db',
         from: 'node-api',
         to: 'node-db',
-        label: shortEdgeLabel('Read/Write'),
+        label: shortEdgeLabel('saves and reads'),
         protocol: 'SQL/API'
       },
       {
         id: 'edge-api-jobs',
         from: 'node-api',
         to: 'node-jobs',
-        label: shortEdgeLabel('Enqueue jobs'),
+        label: shortEdgeLabel('runs background work'),
         protocol: 'Queue'
       },
       ...integrations.map((integ) => ({
@@ -1302,7 +1302,10 @@ function buildSafeIdeaSpec(input = {}) {
       targetUsers,
       coreValue: oneLiner,
       valueProposition: oneLiner,
-      coreGoals: finalFeatures.slice(),
+      coreGoals: (finalFeatures.length
+        ? finalFeatures
+        : requirements.map((req) => cleanString(req.title)).filter(Boolean)
+      ).slice(0, 5),
       successMetrics: successMetrics.slice(),
       constraints: nonGoals.slice(),
       nonGoals: nonGoals.slice(),

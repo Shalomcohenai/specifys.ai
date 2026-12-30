@@ -31,13 +31,31 @@ export function formatTargetUsers(value) {
 }
 
 /**
+ * Prefer authored coreGoals. When empty (visitor chose no features), use
+ * requirement titles so older generated specs still show 3–5 goals.
  * @param {object} brief
- * @param {{ canEdit?: boolean }} [opts]
+ * @param {object[]} [requirements]
+ * @returns {string[]}
+ */
+export function resolveCoreGoals(brief = {}, requirements = []) {
+  const listed = Array.isArray(brief?.coreGoals)
+    ? brief.coreGoals.map((g) => String(g ?? '').trim()).filter(Boolean)
+    : [];
+  if (listed.length) return listed;
+  return (Array.isArray(requirements) ? requirements : [])
+    .map((req) => String(req?.title || '').trim())
+    .filter(Boolean)
+    .slice(0, 5);
+}
+
+/**
+ * @param {object} brief
+ * @param {{ canEdit?: boolean, requirements?: object[] }} [opts]
  */
 export function renderBriefHtml(brief = {}, opts = {}) {
   const canEdit = Boolean(opts.canEdit);
   const problem = brief.problem || brief.vision || '';
-  const coreGoals = Array.isArray(brief.coreGoals) ? brief.coreGoals : [];
+  const coreGoals = resolveCoreGoals(brief, opts.requirements);
   const nonGoals = Array.isArray(brief.nonGoals)
     ? brief.nonGoals
     : Array.isArray(brief.constraints)

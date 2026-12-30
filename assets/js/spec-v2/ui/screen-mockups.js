@@ -182,32 +182,28 @@ function renderListRows(rows, opts = {}) {
     const detail = row[1] || '';
     const status = row[2] || '';
     const selected = Boolean(opts.selectable && idx === 0);
-    const cells = [
-      el('div', { class: 's2-mockup__list-main' }, [
-        el('span', { class: 's2-mockup__list-name' }, escapeHtml(name)),
-        detail
-          ? el('span', { class: 's2-mockup__list-detail' }, escapeHtml(detail))
-          : ''
-      ])
+    const top = [
+      el('span', { class: 's2-mockup__list-name' }, escapeHtml(name)),
+      status
+        ? el(
+            'span',
+            {
+              class: `s2-mockup__status s2-mockup__status--${statusTone(status)}`
+            },
+            escapeHtml(status)
+          )
+        : ''
     ];
-    if (status) {
-      cells.push(
-        el(
-          'span',
-          {
-            class: `s2-mockup__status s2-mockup__status--${statusTone(status)}`
-          },
-          escapeHtml(status)
-        )
-      );
-    }
     return el(
       'div',
       {
         class: `s2-mockup__list-row${selected ? ' is-selected' : ''}`,
         'data-testid': selected ? 'mockup-row-selected' : undefined
       },
-      cells
+      [
+        el('div', { class: 's2-mockup__list-top' }, top),
+        detail ? el('span', { class: 's2-mockup__list-detail' }, escapeHtml(detail)) : ''
+      ]
     );
   });
 }
@@ -278,17 +274,28 @@ function renderTopBar(component, screen) {
  * @param {object} component
  * @param {object} [screen]
  */
+const DESTRUCTIVE_CTA =
+  /^(cancel|delete|remove|discard|close)(\s|$)/i;
+
+/**
+ * Prefer create / continue wording. Never use cancel, delete, or remove as the green CTA.
+ * @param {object} component
+ * @param {object} [screen]
+ */
 function actionButtonLabel(component, screen) {
   const raw = safeLabel(component, '');
-  if (raw && !/^continue$/i.test(raw)) return raw;
+  if (raw && !/^continue$/i.test(raw) && !DESTRUCTIVE_CTA.test(raw)) return raw;
   const screenName = String(screen?.name || '').trim();
-  if (/book|appoint|schedule|shift/i.test(screenName)) return `Confirm ${screenName}`;
-  if (/report|submit|send/i.test(screenName)) return `Submit ${screenName}`;
-  if (/save|prefer|setting|account|profile/i.test(screenName)) return 'Save';
-  if (/map|sight/i.test(screenName)) return 'Share location';
-  if (/chat|message/i.test(screenName)) return 'Send message';
-  if (/earn|pay|wallet/i.test(screenName)) return 'View details';
-  if (screenName) return `Open ${screenName}`;
+  const purpose = String(screen?.purpose || screen?.plainSummary || '').trim();
+  const blob = `${screenName} ${purpose}`;
+  if (/book|appoint|schedule|shift|reserv/i.test(blob)) return screenName ? `Confirm ${screenName}` : 'Confirm';
+  if (/create|add|new|start/i.test(blob)) return screenName ? `Create ${screenName}` : 'Create';
+  if (/report|submit|send/i.test(blob)) return screenName ? `Submit ${screenName}` : 'Submit';
+  if (/save|prefer|setting|account|profile/i.test(blob)) return 'Save';
+  if (/map|sight/i.test(blob)) return 'Share location';
+  if (/chat|message/i.test(blob)) return 'Send message';
+  if (/earn|pay|wallet|checkout/i.test(blob)) return 'Continue';
+  if (screenName) return `Continue with ${screenName}`;
   return 'Continue';
 }
 

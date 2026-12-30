@@ -149,6 +149,37 @@ test('renderArchitectureHtml paints all edge paths before all edge labels', () =
   assert.equal(labelsChunk.includes('s2-arch-edge"'), false, 'no edge paths inside labels layer');
   assert.match(html, /s2-arch-stage/);
   assert.match(html, /data-arch-width="/);
+  assert.match(html, /sends and receives data/);
+  assert.doesNotMatch(html, /HTTPS JSON/);
+});
+
+test('data models live in a closed Technical details section with plain sentences above', () => {
+  const html = renderArchitectureHtml(
+    {
+      nodes: [{ id: 'a', label: 'App', type: 'frontend' }],
+      edges: []
+    },
+    [
+      {
+        id: 'DM-001',
+        name: 'Booking',
+        fields: [
+          { name: 'when', type: 'datetime' },
+          { name: 'client', type: 'string' }
+        ]
+      }
+    ]
+  );
+  assert.match(html, /data-testid="architecture-data-summary"/);
+  assert.match(html, /Booking keeps when, client/);
+  assert.match(html, /data-testid="architecture-tech-details"/);
+  assert.match(html, /<summary[^>]*>Technical details<\/summary>/);
+  assert.match(html, /s2-entity-fields/);
+  // Plain sentence is outside details; field list is inside the closed block.
+  const summaryIdx = html.indexOf('architecture-data-summary');
+  const detailsIdx = html.indexOf('architecture-tech-details');
+  assert.ok(summaryIdx > -1 && detailsIdx > summaryIdx);
+  assert.doesNotMatch(html, /<details[^>]*\sopen/);
 });
 
 test('workspace matrix header CSS forbids mid-word wrap on thead th', async () => {
