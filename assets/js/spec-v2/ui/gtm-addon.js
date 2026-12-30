@@ -356,19 +356,13 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
     })
     .join('');
 
-  return el('section', { class: 's2-gtm s2-launch', 'data-testid': 'launch-marketing' }, [
-    el('header', { class: 's2-section-header s2-section-header-row' }, [
-      el('div', {}, [
-        el('p', { class: 's2-kicker' }, 'Launch & Marketing'),
-        el('h2', { class: 's2-section-title' }, 'Go-To-Market Plan'),
-        el(
-          'p',
-          { class: 's2-section-sub' },
-          'Audience, pitch, channels, and a checklist you can actually tick off.'
-        ),
-        opts.source ? el('p', { class: 's2-muted' }, `Source: ${escapeHtml(opts.source)}`) : ''
-      ]),
-      el(
+  const showRefresh = opts.showRefresh !== false;
+  const sourceLine =
+    opts.source && opts.showSource !== false
+      ? el('p', { class: 's2-muted', 'data-testid': 'launch-source' }, `Source: ${escapeHtml(opts.source)}`)
+      : '';
+  const refreshButton = showRefresh
+    ? el(
         'button',
         {
           type: 'button',
@@ -379,6 +373,21 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
         },
         opts.busy ? 'Refreshing…' : 'Refresh Plan'
       )
+    : '';
+
+  return el('section', { class: 's2-gtm s2-launch', 'data-testid': 'launch-marketing' }, [
+    el('header', { class: 's2-section-header s2-section-header-row' }, [
+      el('div', {}, [
+        el('p', { class: 's2-kicker' }, 'Launch & Marketing'),
+        el('h2', { class: 's2-section-title' }, 'Go-To-Market Plan'),
+        el(
+          'p',
+          { class: 's2-section-sub' },
+          'Audience, pitch, channels, and a checklist you can actually tick off.'
+        ),
+        sourceLine
+      ]),
+      refreshButton
     ]),
     el('div', { class: 's2-launch-hero-grid' }, [audienceCard, pitchCard]),
     el('div', { class: 's2-launch-channels' }, [
@@ -409,18 +418,48 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
           )
         ])
       ]),
-      el('div', { class: 's2-launch-phase-grid' }, checklistHtml),
-      // Keep legacy "Tactics:" text for existing e2e assertions
-      el(
-        'p',
-        { class: 's2-sr-only' },
-        `Go-To-Market Channels GEO Content pillars Tactics: ${(goToMarket.launchPlan || [])
-          .flatMap((p) => p.tactics || [])
-          .map((t) => founderFriendlyChecklistCopy(t))
-          .join('; ')}`
-      )
-    ])
+      el('div', { class: 's2-launch-phase-grid' }, checklistHtml)
+    ]),
+    renderLaunchDetailLists(goToMarket, pillars)
   ]);
+}
+
+/**
+ * Headed short lists for search terms, content pillars, and tactics.
+ * @param {object} goToMarket
+ * @param {string[]} pillars
+ */
+function renderLaunchDetailLists(goToMarket, pillars) {
+  const queries = Array.isArray(goToMarket?.geoSeo?.primaryQueries)
+    ? goToMarket.geoSeo.primaryQueries.map((q) => String(q || '').trim()).filter(Boolean)
+    : [];
+  const pillarItems = (Array.isArray(pillars) ? pillars : [])
+    .map((p) => String(p || '').trim())
+    .filter(Boolean);
+  const tactics = (Array.isArray(goToMarket?.launchPlan) ? goToMarket.launchPlan : [])
+    .flatMap((phase) => (Array.isArray(phase?.tactics) ? phase.tactics : []))
+    .map((t) => founderFriendlyChecklistCopy(t))
+    .filter(Boolean);
+
+  const block = (title, items, testId) => {
+    if (!items.length) return '';
+    return el('article', { class: 's2-launch-card', 'data-testid': testId }, [
+      el('h3', { class: 's2-launch-card__title' }, title),
+      el(
+        'ul',
+        { class: 's2-launch-list' },
+        items.map((item) => el('li', {}, escapeHtml(item)))
+      )
+    ]);
+  };
+
+  const cards = [
+    block('Search terms', queries, 'launch-search-terms'),
+    block('Content pillars', pillarItems, 'launch-content-pillars'),
+    block('Launch tactics', tactics, 'launch-tactics')
+  ].filter(Boolean);
+  if (!cards.length) return '';
+  return el('div', { class: 's2-launch-detail-lists', 'data-testid': 'launch-detail-lists' }, cards);
 }
 
 /**

@@ -9,8 +9,8 @@
  * Isolation: reads only assets/data/spec-v2-examples.json — no legacy workspace-v2 deps.
  */
 
-import examplesCatalog from '../../../data/spec-v2-examples.json?v=20261228c' with { type: 'json' };
-import { listSprint10GalleryExamples } from '../ui/sprint10-gallery-examples.js?v=20261228c';
+import examplesCatalog from '../../../data/spec-v2-examples.json?v=20261230m' with { type: 'json' };
+import { listSprint10GalleryExamples } from '../ui/sprint10-gallery-examples.js?v=20261230m';
 
 const FORBIDDEN_LEAK_PATTERN = /relaydesk/i;
 

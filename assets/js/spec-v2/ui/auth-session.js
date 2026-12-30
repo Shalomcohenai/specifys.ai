@@ -258,9 +258,10 @@ export function renderAuthControlsHtml(user, opts = {}) {
   const signOutTestId = opts.signOutTestId || 'auth-sign-out';
   const badgeTestId = opts.badgeTestId || 'auth-user-badge';
   const signInLabel = opts.signInLabel || 'Sign In';
+  const signInClass = opts.signInPrimary ? 's2-btn s2-btn-primary ws-btn' : 's2-btn s2-btn-ghost ws-btn';
 
   if (!user) {
-    return `<button type="button" class="s2-btn s2-btn-ghost ws-btn" data-action="sign-in" data-testid="${signInTestId}">${escapeAttr(signInLabel)}</button>`;
+    return `<button type="button" class="${signInClass}" data-action="sign-in" data-testid="${signInTestId}">${escapeAttr(signInLabel)}</button>`;
   }
 
   const label = escapeAttr(user.displayName || user.email || 'Signed in');

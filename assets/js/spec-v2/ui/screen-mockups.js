@@ -75,36 +75,79 @@ export function componentVisualKind(component) {
   return 'block';
 }
 
+const COLUMN_HEADER_WORDS = new Set([
+  'date',
+  'time',
+  'status',
+  'name',
+  'role',
+  'client',
+  'title',
+  'detail',
+  'details',
+  'type',
+  'owner',
+  'email',
+  'phone',
+  'amount',
+  'price',
+  'qty',
+  'quantity',
+  'category',
+  'location',
+  'action',
+  'actions',
+  'id',
+  'user',
+  'customer',
+  'guest',
+  'shift',
+  'day',
+  'slot',
+  'notes',
+  'description',
+  'priority',
+  'assignee',
+  'due',
+  'start',
+  'end',
+  'duration',
+  'service',
+  'item',
+  'product',
+  'order',
+  'when',
+  'who'
+]);
+
 /**
- * Neutral fallback rows from the screen name — never invent unrelated businesses.
- * @param {string} [screenName]
- * @returns {string[][]}
+ * A saved first row is a header when every cell is a column name.
+ * @param {string[]} row
  */
-export function neutralRowsFromScreenName(screenName = '') {
-  const base = String(screenName || '')
-    .trim()
-    .replace(/\s+/g, ' ');
-  const noun = base || 'Item';
-  return [
-    [`${noun} 1`, 'Details', 'Open'],
-    [`${noun} 2`, 'Details', 'New']
-  ];
+export function isColumnHeaderRow(row) {
+  if (!Array.isArray(row) || row.length < 2) return false;
+  const cells = row.map((cell) => String(cell ?? '').trim()).filter(Boolean);
+  if (cells.length < 2) return false;
+  return cells.every((cell) => {
+    const key = cell.toLowerCase().replace(/[^a-z]/g, '');
+    return COLUMN_HEADER_WORDS.has(key);
+  });
 }
 
 /**
- * Prefer the Spec's own sampleRows and labels. With none, show neutral text from the screen name.
+ * Use the Spec's own sampleRows. With none, show no list.
+ * Drop a leading row that is clearly column names.
  * @param {object} component
  * @param {{ screenName?: string }} [opts]
  * @returns {string[][]}
  */
 export function tableRowsForComponent(component = {}, _opts = {}) {
-  if (Array.isArray(component.sampleRows) && component.sampleRows.length) {
-    return component.sampleRows
-      .map((row) => (Array.isArray(row) ? row.map((cell) => String(cell ?? '')) : null))
-      .filter(Boolean)
-      .slice(0, 4);
-  }
-  return [];
+  if (!Array.isArray(component.sampleRows) || !component.sampleRows.length) return [];
+  const rows = component.sampleRows
+    .map((row) => (Array.isArray(row) ? row.map((cell) => String(cell ?? '')) : null))
+    .filter(Boolean);
+  const usable = rows.length && isColumnHeaderRow(rows[0]) ? rows.slice(1) : rows;
+  return usable.slice(0, 4);
 }
 
 /**
@@ -290,6 +333,15 @@ function renderComponentBlock(component, screen, screenKind) {
   }
 
   if (kind === 'metrics') {
+    const authored = tableRowsForComponent(component, { screenName });
+    if (authored.length) {
+      return el('div', { class: 's2-mockup__section' }, [
+        label && label !== 'Content'
+          ? el('p', { class: 's2-mockup__section-label' }, escapeHtml(label))
+          : '',
+        el('div', { class: 's2-mockup__list' }, renderListRows(authored))
+      ]);
+    }
     const parts = label
       .split(/[·|/,&]+/)
       .map((s) => s.trim())
@@ -349,31 +401,43 @@ function renderComponentBlock(component, screen, screenKind) {
     return el('p', { class: 's2-mockup__copy' }, escapeHtml(label));
   }
 
-  // Generic block / card — light section, not another identical grey card stack.
-  if (screenKind === 'calendar' && !component.sampleRows) {
-    const rows = tableRowsForComponent(component, { screenName });
-    if (!rows.length) {
-      return el('div', { class: 's2-mockup__section s2-mockup__section--card' }, [
-        el('p', { class: 's2-mockup__section-label' }, escapeHtml(label)),
-        el('p', { class: 's2-mockup__copy' }, escapeHtml(`About ${screenName || 'this screen'}`))
-      ]);
-    }
+  // Cards / blocks with authored sampleRows render as lists (same shape as backend rows).
+  const authoredRows = tableRowsForComponent(component, { screenName });
+  if (authoredRows.length) {
+    const looksLikeSlots =
+      screenKind === 'calendar' ||
+      authoredRows.some((r) =>
+        /\d{1,2}:\d{2}|am|pm|tue|wed|thu|fri|sat|sun|mon/i.test(String(r[0] || ''))
+      );
     return el('div', { class: 's2-mockup__section' }, [
+      label && label !== 'Content'
+        ? el('p', { class: 's2-mockup__section-label' }, escapeHtml(label))
+        : '',
+      looksLikeSlots
+        ? renderSlotPicker(authoredRows)
+        : el('div', { class: 's2-mockup__list' }, renderListRows(authoredRows))
+    ]);
+  }
+
+  const blockExample = String(component?.example || '').trim();
+  if (blockExample) {
+    return el('div', { class: 's2-mockup__section' }, [
+      el('label', { class: 's2-mockup__field' }, [
+        el('span', { class: 's2-mockup__section-label' }, escapeHtml(label)),
+        el('span', { class: 's2-mockup__input', 'data-testid': 'mockup-field' }, escapeHtml(blockExample))
+      ])
+    ]);
+  }
+
+  // Generic block / card — light section, not another identical grey card stack.
+  if (screenKind === 'calendar') {
+    return el('div', { class: 's2-mockup__section s2-mockup__section--card' }, [
       el('p', { class: 's2-mockup__section-label' }, escapeHtml(label)),
-      renderSlotPicker(rows)
+      el('p', { class: 's2-mockup__copy' }, escapeHtml(`About ${screenName || 'this screen'}`))
     ]);
   }
 
   if (screenKind === 'settings') {
-    const example = String(component?.example || '').trim();
-    if (/input|form|field/i.test(String(component?.type || '')) || example) {
-      return el('div', { class: 's2-mockup__section' }, [
-        el('label', { class: 's2-mockup__field' }, [
-          el('span', { class: 's2-mockup__section-label' }, escapeHtml(label)),
-          el('span', { class: 's2-mockup__input', 'data-testid': 'mockup-field' }, escapeHtml(example))
-        ])
-      ]);
-    }
     return el('div', { class: 's2-mockup__section' }, [
       el('div', { class: 's2-mockup__toggle' }, [el('span', {}, escapeHtml(label || 'Preference')), el('span', {}, 'On')])
     ]);

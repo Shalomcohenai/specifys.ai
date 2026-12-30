@@ -4,7 +4,7 @@
  */
 
 import { brandLockupHtml } from '../brand/brand-lockup.js?v=20261228a';
-import { getSpecV2Example } from '../spec-v2/telemetry/spec-v2-examples-loader.js?v=20261230f';
+import { getSpecV2Example } from '../spec-v2/telemetry/spec-v2-examples-loader.js?v=20261230m';
 import { adaptSpecV2Example } from '../spec-v2/ui/example-adapter.js?v=20261228c';
 import { createSpecV2Api, resolveSpecV2BaseUrl } from '../spec-v2/ui/spec-v2-api.js?v=20261228a';
 import { getAuthToken, ensureAuthSession } from '../spec-v2/ui/auth-session.js?v=20261228a';

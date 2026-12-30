@@ -1,13 +1,15 @@
 /**
- * Sprint 12 Track A — non-blocking Spec Viewer feedback prompt.
- * Quiet "Give feedback" trigger at the bottom; form opens on click.
- * Shown once per generated spec. Text is submitted as plain text (never as HTML).
+ * Quiet "Give feedback" trigger at the bottom of a generated spec.
+ * The button stays until the visitor sends feedback. After a send, show Thanks
+ * and hide the control for that spec. Shown telemetry stays once per spec.
+ * Text is submitted as plain text (never as HTML).
  */
 
 import { submitSpecFeedback } from './journey-telemetry.js?v=20261230a';
 import { claimDedupeOnce } from './journey-ids.js?v=20261230a';
 
 const FEEDBACK_SHOWN_PREFIX = 'specifys_feedback_shown:';
+const FEEDBACK_SENT_PREFIX = 'specifys_feedback_sent:';
 
 /**
  * @param {string} specKey
@@ -25,10 +27,25 @@ export function hasShownFeedbackForSpec(specKey) {
 
 /**
  * @param {string} specKey
+ * @returns {boolean}
+ */
+export function hasSentFeedbackForSpec(specKey) {
+  const key = String(specKey || '').trim();
+  if (!key) return true;
+  try {
+    return localStorage.getItem(`${FEEDBACK_SENT_PREFIX}${key}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * @param {string} specKey
  */
 export function markFeedbackShownForSpec(specKey) {
   const key = String(specKey || '').trim();
   if (!key) return;
+  if (hasShownFeedbackForSpec(key)) return;
   try {
     localStorage.setItem(`${FEEDBACK_SHOWN_PREFIX}${key}`, '1');
   } catch {
@@ -38,8 +55,21 @@ export function markFeedbackShownForSpec(specKey) {
 }
 
 /**
+ * @param {string} specKey
+ */
+export function markFeedbackSentForSpec(specKey) {
+  const key = String(specKey || '').trim();
+  if (!key) return;
+  try {
+    localStorage.setItem(`${FEEDBACK_SENT_PREFIX}${key}`, '1');
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
  * Mount a quiet feedback trigger into a container (bottom of page content).
- * Expands to the question + field only on click. Telemetry unchanged.
+ * Expands to the question + field only on click.
  *
  * @param {{
  *   container: Element,
@@ -61,11 +91,11 @@ export function mountSpecFeedbackPrompt(options) {
   if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
     return { destroy() {}, shown: false };
   }
-  if (hasShownFeedbackForSpec(specKey)) {
+  if (hasSentFeedbackForSpec(specKey)) {
     return { destroy() {}, shown: false };
   }
 
-  // Mark once when the trigger is offered — same once-per-spec contract as before.
+  const firstOffer = !hasShownFeedbackForSpec(specKey);
   markFeedbackShownForSpec(specKey);
 
   const root = document.createElement('aside');
@@ -145,51 +175,73 @@ export function mountSpecFeedbackPrompt(options) {
     root.remove();
   }
 
-  function dismiss() {
-    destroy();
+  function collapse() {
+    openBtn.hidden = false;
+    panel.hidden = true;
+    status.hidden = true;
+    submitBtn.disabled = false;
+    input.disabled = false;
+  }
+
+  function showThanksAndHide() {
+    markFeedbackSentForSpec(specKey);
+    openBtn.hidden = true;
+    panel.hidden = false;
+    form.hidden = true;
+    title.hidden = true;
+    status.hidden = false;
+    status.textContent = 'Thanks';
     try {
-      options.onDismiss?.();
+      options.onSubmitted?.();
     } catch {
       /* ignore */
     }
+    setTimeout(destroy, 1200);
   }
 
   openBtn.addEventListener('click', (event) => {
     event.preventDefault();
     openBtn.hidden = true;
     panel.hidden = false;
+    form.hidden = false;
+    title.hidden = false;
     input.focus();
   });
 
   dismissBtn.addEventListener('click', (event) => {
     event.preventDefault();
-    dismiss();
+    collapse();
+    try {
+      options.onDismiss?.();
+    } catch {
+      /* ignore */
+    }
   });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const text = String(input.value || '').trim();
     if (!text) {
-      dismiss();
+      collapse();
       return;
     }
     submitBtn.disabled = true;
     input.disabled = true;
     try {
-      await submitSpecFeedback({
+      const result = await submitSpecFeedback({
         text,
         specMode: options.specMode || 'saved',
         getAuthToken: options.getAuthToken,
         baseUrl: options.baseUrl
       });
-      status.hidden = false;
-      status.textContent = 'Thanks — got it.';
-      try {
-        options.onSubmitted?.();
-      } catch {
-        /* ignore */
+      if (!result?.ok) {
+        status.hidden = false;
+        status.textContent = 'Could not send — you can close this.';
+        submitBtn.disabled = false;
+        input.disabled = false;
+        return;
       }
-      setTimeout(dismiss, 900);
+      showThanksAndHide();
     } catch {
       status.hidden = false;
       status.textContent = 'Could not send — you can close this.';
@@ -198,5 +250,5 @@ export function mountSpecFeedbackPrompt(options) {
     }
   });
 
-  return { destroy, shown: true };
+  return { destroy, shown: firstOffer };
 }

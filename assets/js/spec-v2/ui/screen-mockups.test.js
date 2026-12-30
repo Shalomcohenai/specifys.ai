@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   FORBIDDEN_TYPE_NAMES,
   inferScreenKind,
-  neutralRowsFromScreenName,
+  isColumnHeaderRow,
   renderScreenMockupHtml,
   tableRowsForComponent
 } from './screen-mockups.js';
@@ -126,7 +126,7 @@ test('text matching the screen summary is omitted from the mockup body', () => {
   assert.match(html, /Share location|Open Live Map/);
 });
 
-test('tableRowsForComponent prefers sampleRows and never invents yoga/hoodie businesses', () => {
+test('tableRowsForComponent prefers sampleRows and shows no list without them', () => {
   const sample = tableRowsForComponent({
     type: 'table',
     label: 'Open times',
@@ -189,10 +189,50 @@ test('form field shows the example value', () => {
   assert.doesNotMatch(html, /Optional details/);
 });
 
-test('neutralRowsFromScreenName stays tied to the screen', () => {
-  const rows = neutralRowsFromScreenName('Volunteer shifts');
-  assert.equal(rows[0][0], 'Volunteer shifts 1');
-  assert.doesNotMatch(JSON.stringify(rows), /Yoga|Hoodie|Acme/i);
+test('empty list renders no invented rows', () => {
+  const html = renderScreenMockupHtml({
+    id: 'SCR-009',
+    name: 'Volunteer Notifications',
+    wireframe: {
+      components: [{ id: 'c1', type: 'list', label: 'Weekend shifts' }]
+    }
+  });
+  assert.doesNotMatch(html, /Volunteer Notifications 1/);
+  assert.doesNotMatch(html, />Details</);
+  assert.doesNotMatch(html, /s2-mockup__list-row/);
+  assert.doesNotMatch(html, /Weekend shifts/);
+});
+
+test('saved specs skip a first row that is only column names', () => {
+  assert.equal(isColumnHeaderRow(['Date', 'Time', 'Status']), true);
+  assert.equal(isColumnHeaderRow(['Name', 'Role', 'Client']), true);
+  assert.equal(isColumnHeaderRow(['Alex Chen', 'Yes', 'Table 4']), false);
+  const rows = tableRowsForComponent({
+    type: 'table',
+    sampleRows: [
+      ['Date', 'Time', 'Status'],
+      ['Tue', '10:00', 'Open']
+    ]
+  });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0][0], 'Tue');
+});
+
+test('input components render as one labelled field with the example', () => {
+  const html = renderScreenMockupHtml({
+    id: 'SCR-010',
+    name: 'Invite a volunteer',
+    wireframe: {
+      components: [
+        { id: 'c1', type: 'input', label: 'Volunteer name', example: 'Jordan Lee' }
+      ]
+    }
+  });
+  assert.match(html, /Volunteer name/);
+  assert.match(html, /Jordan Lee/);
+  assert.match(html, /data-testid="mockup-field"/);
+  assert.doesNotMatch(html, />Notes</);
+  assert.doesNotMatch(html, /Optional details/);
 });
 
 test('loading/empty/error states use plain English', () => {

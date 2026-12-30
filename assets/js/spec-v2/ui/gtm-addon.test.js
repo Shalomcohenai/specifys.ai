@@ -25,9 +25,23 @@ test('renderGtmAddonHtml shows visual launch dashboard', () => {
   assert.match(html, /Core Value Pitch/);
   assert.match(html, /Acquisition Channels/);
   assert.match(html, /Interactive Launch Checklist/);
-  assert.match(html, /Go-To-Market|Channels|GEO|Content pillars/i);
-  assert.match(html, /Tactics:/);
+  assert.match(html, /Search terms/);
+  assert.match(html, /Content pillars/);
+  assert.match(html, /Launch tactics/);
+  assert.doesNotMatch(html, /Go-To-Market Channels GEO Content pillars Tactics:/);
   assert.match(html, /Source: demo/);
+  assert.match(html, /Refresh Plan/);
+});
+
+test('renderGtmAddonHtml hides Source and Refresh Plan on examples', () => {
+  const html = renderGtmAddonHtml(createDemoGoToMarket(), {
+    source: 'demo',
+    showSource: false,
+    showRefresh: false
+  });
+  assert.doesNotMatch(html, /Source: demo/);
+  assert.doesNotMatch(html, /Refresh Plan/);
+  assert.doesNotMatch(html, /data-testid="refresh-launch-plan"/);
 });
 
 test('bucketChannels and checklist helpers produce three groups', () => {

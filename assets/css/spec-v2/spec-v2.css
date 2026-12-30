@@ -1002,12 +1002,13 @@ body.spec-v2-page {
 }
 
 .s2-priority {
-  text-transform: lowercase;
+  text-transform: none;
 }
 
 .s2-priority-must {
-  border-color: rgba(155, 44, 44, 0.35);
-  color: var(--s2-danger);
+  border-color: rgba(71, 107, 106, 0.4);
+  color: #3d5c5b;
+  background: rgba(15, 122, 108, 0.06);
 }
 
 .s2-priority-should {
@@ -2269,6 +2270,12 @@ body.spec-v2-page {
 
 .s2-launch-channel-grid {
   margin-top: 0.35rem;
+}
+
+.s2-launch-detail-lists {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1.25rem;
 }
 
 .s2-launch-progress {

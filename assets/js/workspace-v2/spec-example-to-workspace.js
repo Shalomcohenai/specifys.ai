@@ -3,7 +3,7 @@
  */
 
 import { REQ_STATUSES } from './constants.js?v=20261228c';
-import { getSpecV2Example } from '../spec-v2/telemetry/spec-v2-examples-loader.js?v=20261230f';
+import { getSpecV2Example } from '../spec-v2/telemetry/spec-v2-examples-loader.js?v=20261230m';
 import { canonicalizeProjectId, isKnownSpecExample } from '../spec-v2/ui/handoff-map.js?v=20261228c';
 
 const STATE_TO_STATUS = Object.freeze({
