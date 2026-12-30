@@ -688,12 +688,21 @@ export function adaptWorkspaceTemplateToSpecExample(template) {
             id: 'cmp-mc-kpi',
             type: 'metrics',
             label: 'Coverage · Drift · Tasks',
+            sampleRows: [
+              ['Coverage 86%', '2 drift alerts', 'Watch'],
+              ['Next task', 'IDE sync', 'Open']
+            ],
             requirementIds: requirements.slice(0, 2).map((r) => r.id)
           },
           {
             id: 'cmp-mc-table',
             type: 'table',
             label: 'Requirements coverage',
+            sampleRows: [
+              ['REQ-001 Workspace seats', 'Covered · 2 tasks', 'Ready'],
+              ['REQ-002 Billing trial', 'Partial · 1 gap', 'In progress'],
+              ['REQ-003 Invite flow', 'Covered', 'Ready']
+            ],
             requirementIds: requirements.map((r) => r.id).slice(0, 3)
           }
         ]
@@ -710,13 +719,19 @@ export function adaptWorkspaceTemplateToSpecExample(template) {
           {
             id: 'cmp-req-list',
             type: 'card',
-            label: 'REQ list',
+            label: 'Requirements',
+            sampleRows: [
+              ['REQ-001 Seats & roles', 'Must · Ready', 'Active'],
+              ['REQ-002 Trial billing', 'Must · In progress', 'Open'],
+              ['REQ-004 Audit log', 'Should · Draft', 'Open']
+            ],
             requirementIds: requirements.slice(0, 2).map((r) => r.id)
           },
           {
             id: 'cmp-req-form',
             type: 'form',
             label: 'Acceptance criteria',
+            example: 'User can invite 5 teammates on trial',
             requirementIds: requirements.slice(0, 1).map((r) => r.id)
           }
         ]
@@ -740,6 +755,7 @@ export function adaptWorkspaceTemplateToSpecExample(template) {
             id: 'cmp-ide-token',
             type: 'form',
             label: 'Scoped IDE token',
+            example: 'ws_live_northwind_demo',
             requirementIds: requirements.slice(0, 1).map((r) => r.id)
           }
         ]

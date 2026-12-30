@@ -333,6 +333,15 @@ function renderComponentBlock(component, screen, screenKind) {
   }
 
   if (kind === 'metrics') {
+    const authored = tableRowsForComponent(component, { screenName });
+    if (authored.length) {
+      return el('div', { class: 's2-mockup__section' }, [
+        label && label !== 'Content'
+          ? el('p', { class: 's2-mockup__section-label' }, escapeHtml(label))
+          : '',
+        el('div', { class: 's2-mockup__list' }, renderListRows(authored))
+      ]);
+    }
     const parts = label
       .split(/[·|/,&]+/)
       .map((s) => s.trim())
@@ -392,31 +401,43 @@ function renderComponentBlock(component, screen, screenKind) {
     return el('p', { class: 's2-mockup__copy' }, escapeHtml(label));
   }
 
-  // Generic block / card — light section, not another identical grey card stack.
-  if (screenKind === 'calendar' && !component.sampleRows) {
-    const rows = tableRowsForComponent(component, { screenName });
-    if (!rows.length) {
-      return el('div', { class: 's2-mockup__section s2-mockup__section--card' }, [
-        el('p', { class: 's2-mockup__section-label' }, escapeHtml(label)),
-        el('p', { class: 's2-mockup__copy' }, escapeHtml(`About ${screenName || 'this screen'}`))
-      ]);
-    }
+  // Cards / blocks with authored sampleRows render as lists (same shape as backend rows).
+  const authoredRows = tableRowsForComponent(component, { screenName });
+  if (authoredRows.length) {
+    const looksLikeSlots =
+      screenKind === 'calendar' ||
+      authoredRows.some((r) =>
+        /\d{1,2}:\d{2}|am|pm|tue|wed|thu|fri|sat|sun|mon/i.test(String(r[0] || ''))
+      );
     return el('div', { class: 's2-mockup__section' }, [
+      label && label !== 'Content'
+        ? el('p', { class: 's2-mockup__section-label' }, escapeHtml(label))
+        : '',
+      looksLikeSlots
+        ? renderSlotPicker(authoredRows)
+        : el('div', { class: 's2-mockup__list' }, renderListRows(authoredRows))
+    ]);
+  }
+
+  const blockExample = String(component?.example || '').trim();
+  if (blockExample) {
+    return el('div', { class: 's2-mockup__section' }, [
+      el('label', { class: 's2-mockup__field' }, [
+        el('span', { class: 's2-mockup__section-label' }, escapeHtml(label)),
+        el('span', { class: 's2-mockup__input', 'data-testid': 'mockup-field' }, escapeHtml(blockExample))
+      ])
+    ]);
+  }
+
+  // Generic block / card — light section, not another identical grey card stack.
+  if (screenKind === 'calendar') {
+    return el('div', { class: 's2-mockup__section s2-mockup__section--card' }, [
       el('p', { class: 's2-mockup__section-label' }, escapeHtml(label)),
-      renderSlotPicker(rows)
+      el('p', { class: 's2-mockup__copy' }, escapeHtml(`About ${screenName || 'this screen'}`))
     ]);
   }
 
   if (screenKind === 'settings') {
-    const example = String(component?.example || '').trim();
-    if (/input|form|field/i.test(String(component?.type || '')) || example) {
-      return el('div', { class: 's2-mockup__section' }, [
-        el('label', { class: 's2-mockup__field' }, [
-          el('span', { class: 's2-mockup__section-label' }, escapeHtml(label)),
-          el('span', { class: 's2-mockup__input', 'data-testid': 'mockup-field' }, escapeHtml(example))
-        ])
-      ]);
-    }
     return el('div', { class: 's2-mockup__section' }, [
       el('div', { class: 's2-mockup__toggle' }, [el('span', {}, escapeHtml(label || 'Preference')), el('span', {}, 'On')])
     ]);

@@ -356,19 +356,13 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
     })
     .join('');
 
-  return el('section', { class: 's2-gtm s2-launch', 'data-testid': 'launch-marketing' }, [
-    el('header', { class: 's2-section-header s2-section-header-row' }, [
-      el('div', {}, [
-        el('p', { class: 's2-kicker' }, 'Launch & Marketing'),
-        el('h2', { class: 's2-section-title' }, 'Go-To-Market Plan'),
-        el(
-          'p',
-          { class: 's2-section-sub' },
-          'Audience, pitch, channels, and a checklist you can actually tick off.'
-        ),
-        opts.source ? el('p', { class: 's2-muted' }, `Source: ${escapeHtml(opts.source)}`) : ''
-      ]),
-      el(
+  const showRefresh = opts.showRefresh !== false;
+  const sourceLine =
+    opts.source && opts.showSource !== false
+      ? el('p', { class: 's2-muted', 'data-testid': 'launch-source' }, `Source: ${escapeHtml(opts.source)}`)
+      : '';
+  const refreshButton = showRefresh
+    ? el(
         'button',
         {
           type: 'button',
@@ -379,6 +373,21 @@ export function renderGtmAddonHtml(goToMarket = null, opts = {}) {
         },
         opts.busy ? 'Refreshing…' : 'Refresh Plan'
       )
+    : '';
+
+  return el('section', { class: 's2-gtm s2-launch', 'data-testid': 'launch-marketing' }, [
+    el('header', { class: 's2-section-header s2-section-header-row' }, [
+      el('div', {}, [
+        el('p', { class: 's2-kicker' }, 'Launch & Marketing'),
+        el('h2', { class: 's2-section-title' }, 'Go-To-Market Plan'),
+        el(
+          'p',
+          { class: 's2-section-sub' },
+          'Audience, pitch, channels, and a checklist you can actually tick off.'
+        ),
+        sourceLine
+      ]),
+      refreshButton
     ]),
     el('div', { class: 's2-launch-hero-grid' }, [audienceCard, pitchCard]),
     el('div', { class: 's2-launch-channels' }, [

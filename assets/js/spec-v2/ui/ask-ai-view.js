@@ -474,8 +474,7 @@ export function renderAskAiHtml(spec, opts = {}) {
   const answer = opts.answer
     ? el('article', { class: 's2-ask-answer', 'data-testid': 'ask-ai-answer' }, [
         el('div', { class: 's2-ask-answer__meta' }, [
-          el('h3', { class: 's2-ask-answer__title' }, escapeHtml(opts.answer.title || 'Answer')),
-          el('span', { class: 's2-ask-badge s2-ask-badge--inline', 'data-testid': 'ask-ai-readonly-badge' }, 'READ-ONLY')
+          el('h3', { class: 's2-ask-answer__title' }, escapeHtml(opts.answer.title || 'Answer'))
         ]),
         el('div', { class: 's2-ask-answer__body', 'data-testid': 'ask-ai-answer-body' }, answerBodyHtml),
         answerBulletsHtml,
@@ -484,27 +483,16 @@ export function renderAskAiHtml(spec, opts = {}) {
     : opts.busy
       ? loadingHtml
       : el('p', { class: 's2-muted s2-ask-placeholder', 'data-testid': 'ask-ai-placeholder' }, [
-          'Pick a starter question or type your own. Answers stay read-only — they never edit this Spec.'
+          'Pick a starter question or type your own.'
         ]);
 
   return el('section', { class: 's2-ask', 'aria-label': 'Ask AI', 'data-testid': 'ask-ai-panel' }, [
-    el('div', { class: 's2-ask-banner', 'data-testid': 'ask-ai-banner', role: 'status' }, [
-      el('div', {}, [
-        el('p', { class: 's2-kicker' }, 'Read-Only AI Assistant'),
-        el(
-          'p',
-          { class: 's2-ask-banner__text' },
-          'Ask anything about this Spec in plain English. Asking questions here will never edit or overwrite your Spec.'
-        )
-      ]),
-      el('span', { class: 's2-ask-badge', 'data-testid': 'ask-ai-banner-badge' }, 'READ-ONLY')
-    ]),
     el('header', { class: 's2-section-header' }, [
       el('h2', { class: 's2-section-title' }, `Ask about ${escapeHtml(spec?.title || 'this Spec')}`),
       el(
         'p',
-        { class: 's2-section-sub' },
-        'Answers are grounded in the screens, features, integrations, and build plan currently loaded.'
+        { class: 's2-section-sub', 'data-testid': 'ask-ai-readonly-note' },
+        'Ask AI answers questions and does not change your spec.'
       )
     ]),
     el('div', { class: 's2-ask-starters', 'data-testid': 'ask-ai-starters' }, starters),

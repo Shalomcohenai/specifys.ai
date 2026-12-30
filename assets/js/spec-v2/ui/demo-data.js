@@ -105,6 +105,10 @@ export function buildHonestPreviewSpec(input = {}) {
             id: 'wf-home-metrics',
             type: 'metrics-row',
             label: 'Key metrics',
+            sampleRows: [
+              ['Active workspaces', '128', 'Open'],
+              ['Tasks this week', '42', 'On track']
+            ],
             requirementIds: ['REQ-001']
           },
           {
@@ -143,12 +147,18 @@ export function buildHonestPreviewSpec(input = {}) {
             id: 'wf-detail-form',
             type: 'form',
             label: 'Editable fields',
+            example: 'Northwind Studio · Maya Chen',
             requirementIds: ['REQ-001']
           },
           {
             id: 'wf-detail-table',
             type: 'table',
             label: 'Related activity',
+            sampleRows: [
+              ['Proposal sent', 'Tue · Maya', 'Opened'],
+              ['Follow-up call', 'Mon · Jordan', 'Logged'],
+              ['Note added', 'Fri · Sam', 'New']
+            ],
             requirementIds: ['REQ-001']
           }
         ],
@@ -181,6 +191,7 @@ export function buildHonestPreviewSpec(input = {}) {
             id: 'wf-onb-input',
             type: 'text-input',
             label: 'Workspace name',
+            example: 'Northwind Studio',
             requirementIds: ['REQ-002']
           },
           {
@@ -219,6 +230,7 @@ export function buildHonestPreviewSpec(input = {}) {
             id: 'wf-set-form',
             type: 'form',
             label: 'Preferences',
+            example: 'maya@northwind.example · weekly digest on',
             requirementIds: ['REQ-003']
           },
           {
@@ -257,12 +269,21 @@ export function buildHonestPreviewSpec(input = {}) {
             id: 'wf-act-list',
             type: 'list',
             label: 'Recent events',
+            sampleRows: [
+              ['Maya invited Jordan', 'Today', 'Done'],
+              ['Billing trial started', 'Yesterday', 'Active'],
+              ['REQ-002 marked ready', 'Mon', 'Open']
+            ],
             requirementIds: ['REQ-001']
           },
           {
             id: 'wf-act-card',
             type: 'card',
             label: 'Highlight',
+            sampleRows: [
+              ['Biggest win', '3 deals closed', 'Active'],
+              ['Next focus', 'Invite flow polish', 'Open']
+            ],
             requirementIds: ['REQ-001']
           }
         ],

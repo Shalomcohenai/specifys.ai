@@ -99,16 +99,17 @@ test('answerSpecQuestion lists integrations', () => {
   assert.ok(answer.bullets.some((b) => /SendGrid/i.test(b)));
 });
 
-test('renderAskAiHtml includes read-only banner and founder starters', () => {
+test('renderAskAiHtml includes founder starters and a single read-only note', () => {
   const html = renderAskAiHtml(createDemoSpecV2());
-  assert.match(html, /Read-Only AI Assistant/);
-  assert.match(html, /never edit or overwrite/i);
+  assert.match(html, /Ask AI answers questions and does not change your spec/);
+  assert.match(html, /data-testid="ask-ai-readonly-note"/);
   assert.match(html, /data-testid="ask-ai-starter-mvp-scope"/);
   assert.match(html, /data-testid="ask-ai-starter-tech-risk"/);
   assert.match(html, /data-testid="ask-ai-starter-first-screen"/);
   assert.match(html, /data-testid="ask-ai-starter-ask-dev"/);
   assert.match(html, /data-testid="ask-ai-send"/);
-  assert.match(html, /READ-ONLY/);
+  assert.doesNotMatch(html, /READ-ONLY/);
+  assert.doesNotMatch(html, /ask-ai-readonly-badge/);
   assert.doesNotMatch(html, /text-decoration:\s*underline/);
 });
 

@@ -189,9 +189,21 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-001-body",
               "type": "metrics",
-              "label": "Show points balance, tier, and next reward.",
+              "label": "Points · Tier · Next reward",
               "requirementIds": [
                 "REQ-001"
+              ],
+              "sampleRows": [
+                [
+                  "2,480 points",
+                  "Gold tier",
+                  "Active"
+                ],
+                [
+                  "Next reward",
+                  "520 pts away",
+                  "Open"
+                ]
               ]
             },
             {
@@ -237,9 +249,26 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-002-body",
               "type": "table",
-              "label": "List earned, pending, and redeemed point events.",
+              "label": "Points activity",
               "requirementIds": [
                 "REQ-002"
+              ],
+              "sampleRows": [
+                [
+                  "Order #1842",
+                  "+240 pts · Today",
+                  "Earned"
+                ],
+                [
+                  "Friend signup",
+                  "+500 pts · Mon",
+                  "Pending"
+                ],
+                [
+                  "Free ship voucher",
+                  "−1,000 pts",
+                  "Redeemed"
+                ]
               ]
             },
             {
@@ -288,7 +317,8 @@ const EXAMPLES = [
               "label": "Share invite link and track referral status.",
               "requirementIds": [
                 "REQ-003"
-              ]
+              ],
+              "example": "https://loyalcart.app/r/maya-n"
             },
             {
               "id": "cmp-SCR-003-cta",
@@ -333,9 +363,26 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-004-body",
               "type": "card",
-              "label": "Browse and redeem rewards with points.",
+              "label": "Rewards",
               "requirementIds": [
                 "REQ-004"
+              ],
+              "sampleRows": [
+                [
+                  "Free shipping",
+                  "1,000 pts",
+                  "Available"
+                ],
+                [
+                  "$15 store credit",
+                  "2,500 pts",
+                  "Available"
+                ],
+                [
+                  "Early drop access",
+                  "Gold only",
+                  "Locked"
+                ]
               ]
             },
             {
@@ -383,7 +430,8 @@ const EXAMPLES = [
               "label": "Manage tier progress, preferences, and history.",
               "requirementIds": [
                 "REQ-005"
-              ]
+              ],
+              "example": "Maya Chen · email digests on"
             },
             {
               "id": "cmp-SCR-005-cta",
@@ -1043,9 +1091,26 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-001-body",
               "type": "calendar",
-              "label": "Week view of appointments by staff.",
+              "label": "This week",
               "requirementIds": [
                 "REQ-001"
+              ],
+              "sampleRows": [
+                [
+                  "Tue 10:00",
+                  "Maya · Cut & style",
+                  "Booked"
+                ],
+                [
+                  "Tue 11:30",
+                  "Jordan · Color",
+                  "Booked"
+                ],
+                [
+                  "Wed 14:00",
+                  "Sam · Blowout",
+                  "Open"
+                ]
               ]
             },
             {
@@ -1091,9 +1156,21 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-002-body",
               "type": "card",
-              "label": "Client history, notes, and preferences.",
+              "label": "Client notes",
               "requirementIds": [
                 "REQ-002"
+              ],
+              "sampleRows": [
+                [
+                  "Maya Chen",
+                  "Prefers low heat · Gold",
+                  "Active"
+                ],
+                [
+                  "Last visit Tue",
+                  "Tip 18%",
+                  "Confirmed"
+                ]
               ]
             },
             {
@@ -1139,9 +1216,26 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-003-body",
               "type": "table",
-              "label": "Manage services, durations, and prices.",
+              "label": "Services",
               "requirementIds": [
                 "REQ-003"
+              ],
+              "sampleRows": [
+                [
+                  "Cut & style",
+                  "45 min · $68",
+                  "Active"
+                ],
+                [
+                  "Color gloss",
+                  "90 min · $145",
+                  "Active"
+                ],
+                [
+                  "Blowout",
+                  "30 min · $42",
+                  "Active"
+                ]
               ]
             },
             {
@@ -1187,9 +1281,26 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-004-body",
               "type": "table",
-              "label": "Set staff hours and room assignments.",
+              "label": "Staff hours",
               "requirementIds": [
                 "REQ-004"
+              ],
+              "sampleRows": [
+                [
+                  "Alex · Chair 1",
+                  "Tue–Sat 10–6",
+                  "Published"
+                ],
+                [
+                  "Riley · Chair 2",
+                  "Wed–Sun 11–7",
+                  "Published"
+                ],
+                [
+                  "Room B",
+                  "Color station",
+                  "Open"
+                ]
               ]
             },
             {
@@ -1237,7 +1348,8 @@ const EXAMPLES = [
               "label": "Collect deposit balance and tips.",
               "requirementIds": [
                 "REQ-005"
-              ]
+              ],
+              "example": "Balance $42 · tip 18%"
             },
             {
               "id": "cmp-SCR-005-cta",
@@ -1896,9 +2008,21 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-001-body",
               "type": "metrics",
-              "label": "Next lesson, streak, and due homework.",
+              "label": "Lesson · Streak · Homework",
               "requirementIds": [
                 "REQ-001"
+              ],
+              "sampleRows": [
+                [
+                  "Next: Fractions review",
+                  "Due Thu",
+                  "Open"
+                ],
+                [
+                  "8-day streak",
+                  "3 homework due",
+                  "Active"
+                ]
               ]
             },
             {
@@ -1944,9 +2068,26 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-002-body",
               "type": "card",
-              "label": "Sequenced lesson content with checks.",
+              "label": "Lesson steps",
               "requirementIds": [
                 "REQ-002"
+              ],
+              "sampleRows": [
+                [
+                  "Warm-up quiz",
+                  "4 questions",
+                  "Done"
+                ],
+                [
+                  "Worked example",
+                  "Video 3 min",
+                  "Open"
+                ],
+                [
+                  "Check for understanding",
+                  "2 prompts",
+                  "Locked"
+                ]
               ]
             },
             {
@@ -1992,9 +2133,26 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-003-body",
               "type": "table",
-              "label": "Review submissions with rubrics.",
+              "label": "Submissions",
               "requirementIds": [
                 "REQ-003"
+              ],
+              "sampleRows": [
+                [
+                  "Avery · Fractions set B",
+                  "Submitted Mon",
+                  "Needs review"
+                ],
+                [
+                  "Sam · Word problems",
+                  "Submitted Tue",
+                  "Needs review"
+                ],
+                [
+                  "Jordan · Exit ticket",
+                  "Draft",
+                  "Open"
+                ]
               ]
             },
             {
@@ -2040,9 +2198,21 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-004-body",
               "type": "card",
-              "label": "Weekly progress and attendance.",
+              "label": "Weekly digest",
               "requirementIds": [
                 "REQ-004"
+              ],
+              "sampleRows": [
+                [
+                  "Attendance",
+                  "4 of 4 sessions",
+                  "On track"
+                ],
+                [
+                  "Skill growth",
+                  "Fractions +12%",
+                  "Improving"
+                ]
               ]
             },
             {
@@ -2087,9 +2257,26 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-005-body",
               "type": "metrics",
-              "label": "Skill-strand charts and PDF export.",
+              "label": "Skill strands",
               "requirementIds": [
                 "REQ-005"
+              ],
+              "sampleRows": [
+                [
+                  "Number sense",
+                  "82%",
+                  "Strong"
+                ],
+                [
+                  "Word problems",
+                  "64%",
+                  "Growing"
+                ],
+                [
+                  "Geometry intro",
+                  "71%",
+                  "On track"
+                ]
               ]
             },
             {
@@ -2749,7 +2936,8 @@ const EXAMPLES = [
               "label": "Structured intake questionnaire for new clients.",
               "requirementIds": [
                 "REQ-001"
-              ]
+              ],
+              "example": "Northwind Studio · website rebuild · May start"
             },
             {
               "id": "cmp-SCR-001-cta",
@@ -2794,9 +2982,26 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-002-body",
               "type": "kanban",
-              "label": "Shared insights and opportunities board.",
+              "label": "Discovery board",
               "requirementIds": [
                 "REQ-002"
+              ],
+              "sampleRows": [
+                [
+                  "Checkout drop-off",
+                  "From analytics",
+                  "Insight"
+                ],
+                [
+                  "Need brand kit",
+                  "Client request",
+                  "Open"
+                ],
+                [
+                  "Upsell SMS reminders",
+                  "Workshop idea",
+                  "Opportunity"
+                ]
               ]
             },
             {
@@ -2842,9 +3047,21 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-003-body",
               "type": "card",
-              "label": "Review proposal versions with comments.",
+              "label": "Proposal versions",
               "requirementIds": [
                 "REQ-003"
+              ],
+              "sampleRows": [
+                [
+                  "v3 Scope + timeline",
+                  "Shared Tue",
+                  "In review"
+                ],
+                [
+                  "v2 Pricing options",
+                  "Comment from Maya",
+                  "Open"
+                ]
               ]
             },
             {
@@ -2893,7 +3110,8 @@ const EXAMPLES = [
               "label": "Approve scope with audit trail.",
               "requirementIds": [
                 "REQ-004"
-              ]
+              ],
+              "example": "Approved by Maya Chen · Thu"
             },
             {
               "id": "cmp-SCR-004-cta",
@@ -2937,9 +3155,26 @@ const EXAMPLES = [
             {
               "id": "cmp-SCR-005-body",
               "type": "table",
-              "label": "Kickoff assets unlocked after sign-off.",
+              "label": "Kickoff assets",
               "requirementIds": [
                 "REQ-005"
+              ],
+              "sampleRows": [
+                [
+                  "Brand kit ZIP",
+                  "Unlocked",
+                  "Ready"
+                ],
+                [
+                  "Kickoff agenda",
+                  "Unlocked",
+                  "Ready"
+                ],
+                [
+                  "Access checklist",
+                  "Waiting on client",
+                  "Pending"
+                ]
               ]
             },
             {

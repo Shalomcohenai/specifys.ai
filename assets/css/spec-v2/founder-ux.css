@@ -572,6 +572,21 @@ body.spec-v2-page {
 }
 
 /* —— Code badges (secondary) —— */
+/* Build Plan estimates: plain small text, not a status pill/box */
+.s2-task-estimate {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--s2-muted, #64748b);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .s2-code-badge {
   position: relative;
   display: inline-flex;
@@ -1239,9 +1254,14 @@ body.spec-v2-page {
 
 @media (max-width: 720px) {
   .spec-v2-page-shell {
-    padding-top: 0.55rem;
+    padding-top: 0.4rem;
     padding-left: 0.85rem;
     padding-right: 0.85rem;
+  }
+
+  .spec-v2-page-shell:has(.s2-app[data-view-mode='example']),
+  .spec-v2-page-shell:has(.s2-app[data-view-mode='share']) {
+    padding-top: 0.25rem;
   }
 
   .s2-mockup {
@@ -1320,6 +1340,42 @@ body.spec-v2-page {
     flex: 1 1 auto;
     min-width: 0;
     text-align: center;
+  }
+
+  /* Examples: Open Workspace lives in Menu — keep Menu + Sign In on the logo row when they fit. */
+  .s2-app[data-view-mode='example'] .s2-topbar-meta [data-testid='top-open-workspace'],
+  .s2-app[data-view-mode='share'] .s2-topbar-meta [data-testid='top-open-workspace'] {
+    display: none;
+  }
+
+  .s2-app[data-view-mode='example'] .s2-topbar,
+  .s2-app[data-view-mode='share'] .s2-topbar {
+    flex-wrap: nowrap;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    align-items: center;
+    padding: 0;
+  }
+
+  .s2-app[data-view-mode='example'] .s2-viewer-actions,
+  .s2-app[data-view-mode='share'] .s2-viewer-actions {
+    margin-top: 0.15rem;
+    margin-bottom: 0.15rem;
+  }
+
+  .s2-app[data-view-mode='example'] .s2-brand-block,
+  .s2-app[data-view-mode='share'] .s2-brand-block {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .s2-app[data-view-mode='example'] .s2-topbar-meta,
+  .s2-app[data-view-mode='share'] .s2-topbar-meta {
+    width: auto;
+    flex: 0 0 auto;
+    justify-content: flex-end;
   }
 
   .s2-title-edit__name {

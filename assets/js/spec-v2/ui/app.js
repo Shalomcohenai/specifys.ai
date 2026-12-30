@@ -3,20 +3,20 @@
  */
 
 import { createSpecV2Api } from './spec-v2-api.js?v=20261230f';
-import { createDemoSpecV2 } from './demo-data.js?v=20261230f';
+import { createDemoSpecV2 } from './demo-data.js?v=20261230m';
 import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261228c';
 import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261228c';
 import { renderBriefHtml } from './brief-view.js?v=20261230e';
 import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261230f';
-import { renderWireframeHtml } from './wireframe-view.js?v=20261230k';
+import { renderWireframeHtml } from './wireframe-view.js?v=20261230m';
 import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261228c';
 import { renderApiExplorerHtml } from './api-explorer.js?v=20261230f';
 import { renderRequirementsHtml } from './requirements-view.js?v=20261230d';
-import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261230f';
-import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261230k';
+import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261230m';
+import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261230m';
 import { buildWorkspaceUrl, buildWizardPreviewWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261228c';
 import { adaptSpecV2Example } from './example-adapter.js?v=20261228c';
-import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261230f';
+import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261230m';
 import { createSpecV2Telemetry } from '../telemetry/spec-v2-telemetry.js?v=20261228c';
 import {
   ensureAuthSession,
@@ -27,7 +27,7 @@ import {
   signOut,
   startSignIn,
   waitForAuthReady
-} from './auth-session.js?v=20261230c';
+} from './auth-session.js?v=20261230m';
 import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js?v=20261228c';
 import { brandLockupHtml } from '../../brand/brand-lockup.js?v=20261228c';
 import {
@@ -36,7 +36,7 @@ import {
   TOOLBAR_ICONS,
   bindToolbarMenus
 } from '../../brand/toolbar-menu.js?v=20261228c';
-import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261230f';
+import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261230m';
 import { tabIconHtml } from './tab-icons.js?v=20261228c';
 import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js?v=20261228c';
 import {
@@ -52,7 +52,7 @@ import {
   answerSpecQuestion,
   starterQuestionText,
   normalizeAskAiAnswer
-} from './ask-ai-view.js?v=20261228c';
+} from './ask-ai-view.js?v=20261230m';
 import { findIntegrationPreset } from './integration-presets.js?v=20261228c';
 import { adaptGoToMarket } from './example-adapter.js?v=20261228c';
 import {
@@ -123,7 +123,7 @@ export const TABS = [
   { id: 'system', label: 'How It Works & Integrations', icon: 'system' },
   { id: 'tasks', label: 'Build Plan', icon: 'tasks' },
   { id: 'gtm', label: 'Launch & Marketing', icon: 'gtm' },
-  { id: 'ask', label: 'Ask AI', icon: 'ask', badge: 'Read-only' }
+  { id: 'ask', label: 'Ask AI', icon: 'ask' }
 ];
 
 /** Map legacy URL/tab ids onto the consolidated founder-facing tabs. */
@@ -443,14 +443,14 @@ export function createSpecV2App(root, options = {}) {
         attrs: { 'data-action': 'focus-templates' }
       },
       {
-        title: 'Ask AI (Read-only)',
+        title: 'Ask AI',
         subtitle: 'Ask questions about this Spec — never edits your plan',
         icon: TOOLBAR_ICONS.spark,
         testId: 'tools-ask-ai',
         attrs: { 'data-action': 'open-ask-ai' }
       },
       {
-        title: 'Copy Agent Brief',
+        title: 'Copy for my coding tool',
         subtitle: 'Copy a ready-to-paste brief for the selected or next task',
         icon: TOOLBAR_ICONS.brief,
         testId: 'tools-copy-agent-brief',
@@ -495,7 +495,7 @@ export function createSpecV2App(root, options = {}) {
     const items = [
       {
         title: 'Open in Workspace',
-        subtitle: 'Continue in Mission Control for drift, prompts, and IDE sync',
+        subtitle: 'Continue building in your Workspace',
         icon: TOOLBAR_ICONS.view,
         tag: 'a',
         href: workspaceHref(),
@@ -525,7 +525,7 @@ export function createSpecV2App(root, options = {}) {
         attrs: { 'data-action': 'open-client-brief', target: '_blank', rel: 'noopener' }
       },
       {
-        title: 'Copy Agent Brief',
+        title: 'Copy for my coding tool',
         subtitle: 'Download-ready text for Cursor, Claude Code, or Codex',
         icon: TOOLBAR_ICONS.copy,
         testId: 'export-copy-agent-brief',
@@ -564,9 +564,35 @@ export function createSpecV2App(root, options = {}) {
     });
   }
 
+  function isExampleView() {
+    return currentViewMode() === 'example' || currentViewMode() === 'share';
+  }
+
+  function isPreviewView() {
+    return currentViewMode() === 'preview';
+  }
+
   /** Combined Tools + Export on narrow viewports so Open Workspace is not clipped. */
   function moreMenuHtml() {
-    const items = [...toolsMenuItems(), ...exportMenuItems()].map((item) => {
+    const baseItems = [...toolsMenuItems(), ...exportMenuItems()];
+    // On example phones, Open Workspace lives in Menu so the logo row stays short.
+    if (isExampleView()) {
+      const already = baseItems.some(
+        (item) => item.testId === 'export-open-workspace' || item.testId === 'top-open-workspace'
+      );
+      if (!already) {
+        baseItems.unshift({
+          title: 'Open Workspace',
+          subtitle: 'Continue building in your Workspace',
+          icon: TOOLBAR_ICONS.view,
+          tag: 'a',
+          href: workspaceHref(),
+          testId: 'top-open-workspace',
+          attrs: { 'data-action': 'open-control-plane' }
+        });
+      }
+    }
+    const items = baseItems.map((item) => {
       const next = { ...item };
       if (next.testId) next.testId = `more-${next.testId}`;
       const attrs = { ...(next.attrs || {}) };
@@ -708,8 +734,11 @@ export function createSpecV2App(root, options = {}) {
       return `<button type="button" class="s2-tab${tab.id === activeTab ? ' is-active' : ''}" data-action="set-tab" data-tab="${tab.id}" role="tab" aria-selected="${tab.id === activeTab ? 'true' : 'false'}"><span class="s2-tab-inner">${tabIconHtml(tab.icon)}<span class="s2-tab-label">${escapeHtml(tab.label)}</span>${badge}</span></button>`;
     }).join('');
 
+    const viewMode = currentViewMode();
+    const workspacePrimary = viewMode === 'saved';
+    const workspaceClass = workspacePrimary ? 's2-btn s2-btn-primary' : 's2-btn s2-btn-ghost';
     root.innerHTML = `
-      <div class="s2-app" data-testid="spec-v2-app">
+      <div class="s2-app" data-testid="spec-v2-app" data-view-mode="${escapeHtml(viewMode)}">
         <header class="s2-topbar" data-testid="spec-v2-toolbar">
           <div class="s2-brand-block">
             ${brandLockupHtml({ className: 's2-brand-lockup', testId: 'spec-v2-brand' })}
@@ -730,7 +759,7 @@ export function createSpecV2App(root, options = {}) {
               <div data-role="more-menu-slot">${moreMenuHtml()}</div>
             </div>
             <div class="s2-auth-slot" data-role="auth-slot">${authControlsHtml()}</div>
-            <a class="s2-btn s2-btn-primary" data-action="open-control-plane" data-testid="top-open-workspace" href="${escapeHtml(workspaceHref())}">Open Workspace</a>
+            <a class="${workspaceClass}" data-action="open-control-plane" data-testid="top-open-workspace" href="${escapeHtml(workspaceHref())}">Open Workspace</a>
           </div>
         </header>
         <div data-role="fallback-slot">${fallbackBannerHtml()}</div>
@@ -761,7 +790,8 @@ export function createSpecV2App(root, options = {}) {
   function authControlsHtml() {
     const previewMode = Boolean(isWizardPreview || boot.wizardPreview || spec?.preview);
     return renderAuthControlsHtml(authUser, {
-      signInLabel: !authUser && previewMode ? 'Sign in to save' : 'Sign In'
+      signInLabel: !authUser && previewMode ? 'Sign in to save' : 'Sign In',
+      signInPrimary: !authUser && previewMode
     });
   }
 
@@ -871,16 +901,22 @@ export function createSpecV2App(root, options = {}) {
           specId: spec.id,
           workspaceHref: workspaceHref()
         });
-      case 'gtm':
+      case 'gtm': {
+        const exampleLike = isExampleView();
+        const previewLike = isPreviewView() || isWizardPreview || boot.wizardPreview;
         return renderGtmAddonHtml(resolveGoToMarket(spec), {
           busy: gtmBusy,
-          source:
-            isWizardPreview || boot.wizardPreview
+          source: exampleLike
+            ? ''
+            : previewLike
               ? resolveGtmSourceLabel(spec, 'generated')
               : sourceLabel,
+          showSource: !exampleLike && Boolean(sourceLabel || previewLike),
+          showRefresh: !exampleLike,
           checked: launchChecks,
           launchChecklist: spec?.gtm?.launchChecklist || spec?.goToMarket?.launchChecklist
         });
+      }
       case 'ask':
         return renderAskAiHtml(spec, {
           question: askQuestion,

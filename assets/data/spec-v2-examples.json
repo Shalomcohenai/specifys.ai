@@ -191,7 +191,8 @@
                 "label": "Company / workspace name",
                 "requirementIds": [
                   "REQ-001"
-                ]
+                ],
+                "example": "Northwind Studio"
               },
               {
                 "id": "cmp-ws-invite",
@@ -199,7 +200,8 @@
                 "label": "Invite teammates",
                 "requirementIds": [
                   "REQ-001"
-                ]
+                ],
+                "example": "maya@northwind.example"
               },
               {
                 "id": "cmp-ws-cta",
@@ -249,9 +251,26 @@
               {
                 "id": "cmp-board-columns",
                 "type": "kanban",
-                "label": "Deal stage columns",
+                "label": "Pipeline deals",
                 "requirementIds": [
                   "REQ-003"
+                ],
+                "sampleRows": [
+                  [
+                    "Acme — Series A intro",
+                    "$18k · Maya",
+                    "Negotiation"
+                  ],
+                  [
+                    "Brightleaf renewal",
+                    "$6.4k · Jordan",
+                    "Qualified"
+                  ],
+                  [
+                    "Harbor Labs pilot",
+                    "$12k · Sam",
+                    "Discovery"
+                  ]
                 ]
               },
               {
@@ -292,7 +311,8 @@
                 "label": "Contact, company, amount",
                 "requirementIds": [
                   "REQ-002"
-                ]
+                ],
+                "example": "Priya Shah · Brightleaf Co · $8.2k"
               },
               {
                 "id": "cmp-lead-owner",
@@ -300,7 +320,8 @@
                 "label": "Assign owner",
                 "requirementIds": [
                   "REQ-002"
-                ]
+                ],
+                "example": "Maya Chen"
               }
             ],
             "states": [
@@ -329,18 +350,47 @@
               {
                 "id": "cmp-deal-header",
                 "type": "entity-header",
-                "label": "Deal name, amount, stage",
+                "label": "Deal summary",
                 "requirementIds": [
                   "REQ-003",
                   "REQ-004"
+                ],
+                "sampleRows": [
+                  [
+                    "Acme — Series A intro",
+                    "$18k ARR",
+                    "Negotiation"
+                  ],
+                  [
+                    "Owner Maya · Last touch Tue",
+                    "3 open tasks",
+                    "Hot"
+                  ]
                 ]
               },
               {
                 "id": "cmp-activity-timeline",
                 "type": "timeline",
-                "label": "Activity log",
+                "label": "Recent activity",
                 "requirementIds": [
                   "REQ-004"
+                ],
+                "sampleRows": [
+                  [
+                    "Call with Priya",
+                    "Tue · 24 min",
+                    "Logged"
+                  ],
+                  [
+                    "Proposal sent",
+                    "Mon · Doc",
+                    "Opened"
+                  ],
+                  [
+                    "Email follow-up",
+                    "Fri · Maya",
+                    "Queued"
+                  ]
                 ]
               },
               {
@@ -350,7 +400,8 @@
                 "requirementIds": [
                   "REQ-004",
                   "REQ-005"
-                ]
+                ],
+                "example": "Thu 10:30"
               }
             ],
             "states": [
@@ -379,17 +430,51 @@
               {
                 "id": "cmp-funnel-chart",
                 "type": "chart",
-                "label": "Stage conversion funnel",
+                "label": "Stage funnel",
                 "requirementIds": [
                   "REQ-006"
+                ],
+                "sampleRows": [
+                  [
+                    "Discovery",
+                    "18 deals",
+                    "Active"
+                  ],
+                  [
+                    "Qualified",
+                    "11 deals",
+                    "Active"
+                  ],
+                  [
+                    "Negotiation",
+                    "6 deals",
+                    "Closing"
+                  ]
                 ]
               },
               {
                 "id": "cmp-stale-list",
                 "type": "data-table",
-                "label": "Stale deals digest",
+                "label": "Stale deals",
                 "requirementIds": [
                   "REQ-005"
+                ],
+                "sampleRows": [
+                  [
+                    "Orbit Retail",
+                    "14 days quiet · $9k",
+                    "At risk"
+                  ],
+                  [
+                    "Nimbus HR",
+                    "9 days quiet · $4.5k",
+                    "Watch"
+                  ],
+                  [
+                    "Cedar Health",
+                    "21 days quiet · $22k",
+                    "At risk"
+                  ]
                 ]
               },
               {
@@ -1238,6 +1323,23 @@
                 "label": "Today's habits",
                 "requirementIds": [
                   "REQ-003"
+                ],
+                "sampleRows": [
+                  [
+                    "Morning stretch",
+                    "10 min · 7am",
+                    "Done"
+                  ],
+                  [
+                    "Read 20 pages",
+                    "Evening",
+                    "Open"
+                  ],
+                  [
+                    "Walk after lunch",
+                    "20 min",
+                    "Open"
+                  ]
                 ]
               },
               {
@@ -1246,6 +1348,13 @@
                 "label": "Current streak",
                 "requirementIds": [
                   "REQ-004"
+                ],
+                "sampleRows": [
+                  [
+                    "12-day streak",
+                    "Best 19",
+                    "Active"
+                  ]
                 ]
               },
               {
@@ -1286,7 +1395,20 @@
                 "label": "Schedule",
                 "requirementIds": [
                   "REQ-002"
-                ]
+                ],
+                "sampleRows": [
+                  [
+                    "Mon Wed Fri",
+                    "Morning",
+                    "On"
+                  ],
+                  [
+                    "Daily",
+                    "Evening",
+                    "On"
+                  ]
+                ],
+                "example": "Thu 10:30"
               },
               {
                 "id": "cmp-habit-reminder",
@@ -1294,7 +1416,8 @@
                 "label": "Smart reminder",
                 "requirementIds": [
                   "REQ-005"
-                ]
+                ],
+                "example": "Remind 15 min before"
               }
             ],
             "states": [
@@ -1323,17 +1446,46 @@
               {
                 "id": "cmp-week-chart",
                 "type": "chart",
-                "label": "Weekly consistency",
+                "label": "This week",
                 "requirementIds": [
                   "REQ-006"
+                ],
+                "sampleRows": [
+                  [
+                    "Mon",
+                    "3 of 3",
+                    "Done"
+                  ],
+                  [
+                    "Tue",
+                    "2 of 3",
+                    "Open"
+                  ],
+                  [
+                    "Wed",
+                    "3 of 3",
+                    "Done"
+                  ]
                 ]
               },
               {
                 "id": "cmp-freeze-history",
                 "type": "list",
-                "label": "Freeze usage",
+                "label": "Freeze days",
                 "requirementIds": [
                   "REQ-004"
+                ],
+                "sampleRows": [
+                  [
+                    "Travel day",
+                    "Used Wed",
+                    "Recovered"
+                  ],
+                  [
+                    "Sick day",
+                    "Used last Thu",
+                    "Recovered"
+                  ]
                 ]
               }
             ],
@@ -1365,14 +1517,32 @@
                 "label": "Quiet hours",
                 "requirementIds": [
                   "REQ-005"
-                ]
+                ],
+                "example": "10pm – 7am"
               },
               {
                 "id": "cmp-per-habit-reminders",
                 "type": "toggle-list",
-                "label": "Per-habit reminders",
+                "label": "Reminders",
                 "requirementIds": [
                   "REQ-005"
+                ],
+                "sampleRows": [
+                  [
+                    "Morning stretch",
+                    "7:00am",
+                    "On"
+                  ],
+                  [
+                    "Read 20 pages",
+                    "8:30pm",
+                    "On"
+                  ],
+                  [
+                    "Walk after lunch",
+                    "12:40pm",
+                    "Off"
+                  ]
                 ]
               }
             ],
@@ -2129,7 +2299,8 @@
                 "label": "Verify support email",
                 "requirementIds": [
                   "REQ-001"
-                ]
+                ],
+                "example": "support@northwind.example"
               },
               {
                 "id": "cmp-chat-snippet",
@@ -2137,7 +2308,8 @@
                 "label": "In-app chat snippet",
                 "requirementIds": [
                   "REQ-001"
-                ]
+                ],
+                "example": "snippet ready · paste in help widget"
               },
               {
                 "id": "cmp-brand-voice",
@@ -2145,7 +2317,8 @@
                 "label": "Brand voice preset",
                 "requirementIds": [
                   "REQ-001"
-                ]
+                ],
+                "example": "Warm & concise"
               }
             ],
             "states": [
@@ -2176,10 +2349,27 @@
               {
                 "id": "cmp-ticket-list",
                 "type": "data-table",
-                "label": "Tickets",
+                "label": "Open tickets",
                 "requirementIds": [
                   "REQ-003",
                   "REQ-004"
+                ],
+                "sampleRows": [
+                  [
+                    "Refund for order #4821",
+                    "Priya · Email",
+                    "New"
+                  ],
+                  [
+                    "Login code not arriving",
+                    "Sam · Chat",
+                    "In reply"
+                  ],
+                  [
+                    "Change shipping address",
+                    "Jordan · Email",
+                    "Waiting"
+                  ]
                 ]
               },
               {
@@ -2188,7 +2378,8 @@
                 "label": "AI confidence",
                 "requirementIds": [
                   "REQ-003"
-                ]
+                ],
+                "example": "High confidence · 92%"
               }
             ],
             "states": [
@@ -2220,7 +2411,8 @@
                 "label": "Import URL / Markdown",
                 "requirementIds": [
                   "REQ-002"
-                ]
+                ],
+                "example": "https://help.northwind.example/shipping"
               },
               {
                 "id": "cmp-kb-articles",
@@ -2228,14 +2420,43 @@
                 "label": "Articles",
                 "requirementIds": [
                   "REQ-002"
+                ],
+                "sampleRows": [
+                  [
+                    "Shipping timelines",
+                    "Updated Mon",
+                    "Published"
+                  ],
+                  [
+                    "Reset password",
+                    "Updated Fri",
+                    "Published"
+                  ],
+                  [
+                    "Return window",
+                    "Draft",
+                    "Needs review"
+                  ]
                 ]
               },
               {
                 "id": "cmp-kb-suggestions",
                 "type": "suggestion-list",
-                "label": "Improvement suggestions",
+                "label": "Suggestions",
                 "requirementIds": [
                   "REQ-006"
+                ],
+                "sampleRows": [
+                  [
+                    "Add refund SLA section",
+                    "From 4 tickets",
+                    "New"
+                  ],
+                  [
+                    "Clarify weekend shipping",
+                    "From chat",
+                    "New"
+                  ]
                 ]
               }
             ],
@@ -2269,6 +2490,18 @@
                 "label": "Conversation",
                 "requirementIds": [
                   "REQ-003"
+                ],
+                "sampleRows": [
+                  [
+                    "Priya",
+                    "Where is my refund?",
+                    "Open"
+                  ],
+                  [
+                    "Aether",
+                    "Draft ready with policy cite",
+                    "Pending"
+                  ]
                 ]
               },
               {
@@ -2278,7 +2511,8 @@
                 "requirementIds": [
                   "REQ-003",
                   "REQ-004"
-                ]
+                ],
+                "example": "Hi Priya — your refund for order #4821 posts in 3–5 business days."
               },
               {
                 "id": "cmp-handoff",
@@ -2316,9 +2550,21 @@
               {
                 "id": "cmp-review-queue",
                 "type": "queue-list",
-                "label": "Pending AI drafts",
+                "label": "Pending drafts",
                 "requirementIds": [
                   "REQ-005"
+                ],
+                "sampleRows": [
+                  [
+                    "Refund timeline reply",
+                    "Ticket #4821",
+                    "Needs review"
+                  ],
+                  [
+                    "Login code help",
+                    "Ticket #4790",
+                    "Needs review"
+                  ]
                 ]
               },
               {

@@ -3,6 +3,21 @@ import { buildWorkspaceUrl } from './nav-links.js?v=20261228c';
 import { renderCodeBadgeHtml } from './spec-codes.js?v=20261230c';
 
 /**
+ * Show estimates as plain words: "2d" → "2 days".
+ * @param {unknown} estimate
+ */
+export function formatTaskEstimate(estimate) {
+  const raw = String(estimate ?? '').trim();
+  if (!raw) return '';
+  const match = raw.match(/^(\d+)\s*d$/i);
+  if (match) {
+    const n = Number(match[1]);
+    return `${n} ${n === 1 ? 'day' : 'days'}`;
+  }
+  return raw;
+}
+
+/**
  * @param {object} task
  */
 export function buildAgentBriefClipboardText(task) {
@@ -40,21 +55,25 @@ export function renderTasksHtml(tasks = [], opts = {}) {
         .filter((t) => t.status === col.key)
         .map((task) => {
           const selected = task.id === opts.selectedId ? ' is-selected' : '';
+          // Single control — never nest a code-badge button inside (that left an empty pill).
           const pills = (task.requirementIds || [])
             .map((id) =>
               el(
                 'button',
                 {
                   type: 'button',
-                  class: 's2-req-chip',
+                  class: 's2-jump-link',
                   'data-entity-type': 'requirement',
                   'data-entity-id': id,
-                  'data-action': 'select-requirement'
+                  'data-action': 'select-requirement',
+                  'data-testid': `jump-requirement-${id}`,
+                  title: id
                 },
-                renderCodeBadgeHtml(id)
+                el('span', { class: 's2-jump-link__code' }, escapeHtml(id))
               )
             )
             .join('');
+          const estimateLabel = formatTaskEstimate(task.estimate);
 
           return el(
             'article',
@@ -69,8 +88,12 @@ export function renderTasksHtml(tasks = [], opts = {}) {
             [
               el('div', { class: 's2-task-card-head' }, [
                 renderCodeBadgeHtml(task.id),
-                task.estimate
-                  ? el('span', { class: 's2-pill s2-pill-muted', 'data-testid': 'task-estimate' }, escapeHtml(task.estimate))
+                estimateLabel
+                  ? el(
+                      'span',
+                      { class: 's2-task-estimate', 'data-testid': 'task-estimate' },
+                      escapeHtml(estimateLabel)
+                    )
                   : '',
                 el(
                   'span',
@@ -100,7 +123,7 @@ export function renderTasksHtml(tasks = [], opts = {}) {
                     'data-action': 'copy-agent-brief',
                     'data-task-id': task.id
                   },
-                  'Copy Agent Brief'
+                  'Copy for my coding tool'
                 )
               ])
             ]
