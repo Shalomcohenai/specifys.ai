@@ -5,6 +5,7 @@ Disallow: /pages/profile.html
 Disallow: /pages/spec-v2.html
 Disallow: /pages/unsubscribe.html
 Disallow: /pages/new-admin-dashboard.html
+Disallow: /pages/admin-journey.html
 Disallow: /admin/
 Disallow: /private/
 Disallow: /temp/

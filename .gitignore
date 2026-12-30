@@ -40,6 +40,8 @@ yarn-error.log*
 # Testing
 coverage/
 .nyc_output/
+test-results/
+playwright-report/
 
 # Temporary files
 *.tmp
@@ -83,4 +85,3 @@ vendor/
 # Firebase service account credentials
 firebase-service-account.json
 backend/firebase-service-account.json
-test-results/
