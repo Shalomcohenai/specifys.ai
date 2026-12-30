@@ -9,7 +9,7 @@ import { adaptSpecV2Example } from '../spec-v2/ui/example-adapter.js?v=20261228a
 import { createSpecV2Api, resolveSpecV2BaseUrl } from '../spec-v2/ui/spec-v2-api.js?v=20261228a';
 import { getAuthToken, ensureAuthSession } from '../spec-v2/ui/auth-session.js?v=20261228a';
 import { WIZARD_PREVIEW_STORAGE_KEY } from '../workspace-v2/wizard-preview-workspace.js?v=20261228a';
-import { trackFunnelEventAsync } from '../shared/funnel-telemetry.js?v=20261228a';
+import { trackJourneyStepAsync } from '../shared/journey/journey-telemetry.js?v=20261230a';
 
 /**
  * @param {unknown} value
@@ -345,13 +345,14 @@ export function createSpecBriefApp(root, options = {}) {
       loading = false;
       errorMsg = '';
       paint();
-      trackFunnelEventAsync('brief_opened', {
+      trackJourneyStepAsync('brief_opened', {
         baseUrl,
-        specId: sections.specId || boot.specId || boot.exampleId || undefined,
+        dedupeKey: String(sections.specId || boot.specId || boot.exampleId || 'brief'),
         meta: {
           source,
           wizardPreview: Boolean(boot.wizardPreview),
-          exampleId: boot.exampleId || undefined
+          exampleId: boot.exampleId || undefined,
+          surface: 'spec-brief'
         },
         getAuthToken: getToken
       });

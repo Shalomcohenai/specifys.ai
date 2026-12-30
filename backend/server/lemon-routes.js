@@ -38,6 +38,38 @@ const {
   findUserIdByLemonSubscriptionId
 } = require('./lemon-subscription-resolver');
 const { verifyFirebaseToken } = require('./middleware/auth');
+const { recordPaymentCompleted } = require('./journey');
+
+/**
+ * Sprint 12 — server-only payment_completed journey event (idempotent on order id).
+ * Never throws into the webhook path.
+ */
+async function recordJourneyPaymentSafe(orderData, productKey, webhookRequestId) {
+  try {
+    const adminSdk = require('./firebase-admin');
+    const serverTimestamp =
+      adminSdk.admin?.firestore?.FieldValue?.serverTimestamp ||
+      admin?.firestore?.FieldValue?.serverTimestamp;
+    await recordPaymentCompleted(
+      {
+        orderId: orderData.orderId,
+        uid: orderData.userId || null,
+        testMode: Boolean(orderData.testMode),
+        productKey: productKey || null,
+        page: '/pages/pricing.html'
+      },
+      {
+        db,
+        serverTimestamp: serverTimestamp ? () => serverTimestamp() : undefined
+      }
+    );
+  } catch (err) {
+    logger.warn(
+      { webhookRequestId, orderId: orderData?.orderId, error: err?.message },
+      '[lemon-routes] journey payment_completed failed (non-blocking)'
+    );
+  }
+}
 
 /**
  * Billing/checkout unavailable locally or missing secrets — HTTP 200 so clients like pricing.js
@@ -797,6 +829,9 @@ router.post('/webhook', express.raw({ type: 'application/json', limit: '10mb' })
       // Record purchase in Firebase
       if (orderData.orderId) {
         try {
+          // Journey measurement — fire for live and test (test → trafficClass internal).
+          await recordJourneyPaymentSafe(orderData, resolvedProductKey, webhookRequestId);
+
           if (orderData.testMode) {
             await recordTestPurchase(
               orderData.userId,

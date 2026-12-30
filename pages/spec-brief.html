@@ -15,6 +15,10 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/pages/spec-brief.css?v=20261228a">
   <script src="/assets/js/core/config.js"></script>
+  <script type="module">
+    import { bootstrapSiteAnalytics } from '/assets/js/shared/journey/analytics-bootstrap.js?v=20261230a';
+    bootstrapSiteAnalytics({ optimizeLcp: true });
+  </script>
 </head>
 <body class="brief-page">
   <div id="spec-brief-root" class="brief-root" data-testid="spec-brief-root" aria-live="polite">
