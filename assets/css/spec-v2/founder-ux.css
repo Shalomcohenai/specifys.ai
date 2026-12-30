@@ -3,6 +3,103 @@
  * Loaded alongside spec-v2.css. No orange/amber. No underlined text.
  */
 
+/* Pull content up: tighter shell + collapse empty chrome slots */
+.spec-v2-page-shell {
+  padding-top: 0.85rem;
+  padding-bottom: 2.5rem;
+}
+
+.s2-app {
+  gap: 0.2rem;
+}
+
+.s2-app > [data-role='fallback-slot']:empty,
+.s2-app > [data-role='modal-slot']:empty,
+.s2-app > .s2-toast[hidden] {
+  display: none;
+}
+
+/* —— Compact 64px header: logo + app name | tools / export / sign-in / workspace —— */
+.s2-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  min-height: 64px;
+  height: 64px;
+  padding: 0;
+  margin: 0;
+  border-bottom: 1px solid var(--s2-line);
+  box-sizing: border-box;
+}
+
+.s2-brand-block {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.s2-brand-sep,
+.s2-page-title,
+.s2-context-dot,
+.s2-home-link,
+.app-home-link.s2-home-link {
+  display: none;
+}
+
+.s2-brand-context {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.s2-title-slot {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.s2-status-pill,
+.s2-demo-badge[data-role='source-pill'] {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--s2-accent-soft);
+  color: var(--s2-accent);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.s2-status-pill[hidden],
+.s2-demo-badge[hidden] {
+  display: none;
+}
+
+.s2-topbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+}
+
+.s2-topbar-meta .s2-btn,
+.s2-topbar-meta .tb-menu__toggle {
+  height: 34px;
+  min-height: 34px;
+}
+
+.s2-preview-banner {
+  display: none;
+}
+
 /* —— Action row (left-aligned, distinct from tabs) —— */
 .s2-viewer-actions {
   display: flex;
@@ -71,9 +168,11 @@
 .s2-subheader {
   justify-content: flex-start;
   align-items: center;
-  gap: 0.45rem 0.75rem;
-  padding: 0.15rem 0 0.25rem;
+  gap: 0.35rem 0.55rem;
+  padding: 0.1rem 0 0.1rem;
+  margin: 0;
   border-bottom: 0;
+  min-height: 0;
 }
 
 .s2-subheader-actions {
@@ -132,9 +231,27 @@
 
 /* Keep tabs visually separate from the action row — tight spacing */
 .s2-tabs {
-  margin-top: 0.15rem;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.15rem;
+  margin: 0;
   border-top: 1px solid var(--s2-line);
-  padding-top: 0.1rem;
+  padding: 0.1rem 0 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.s2-tabs .s2-tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+
+.s2-main {
+  margin-top: 0.35rem;
 }
 
 /* Overview: balanced 3×2 grid on desktop */
@@ -156,60 +273,58 @@
   align-self: flex-start;
 }
 
-[data-role='preview-slot'],
+[data-role='feedback-slot'],
 [data-testid='spec-feedback-slot'] {
-  margin-top: 1rem;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
 }
 
 /* —— Spec title / suggested name —— */
 .s2-title-edit {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 0.4rem 0.55rem;
+  gap: 0.25rem;
   min-width: 0;
+  max-width: 100%;
 }
 
 .s2-title-edit__name,
 .s2-page-sub[data-role='spec-title'],
 .s2-entity-name {
-  font-weight: 600;
+  margin: 0;
+  font-weight: 650;
+  font-size: 1.05rem;
   color: var(--s2-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.s2-title-edit__chip {
+.s2-title-edit__pencil {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.12rem 0.45rem;
-  border-radius: 999px;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--s2-ink-soft);
+  cursor: pointer;
+  flex: 0 0 auto;
+  text-decoration: none;
+}
+
+.s2-title-edit__pencil:hover,
+.s2-title-edit__pencil:focus {
   background: var(--s2-accent-soft);
   color: var(--s2-accent);
-  font-size: 0.72rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
   text-decoration: none;
+  outline: none;
 }
 
-.s2-title-edit__chip:hover,
-.s2-title-edit__chip:focus {
-  text-decoration: none;
-  outline: 2px solid color-mix(in srgb, var(--s2-accent) 35%, transparent);
-  outline-offset: 1px;
-}
-
-/* Compact brand/title header — two rows max on small screens */
-.s2-brand-context {
-  min-width: 0;
-}
-
-.s2-title-slot {
-  min-width: 0;
-}
-
-.s2-title-edit__change,
 .s2-title-edit__save,
 .s2-title-edit__cancel {
   font: inherit;
@@ -221,7 +336,6 @@
   text-decoration: none;
 }
 
-.s2-title-edit__change,
 .s2-title-edit__cancel {
   border: 1px solid var(--s2-line);
   background: #fff;
@@ -235,8 +349,8 @@
 }
 
 .s2-title-edit__input {
-  min-width: 10rem;
-  max-width: 16rem;
+  min-width: 8rem;
+  max-width: 14rem;
   border: 1px solid var(--s2-line);
   border-radius: 6px;
   padding: 0.25rem 0.5rem;
@@ -838,6 +952,12 @@
 }
 
 @media (max-width: 720px) {
+  .spec-v2-page-shell {
+    padding-top: 0.55rem;
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+  }
+
   .s2-mockup {
     max-width: none;
   }
@@ -855,17 +975,56 @@
     width: 100%;
   }
 
+  .s2-viewer-actions__btn,
+  .s2-viewer-actions__create,
+  .s2-viewer-actions .s2-btn {
+    height: 32px;
+    min-height: 32px;
+    max-height: 32px;
+    padding: 0 0.65rem;
+    font-size: 0.84rem;
+  }
+
+  /* Header ≤2 rows: brand row, then controls row (no third Open Workspace wrap) */
   .s2-topbar {
-    gap: 0.35rem 0.55rem;
-  }
-
-  .s2-brand-context {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    padding: 0.25rem 0 0.35rem;
     flex-wrap: wrap;
-    row-gap: 0.15rem;
+    row-gap: 0.3rem;
   }
 
-  .s2-title-edit__change {
-    display: none;
+  .s2-brand-block {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .s2-topbar-meta {
+    width: 100%;
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .s2-topbar-meta .s2-btn,
+  .s2-topbar-meta .tb-menu__toggle,
+  .s2-topbar-meta [data-testid='top-open-workspace'] {
+    height: 32px;
+    min-height: 32px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding-left: 0.55rem;
+    padding-right: 0.55rem;
+    font-size: 0.82rem;
+  }
+
+  .s2-title-edit__name {
+    font-size: 0.98rem;
+    max-width: min(52vw, 12rem);
   }
 
   .s2-tour--narrow .s2-tour__card,

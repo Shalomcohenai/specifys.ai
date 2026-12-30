@@ -27,9 +27,9 @@ import {
   signOut,
   startSignIn,
   waitForAuthReady
-} from './auth-session.js?v=20261228c';
+} from './auth-session.js?v=20261230c';
 import { UNIFIED_TEMPLATE_META, canonicalizeProjectId } from './handoff-map.js?v=20261228c';
-import { brandLockupHtml, homeNavLinkHtml } from '../../brand/brand-lockup.js?v=20261228c';
+import { brandLockupHtml } from '../../brand/brand-lockup.js?v=20261228c';
 import {
   toolbarMenuHtml,
   templatePickerHtml,
@@ -59,7 +59,7 @@ import {
   trackJourneyStepAsync,
   trackProCtaJourney
 } from '../../shared/journey/journey-telemetry.js?v=20261230a';
-import { mountSpecFeedbackPrompt } from '../../shared/journey/spec-feedback.js?v=20261230a';
+import { mountSpecFeedbackPrompt } from '../../shared/journey/spec-feedback.js?v=20261230c';
 import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261228a';
 import {
   WIZARD_PREVIEW_STORAGE_KEY,
@@ -75,7 +75,7 @@ import {
   applyLocalRename,
   displayAppName,
   renderSpecTitleHtml
-} from './spec-title-edit.js?v=20261230b';
+} from './spec-title-edit.js?v=20261230c';
 import { attachCodeTipBehavior } from './spec-codes.js?v=20261230b';
 import { createFirstRunTour } from './first-run-tour.js?v=20261230b';
 
@@ -672,25 +672,21 @@ export function createSpecV2App(root, options = {}) {
 
     root.innerHTML = `
       <div class="s2-app" data-testid="spec-v2-app">
-        <header class="s2-topbar">
+        <header class="s2-topbar" data-testid="spec-v2-toolbar">
           <div class="s2-brand-block">
             ${brandLockupHtml({ className: 's2-brand-lockup', testId: 'spec-v2-brand' })}
-            ${homeNavLinkHtml({ className: 's2-home-link', testId: 'spec-v2-home-link' })}
-            <span class="s2-brand-sep" aria-hidden="true">/</span>
             <div class="s2-brand-context">
-              <h1 class="s2-page-title">Spec 2.0</h1>
-              <span class="s2-context-dot" aria-hidden="true">·</span>
               <div class="s2-title-slot" data-role="title-slot">
                 <p class="s2-page-sub" data-role="spec-title">Loading…</p>
               </div>
+              <span class="s2-status-pill" data-role="source-pill" data-testid="spec-source" hidden></span>
               <span class="s2-meta-id" data-role="spec-id" data-testid="spec-id" hidden></span>
             </div>
-            <span class="s2-demo-badge" data-role="source-pill" data-testid="spec-source" hidden>Demo</span>
           </div>
           <div class="s2-topbar-meta">
-            <div class="s2-auth-slot" data-role="auth-slot">${renderAuthControlsHtml(authUser)}</div>
             <div data-role="tools-menu-slot">${toolsMenuHtml()}</div>
             <div data-role="export-menu-slot">${exportMenuHtml()}</div>
+            <div class="s2-auth-slot" data-role="auth-slot">${authControlsHtml()}</div>
             <a class="s2-btn s2-btn-primary" data-action="open-control-plane" data-testid="top-open-workspace" href="${escapeHtml(workspaceHref())}">Open Workspace</a>
           </div>
         </header>
@@ -708,13 +704,20 @@ export function createSpecV2App(root, options = {}) {
             })}
           </div>
         </div>
-        <div data-role="preview-slot"></div>
-        <nav class="s2-tabs" role="tablist" aria-label="Spec views">${tabs}</nav>
+        <nav class="s2-tabs" role="tablist" aria-label="Spec views" data-testid="spec-tabs">${tabs}</nav>
         <div class="s2-main" data-role="main" role="tabpanel" data-testid="spec-v2-main"></div>
+        <div data-role="feedback-slot" data-testid="spec-feedback-slot"></div>
         <div class="s2-toast" data-role="toast" data-testid="spec-v2-toast" hidden></div>
         <div data-role="modal-slot">${modalHtml()}</div>
       </div>
     `;
+  }
+
+  function authControlsHtml() {
+    const previewMode = Boolean(isWizardPreview || boot.wizardPreview || spec?.preview);
+    return renderAuthControlsHtml(authUser, {
+      signInLabel: !authUser && previewMode ? 'Sign in to save' : 'Sign In'
+    });
   }
 
   function showToast(message, durationMs = 2200) {
@@ -761,7 +764,7 @@ export function createSpecV2App(root, options = {}) {
 
   function renderOverview() {
     return [
-      renderBriefHtml(spec.brief),
+      renderBriefHtml(spec.brief, { canEdit: viewerCanEdit() }),
       maybeContextualAdd('feature'),
       renderRequirementsHtml(spec.requirements, {
         query: reqQuery,
@@ -847,16 +850,9 @@ export function createSpecV2App(root, options = {}) {
     return null;
   }
 
+  /** Full-width preview save banner removed — sign-in lives once in the header. */
   function previewBannerHtml() {
-    if (!isWizardPreview && !spec?.preview && !spec?.meta?.previewNotice) return '';
-    const notice =
-      spec?.meta?.previewNotice ||
-      (isWizardPreview ? WIZARD_SAVE_BANNER : 'Interactive preview — sign in to generate your live AI Spec 2.0');
-    return `
-      <div class="s2-preview-banner" data-testid="preview-banner" role="status">
-        <p>${escapeHtml(notice)}</p>
-        <button type="button" class="s2-btn s2-btn-primary" data-action="sign-in" data-testid="preview-sign-in">Sign In</button>
-      </div>`;
+    return '';
   }
 
   function canPersistQuickAdd() {
@@ -932,7 +928,6 @@ export function createSpecV2App(root, options = {}) {
     const titleSlot = qs(root, '[data-role="title-slot"]');
     const sourcePill = qs(root, '[data-role="source-pill"]');
     const specIdEl = qs(root, '[data-role="spec-id"]');
-    const previewSlot = qs(root, '[data-role="preview-slot"]');
     const fallbackSlot = qs(root, '[data-role="fallback-slot"]');
     const authSlot = qs(root, '[data-role="auth-slot"]');
     const main = qs(root, '[data-role="main"]');
@@ -951,14 +946,18 @@ export function createSpecV2App(root, options = {}) {
       );
     }
     if (sourcePill) {
-      const isLive = sourceLabel === 'api';
-      const isPreview = Boolean(spec?.preview);
-      if (isLive) {
+      if (isSharedReadOnly) {
+        sourcePill.hidden = false;
+        sourcePill.textContent = 'Shared';
+      } else if (isWizardPreview || spec?.preview) {
+        sourcePill.hidden = false;
+        sourcePill.textContent = 'Preview';
+      } else if (sourceLabel === 'api' || isPersistedSpec) {
         sourcePill.hidden = true;
-        sourcePill.textContent = 'Live';
+        sourcePill.textContent = '';
       } else {
         sourcePill.hidden = false;
-        sourcePill.textContent = isPreview ? 'Preview' : 'Demo';
+        sourcePill.textContent = 'Demo';
       }
     }
     if (specIdEl) {
@@ -967,9 +966,8 @@ export function createSpecV2App(root, options = {}) {
       specIdEl.hidden = true;
     }
     if (topWorkspace) topWorkspace.setAttribute('href', workspaceHref());
-    if (authSlot) setHtmlIfChanged(authSlot, renderAuthControlsHtml(authUser));
+    if (authSlot) setHtmlIfChanged(authSlot, authControlsHtml());
     if (fallbackSlot) setHtmlIfChanged(fallbackSlot, fallbackBannerHtml());
-    if (previewSlot) setHtmlIfChanged(previewSlot, previewBannerHtml());
     if (modalSlot) setHtmlIfChanged(modalSlot, modalHtml());
 
     const toolsSlot = qs(root, '[data-role="tools-menu-slot"]');
@@ -2069,12 +2067,56 @@ export function createSpecV2App(root, options = {}) {
       );
 
       const userKey = (user) => (user ? user.uid || user.email || 'signed-in' : null);
+      let authInitialized = false;
       const attachAuthListener = () =>
-        onAuthChange((user) => {
+        onAuthChange(async (user) => {
+          const prevUser = authUser;
           const changed = userKey(user) !== userKey(authUser);
           authUser = user || null;
-          // Firebase fires the initial state too; repaint only on a real sign-in/out change.
-          if (changed && spec) paint();
+          // Firebase fires the initial state too — skip save-on-load; only act on later changes.
+          if (!authInitialized) {
+            authInitialized = true;
+            if (changed && spec) paint();
+            return;
+          }
+          if (!changed || !spec) return;
+          paint();
+          // Header "Sign in to save" returned here after auth — persist the on-screen preview once.
+          if (
+            !prevUser &&
+            user &&
+            (isWizardPreview || boot.wizardPreview || spec?.preview) &&
+            typeof api?.wizardGenerate === 'function'
+          ) {
+            try {
+              const result = await api.wizardGenerate({
+                ideaSummary:
+                  spec.brief?.problem ||
+                  spec.overview?.vision ||
+                  spec.title ||
+                  'Saved preview Spec',
+                appName: displayAppName(spec),
+                targetUsers: spec.brief?.targetUsers,
+                mustHaveFeatures: Array.isArray(spec.brief?.coreGoals)
+                  ? spec.brief.coreGoals
+                  : undefined,
+                selectedIntegrations: Array.isArray(spec.integrations)
+                  ? spec.integrations.map((i) => i.id || i.name).filter(Boolean)
+                  : undefined,
+                demoMode: false
+              });
+              if (result?.persisted && result?.specId) {
+                const href =
+                  result.viewerUrl ||
+                  `/pages/spec-v2.html?id=${encodeURIComponent(result.specId)}`;
+                if (typeof globalThis.location !== 'undefined') {
+                  globalThis.location.assign(href);
+                }
+              }
+            } catch {
+              /* keep preview; user can retry */
+            }
+          }
         })
           .then((unsub) => {
             detachAuth = unsub;
@@ -2203,11 +2245,11 @@ export function createSpecV2App(root, options = {}) {
         getAuthToken
       });
 
-      // Feedback after a generated (preview/saved) spec — once per spec key.
+      // Quiet feedback trigger at the bottom — once per spec key. Telemetry unchanged.
       if (viewMode === 'preview' || viewMode === 'saved') {
         const slot =
-          root.querySelector('[data-role="preview-slot"]') ||
-          root.querySelector('[data-testid="spec-v2-toolbar"]') ||
+          root.querySelector('[data-role="feedback-slot"]') ||
+          root.querySelector('[data-testid="spec-feedback-slot"]') ||
           root;
         mountSpecFeedbackPrompt({
           container: slot,

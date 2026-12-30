@@ -336,8 +336,13 @@ html {
 .wizard-field__hint {
   font-size: 0.82rem;
   font-weight: 400;
-  color: var(--wz-ink-soft);
-  line-height: 1.4;
+  color: color-mix(in srgb, var(--wz-ink-soft) 82%, #ffffff);
+  line-height: 1.45;
+}
+
+.wizard-field > span.wizard-field__hint,
+.wizard-field .wizard-field__hint {
+  font-weight: 400;
 }
 
 .wizard-field input,

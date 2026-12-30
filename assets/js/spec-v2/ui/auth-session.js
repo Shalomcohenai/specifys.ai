@@ -244,16 +244,23 @@ export async function signOut() {
 
 /**
  * Compact auth control HTML for Spec 2.0 / Workspace top bars.
+ * Exactly one sign-in control when signed out.
  * @param {object|null} user
- * @param {{ signInTestId?: string, signOutTestId?: string, badgeTestId?: string }} [opts]
+ * @param {{
+ *   signInTestId?: string,
+ *   signOutTestId?: string,
+ *   badgeTestId?: string,
+ *   signInLabel?: string
+ * }} [opts]
  */
 export function renderAuthControlsHtml(user, opts = {}) {
   const signInTestId = opts.signInTestId || 'auth-sign-in';
   const signOutTestId = opts.signOutTestId || 'auth-sign-out';
   const badgeTestId = opts.badgeTestId || 'auth-user-badge';
+  const signInLabel = opts.signInLabel || 'Sign In';
 
   if (!user) {
-    return `<button type="button" class="s2-btn s2-btn-ghost ws-btn" data-action="sign-in" data-testid="${signInTestId}">Sign In</button>`;
+    return `<button type="button" class="s2-btn s2-btn-ghost ws-btn" data-action="sign-in" data-testid="${signInTestId}">${escapeAttr(signInLabel)}</button>`;
   }
 
   const label = escapeAttr(user.displayName || user.email || 'Signed in');

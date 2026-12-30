@@ -34,7 +34,8 @@ test('preview row shows Add, Share, and How this works', () => {
   assert.match(html, /aria-label="Spec actions"/);
   assert.match(html, /data-testid="add-menu-toggle"/);
   assert.match(html, /data-action="toggle-add-menu"/);
-  assert.match(html, />Add</);
+  assert.match(html, /data-testid="add-menu-toggle"/);
+  assert.match(html, /\+[\s\S]*Add/);
   assert.match(html, /data-testid="add-menu-screen"/);
   assert.match(html, /data-action="open-add-screen"/);
   assert.match(html, /data-testid="add-menu-integration"/);

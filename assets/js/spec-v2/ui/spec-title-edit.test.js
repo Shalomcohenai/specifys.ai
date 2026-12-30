@@ -21,15 +21,17 @@ test('displayAppName prefers overview.appName', () => {
   assert.equal(displayAppName({}), 'Untitled Spec');
 });
 
-test('renderSpecTitleHtml shows suggestion chip and rename controls', () => {
+test('renderSpecTitleHtml uses pencil rename without long chip or Change name', () => {
   const html = renderSpecTitleHtml(
     { title: 'Easy Cut', metadata: { nameSuggested: true } },
     { canRename: true }
   );
   assert.match(html, /data-testid="spec-title-edit"/);
   assert.match(html, /Easy Cut/);
-  assert.match(html, /name-suggested-chip/);
   assert.match(html, /start-rename/);
+  assert.match(html, /s2-title-edit__pencil/);
+  assert.doesNotMatch(html, /Change name/);
+  assert.doesNotMatch(html, /name-suggested-chip/);
   assert.doesNotMatch(html, /rename-input/);
 
   const editing = renderSpecTitleHtml(
@@ -45,7 +47,6 @@ test('renderSpecTitleHtml shows suggestion chip and rename controls', () => {
     { canRename: false }
   );
   assert.doesNotMatch(readonly, /start-rename/);
-  assert.doesNotMatch(readonly, /name-suggested-chip/);
 });
 
 test('applyLocalRename clears nameSuggested without mutating input', () => {

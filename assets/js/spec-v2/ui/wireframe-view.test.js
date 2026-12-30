@@ -76,14 +76,19 @@ test('screenPlainSummary falls back to purpose for older specs', () => {
   assert.equal(screenPlainSummary({ description: 'Legacy copy' }), 'Legacy copy');
 });
 
-test('tableRowsForComponent keeps Acme/Beta for CRM only', () => {
-  const crm = tableRowsForComponent({ type: 'table', label: 'Deal pipeline list' });
-  assert.ok(crm.some((r) => /Acme deal/i.test(r[0])));
+test('tableRowsForComponent never invents unrelated businesses', () => {
+  const barber = tableRowsForComponent(
+    { type: 'table', label: 'Barbershop open times' },
+    { screenName: 'Book a haircut' }
+  );
+  assert.doesNotMatch(JSON.stringify(barber), /Sunrise Yoga|Merino Hoodie|Acme deal/i);
+  assert.match(JSON.stringify(barber), /Book a haircut/);
 
-  const yoga = tableRowsForComponent({ type: 'table', label: 'Class Schedule list' });
-  const yogaBlob = JSON.stringify(yoga);
-  assert.doesNotMatch(yogaBlob, /Acme deal/);
-  assert.doesNotMatch(yogaBlob, /Beta lead/);
+  const withSample = tableRowsForComponent({
+    type: 'table',
+    sampleRows: [['Fade', 'Jordan', 'Open']]
+  });
+  assert.equal(withSample[0][0], 'Fade');
 });
 
 test('unknown state falls back to default', () => {

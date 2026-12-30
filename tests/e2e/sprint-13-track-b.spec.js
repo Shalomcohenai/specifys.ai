@@ -282,8 +282,14 @@ test.describe('Sprint 13 Track B — founder UX', () => {
     await expect(page.getByTestId('quick-add-bar')).toHaveCount(0);
     await expect(page.getByTestId('bar-ask-ai')).toHaveCount(0);
 
-    await expect(page.getByTestId('name-suggested-chip')).toBeVisible();
+    await expect(page.getByTestId('name-suggested-chip')).toHaveCount(0);
+    await expect(page.getByTestId('start-rename')).toBeVisible();
     await expect(page.getByTestId('spec-title-edit')).toContainText('Easy Cut');
+    await expect(page.getByTestId('preview-banner')).toHaveCount(0);
+    await expect(page.getByTestId('spec-v2-home-link')).toHaveCount(0);
+    await expect(page.getByTestId('auth-sign-in')).toContainText(/Sign in to save/i);
+    await expect(page.getByTestId('auth-sign-in')).toHaveCount(1);
+    await expect(page.locator('.s2-page-title')).toHaveCount(0);
 
     await page.getByRole('tab', { name: /App Screens/i }).click();
     await expect(page.getByTestId('screen-mockup')).toBeVisible();
@@ -495,6 +501,154 @@ test.describe('Sprint 13 Track B — founder UX', () => {
     await expect(briefPage.getByTestId('brief-app-name')).toContainText('Fade Forward');
     await expect(briefPage.getByTestId('brief-requirements')).toContainText(/Loyalty punch card/i);
     await briefPage.close();
+  });
+
+  test('decluttered chrome: heights, one sign-in, collapsed feedback, mobile tabs scroll', async ({
+    page
+  }) => {
+    await seedPreview(page);
+    await page.addInitScript(() => {
+      try {
+        Object.keys(localStorage)
+          .filter((k) => k.startsWith('specifys_feedback_shown:'))
+          .forEach((k) => localStorage.removeItem(k));
+      } catch {
+        /* ignore */
+      }
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/pages/spec-v2.html?preview=wizard', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
+
+    await expect(page.getByTestId('preview-banner')).toHaveCount(0);
+    await expect(page.getByTestId('spec-v2-home-link')).toHaveCount(0);
+    await expect(page.locator('.s2-page-title')).toHaveCount(0);
+    await expect(page.getByTestId('auth-sign-in')).toHaveCount(1);
+    await expect(page.getByTestId('auth-sign-in')).toContainText(/Sign in to save/i);
+
+    const desktopMetrics = await page.evaluate(() => {
+      const topbar = document.querySelector('.s2-topbar');
+      const main = document.querySelector('[data-testid="spec-v2-main"]');
+      const card =
+        main?.querySelector('.s2-brief-card, .s2-card, [data-testid="brief-problem"], section, article') ||
+        main?.firstElementChild;
+      const tb = topbar?.getBoundingClientRect();
+      const c = card?.getBoundingClientRect();
+      return {
+        topbarHeight: tb ? Math.round(tb.height) : null,
+        contentTop: c ? Math.round(c.top) : null
+      };
+    });
+    expect(desktopMetrics.topbarHeight).toBeLessThanOrEqual(72);
+    expect(desktopMetrics.contentTop).toBeLessThanOrEqual(260);
+    expect(desktopMetrics.contentTop).toBeGreaterThan(80);
+
+    await expect(page.getByTestId('spec-feedback-open')).toBeVisible();
+    await expect(page.getByTestId('spec-feedback-panel')).toBeHidden();
+    const feedbackTop = await page.getByTestId('spec-feedback-open').evaluate((el) => {
+      return el.getBoundingClientRect().top;
+    });
+    expect(feedbackTop).toBeGreaterThan(400);
+    await page.getByTestId('spec-feedback-open').click();
+    await expect(page.getByTestId('spec-feedback-panel')).toBeVisible();
+    await expect(page.getByTestId('spec-feedback-panel')).toContainText(/What's missing here for you/i);
+
+    await page.screenshot({
+      path: path.join(ARTIFACTS, 'sprint13-declutter-preview-after-1440.png'),
+      fullPage: false
+    });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+    const mobileMetrics = await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      const topbar = document.querySelector('.s2-topbar');
+      const tabs = document.querySelector('[data-testid="spec-tabs"]');
+      const tb = topbar?.getBoundingClientRect();
+      const t = tabs?.getBoundingClientRect();
+      const styles = tabs ? getComputedStyle(tabs) : null;
+      const tabButtons = tabs ? Array.from(tabs.querySelectorAll('.s2-tab')) : [];
+      // Keep tabs in view so tops are not negative after prior desktop scroll.
+      tabs?.scrollIntoView?.({ block: 'nearest' });
+      const t2 = tabs?.getBoundingClientRect();
+      let maxBottom = -Infinity;
+      let minTop = Infinity;
+      for (const btn of tabButtons) {
+        const r = btn.getBoundingClientRect();
+        maxBottom = Math.max(maxBottom, r.bottom);
+        minTop = Math.min(minTop, r.top);
+      }
+      return {
+        topbarHeight: tb ? Math.round(tb.height) : null,
+        tabsTop: t2 ? Math.round(t2.top) : t ? Math.round(t.top) : null,
+        tabsWrap: styles?.flexWrap || null,
+        tabsOverflowX: styles?.overflowX || null,
+        tabRowHeight:
+          Number.isFinite(minTop) && Number.isFinite(maxBottom)
+            ? Math.round(maxBottom - minTop)
+            : null
+      };
+    });
+    expect(mobileMetrics.topbarHeight).toBeLessThanOrEqual(140);
+    expect(mobileMetrics.tabsTop).toBeLessThanOrEqual(220);
+    expect(mobileMetrics.tabsWrap).toBe('nowrap');
+    expect(['auto', 'scroll', 'overlay']).toContain(mobileMetrics.tabsOverflowX);
+    expect(mobileMetrics.tabRowHeight).toBeLessThanOrEqual(56);
+
+    await page.screenshot({
+      path: path.join(ARTIFACTS, 'sprint13-declutter-preview-after-390.png'),
+      fullPage: false
+    });
+  });
+
+  test('header Sign in to save returns to the same preview URL', async ({ page }) => {
+    await seedPreview(page);
+    await page.goto('/pages/spec-v2.html?preview=wizard', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('auth-sign-in')).toBeVisible({ timeout: 20000 });
+    await expect(page.getByTestId('auth-sign-in')).toContainText(/Sign in to save/i);
+    await expect(page.getByTestId('preview-banner')).toHaveCount(0);
+    await expect(page.locator('[data-action="sign-in"]')).toHaveCount(1);
+
+    await page.getByTestId('auth-sign-in').click();
+    await expect(page).toHaveURL(/\/pages\/auth\.html/);
+    const url = new URL(page.url());
+    const ret = url.searchParams.get('return') || '';
+    expect(decodeURIComponent(ret)).toMatch(/\/pages\/spec-v2\.html\?preview=wizard/);
+  });
+
+  test('example and demo use Sign In label; feedback stays collapsed at bottom', async ({
+    page
+  }) => {
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem('specifys_spec_v2_tour_done', '1');
+        Object.keys(localStorage)
+          .filter((k) => k.startsWith('specifys_feedback_shown:'))
+          .forEach((k) => localStorage.removeItem(k));
+      } catch {
+        /* ignore */
+      }
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/pages/spec-v2.html?demo=1&example=saas-crm', {
+      waitUntil: 'domcontentloaded'
+    });
+    await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
+    await expect(page.getByTestId('auth-sign-in')).toContainText(/^Sign In$/);
+    await expect(page.getByTestId('auth-sign-in')).toHaveCount(1);
+    await expect(page.getByTestId('preview-banner')).toHaveCount(0);
+    await expect(page.getByTestId('spec-source')).toContainText(/Demo/i);
+    await page.screenshot({
+      path: path.join(ARTIFACTS, 'sprint13-declutter-example-after-1440.png'),
+      fullPage: false
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({
+      path: path.join(ARTIFACTS, 'sprint13-declutter-example-after-390.png'),
+      fullPage: false
+    });
   });
 
   test('older specs without plainSummary fall back to purpose; zero orange/underline on viewer+wizard', async ({

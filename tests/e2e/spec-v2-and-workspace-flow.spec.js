@@ -113,8 +113,8 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await page.getByTestId('try-interactive-preview').click();
 
     await expect(page.getByTestId('spec-v2-toast')).toContainText(/preview|ready|sign in/i);
-    await expect(page.getByTestId('preview-banner')).toBeVisible();
-    await expect(page.getByTestId('spec-id')).toHaveText(/preview-/);
+    await expect(page.getByTestId('preview-banner')).toHaveCount(0);
+    await expect(page.getByTestId('auth-sign-in')).toContainText(/Sign in to save/i);
     await expect(page.getByTestId('spec-v2-main')).toContainText(/Stillpoint|meditation/i);
     await expect(page.getByTestId('spec-v2-main')).not.toContainText(/Pipeflow CRM/i);
   });
