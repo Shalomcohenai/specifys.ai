@@ -40,6 +40,20 @@ const {
   recordFunnelEvent,
   sanitizeMeta
 } = require('./funnel-telemetry');
+const englishLanguage = require('./english-language');
+const {
+  normalizeWizardInput,
+  normalizeUserText,
+  TRANSLATION_ERROR_CODE,
+  wrapUserData
+} = require('./english-input-normalizer');
+const { suggestAppName, renameAppInSpec } = require('./app-naming');
+const {
+  buildPlainSummary,
+  buildFounderWireframe,
+  applyFounderScreenCopy
+} = require('./screen-founder-copy');
+const { runWizardEnglishPipeline } = require('./wizard-english-pipeline');
 
 module.exports = {
   // Schema
@@ -80,5 +94,23 @@ module.exports = {
   applyQuickAdd,
   FUNNEL_EVENT_ALLOWLIST,
   recordFunnelEvent,
-  sanitizeMeta
+  sanitizeMeta,
+
+  // Sprint 13 Track A — English-only pipeline
+  normalizeWizardInput,
+  normalizeUserText,
+  TRANSLATION_ERROR_CODE,
+  wrapUserData,
+  suggestAppName,
+  renameAppInSpec,
+  buildPlainSummary,
+  buildFounderWireframe,
+  applyFounderScreenCopy,
+  runWizardEnglishPipeline,
+  assertEnglishOnly: englishLanguage.assertEnglishOnly,
+  collectNonEnglishIssues: englishLanguage.collectNonEnglishIssues,
+  needsTranslation: englishLanguage.needsTranslation,
+  hasHebrewScript: englishLanguage.hasHebrewScript,
+  hasArabicScript: englishLanguage.hasArabicScript,
+  looksLikeSpanish: englishLanguage.looksLikeSpanish
 };
