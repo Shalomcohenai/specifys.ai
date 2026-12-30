@@ -138,23 +138,55 @@ test('tableRowsForComponent prefers sampleRows and never invents yoga/hoodie bus
     { type: 'table', label: 'Barbershop open times' },
     { screenName: 'Book a haircut' }
   );
-  const blob = JSON.stringify(barbershop);
-  assert.doesNotMatch(blob, /Sunrise Yoga|Power Flow|Merino Hoodie|Acme deal/i);
-  assert.match(blob, /Book a haircut/);
+  assert.deepEqual(barbershop, []);
 
   const volunteer = tableRowsForComponent(
     { type: 'table', label: 'Weekend shifts' },
     { screenName: 'Pick a Shift' }
   );
-  assert.doesNotMatch(JSON.stringify(volunteer), /Sunrise Yoga|Merino Hoodie|Acme deal/i);
-  assert.match(JSON.stringify(volunteer), /Pick a Shift/);
+  assert.deepEqual(volunteer, []);
 
   const dental = tableRowsForComponent(
     { type: 'table', label: 'Open chairs' },
     { screenName: 'Book a cleaning' }
   );
-  assert.doesNotMatch(JSON.stringify(dental), /Sunrise Yoga|Merino Hoodie|Acme deal|shop/i);
-  assert.match(JSON.stringify(dental), /Book a cleaning/);
+  assert.deepEqual(dental, []);
+});
+
+test('account screen hides a password when success and error messages are both present', () => {
+  const html = renderScreenMockupHtml({
+    id: 'SCR-009',
+    name: 'Account settings',
+    wireframe: {
+      components: [
+        { id: 'c1', type: 'app-bar', label: 'Account settings' },
+        { id: 'c2', type: 'input', label: 'Password', example: 'hunter2' },
+        { id: 'c3', type: 'text', label: 'Saved successfully' },
+        { id: 'c4', type: 'text', label: 'Could not save. Try again.' },
+        { id: 'c5', type: 'primary-button', label: 'Save changes' }
+      ]
+    }
+  });
+  assert.doesNotMatch(html, /hunter2/);
+  assert.doesNotMatch(html, /Password/);
+  assert.match(html, /Save changes/);
+});
+
+test('form field shows the example value', () => {
+  const html = renderScreenMockupHtml({
+    id: 'SCR-010',
+    name: 'Invite a guest',
+    wireframe: {
+      components: [
+        { id: 'c1', type: 'app-bar', label: 'Invite a guest' },
+        { id: 'c2', type: 'input', label: 'Guest name', example: 'Alex Chen' },
+        { id: 'c3', type: 'primary-button', label: 'Send invite' }
+      ]
+    }
+  });
+  assert.match(html, /Guest name/);
+  assert.match(html, /Alex Chen/);
+  assert.doesNotMatch(html, /Optional details/);
 });
 
 test('neutralRowsFromScreenName stays tied to the screen', () => {

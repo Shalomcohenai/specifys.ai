@@ -49,7 +49,7 @@
     async function boot() {
       // Dynamic import so a stale/broken module graph surfaces here instead of
       // leaving the page stuck on "Loading Spec 2.0…".
-      const { autoMountSpecV2 } = await import('/assets/js/spec-v2/ui/app.js?v=20261230f');
+      const { autoMountSpecV2 } = await import('/assets/js/spec-v2/ui/app.js?v=20261230h');
       return autoMountSpecV2();
     }
 
