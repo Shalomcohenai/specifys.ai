@@ -1,12 +1,14 @@
 'use strict';
 
 /**
- * Sprint 13 Track A — greenfield wizard pipeline:
- *   normalize (English) → suggest name → generate → founder screen copy → English guard
+ * Sprint 13 — greenfield wizard pipeline:
+ *   normalize (English, optionally + name) → generate (parallel content parts) →
+ *   founder screen copy → English guard
  *
  * Never returns a mixed-language Spec. English input skips translation (no slowdown).
  * Translation / provider failure → recoverable error; no credit charge (caller must not charge).
  * Never stores original-language input inside the Spec document.
+ * Content source is reported truthfully: llm | partial | deterministic.
  */
 
 const { generateFounderSpecV2 } = require('./founder-spec-generator');
@@ -24,25 +26,33 @@ const {
   sanitizeSpecForOutput
 } = require('./english-language');
 
-function attachMetadata(spec, { nameSuggested, translated }) {
+function attachMetadata(spec, { nameSuggested, translated, contentSource, contentParts }) {
   const metadata = {
     ...(spec.metadata && typeof spec.metadata === 'object' ? spec.metadata : {}),
     nameSuggested: Boolean(nameSuggested),
     englishNormalized: true,
-    inputTranslated: Boolean(translated)
+    inputTranslated: Boolean(translated),
+    contentSource: contentSource || null
   };
+  if (contentParts && typeof contentParts === 'object') {
+    metadata.contentParts = contentParts;
+  }
   delete metadata.originalInput;
   delete metadata._originalInput;
   return sanitizeSpecForOutput({ ...spec, metadata });
 }
 
 function refineDeterministicScreens(spec, input) {
-  const domain = cleanString(spec?.architecture?.summary).match(/for the (\w+) workflow/)?.[1] || 'general';
   const screens = Array.isArray(spec.screens) ? spec.screens : [];
   const features = Array.isArray(input.mustHaveFeatures) ? input.mustHaveFeatures : [];
 
   const refined = screens.map((screen, index) => {
     const feature = features[index] || null;
+    // If the screen already has a concrete founder name + plainSummary from the
+    // content generator, keep it — do not re-domain-map into another industry.
+    if (cleanString(screen.plainSummary) && cleanString(screen.name)) {
+      return screen;
+    }
     const enriched = enrichScreenDef(
       {
         name: screen.name,
@@ -50,7 +60,7 @@ function refineDeterministicScreens(spec, input) {
         feature
       },
       {
-        domain,
+        domain: 'general',
         ideaSummary: input.ideaSummary,
         appName: input.appName
       }
@@ -66,7 +76,12 @@ function refineDeterministicScreens(spec, input) {
 
   return applyFounderScreenCopy(
     { ...spec, screens: refined },
-    { ideaSummary: input.ideaSummary, appName: input.appName }
+    {
+      ideaSummary: input.ideaSummary,
+      appName: input.appName,
+      // Never wipe AI components / sampleRows / button labels in a later pass.
+      preserveAiWireframes: true
+    }
   );
 }
 
@@ -101,6 +116,7 @@ async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
   const generateFn = deps.generateFounderSpecV2 || generateFounderSpecV2;
   const normalizeFn = deps.normalizeWizardInput || normalizeWizardInput;
   const suggestFn = deps.suggestAppNameAsync || suggestAppNameAsync;
+  const nameEmpty = !cleanString(rawInput.appName);
 
   let normalized;
   try {
@@ -118,7 +134,11 @@ async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
         launchGoal: cleanString(rawInput.launchGoal),
         demoMode: Boolean(rawInput.demoMode)
       },
-      deps
+      {
+        ...deps,
+        // One provider call covers translate + name when both are needed.
+        suggestNameIfEmpty: nameEmpty
+      }
     );
   } catch (err) {
     if (err && err.code === TRANSLATION_ERROR_CODE) throw err;
@@ -129,7 +149,8 @@ async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
   }
 
   const input = { ...normalized.input };
-  let nameSuggested = false;
+  let nameSuggested = Boolean(normalized.nameSuggested);
+
   if (!cleanString(input.appName)) {
     const suggested = await suggestFn(input.ideaSummary, input.targetUsers, deps);
     input.appName = suggested.appName;
@@ -143,25 +164,31 @@ async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
     });
   }
 
-  const { specV2: generated, source } = await generateFn(input, {
+  const generated = await generateFn(input, {
     skipLlm: deps.skipLlm === true,
     enrichWithLlm: deps.enrichWithLlm,
+    logger: deps.logger,
     ...deps.generateDeps
   });
 
-  let specV2 = refineDeterministicScreens(generated, input);
+  let source = generated.source || 'deterministic';
+  let specV2 = refineDeterministicScreens(generated.specV2, input);
   specV2 = attachMetadata(specV2, {
     nameSuggested,
-    translated: normalized.translated
+    translated: normalized.translated,
+    contentSource: source,
+    contentParts: generated.parts
   });
 
   let issues = collectNonEnglishIssues(specV2);
   if (issues.length) {
     const { specV2: deterministic } = await generateFn(input, { skipLlm: true });
     specV2 = refineDeterministicScreens(deterministic, input);
+    source = 'deterministic';
     specV2 = attachMetadata(specV2, {
       nameSuggested,
-      translated: normalized.translated
+      translated: normalized.translated,
+      contentSource: source
     });
     issues = collectNonEnglishIssues(specV2);
     if (issues.length) {
@@ -181,6 +208,7 @@ async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
     source,
     nameSuggested,
     translated: Boolean(normalized.translated),
+    parts: generated.parts || null,
     preservedInput: null
   };
 }

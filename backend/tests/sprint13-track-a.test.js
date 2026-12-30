@@ -853,7 +853,15 @@ describe('Sprint 13 — plainSummary + founder screen copy', () => {
     );
     assert.match(
       buildPlainSummary('Book an appointment', 'Choose a time', 'small barbershops'),
-      /customer|haircut|service|books/i
+      /customer|haircut|service|appointment/i
+    );
+    assert.match(
+      buildPlainSummary('Book a visit', 'Choose a time', 'dental clinic scheduling'),
+      /patient|clinic|visit/i
+    );
+    assert.doesNotMatch(
+      buildPlainSummary('Book a visit', 'Choose a time', 'dental clinic scheduling'),
+      /haircut/i
     );
   });
 });
