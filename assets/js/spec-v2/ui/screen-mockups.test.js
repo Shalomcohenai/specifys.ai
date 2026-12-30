@@ -108,6 +108,24 @@ test('generic Continue is rewritten from the screen name; duplicate text+card is
   assert.doesNotMatch(html, />Continue</);
 });
 
+test('text matching the screen summary is omitted from the mockup body', () => {
+  const html = renderScreenMockupHtml({
+    id: 'SCR-001',
+    name: 'Live Map',
+    description: 'Complete “Live map” in one clear step.',
+    wireframe: {
+      components: [
+        { id: 'c1', type: 'app-bar', label: 'Live Map' },
+        { id: 'c2', type: 'text', label: 'Complete “Live map” in one clear step.' },
+        { id: 'c3', type: 'card', label: 'Complete “Live map” in one clear step.' },
+        { id: 'c4', type: 'primary-button', label: 'Continue' }
+      ]
+    }
+  });
+  assert.doesNotMatch(html, /Complete .Live map. in one clear step/);
+  assert.match(html, /Share location|Open Live Map/);
+});
+
 test('tableRowsForComponent prefers sampleRows and never invents yoga/hoodie businesses', () => {
   const sample = tableRowsForComponent({
     type: 'table',

@@ -435,7 +435,13 @@ export function renderScreenMockupHtml(screen, stateKey = 'default', opts = {}) 
     ? screen.wireframe.components
     : [];
 
-  // Dedupe consecutive identical labels (common generator artifact: text + card same sentence).
+  // Skip text/card copy already shown above the mock as the screen summary,
+  // and collapse identical text+card pairs (common generator artifact).
+  const summaryKeys = new Set(
+    [screen.plainSummary, screen.purpose, screen.description]
+      .map((s) => String(s || '').trim().toLowerCase())
+      .filter(Boolean)
+  );
   const seen = new Set();
   const filtered = [];
   for (const c of components) {
@@ -443,10 +449,10 @@ export function renderScreenMockupHtml(screen, stateKey = 'default', opts = {}) 
       .trim()
       .toLowerCase();
     const visual = componentVisualKind(c);
-    if (key && (visual === 'text' || visual === 'block') && seen.has(key)) {
-      continue;
+    if (key && (visual === 'text' || visual === 'block')) {
+      if (summaryKeys.has(key) || seen.has(key)) continue;
+      seen.add(key);
     }
-    if (key && (visual === 'text' || visual === 'block')) seen.add(key);
     filtered.push(c);
   }
 
