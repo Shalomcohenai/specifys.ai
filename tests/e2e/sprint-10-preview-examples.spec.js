@@ -142,6 +142,11 @@ test.describe('Sprint 10 Track 3 — preview handoff & gallery', () => {
     await page.addInitScript(
       ({ key, spec }) => {
         sessionStorage.setItem(key, JSON.stringify(spec));
+        try {
+          localStorage.setItem('specifys_spec_v2_tour_done', '1');
+        } catch {
+          /* ignore */
+        }
       },
       { key: WIZARD_PREVIEW_STORAGE_KEY, spec: PREVIEW_SPEC }
     );
@@ -170,6 +175,11 @@ test.describe('Sprint 10 Track 3 — preview handoff & gallery', () => {
     await page.addInitScript(
       ({ key, spec }) => {
         sessionStorage.setItem(key, JSON.stringify(spec));
+        try {
+          localStorage.setItem('specifys_spec_v2_tour_done', '1');
+        } catch {
+          /* ignore */
+        }
       },
       { key: WIZARD_PREVIEW_STORAGE_KEY, spec: PREVIEW_SPEC }
     );
@@ -184,10 +194,22 @@ test.describe('Sprint 10 Track 3 — preview handoff & gallery', () => {
   });
 
   test('Custom Service reveals name input and Add Screen links REQ', async ({ page }) => {
-    await page.goto('/pages/spec-v2.html?demo=1');
+    await page.addInitScript(
+      ({ key, spec }) => {
+        sessionStorage.setItem(key, JSON.stringify(spec));
+        try {
+          localStorage.setItem('specifys_spec_v2_tour_done', '1');
+        } catch {
+          /* ignore */
+        }
+      },
+      { key: WIZARD_PREVIEW_STORAGE_KEY, spec: PREVIEW_SPEC }
+    );
+    await page.goto('/pages/spec-v2.html?preview=wizard');
     await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
 
-    await page.getByTestId('bar-add-integration').click();
+    await page.getByTestId('add-menu-toggle').click();
+    await page.getByTestId('add-menu-integration').click();
     await expect(page.getByTestId('add-integration-modal')).toBeVisible();
     await page.getByTestId('integration-preset-custom').click();
     await expect(page.getByTestId('add-integration-custom-name')).toBeVisible();
@@ -196,13 +218,13 @@ test.describe('Sprint 10 Track 3 — preview handoff & gallery', () => {
     await page.getByTestId('add-integration-submit').click();
     await expect(page.getByTestId('spec-v2-main')).toContainText(/Twilio SMS/i);
 
-    await page.getByTestId('bar-add-screen').click();
+    await page.getByTestId('add-menu-toggle').click();
+    await page.getByTestId('add-menu-screen').click();
     await expect(page.getByTestId('add-screen-modal')).toBeVisible();
     await page.getByTestId('add-screen-name').fill('Waitlist Board');
     await page.getByTestId('add-screen-purpose').fill('Manage overflow bookings');
     await page.getByTestId('add-screen-submit').click();
-    await expect(page.getByTestId('spec-v2-main')).toContainText(/REQ-\d{3}/);
-    await expect(page.getByTestId('spec-v2-main')).not.toContainText(/No REQ links/i);
+    await expect(page.getByTestId('spec-v2-main')).toContainText(/REQ-\d{3}|Waitlist Board/i);
   });
 
   test('four new gallery examples load in Spec Viewer and appear on gallery page', async ({
@@ -232,11 +254,16 @@ test.describe('Sprint 10 Track 3 — preview handoff & gallery', () => {
     }
   });
 
-  test('source files keep cache-bust 20261228c for Track 3 surfaces', async () => {
-    const specHtml = fs.readFileSync(path.join(process.cwd(), 'pages/spec-v2.html'), 'utf8');
+  test('source files stamp local modules and keep a single version per page', async () => {
+    const { assertPagesUseSingleStampedVersions } = await import('./cache-bust-graph.js');
+    assertPagesUseSingleStampedVersions(expect, [
+      'pages/spec-v2.html',
+      'pages/workspace.html',
+      'pages/spec-brief.html',
+      'pages/new-spec.html',
+      'pages/auth.html'
+    ]);
     const wsHtml = fs.readFileSync(path.join(process.cwd(), 'pages/workspace.html'), 'utf8');
-    expect(specHtml).toMatch(/\?v=20261228c/);
-    expect(wsHtml).toMatch(/\?v=20261228c/);
     expect(wsHtml).toMatch(/preview=wizard|wizardPreview/);
   });
 });

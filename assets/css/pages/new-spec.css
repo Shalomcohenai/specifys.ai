@@ -189,10 +189,12 @@ html {
   background: var(--wz-accent-soft);
   color: var(--wz-accent-deep);
   transform: translateY(-1px);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wz-accent) 25%, transparent);
 }
 
 .wizard-progress__step.is-done {
-  border-color: color-mix(in srgb, var(--wz-accent) 30%, var(--wz-line));
+  border-color: color-mix(in srgb, var(--wz-accent) 22%, var(--wz-line));
+  background: rgba(255, 255, 255, 0.55);
   color: var(--wz-accent);
 }
 
@@ -211,11 +213,17 @@ html {
   flex-shrink: 0;
 }
 
-.wizard-progress__step.is-active .wizard-progress__num,
-.wizard-progress__step.is-done .wizard-progress__num {
+.wizard-progress__step.is-active .wizard-progress__num {
   background: var(--wz-accent);
   border-color: var(--wz-accent);
   color: #fff;
+}
+
+.wizard-progress__step.is-done .wizard-progress__num {
+  background: color-mix(in srgb, var(--wz-accent) 18%, #fff);
+  border-color: color-mix(in srgb, var(--wz-accent) 40%, var(--wz-line));
+  color: var(--wz-accent-deep);
+  font-size: 0.85rem;
 }
 
 .wizard-progress__label {
@@ -311,10 +319,38 @@ html {
   gap: 0.35rem;
 }
 
-.wizard-field > span {
+.wizard-field > span,
+.wizard-field__label-row {
   font-size: 0.88rem;
   font-weight: 600;
   color: var(--wz-ink);
+}
+
+.wizard-field__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.wizard-optional {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--wz-ink-soft);
+}
+
+.wizard-field__hint {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--wz-ink-soft) 82%, #ffffff);
+  line-height: 1.45;
+}
+
+.wizard-field > span.wizard-field__hint,
+.wizard-field .wizard-field__hint {
+  font-weight: 400;
 }
 
 .wizard-field input,
@@ -499,6 +535,23 @@ html {
   margin: 0.75rem 0 0;
   color: var(--wz-danger);
   font-size: 0.9rem;
+}
+
+.wizard-retry {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--wz-danger) 28%, var(--wz-line));
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.wizard-retry__copy {
+  margin: 0;
+  color: var(--wz-ink);
+  font-size: 0.92rem;
+  line-height: 1.45;
 }
 
 .wizard-upgrade {

@@ -17,11 +17,12 @@ test.describe('Spec Viewer founder UX', () => {
     await openSpec(page, baseURL);
 
     await expect(page.getByTestId('example-switcher-picker-toggle')).toContainText(/Example App/i);
-    await expect(page.getByTestId('quick-add-bar')).toBeVisible();
-    await expect(page.getByTestId('bar-add-screen')).toBeVisible();
-    await expect(page.getByTestId('bar-add-integration')).toBeVisible();
-    await expect(page.getByTestId('bar-add-feature')).toBeVisible();
-    await expect(page.getByTestId('bar-ask-ai')).toBeVisible();
+    // Example mode: no editing actions — Create Your Own + How this works only.
+    await expect(page.getByTestId('viewer-actions')).toBeVisible();
+    await expect(page.getByTestId('create-own-spec')).toBeVisible();
+    await expect(page.getByTestId('how-this-works')).toBeVisible();
+    await expect(page.getByTestId('add-menu')).toHaveCount(0);
+    await expect(page.getByTestId('quick-add-bar')).toHaveCount(0);
 
     await expect(page.getByRole('tab', { name: /Overview & Goals/i })).toBeVisible();
     await expect(page.getByRole('tab', { name: /App Screens/i })).toBeVisible();
@@ -43,11 +44,47 @@ test.describe('Spec Viewer founder UX', () => {
     });
   });
 
-  test('+ Add Screen and + Add Integration update the Spec live', async ({ page, baseURL }) => {
+  test('Add menu Screen and Integration update a wizard preview Spec live', async ({
+    page,
+    baseURL
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await openSpec(page, baseURL);
+    const preview = {
+      schemaVersion: '2.0',
+      title: 'Founder UX Preview',
+      preview: true,
+      meta: { wizardPreview: true },
+      brief: { problem: 'Demo', targetUsers: 'Founders', valueProposition: 'Ship faster', coreGoals: [] },
+      requirements: [],
+      screens: [
+        {
+          id: 'SCR-001',
+          name: 'Home',
+          purpose: 'Landing',
+          wireframe: { components: [{ id: 'c1', type: 'header', label: 'Home' }], states: { default: {} } }
+        }
+      ],
+      integrations: [],
+      tasks: [],
+      apis: [],
+      architecture: { nodes: [], edges: [] }
+    };
+    await page.addInitScript(
+      ({ key, value }) => {
+        sessionStorage.setItem(key, value);
+        try {
+          localStorage.setItem('specifys_spec_v2_tour_done', '1');
+        } catch {
+          /* ignore */
+        }
+      },
+      { key: 'specifys_wizard_preview_spec', value: JSON.stringify(preview) }
+    );
+    await page.goto(`${baseURL}/pages/spec-v2.html?preview=wizard`);
+    await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
 
-    await page.getByTestId('bar-add-screen').click();
+    await page.getByTestId('add-menu-toggle').click();
+    await page.getByTestId('add-menu-screen').click();
     await expect(page.getByTestId('add-screen-modal')).toBeVisible();
     await page.getByTestId('add-screen-name').fill('Checkout Page');
     await page.getByTestId('add-screen-purpose').fill('Review the cart and pay securely');
@@ -59,7 +96,8 @@ test.describe('Spec Viewer founder UX', () => {
     );
     await expect(page.getByTestId('spec-v2-main')).toContainText(/Checkout Page/i);
 
-    await page.getByTestId('bar-add-integration').click();
+    await page.getByTestId('add-menu-toggle').click();
+    await page.getByTestId('add-menu-integration').click();
     await expect(page.getByTestId('add-integration-modal')).toBeVisible();
     await page.getByTestId('integration-preset-stripe').click();
     await page.getByTestId('add-integration-purpose').fill('Collect subscription payments');
@@ -73,7 +111,8 @@ test.describe('Spec Viewer founder UX', () => {
     await expect(page.getByTestId('integrations-section')).toContainText(/Collect subscription/i);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByTestId('bar-add-integration').click();
+    await page.getByTestId('add-menu-toggle').click();
+    await page.getByTestId('add-menu-integration').click();
     await expect(page.getByTestId('add-integration-modal')).toBeVisible();
     await page.screenshot({
       path: path.join(ARTIFACTS, 'spec-v2-add-integration-modal-390.png'),

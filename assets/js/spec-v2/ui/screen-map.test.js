@@ -27,11 +27,12 @@ test('buildEdges follows userFlowNextIds', () => {
   assert.equal(edges[0].id, 'SCR-001->SCR-002');
 });
 
-test('renderScreenMapHtml includes nodes, REQ badges, and edges', () => {
+test('renderScreenMapHtml includes nodes, goal badges, and edges', () => {
   const html = renderScreenMapHtml(createDemoSpecV2(), 'SCR-001');
   assert.match(html, /data-action="select-screen"/);
   assert.match(html, /SCR-001/);
-  assert.match(html, /REQ/);
+  assert.match(html, /goal/);
   assert.match(html, /s2-map-edge/);
   assert.match(html, /is-selected/);
+  assert.match(html, /code-badge/);
 });

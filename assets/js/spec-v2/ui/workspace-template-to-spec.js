@@ -3,7 +3,7 @@
  */
 
 import { adaptSpecV2Example } from './example-adapter.js?v=20261228c';
-import { getControlPlaneTemplate } from '../../workspace-v2/telemetry/templates-loader.js?v=20261228c';
+import { getControlPlaneTemplate } from '../../workspace-v2/telemetry/templates-loader.js?v=20261230f';
 import { canonicalizeProjectId, isWorkspaceTemplateId } from './handoff-map.js?v=20261228c';
 
 /** Domain-specific architecture + API richness for the three workspace-native templates. */

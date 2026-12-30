@@ -38,8 +38,8 @@ import {
   trackSpecDriftDetected,
   trackNextAgentTaskLaunched
 } from './telemetry/control-plane-telemetry.js?v=20261228c';
-import { listControlPlaneTemplates } from './telemetry/templates-loader.js?v=20261228c';
-import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261228c';
+import { listControlPlaneTemplates } from './telemetry/templates-loader.js?v=20261230f';
+import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261230f';
 import { createDemoWorkspace } from './demo-data.js?v=20261228c';
 import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js?v=20261228c';
 import { trackJourneyStepAsync } from '../shared/journey/journey-telemetry.js?v=20261230a';
@@ -62,14 +62,14 @@ import {
   startSignIn,
   waitForAuthReady
 } from '../spec-v2/ui/auth-session.js?v=20261228c';
-import { brandLockupHtml, homeNavLinkHtml } from '../brand/brand-lockup.js?v=20261228c';
+import { brandLockupHtml } from '../brand/brand-lockup.js?v=20261228c';
 import {
   toolbarMenuHtml,
   templatePickerHtml,
   TOOLBAR_ICONS,
   bindToolbarMenus
 } from '../brand/toolbar-menu.js?v=20261228c';
-import { loadWizardPreviewWorkspace } from './wizard-preview-workspace.js?v=20261228c';
+import { loadWizardPreviewWorkspace } from './wizard-preview-workspace.js?v=20261230b';
 
 function $(sel, root = document) {
   return root.querySelector(sel);
@@ -471,7 +471,6 @@ export async function bootWorkspaceApp(root, options = {}) {
         <header class="ws-topbar">
           <div class="ws-brand">
             ${brandLockupHtml({ className: 'ws-brand-lockup', testId: 'workspace-brand' })}
-            ${homeNavLinkHtml({ className: 'ws-home-link', testId: 'workspace-home-link' })}
             <span class="ws-brand__sep" aria-hidden="true">/</span>
             <div class="ws-brand-context">
               <span class="ws-brand__product">Workspace</span>

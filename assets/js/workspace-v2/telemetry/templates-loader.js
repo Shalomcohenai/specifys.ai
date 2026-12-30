@@ -12,7 +12,7 @@
  *   getTemplateCursorRules(id)
  */
 
-import templatesCatalog from '../../../data/workspace-v2-templates.json' with { type: 'json' };
+import templatesCatalog from '../../../data/workspace-v2-templates.json?v=20261228c' with { type: 'json' };
 
 /** @type {readonly string[]} */
 export const CONTROL_PLANE_LIFECYCLE_STATES = Object.freeze([

@@ -5,7 +5,7 @@
      Dual GA4 IDs preserved: G-4YR9LK63MR (specify-ai) + G-RWBT69JCM7 (Jekyll google_analytics).
      Internal traffic suppresses GA4/Vercel; journey_events still store as internal. -->
 <script type="module">
-  import { bootstrapSiteAnalytics } from '/assets/js/shared/journey/analytics-bootstrap.js?v=20261230a';
+  import { bootstrapSiteAnalytics } from '/assets/js/shared/journey/analytics-bootstrap.js?v=20261230b';
   bootstrapSiteAnalytics({
     deferGtag: {{ defer_gtag | default: false | jsonify }},
     optimizeLcp: {{ optimize_lcp | default: false | jsonify }}

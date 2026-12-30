@@ -1,5 +1,6 @@
 import { el, escapeHtml } from './dom.js?v=20261228c';
 import { buildWorkspaceUrl } from './nav-links.js?v=20261228c';
+import { renderCodeBadgeHtml } from './spec-codes.js?v=20261230c';
 
 /**
  * @param {object} task
@@ -50,7 +51,7 @@ export function renderTasksHtml(tasks = [], opts = {}) {
                   'data-entity-id': id,
                   'data-action': 'select-requirement'
                 },
-                escapeHtml(id)
+                renderCodeBadgeHtml(id)
               )
             )
             .join('');
@@ -67,13 +68,17 @@ export function renderTasksHtml(tasks = [], opts = {}) {
             },
             [
               el('div', { class: 's2-task-card-head' }, [
-                el('span', { class: 's2-task-id' }, escapeHtml(task.id)),
+                renderCodeBadgeHtml(task.id),
                 task.estimate
                   ? el('span', { class: 's2-pill s2-pill-muted', 'data-testid': 'task-estimate' }, escapeHtml(task.estimate))
                   : '',
-                el('span', { class: `s2-status s2-status-${escapeHtml(task.status)}` }, escapeHtml(task.status))
+                el(
+                  'span',
+                  { class: `s2-status s2-status-${escapeHtml(task.status)}` },
+                  escapeHtml(col.label)
+                )
               ]),
-              el('h3', {}, escapeHtml(task.title)),
+              el('h3', { class: 's2-entity-name' }, escapeHtml(task.title)),
               el('p', {}, escapeHtml(task.description || '')),
               el('div', { class: 's2-wf-chips' }, pills),
               el('div', { class: 's2-task-actions' }, [
@@ -85,7 +90,7 @@ export function renderTasksHtml(tasks = [], opts = {}) {
                     'data-action': 'open-control-plane',
                     'data-testid': 'open-control-plane'
                   },
-                  'Open in Control Plane Workspace'
+                  'Open in Workspace'
                 ),
                 el(
                   'button',
@@ -105,7 +110,7 @@ export function renderTasksHtml(tasks = [], opts = {}) {
 
       return el('div', { class: 's2-task-column', 'data-status': col.key }, [
         el('h3', { class: 's2-task-column-title' }, escapeHtml(col.label)),
-        el('div', { class: 's2-task-column-body' }, cards || el('p', { class: 's2-muted' }, 'Empty'))
+        el('div', { class: 's2-task-column-body' }, cards || el('p', { class: 's2-muted' }, 'Nothing here yet'))
       ]);
     })
     .join('');
@@ -117,7 +122,7 @@ export function renderTasksHtml(tasks = [], opts = {}) {
       el(
         'p',
         { class: 's2-section-sub' },
-        'Jump into the Control Plane Workspace or copy an agent-ready brief.'
+        'Open Workspace to build, or copy a short brief for your coding tools.'
       )
     ]),
     el('div', { class: 's2-task-board' }, boards)

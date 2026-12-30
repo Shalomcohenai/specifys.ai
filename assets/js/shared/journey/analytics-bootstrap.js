@@ -16,7 +16,7 @@
 import {
   GA4_MEASUREMENT_ID_PRIMARY,
   GA4_MEASUREMENT_ID_SECONDARY
-} from './journey-contract.js';
+} from './journey-contract.js?v=20261230a';
 import {
   syncInternalFlagFromUrl,
   shouldSuppressThirdPartyAnalytics,
@@ -24,8 +24,8 @@ import {
   claimDedupeOnce,
   maybeHasPersistedSession,
   isBrowserInternal
-} from './journey-ids.js';
-import { trackJourneyStep, trackJourneyStepAsync, installJourneyWindowBridge } from './journey-telemetry.js';
+} from './journey-ids.js?v=20261230a';
+import { trackJourneyStep, trackJourneyStepAsync, installJourneyWindowBridge } from './journey-telemetry.js?v=20261230a';
 
 let bootstrapped = false;
 let gtagStarted = false;

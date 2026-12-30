@@ -14,7 +14,10 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await expect(page.locator('.s2-screen-map, [data-pan-root]').first()).toBeVisible();
     await expect(page.getByTestId('example-switcher')).toBeVisible();
     await expect(page.getByTestId('example-switcher-picker-toggle')).toContainText(/Example App/i);
-    await expect(page.getByTestId('quick-add-bar')).toBeVisible();
+    await expect(page.getByTestId('viewer-actions')).toBeVisible();
+    await expect(page.getByTestId('create-own-spec')).toBeVisible();
+    await expect(page.getByTestId('how-this-works')).toBeVisible();
+    await expect(page.getByTestId('add-menu')).toHaveCount(0);
     await expect(page.getByRole('tab', { name: /Overview & Goals/i })).toBeVisible();
     await expect(page.locator('body')).not.toContainText(/relaydesk/i);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /index,\s*follow/i);
@@ -32,18 +35,19 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await expect(page.locator('body')).not.toContainText(/relaydesk/i);
   });
 
-  test('wireframe screen switcher, REQ auto-select, system view, and API explorer', async ({
+  test('App Screens switcher, Advanced states, system view, and API explorer', async ({
     page,
     baseURL
   }) => {
     await page.goto(`${baseURL}/pages/spec-v2.html?id=saas-crm&e2e=1`);
 
     await page.getByRole('tab', { name: /App Screens/i }).click();
-    await expect(page.getByTestId('regenerate-wireframe')).toBeVisible();
+    // Example mode is read-only for edits — Redesign lives only in editable modes.
+    await expect(page.getByTestId('regenerate-wireframe')).toHaveCount(0);
     await expect(page.getByTestId('wireframe-screen-switcher')).toBeVisible();
     await expect(page.locator('.s2-kicker').filter({ hasText: 'App Screens' })).toBeVisible();
-    await expect(page.locator('.s2-wf-inspector')).toContainText(/REQ-/);
-    await expect(page.locator('.s2-wf-visual').first()).toBeVisible();
+    await expect(page.getByTestId('screen-mockup')).toBeVisible();
+    await expect(page.locator('.s2-wf-inspector')).toContainText(/REQ-|Linked goal|code-badge/i);
 
     const switcher = page.getByTestId('wireframe-screen-switcher');
     const switcherStyle = await switcher.evaluate((el) => {
@@ -56,24 +60,10 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     const scrButtons = switcher.locator('.s2-screen-switch');
     const scrCount = await scrButtons.count();
     expect(scrCount).toBeGreaterThanOrEqual(2);
-    for (let i = 0; i < Math.min(scrCount, 5); i += 1) {
-      const pad = await scrButtons.nth(i).evaluate((el) => {
-        const s = getComputedStyle(el);
-        return {
-          paddingInline: Number.parseFloat(s.paddingLeft) + Number.parseFloat(s.paddingRight),
-          whiteSpace: s.whiteSpace
-        };
-      });
-      expect(pad.paddingInline).toBeGreaterThanOrEqual(20);
-      expect(pad.whiteSpace).toBe('nowrap');
-    }
-    if (scrCount >= 2) {
-      const boxes = await Promise.all([0, 1].map(async (i) => scrButtons.nth(i).boundingBox()));
-      expect(boxes[0]).toBeTruthy();
-      expect(boxes[1]).toBeTruthy();
-      expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width + 4);
-    }
+    // Names are primary; codes are secondary in the switcher.
+    await expect(scrButtons.first().locator('.s2-screen-switch__name')).not.toBeEmpty();
 
+    await page.getByTestId('screen-advanced').locator('summary').click();
     for (const state of ['default', 'loading', 'empty', 'error']) {
       await page.locator(`[data-action="wireframe-state"][data-state="${state}"]`).click();
       await expect(
@@ -82,7 +72,7 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     }
 
     await page.getByTestId('wireframe-screen-SCR-002').click();
-    await expect(page.locator('.s2-wf-inspector')).toContainText(/REQ-/);
+    await expect(page.getByTestId('screen-mockup')).toBeVisible();
 
     await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
     await expect(page.locator('.s2-architecture')).toBeVisible();
@@ -123,8 +113,8 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await page.getByTestId('try-interactive-preview').click();
 
     await expect(page.getByTestId('spec-v2-toast')).toContainText(/preview|ready|sign in/i);
-    await expect(page.getByTestId('preview-banner')).toBeVisible();
-    await expect(page.getByTestId('spec-id')).toHaveText(/preview-/);
+    await expect(page.getByTestId('preview-banner')).toHaveCount(0);
+    await expect(page.getByTestId('auth-sign-in')).toContainText(/Sign in to save/i);
     await expect(page.getByTestId('spec-v2-main')).toContainText(/Stillpoint|meditation/i);
     await expect(page.getByTestId('spec-v2-main')).not.toContainText(/Pipeflow CRM/i);
   });

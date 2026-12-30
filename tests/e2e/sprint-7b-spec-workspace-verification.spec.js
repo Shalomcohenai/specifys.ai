@@ -94,7 +94,7 @@ for (const scheme of COLOR_SCHEMES) {
         await expect(page.locator('[data-brief-key="coreGoals"]')).toBeVisible();
         await expect(page.locator('[data-brief-key="nonGoals"]')).toContainText(/Non-Goals/i);
 
-        if (vp.width <= 768) {
+        if (vp.width <= 768 && vp.width > 390) {
           await assertViewportContainment(page, [
             '.s2-app',
             '.s2-tab',
@@ -105,10 +105,78 @@ for (const scheme of COLOR_SCHEMES) {
             '[data-testid="top-open-workspace"]',
             '[data-testid="spec-not-found-banner"]'
           ]);
-          await expect(page.getByRole('tab', { name: /Launch & Marketing/i })).toBeVisible();
-          const gtmTabBox = await page.getByRole('tab', { name: /Launch & Marketing/i }).boundingBox();
-          expect(gtmTabBox).toBeTruthy();
-          expect(gtmTabBox.x + gtmTabBox.width).toBeLessThanOrEqual(vp.width + 2);
+          const tabCount = await page.locator('.s2-tab').count();
+          expect(tabCount).toBe(6);
+          for (const name of [
+            /Overview/i,
+            /App Screens/i,
+            /How It Works/i,
+            /Build Plan/i,
+            /Launch & Marketing/i,
+            /Ask AI/i
+          ]) {
+            const tab = page.getByRole('tab', { name });
+            await expect(tab).toBeVisible();
+            const box = await tab.boundingBox();
+            expect(box).toBeTruthy();
+            expect(box.x).toBeGreaterThanOrEqual(-2);
+            expect(box.x + box.width).toBeLessThanOrEqual(vp.width + 2);
+          }
+        }
+
+        if (vp.width <= 390) {
+          await assertNoHorizontalOverflow(page);
+          await assertViewportContainment(page, [
+            '.s2-app',
+            '.s2-btn',
+            '[data-testid="example-switcher-picker-toggle"]',
+            '.s2-brief-card',
+            '.s2-brief-text',
+            '[data-testid="top-open-workspace"]',
+            '[data-testid="spec-not-found-banner"]'
+          ]);
+          const tabs = page.getByTestId('spec-tabs');
+          const shell = page.getByTestId('spec-tabs-shell');
+          await expect(tabs).toBeVisible();
+          const startState = await page.evaluate(() => {
+            const nav = document.querySelector('[data-testid="spec-tabs"]');
+            const wrap = document.querySelector('[data-testid="spec-tabs-shell"]');
+            return {
+              overflowX: getComputedStyle(nav).overflowX,
+              canScroll: nav.scrollWidth > nav.clientWidth + 2,
+              atEnd: wrap.classList.contains('is-at-end'),
+              fadeAfter: getComputedStyle(wrap, '::after').opacity
+            };
+          });
+          expect(['auto', 'scroll', 'overlay']).toContain(startState.overflowX);
+          expect(startState.canScroll).toBe(true);
+          expect(startState.atEnd).toBe(false);
+          expect(Number(startState.fadeAfter)).toBeGreaterThan(0.5);
+
+          const askTab = page.getByRole('tab', { name: /Ask AI/i });
+          await askTab.scrollIntoViewIfNeeded();
+          await expect(askTab).toBeVisible();
+          await askTab.click();
+          await expect(askTab).toHaveAttribute('aria-selected', 'true');
+          const afterAsk = await page.evaluate(() => {
+            const nav = document.querySelector('[data-testid="spec-tabs"]');
+            const wrap = document.querySelector('[data-testid="spec-tabs-shell"]');
+            const ask = nav.querySelector('[data-tab="ask"]');
+            const navBox = nav.getBoundingClientRect();
+            const askBox = ask.getBoundingClientRect();
+            return {
+              askInView: askBox.left >= navBox.left - 2 && askBox.right <= navBox.right + 2,
+              atEnd: wrap.classList.contains('is-at-end'),
+              fadeAfter: getComputedStyle(wrap, '::after').opacity,
+              pageOverflow:
+                document.documentElement.scrollWidth > window.innerWidth + 1
+            };
+          });
+          expect(afterAsk.askInView).toBe(true);
+          expect(afterAsk.atEnd).toBe(true);
+          expect(Number(afterAsk.fadeAfter)).toBeLessThan(0.1);
+          expect(afterAsk.pageOverflow).toBe(false);
+          await page.getByRole('tab', { name: /Overview/i }).click();
         }
 
         await page.getByRole('tab', { name: /How It Works & Integrations/i }).click();
@@ -163,7 +231,12 @@ for (const scheme of COLOR_SCHEMES) {
         await expect(page.getByTestId('task-estimate').first()).toBeVisible();
 
         await page.getByRole('tab', { name: /App Screens/i }).click();
-        await expect(page.locator('.s2-wf-label-chip, .s2-wf-cta-block--labeled, .s2-wf-metric--labeled').first()).toBeVisible();
+        const mockup = page.getByTestId('screen-mockup');
+        await expect(mockup).toBeVisible();
+        await expect(mockup).not.toContainText(/app-bar|primary-button|text-input/i);
+        const mockupText = (await mockup.innerText()).replace(/\s+/g, ' ').trim();
+        expect(mockupText.length).toBeGreaterThan(8);
+        await expect(page.getByTestId('mockup-primary-button').first()).toBeVisible();
 
         await page.getByRole('tab', { name: /Launch & Marketing/i }).click();
         await expect(page.getByTestId('gtm-icp')).toBeVisible();
@@ -271,11 +344,15 @@ test.describe('Sprint 7B handoff + edge cases', () => {
   test('invalid id shows banner on Spec and Workspace', async ({ page, baseURL }) => {
     await page.goto(`${baseURL}/pages/spec-v2.html?id=nonexistent-spec-999&demo=1`);
     await expect(page.getByTestId('spec-not-found-banner')).toBeVisible();
-    await expect(page.getByTestId('spec-not-found-banner')).toContainText(/Spec not found or requires sign-in/i);
+    await expect(page.getByTestId('spec-not-found-banner')).toContainText(
+      /This Spec isn’t available|Spec not found or requires sign-in/i
+    );
 
     await page.goto(`${baseURL}/pages/workspace.html?id=nonexistent-spec-999`);
     await expect(page.getByTestId('spec-not-found-banner')).toBeVisible();
-    await expect(page.getByTestId('spec-not-found-banner')).toContainText(/Spec not found or requires sign-in/i);
+    await expect(page.getByTestId('spec-not-found-banner')).toContainText(
+      /This Spec isn’t available|Spec not found or requires sign-in/i
+    );
   });
 
   test('1-char New Spec keeps modal open with validation', async ({ page, baseURL }) => {

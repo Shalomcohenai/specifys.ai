@@ -24,6 +24,6 @@ test('renderApiExplorerHtml shows method badges, paths, and REQ pills', () => {
   assert.match(html, new RegExp(apis[0].id));
   assert.match(html, /s2-method-/);
   assert.match(html, /REQ-/);
-  assert.match(html, /Request/);
-  assert.match(html, /Response/);
+  assert.match(html, /What it sends/);
+  assert.match(html, /What it returns/);
 });

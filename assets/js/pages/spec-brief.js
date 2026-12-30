@@ -4,11 +4,13 @@
  */
 
 import { brandLockupHtml } from '../brand/brand-lockup.js?v=20261228a';
-import { getSpecV2Example } from '../spec-v2/telemetry/spec-v2-examples-loader.js?v=20261228a';
-import { adaptSpecV2Example } from '../spec-v2/ui/example-adapter.js?v=20261228a';
+import { getSpecV2Example } from '../spec-v2/telemetry/spec-v2-examples-loader.js?v=20261230f';
+import { adaptSpecV2Example } from '../spec-v2/ui/example-adapter.js?v=20261228c';
 import { createSpecV2Api, resolveSpecV2BaseUrl } from '../spec-v2/ui/spec-v2-api.js?v=20261228a';
 import { getAuthToken, ensureAuthSession } from '../spec-v2/ui/auth-session.js?v=20261228a';
-import { WIZARD_PREVIEW_STORAGE_KEY } from '../workspace-v2/wizard-preview-workspace.js?v=20261228a';
+import {
+  resolveWizardPreviewForTab
+} from '../workspace-v2/wizard-preview-workspace.js?v=20261230b';
 import { trackJourneyStepAsync } from '../shared/journey/journey-telemetry.js?v=20261230a';
 
 /**
@@ -238,6 +240,9 @@ export function createSpecBriefApp(root, options = {}) {
   const storage =
     options.sessionStorage ||
     (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
+  const localStore =
+    options.localStorage ||
+    (typeof localStorage !== 'undefined' ? localStorage : null);
   const getToken = options.getAuthToken || getAuthToken;
   const printImpl =
     options.printImpl ||
@@ -281,14 +286,10 @@ export function createSpecBriefApp(root, options = {}) {
   }
 
   function loadWizardPreview() {
-    try {
-      const raw = storage?.getItem?.(WIZARD_PREVIEW_STORAGE_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' ? parsed : null;
-    } catch {
-      return null;
-    }
+    // sessionStorage first (same tab / refresh). If Brief was opened via
+    // target=_blank noopener, consume the short-lived localStorage handoff
+    // and copy it into this tab's sessionStorage so refresh still works.
+    return resolveWizardPreviewForTab(storage, localStore);
   }
 
   async function resolveSpec() {

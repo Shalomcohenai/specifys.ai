@@ -1,10 +1,11 @@
 /**
  * Sprint 12 Track A — non-blocking Spec Viewer feedback prompt.
+ * Quiet "Give feedback" trigger at the bottom; form opens on click.
  * Shown once per generated spec. Text is submitted as plain text (never as HTML).
  */
 
-import { submitSpecFeedback } from './journey-telemetry.js';
-import { claimDedupeOnce } from './journey-ids.js';
+import { submitSpecFeedback } from './journey-telemetry.js?v=20261230a';
+import { claimDedupeOnce } from './journey-ids.js?v=20261230a';
 
 const FEEDBACK_SHOWN_PREFIX = 'specifys_feedback_shown:';
 
@@ -37,8 +38,8 @@ export function markFeedbackShownForSpec(specKey) {
 }
 
 /**
- * Mount a dismissible feedback prompt into a container.
- * Uses textContent only — never innerHTML for user text.
+ * Mount a quiet feedback trigger into a container (bottom of page content).
+ * Expands to the question + field only on click. Telemetry unchanged.
  *
  * @param {{
  *   container: Element,
@@ -57,7 +58,6 @@ export function mountSpecFeedbackPrompt(options) {
   if (!container || !specKey) {
     return { destroy() {}, shown: false };
   }
-  // Unit tests use a memory DOM without document.createElement — never throw.
   if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
     return { destroy() {}, shown: false };
   }
@@ -65,12 +65,24 @@ export function mountSpecFeedbackPrompt(options) {
     return { destroy() {}, shown: false };
   }
 
+  // Mark once when the trigger is offered — same once-per-spec contract as before.
   markFeedbackShownForSpec(specKey);
 
   const root = document.createElement('aside');
-  root.className = 'sj-feedback';
+  root.className = 'sj-feedback sj-feedback--collapsed';
   root.setAttribute('data-testid', 'spec-feedback-prompt');
   root.setAttribute('aria-label', 'Spec feedback');
+
+  const openBtn = document.createElement('button');
+  openBtn.type = 'button';
+  openBtn.className = 'sj-feedback__open';
+  openBtn.setAttribute('data-testid', 'spec-feedback-open');
+  openBtn.textContent = 'Give feedback';
+
+  const panel = document.createElement('div');
+  panel.className = 'sj-feedback__panel';
+  panel.hidden = true;
+  panel.setAttribute('data-testid', 'spec-feedback-panel');
 
   const title = document.createElement('p');
   title.className = 'sj-feedback__title';
@@ -118,9 +130,11 @@ export function mountSpecFeedbackPrompt(options) {
   form.appendChild(label);
   form.appendChild(input);
   form.appendChild(actions);
-  root.appendChild(title);
-  root.appendChild(form);
-  root.appendChild(status);
+  panel.appendChild(title);
+  panel.appendChild(form);
+  panel.appendChild(status);
+  root.appendChild(openBtn);
+  root.appendChild(panel);
   container.appendChild(root);
 
   let destroyed = false;
@@ -139,6 +153,13 @@ export function mountSpecFeedbackPrompt(options) {
       /* ignore */
     }
   }
+
+  openBtn.addEventListener('click', (event) => {
+    event.preventDefault();
+    openBtn.hidden = true;
+    panel.hidden = false;
+    input.focus();
+  });
 
   dismissBtn.addEventListener('click', (event) => {
     event.preventDefault();

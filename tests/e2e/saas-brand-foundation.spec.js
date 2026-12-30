@@ -129,10 +129,8 @@ test.describe('SaaS brand foundation', () => {
         await expect(brand).toHaveAttribute('href', '/');
         await expect(brand).toHaveAttribute('aria-label', 'Specifys.AI — Back to Home');
         await expect(brand.locator('svg.brand-mark')).toBeVisible();
-        const home = page.locator(`[data-testid="${homeTestId}"]`).first();
-        await expect(home).toBeVisible();
-        await expect(home).toHaveAttribute('href', '/');
-        await expect(home).toContainText('Home');
+        // Logo links home — no separate ← Home control beside the brand.
+        await expect(page.locator(`[data-testid="${homeTestId}"]`)).toHaveCount(0);
       } else {
         await page.waitForSelector('[data-testid="brand-lockup"]');
         const headerBrand = page.locator('[data-testid="site-header"] [data-testid="brand-lockup"]').first();
@@ -187,25 +185,19 @@ test.describe('SaaS brand foundation', () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test('explicit Home links on Spec 2.0 and Workspace navigate to /', async ({ page }) => {
+  test('brand lockups alone navigate home — no ← Home beside logo', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
     await page.goto('/pages/spec-v2.html?demo=1&id=saas-crm');
-    await page.waitForSelector('[data-testid="spec-v2-home-link"]', { timeout: 20000 });
-    const specHome = page.locator('[data-testid="spec-v2-home-link"]');
-    await expect(specHome).toBeVisible();
-    await expect(specHome).toHaveAttribute('href', '/');
-    await expect(specHome).toContainText('Home');
-    await specHome.click();
+    await page.waitForSelector('[data-testid="spec-v2-brand"]', { timeout: 20000 });
+    await expect(page.getByTestId('spec-v2-home-link')).toHaveCount(0);
+    await page.click('[data-testid="spec-v2-brand"]');
     await expect(page).toHaveURL(/\/$/);
 
     await page.goto('/pages/workspace.html?demo=1');
-    await page.waitForSelector('[data-testid="workspace-home-link"]', { timeout: 20000 });
-    const wsHome = page.locator('[data-testid="workspace-home-link"]');
-    await expect(wsHome).toBeVisible();
-    await expect(wsHome).toHaveAttribute('href', '/');
-    await expect(wsHome).toContainText('Home');
-    await wsHome.click();
+    await page.waitForSelector('[data-testid="workspace-brand"]', { timeout: 20000 });
+    await expect(page.getByTestId('workspace-home-link')).toHaveCount(0);
+    await page.click('[data-testid="workspace-brand"]');
     await expect(page).toHaveURL(/\/$/);
   });
 
@@ -221,7 +213,6 @@ test.describe('SaaS brand foundation', () => {
         await page.setViewportSize({ width, height });
         await page.goto(url);
         await page.waitForSelector(`[data-testid="${brandId}"]`, { timeout: 20000 });
-        await page.waitForSelector(`[data-testid="${homeId}"]`, { timeout: 20000 });
 
         for (const mode of ['signed-out', 'signed-in']) {
           if (mode === 'signed-in') await injectSignedInAppToolbar(page);
@@ -229,8 +220,7 @@ test.describe('SaaS brand foundation', () => {
           const topbar = page.locator('.s2-topbar, .ws-topbar').first();
           await expect(topbar).toBeVisible();
           await expect(page.locator(`[data-testid="${brandId}"] svg.brand-mark`)).toBeVisible();
-          await expect(page.locator(`[data-testid="${homeId}"]`)).toBeVisible();
-          await expect(page.locator(`[data-testid="${homeId}"]`)).toHaveAttribute('href', '/');
+          await expect(page.locator(`[data-testid="${homeId}"]`)).toHaveCount(0);
 
           // No mono slug pill cluttering the Spec 2.0 action row
           if (url.includes('spec-v2')) {

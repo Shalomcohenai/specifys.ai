@@ -17,7 +17,7 @@ test('renderTasksHtml includes control plane CTA and copy action', () => {
     specId: 'saas-crm',
     workspaceHref: '/pages/workspace.html?id=saas-crm&e2e=1'
   });
-  assert.match(html, /Open in Control Plane Workspace/);
+  assert.match(html, /Open in Workspace/);
   assert.match(html, /href="\/pages\/workspace\.html\?id=saas-crm&amp;e2e=1"/);
   assert.match(html, /data-action="copy-agent-brief"/);
   assert.match(html, /data-testid="open-control-plane"/);

@@ -3,9 +3,14 @@ import assert from 'node:assert/strict';
 
 import {
   WIZARD_PREVIEW_STORAGE_KEY,
+  WIZARD_PREVIEW_HANDOFF_KEY,
+  WIZARD_PREVIEW_HANDOFF_TTL_MS,
   adaptWizardPreviewToWorkspace,
+  consumeWizardPreviewHandoff,
   loadWizardPreviewWorkspace,
   readWizardPreviewSpec,
+  resolveWizardPreviewForTab,
+  stageWizardPreviewHandoff,
   writeWizardPreviewSpec
 } from './wizard-preview-workspace.js';
 import { buildAgentsMd } from './agent-pack.js';
@@ -65,6 +70,56 @@ const SAMPLE_PREVIEW = {
 
 test('WIZARD_PREVIEW_STORAGE_KEY is stable', () => {
   assert.equal(WIZARD_PREVIEW_STORAGE_KEY, 'specifys_wizard_preview_spec');
+  assert.equal(WIZARD_PREVIEW_HANDOFF_KEY, 'specifys_wizard_preview_handoff');
+  assert.ok(WIZARD_PREVIEW_HANDOFF_TTL_MS <= 60_000);
+});
+
+test('brief new-tab handoff stages into localStorage and consumes into sessionStorage', () => {
+  const local = memoryStorage();
+  const session = memoryStorage();
+  const now = 1_700_000_000_000;
+  assert.equal(stageWizardPreviewHandoff(local, SAMPLE_PREVIEW, { now }), true);
+  assert.ok(local.getItem(WIZARD_PREVIEW_HANDOFF_KEY));
+
+  const consumed = consumeWizardPreviewHandoff(local, session, { now: now + 1_000 });
+  assert.equal(consumed?.title, 'Acme Loyalty Hub');
+  assert.equal(local.getItem(WIZARD_PREVIEW_HANDOFF_KEY), null);
+  assert.equal(readWizardPreviewSpec(session)?.title, 'Acme Loyalty Hub');
+
+  // Second consume finds nothing (already removed).
+  assert.equal(consumeWizardPreviewHandoff(local, session, { now: now + 2_000 }), null);
+});
+
+test('stale handoff is discarded and removed', () => {
+  const local = memoryStorage();
+  const session = memoryStorage();
+  const now = 1_700_000_000_000;
+  stageWizardPreviewHandoff(local, SAMPLE_PREVIEW, { now });
+  const stale = consumeWizardPreviewHandoff(local, session, {
+    now: now + WIZARD_PREVIEW_HANDOFF_TTL_MS + 1
+  });
+  assert.equal(stale, null);
+  assert.equal(local.getItem(WIZARD_PREVIEW_HANDOFF_KEY), null);
+  assert.equal(readWizardPreviewSpec(session), null);
+});
+
+test('resolveWizardPreviewForTab prefers session then handoff', () => {
+  const local = memoryStorage();
+  const session = memoryStorage({
+    [WIZARD_PREVIEW_STORAGE_KEY]: JSON.stringify({ ...SAMPLE_PREVIEW, title: 'From Session' })
+  });
+  stageWizardPreviewHandoff(local, { ...SAMPLE_PREVIEW, title: 'From Handoff' }, { now: 100 });
+  assert.equal(
+    resolveWizardPreviewForTab(session, local, { now: 100 })?.title,
+    'From Session'
+  );
+
+  const emptySession = memoryStorage();
+  assert.equal(
+    resolveWizardPreviewForTab(emptySession, local, { now: 100 })?.title,
+    'From Handoff'
+  );
+  assert.equal(emptySession.getItem(WIZARD_PREVIEW_STORAGE_KEY) != null, true);
 });
 
 test('adaptWizardPreviewToWorkspace keeps real title and requirements', () => {

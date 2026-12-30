@@ -5,68 +5,101 @@ import { createDemoSpecV2 } from './demo-data.js';
 import {
   renderWireframeHtml,
   resolveWireframeState,
+  screenPlainSummary,
   tableRowsForComponent,
+  STATE_LABELS,
   WIREFRAME_STATES
 } from './wireframe-view.js';
 
-test('wireframe state switcher supports default/loading/empty/error', () => {
+test('wireframe state switcher uses plain Advanced labels', () => {
   const screen = createDemoSpecV2().screens[0];
   for (const state of WIREFRAME_STATES) {
     const resolved = resolveWireframeState(screen, state);
     assert.equal(resolved.key, state);
     assert.ok(resolved.payload);
-    const html = renderWireframeHtml(screen, state);
-    assert.match(html, new RegExp(`data-state="${state}"`));
-    assert.match(html, /s2-state-btn/);
   }
-  const loading = renderWireframeHtml(screen, 'loading');
-  assert.match(loading, /Loading /);
-  const empty = renderWireframeHtml(screen, 'empty');
-  assert.match(empty, /Nothing here yet|Empty/i);
-  const error = renderWireframeHtml(screen, 'error');
-  assert.match(error, /Could not load|Retry/i);
+  const html = renderWireframeHtml(screen, 'default', null, { advancedOpen: true, canEdit: true });
+  assert.match(html, /screen-advanced/);
+  assert.match(html, /Normal/);
+  assert.match(html, /Loading/);
+  assert.match(html, /Nothing here yet/);
+  assert.match(html, /Something went wrong/);
+  assert.match(html, /Developers need these extra views/);
+  assert.match(html, /Redesign this screen/);
+  assert.equal(STATE_LABELS.default, 'Normal');
 });
 
-test('wireframe components expose clickable REQ chips and inspector', () => {
+test('App Screens show name first, code badge second, and mockup without type names', () => {
   const spec = createDemoSpecV2();
-  const screen = spec.screens[0];
+  const screen = {
+    ...spec.screens[0],
+    name: 'User Accounts',
+    plainSummary: 'People manage their login and profile here.',
+    wireframe: {
+      components: [
+        { id: 'c1', type: 'app-bar', label: 'Accounts home' },
+        { id: 'c2', type: 'table', label: 'Teammates', sampleRows: [['Alex', 'Admin']] }
+      ],
+      states: {
+        default: { banner: null },
+        loading: { banner: 'Loading…' },
+        empty: { banner: 'Nothing here yet' },
+        error: { banner: 'Something went wrong', cta: 'Retry' }
+      }
+    }
+  };
   const req = spec.requirements.find((r) => r.id === 'REQ-001');
-  const html = renderWireframeHtml(screen, 'default', req, { screens: spec.screens });
-  assert.match(html, /data-action="select-requirement"/);
-  assert.match(html, /REQ-001/);
-  assert.match(html, /Acceptance criteria/);
-  assert.match(html, /s2-wf-visual/);
-  assert.match(html, /wireframe-screen-switcher|SCR-001/);
-  assert.match(html, /App Screens/);
+  const html = renderWireframeHtml(screen, 'default', req, {
+    screens: [screen, spec.screens[1]],
+    canEdit: true
+  });
+  assert.match(html, /User Accounts/);
+  assert.match(html, /People manage their login/);
+  assert.match(html, /screen-mockup/);
+  assert.match(html, /Accounts home/);
+  assert.match(html, /Teammates/);
+  assert.match(html, /code-badge/);
+  assert.match(html, /SCR-001/);
+  assert.doesNotMatch(html, />\s*app-bar\s*</i);
+  assert.doesNotMatch(html, />\s*table\s*</i);
+  assert.match(html, /Acceptance criteria|Done when/);
+  assert.match(html, /wireframe-screen-switcher/);
   assert.doesNotMatch(html, /<script>/);
 });
 
-test('tableRowsForComponent keeps Acme/Beta for CRM only', () => {
-  const crm = tableRowsForComponent({ type: 'table', label: 'Deal pipeline list' });
-  assert.ok(crm.some((r) => /Acme deal/i.test(r[0])));
-
-  const yoga = tableRowsForComponent({ type: 'table', label: 'Class Schedule list' });
-  const yogaBlob = JSON.stringify(yoga);
-  assert.doesNotMatch(yogaBlob, /Acme deal/);
-  assert.doesNotMatch(yogaBlob, /Beta lead/);
-
-  const html = renderWireframeHtml(
-    {
-      id: 'SCR-099',
-      name: 'Class Schedule',
-      wireframe: {
-        components: [{ id: 't1', type: 'table', label: 'Class Schedule list' }],
-        states: { default: { banner: null, rows: 2, cta: 'Book' } }
-      }
-    },
-    'default'
+test('screenPlainSummary falls back to purpose for older specs', () => {
+  assert.equal(
+    screenPlainSummary({ plainSummary: 'Book a cut.', purpose: 'Other' }),
+    'Book a cut.'
   );
-  assert.doesNotMatch(html, /Acme deal/);
-  assert.doesNotMatch(html, /Beta lead/);
+  assert.equal(screenPlainSummary({ purpose: 'See today’s list' }), 'See today’s list');
+  assert.equal(screenPlainSummary({ description: 'Legacy copy' }), 'Legacy copy');
+});
+
+test('tableRowsForComponent never invents unrelated businesses', () => {
+  const barber = tableRowsForComponent(
+    { type: 'table', label: 'Barbershop open times' },
+    { screenName: 'Book a haircut' }
+  );
+  assert.doesNotMatch(JSON.stringify(barber), /Sunrise Yoga|Merino Hoodie|Acme deal/i);
+  assert.match(JSON.stringify(barber), /Book a haircut/);
+
+  const withSample = tableRowsForComponent({
+    type: 'table',
+    sampleRows: [['Fade', 'Jordan', 'Open']]
+  });
+  assert.equal(withSample[0][0], 'Fade');
 });
 
 test('unknown state falls back to default', () => {
   const screen = createDemoSpecV2().screens[0];
   const resolved = resolveWireframeState(screen, 'nope');
   assert.equal(resolved.key, 'default');
+});
+
+test('read-only mode hides Redesign', () => {
+  const screen = createDemoSpecV2().screens[0];
+  const html = renderWireframeHtml(screen, 'default', null, { canEdit: false, advancedOpen: true });
+  assert.doesNotMatch(html, /Redesign this screen/);
+  assert.match(html, /Advanced/);
 });

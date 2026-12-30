@@ -130,3 +130,103 @@ test('signed-in Free user with 0 credits sees upgrade card on visit', async () =
   assert.match(root.innerHTML, /\$1\.99\/mo/);
 });
 
+test('app name is optional and step 1 explains suggestion + English Spec', () => {
+  const root = {
+    innerHTML: '',
+    querySelector() {
+      return null;
+    },
+    addEventListener() {}
+  };
+  const wizard = createIdeaWizard(root, {
+    fetchImpl: async () => ({ ok: true, status: 200, async json() { return {}; } }),
+    navigate: () => {}
+  });
+  wizard.boot();
+  assert.match(root.innerHTML, /wizard-app-name-optional/);
+  assert.match(root.innerHTML, /Leave empty and Specifys\.AI will suggest a name/);
+  assert.match(root.innerHTML, /Write in any language/);
+  wizard.setFields({
+    appName: '',
+    ideaSummary: 'A booking app for neighborhood barbers who need simple appointments'
+  });
+  // Empty name must not block advancing — validate via next-step path.
+  wizard.setStep(1);
+  // Directly paint after setting fields; validateStep1 is internal — use generate gate.
+  assert.equal(wizard.getState().appName, '');
+  assert.ok(wizard.getState().ideaSummary.length >= 12);
+});
+
+test('503 TRANSLATION_FAILED keeps input and shows retry', async () => {
+  const root = {
+    innerHTML: '',
+    querySelector(sel) {
+      if (sel === '[data-testid="wizard-launch-goal"]') {
+        return { value: 'Launch in 30 days' };
+      }
+      if (sel === '[data-testid="wizard-app-name"]') return { value: 'מספרה' };
+      if (sel === '[data-testid="wizard-idea-summary"]') {
+        return { value: 'אפליקציה לתורים במספרה שכונתית קטנה' };
+      }
+      if (sel === '[data-testid="wizard-target-users"]') return { value: 'בעלי מספרות' };
+      return null;
+    },
+    addEventListener() {}
+  };
+  const wizard = createIdeaWizard(root, {
+    fetchImpl: async () => ({
+      ok: false,
+      status: 503,
+      async json() {
+        return {
+          success: false,
+          error: {
+            code: 'TRANSLATION_FAILED',
+            message:
+              'We could not prepare an English-only Spec from your idea. Your input was kept and no credit was charged. Please try again.',
+            recoverable: true,
+            preservedInput: {
+              appName: 'מספרה',
+              ideaSummary: 'אפליקציה לתורים במספרה שכונתית קטנה',
+              targetUsers: 'בעלי מספרות',
+              mustHaveFeatures: ['Bookings/Calendar'],
+              selectedIntegrations: ['whatsapp'],
+              launchGoal: 'Launch in 30 days'
+            }
+          }
+        };
+      }
+    }),
+    getAuthToken: async () => null,
+    getCurrentUser: () => null,
+    sessionStorage: {
+      store: {},
+      setItem(k, v) {
+        this.store[k] = v;
+      },
+      getItem(k) {
+        return this.store[k] || null;
+      }
+    },
+    navigate: () => {}
+  });
+  wizard.boot();
+  wizard.setFields({
+    appName: 'מספרה',
+    ideaSummary: 'אפליקציה לתורים במספרה שכונתית קטנה',
+    targetUsers: 'בעלי מספרות',
+    features: ['Bookings/Calendar'],
+    integrations: ['whatsapp'],
+    launchGoal: 'Launch in 30 days'
+  });
+  wizard.setStep(3);
+  await wizard.runGenerate();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(wizard.getState().translationFailed, true);
+  assert.equal(wizard.getState().appName, 'מספרה');
+  assert.match(wizard.getState().ideaSummary, /אפליקציה/);
+  assert.match(root.innerHTML, /wizard-translation-failed/);
+  assert.match(root.innerHTML, /wizard-retry-generate/);
+  assert.match(root.innerHTML, /no credit was charged/i);
+});
+

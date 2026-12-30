@@ -1,9 +1,41 @@
 import { el, escapeHtml } from './dom.js?v=20261228c';
 
 /**
- * @param {object} brief
+ * @param {unknown} value
+ * @returns {boolean}
  */
-export function renderBriefHtml(brief = {}) {
+function hasBriefContent(value) {
+  if (Array.isArray(value)) return value.some((item) => String(item ?? '').trim());
+  return Boolean(String(value ?? '').trim());
+}
+
+/**
+ * Readable list for Target Users: arrays or comma-joined strings without spaces.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function formatTargetUsers(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => String(item ?? '').trim())
+      .filter(Boolean)
+      .join(', ');
+  }
+  const raw = String(value ?? '').trim();
+  if (!raw.includes(',')) return raw;
+  return raw
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(', ');
+}
+
+/**
+ * @param {object} brief
+ * @param {{ canEdit?: boolean }} [opts]
+ */
+export function renderBriefHtml(brief = {}, opts = {}) {
+  const canEdit = Boolean(opts.canEdit);
   const problem = brief.problem || brief.vision || '';
   const coreGoals = Array.isArray(brief.coreGoals) ? brief.coreGoals : [];
   const nonGoals = Array.isArray(brief.nonGoals)
@@ -11,10 +43,11 @@ export function renderBriefHtml(brief = {}) {
     : Array.isArray(brief.constraints)
       ? brief.constraints
       : [];
+  const successMetrics = Array.isArray(brief.successMetrics) ? brief.successMetrics : [];
 
   const cards = [
     { key: 'problem', label: 'Problem', value: problem },
-    { key: 'targetUsers', label: 'Target Users', value: brief.targetUsers },
+    { key: 'targetUsers', label: 'Target Users', value: brief.targetUsers, format: 'people' },
     {
       key: 'coreValue',
       label: 'Core Value',
@@ -22,26 +55,50 @@ export function renderBriefHtml(brief = {}) {
     },
     { key: 'coreGoals', label: 'Core Goals', value: coreGoals },
     { key: 'nonGoals', label: 'Non-Goals / Out of Scope', value: nonGoals },
-    {
-      key: 'successMetrics',
-      label: 'Success Metrics',
-      value: Array.isArray(brief.successMetrics) ? brief.successMetrics : []
-    }
+    { key: 'successMetrics', label: 'Success Metrics', value: successMetrics }
   ];
 
   const cardHtml = cards
     .map((card) => {
+      const filled = hasBriefContent(card.value);
+      if (!filled && !canEdit) return '';
+      if (!filled && canEdit) {
+        return el(
+          'article',
+          { class: 's2-brief-card s2-brief-card--empty', 'data-brief-key': card.key },
+          [
+            el('h3', { class: 's2-brief-label' }, escapeHtml(card.label)),
+            el('p', { class: 's2-brief-empty-hint' }, 'Nothing listed yet.'),
+            el(
+              'button',
+              {
+                type: 'button',
+                class: 's2-btn s2-btn-ghost s2-brief-add',
+                'data-action': 'open-add-feature',
+                'data-testid': `brief-add-${card.key}`
+              },
+              'Add'
+            )
+          ]
+        );
+      }
+
       let body;
-      if (Array.isArray(card.value)) {
+      if (card.format === 'people') {
+        body = el(
+          'p',
+          { class: 's2-brief-text' },
+          escapeHtml(formatTargetUsers(card.value))
+        );
+      } else if (Array.isArray(card.value)) {
+        const items = card.value.map((item) => String(item ?? '').trim()).filter(Boolean);
         body = el(
           'ul',
           { class: 's2-brief-list' },
-          card.value.length
-            ? card.value.map((item) => el('li', {}, escapeHtml(item)))
-            : [el('li', { class: 's2-muted' }, '—')]
+          items.map((item) => el('li', {}, escapeHtml(item)))
         );
       } else {
-        body = el('p', { class: 's2-brief-text' }, escapeHtml(card.value || '—'));
+        body = el('p', { class: 's2-brief-text' }, escapeHtml(String(card.value).trim()));
       }
       return el(
         'article',
@@ -49,6 +106,7 @@ export function renderBriefHtml(brief = {}) {
         [el('h3', { class: 's2-brief-label' }, escapeHtml(card.label)), body]
       );
     })
+    .filter(Boolean)
     .join('');
 
   return el('section', { class: 's2-brief', 'aria-label': 'Product Brief' }, [
@@ -56,6 +114,6 @@ export function renderBriefHtml(brief = {}) {
       el('p', { class: 's2-kicker' }, 'Overview & Goals'),
       el('h2', { class: 's2-section-title' }, 'What we are building')
     ]),
-    el('div', { class: 's2-brief-grid' }, cardHtml)
+    el('div', { class: 's2-brief-grid' }, cardHtml || el('p', { class: 's2-muted' }, 'No overview yet'))
   ]);
 }

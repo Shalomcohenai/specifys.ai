@@ -3,7 +3,7 @@
  */
 
 import { REQ_STATUSES } from './constants.js?v=20261228c';
-import { cloneTemplateToWorkspaceState } from './telemetry/templates-loader.js?v=20261228c';
+import { cloneTemplateToWorkspaceState } from './telemetry/templates-loader.js?v=20261230f';
 
 const STATE_TO_STATUS = Object.freeze({
   draft: 'Draft',
