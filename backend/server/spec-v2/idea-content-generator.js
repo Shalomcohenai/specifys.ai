@@ -199,7 +199,7 @@ function inferAudience(ideaSummary, explicitUsers) {
     /^(parents|musicians|teachers|neighbors|students|cooks|drivers|freelancers|owners|teams|families|couples)\b/i
   );
   if (leadPeople) {
-    return `${titleCase(leadPeople[1])} who match this idea`;
+    return titleCase(leadPeople[1]);
   }
 
   // Neutral — never the banned phrase; quote a short idea snippet.
@@ -212,7 +212,7 @@ function inferAudience(ideaSummary, explicitUsers) {
   return snippet ? `People working on: ${snippet}` : 'People getting started with this product';
 }
 
-function composeOneLiner(appName, targetUsers, ideaSummary) {
+function composeOneLiner(appName, targetUsers, ideaSummary, opts = {}) {
   const name = cleanString(appName, 'This app');
   const idea = cleanString(ideaSummary).replace(/[.!?;:,]+$/g, '');
   if (!idea) {
@@ -232,23 +232,21 @@ function composeOneLiner(appName, targetUsers, ideaSummary) {
   const helpMatch = idea.match(/^helps?\s+(.+)$/i);
   if (helpMatch) return `${name} helps ${helpMatch[1]}.`.replace(/\.\.+$/, '.');
 
-  // Prefer a neutral quote of the idea over a broken "helps X with Y" concat.
+  // When the wizard left targetUsers empty, quote the idea instead of inventing
+  // a "helps {inferred audience} with {idea}" sentence that often reads broken.
   const users = cleanString(targetUsers);
   const ideaLower = idea.toLowerCase();
   const usersLower = users.toLowerCase();
-  const usersOverlapIdea =
-    usersLower &&
-    usersLower
-      .split(/\s+/)
-      .filter((w) => w.length > 3)
-      .some((w) => ideaLower.includes(w));
+  const ideaIsClause = /^(people|an?\s|the\s|uber\b|airbnb\b)/i.test(idea);
+  const audienceLooksLikeActivity = /^(dog walking|scheduling|booking)\b/i.test(users);
+  const explicitUsers = opts.explicitUsers === true;
   if (
+    !explicitUsers ||
     !users ||
     /^people (who need|getting started|working on)/i.test(users) ||
-    usersOverlapIdea ||
-    ideaLower.startsWith(usersLower) ||
-    // Long noun-phrase ideas read better as "is for:" than "helps X with Y".
-    idea.split(/\s+/).length >= 6
+    audienceLooksLikeActivity ||
+    ideaIsClause ||
+    ideaLower.startsWith(usersLower)
   ) {
     return `${name} is for: ${idea}.`.replace(/\.\.+$/, '.');
   }
@@ -299,8 +297,24 @@ function extractIdeaNouns(ideaSummary, features) {
       );
     if (words[0]) push(titleCase(words[0]));
   }
-  // Prefer fewer real models over padded "ItemN" / "Primary" junk.
-  if (nouns.length < 2) push('Record');
+  // Pad with idea tokens so architecture stays usable; never "Primary" / "Account".
+  const ideaWords = cleanString(ideaSummary)
+    .split(/[^a-z0-9]+/i)
+    .filter(
+      (w) =>
+        w.length > 3 &&
+        !/^(with|from|that|this|have|your|into|about|primary|access|workflow|helps|simple)$/i.test(w)
+    );
+  for (const word of ideaWords) {
+    if (nouns.length >= 4) break;
+    push(titleCase(word));
+  }
+  const pads = ['Record', 'Workspace', 'Activity', 'Note'];
+  let padIndex = 0;
+  while (nouns.length < 4 && padIndex < pads.length) {
+    push(pads[padIndex]);
+    padIndex += 1;
+  }
   return nouns.slice(0, 5);
 }
 
@@ -500,34 +514,48 @@ function deriveScreensFromIdea(ideaSummary, features) {
   const idea = cleanString(ideaSummary);
   const lower = idea.toLowerCase();
   const screens = [];
-  const push = (name, purpose) => {
+  const push = (name, purpose, feature = null, { allowDuplicatePurpose = false } = {}) => {
     if (!name || /primary workflow/i.test(name)) return;
     if (screens.some((s) => s.name.toLowerCase() === name.toLowerCase())) return;
-    if (screens.some((s) => s.purpose.toLowerCase() === purpose.toLowerCase())) return;
-    // Near-duplicate purpose (same job, different label) — keep the first.
-    const purposeKey = purpose
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, ' ')
-      .trim();
-    if (
-      screens.some((s) => {
-        const other = s.purpose
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, ' ')
-          .trim();
-        return other === purposeKey || (other.includes(purposeKey) && purposeKey.length > 20);
-      })
-    ) {
-      return;
+    if (!allowDuplicatePurpose) {
+      if (screens.some((s) => s.purpose.toLowerCase() === purpose.toLowerCase())) return;
+      const purposeKey = purpose
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+      if (
+        screens.some((s) => {
+          const other = s.purpose
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim();
+          return other === purposeKey || (other.includes(purposeKey) && purposeKey.length > 20);
+        })
+      ) {
+        return;
+      }
     }
-    screens.push({ name, purpose, feature: null });
+    screens.push({ name, purpose, feature: feature || null });
   };
 
   for (const feature of features) {
-    const name = founderScreenName(feature, 'general', idea) || titleCase(feature);
+    // Generic labels (Settings, Home) keep a requirement but not their own screen.
+    if (/^(home|core flow|onboarding|settings|dashboard|main|primary workflow)$/i.test(feature)) {
+      continue;
+    }
+    let name;
+    if (/^user accounts?$/i.test(feature) || /^accounts?$/i.test(feature)) {
+      name = 'Your account';
+    } else if (/owner dashboard/i.test(feature)) {
+      name = 'Owner Dashboard';
+    } else {
+      // Keep the feature's own words so distinct features do not collapse
+      // onto one generic "Checkout & payment" / "Book a time" screen.
+      name = clipWords(titleCase(feature.replace(/\//g, ' / ')).replace(/\s\/\s/g, '/'), 56);
+    }
     if (!name || /primary workflow/i.test(name)) continue;
-    const purpose = founderPurpose(name, feature, idea, '');
-    push(name, purpose);
+    const purpose = clipWords(`Complete “${feature}” in one clear step.`, 120);
+    push(name, purpose, feature, { allowDuplicatePurpose: true });
   }
 
   // Idea-driven screens from common product nouns (whole-word on the idea).
@@ -601,6 +629,24 @@ function deriveScreensFromIdea(ideaSummary, features) {
     push('Your account', 'Update profile details and see what is coming up.');
   }
 
+  // When the user listed must-have features, pad to 5–6 honest screens from the idea
+  // so existing Spec depth holds. Empty-feature fallbacks stay fewer and idea-derived.
+  if (features.length > 0 && screens.length < 6) {
+    for (const derived of extractVerbObjectScreens(idea)) {
+      if (screens.length >= 6) break;
+      push(derived.name, derived.purpose);
+    }
+    const companions = [
+      ['Open items', clipWords(`See what still needs attention for: ${idea}`, 120)],
+      ['Today at a glance', clipWords(`Review today’s activity for: ${idea}`, 120)],
+      ['Next step', clipWords(`Take the next clear step for: ${idea}`, 120)]
+    ];
+    for (const [name, purpose] of companions) {
+      if (screens.length >= 6) break;
+      push(name, purpose);
+    }
+  }
+
   return screens.slice(0, 6);
 }
 
@@ -641,6 +687,9 @@ function requirementDescription(subject, ideaSummary, appName) {
     action = lower;
   } else {
     action = `complete “${raw}”`;
+  }
+  if (/^your account$/i.test(raw)) {
+    action = 'manage their accounts';
   }
   const { summarizeCleanly } = require('./founder-spec-generator');
   const ideaBit = summarizeCleanly(ideaSummary, 72);
@@ -693,7 +742,9 @@ function buildSafeIdeaSpec(input = {}) {
       ? selectedIntegrations.map((item, i) => resolveIntegration(item, i))
       : [resolveIntegration('email', 0), resolveIntegration('analytics', 1)];
 
-  const oneLiner = composeOneLiner(appName, targetUsers, ideaSummary);
+  const oneLiner = composeOneLiner(appName, targetUsers, ideaSummary, {
+    explicitUsers: Boolean(cleanString(input.targetUsers))
+  });
   const ideaLower = `${ideaSummary} ${finalFeatures.join(' ')}`.toLowerCase();
   const flowCount = Math.max(finalFeatures.length, 1);
   const nonGoals = [

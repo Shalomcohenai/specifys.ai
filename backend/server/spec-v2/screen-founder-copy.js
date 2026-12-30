@@ -332,7 +332,11 @@ function sampleTableRows(screenName, purpose, ideaSummary = '') {
       ['Beta pilot', 'Sam', 'Qualified']
     ];
   }
-  if (ideaHas(idea, /\b(yoga|pilates|fitness)\b/) || (ideaHas(idea, /\bstudio\b/) && ideaHas(idea, /\bclass/))) {
+  if (
+    ideaHas(idea, /\b(yoga|pilates|fitness)\b/) ||
+    (ideaHas(idea, /\bstudio\b/) && ideaHas(idea, /\bclass/)) ||
+    /\byoga\b/i.test(`${screenName} ${purpose}`)
+  ) {
     return [
       ['Sunrise Yoga · 7:00', 'Maya', '3 spots'],
       ['Power Flow · 18:30', 'Jordan', 'Full']
