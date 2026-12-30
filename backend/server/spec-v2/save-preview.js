@@ -259,6 +259,23 @@ async function writePreviewSave(db, userId, previewId, specId, nowIso) {
   });
 }
 
+/**
+ * Undo a save that could not spend a credit (race between two previews).
+ * Must run inside the preview claim lock before the 402 response.
+ */
+async function deletePreviewSaveAndSpec(db, userId, previewId, specId) {
+  if (!db) return;
+  const saveRef = db.collection('previewSaves').doc(previewSaveDocId(userId, previewId));
+  if (typeof saveRef.delete === 'function') {
+    await saveRef.delete();
+  }
+  if (!specId) return;
+  const specRef = db.collection('specs').doc(specId);
+  if (typeof specRef.delete === 'function') {
+    await specRef.delete();
+  }
+}
+
 module.exports = {
   SAVE_PREVIEW_MAX_BYTES,
   SPEC_TOP_LEVEL_FIELDS,
@@ -271,5 +288,6 @@ module.exports = {
   withClaimLock,
   readPreviewSave,
   writePreviewSave,
+  deletePreviewSaveAndSpec,
   createHttpError
 };

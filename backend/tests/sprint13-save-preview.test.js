@@ -209,4 +209,47 @@ describe('Sprint 13 — save preview', () => {
       assert.equal(consumeCalls.length, 0);
     });
   });
+
+  test('two different previews with one credit leave exactly one saved spec', async () => {
+    let remaining = 1;
+    const router = makeRouter({
+      getAvailableCredits: async () => ({ unlimited: false, total: remaining > 0 ? 1 : 0 }),
+      consumeCredit: async (userId, specId) => {
+        if (remaining <= 0) {
+          const err = new Error('Insufficient credits');
+          throw err;
+        }
+        remaining -= 1;
+        consumeCalls.push({ userId, specId });
+        return { success: true, unlimited: false, remaining };
+      }
+    });
+    await withApp((app) => app.use('/api/v2/spec', router), async (base) => {
+      const firstPreview = await demoPreview(base);
+      const secondPreview = await demoPreview(base);
+      assert.notEqual(firstPreview.previewId, secondPreview.previewId);
+
+      const [a, b] = await Promise.all([
+        request(base, 'POST', '/api/v2/spec/save-preview', {
+          token: 'ok',
+          body: { previewId: firstPreview.previewId, specV2: firstPreview.specV2 }
+        }),
+        request(base, 'POST', '/api/v2/spec/save-preview', {
+          token: 'ok',
+          body: { previewId: secondPreview.previewId, specV2: secondPreview.specV2 }
+        })
+      ]);
+
+      const statuses = [a.status, b.status].sort();
+      assert.deepEqual(statuses, [201, 402]);
+      assert.equal(consumeCalls.length, 1);
+      const specs = [...db._store.keys()].filter((key) => /^specs\/[^/]+$/.test(key));
+      assert.equal(specs.length, 1);
+      const previewSaves = [...db._store.keys()].filter((key) => key.startsWith('previewSaves/'));
+      assert.equal(previewSaves.length, 1);
+
+      const failed = a.status === 402 ? a : b;
+      assert.equal(failed.json.error.code, 'INSUFFICIENT_CREDITS');
+    });
+  });
 });

@@ -81,6 +81,7 @@ import { createFirstRunTour } from './first-run-tour.js?v=20261230k';
 import {
   previewSaveStatusHtml,
   readSaveError,
+  readSaveLimit,
   saveWizardPreview
 } from './save-preview.js?v=20261230i';
 
@@ -958,14 +959,21 @@ export function createSpecV2App(root, options = {}) {
 
   function previewSaveHtml() {
     if (!isWizardPreview && !boot.wizardPreview) return '';
+    const limit = readSaveLimit();
     return previewSaveStatusHtml({
       saving: previewSaveSaving,
+      limit: previewSaveSaving ? false : limit,
       error: previewSaveSaving ? '' : readSaveError()
     });
   }
 
   async function saveSignedInPreview() {
     if (!isWizardPreview || !authUser || previewSaveBusy) return;
+    // Free-limit answers stay on the preview; do not POST again on every reload.
+    if (readSaveLimit()) {
+      paint();
+      return;
+    }
     previewSaveBusy = true;
     previewSaveSaving = true;
     paint();

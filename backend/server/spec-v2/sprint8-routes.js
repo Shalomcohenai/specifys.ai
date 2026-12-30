@@ -42,6 +42,7 @@ const {
   withClaimLock,
   readPreviewSave,
   writePreviewSave,
+  deletePreviewSaveAndSpec,
   previewSaveDocId
 } = require('./save-preview');
 const {
@@ -597,7 +598,17 @@ function createSprint8SpecRouter(deps = {}) {
         if (existing?.specId) return { replay: existing };
         const created = await persistNewSpec(userId, safeSpecV2);
         await writePreviewSave(db, userId, previewId, created.specId, now);
-        return { created };
+        const consumed = await consumePersistCredit(
+          userId,
+          created.specId,
+          gated.creditGate,
+          consumeCreditFn
+        );
+        if (consumed.insufficient) {
+          await deletePreviewSaveAndSpec(db, userId, previewId, created.specId);
+          return { insufficient: true };
+        }
+        return { created, consumed };
       });
 
       if (saved.replay?.specId) {
@@ -613,10 +624,9 @@ function createSprint8SpecRouter(deps = {}) {
         });
       }
 
-      const specId = saved.created.specId;
-      const consumed = await consumePersistCredit(userId, specId, gated.creditGate, consumeCreditFn);
-      if (consumed.insufficient) return sendInsufficientCredits(res);
+      if (saved.insufficient) return sendInsufficientCredits(res);
 
+      const specId = saved.created.specId;
       return res.status(201).json({
         specId,
         specV2: saved.created.specV2,
@@ -624,7 +634,7 @@ function createSprint8SpecRouter(deps = {}) {
         idempotent: false,
         viewerUrl: `/pages/spec-v2.html?id=${specId}`,
         workspaceUrl: `/pages/workspace.html?id=${specId}`,
-        credits: creditsPayload(consumed.creditResult, gated.creditGate)
+        credits: creditsPayload(saved.consumed.creditResult, gated.creditGate)
       });
     } catch (err) {
       return mapError(err, next, 'Failed to save preview Spec');

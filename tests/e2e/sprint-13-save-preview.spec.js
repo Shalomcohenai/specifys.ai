@@ -159,6 +159,48 @@ test.describe('Sprint 13 — sign in saves the previewed Spec', () => {
     expect(JSON.parse(leftover).title).toBe('Renamed Cut Shop');
   });
 
+  test('signed-in account with no credits keeps the preview and points to Pro', async ({ page }) => {
+    await dismissTour(page);
+    await mockSignedIn(page);
+    await seedPreview(page);
+    let saveCalls = 0;
+    await page.route('**/api/v2/spec/save-preview', async (route) => {
+      saveCalls += 1;
+      await route.fulfill({
+        status: 402,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: { code: 'INSUFFICIENT_CREDITS' } })
+      });
+    });
+    await page.route('**/api/v2/spec/wizard-generate', async () => {
+      throw new Error('save must not regenerate the Spec');
+    });
+
+    await page.goto('/pages/spec-v2.html?preview=wizard');
+    await expect(page).toHaveURL(/preview=wizard/);
+    await expect(page.getByTestId('preview-save-status')).toContainText(
+      /You have used your free spec\. Your preview is still here/i
+    );
+    await expect(page.getByTestId('preview-save-pro')).toBeVisible();
+    await expect(page.getByTestId('preview-save-pro')).toHaveAttribute('href', '/pages/pricing.html');
+    await expect(page.getByTestId('preview-save-retry')).toHaveCount(0);
+    await expect(page.getByTestId('spec-title-edit')).toContainText('Renamed Cut Shop');
+    await expect(page.getByTestId('preview-banner')).toHaveCount(0);
+    const leftover = await page.evaluate((key) => sessionStorage.getItem(key), PREVIEW_KEY);
+    expect(leftover).toBeTruthy();
+    expect(JSON.parse(leftover).title).toBe('Renamed Cut Shop');
+    expect(saveCalls).toBe(1);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/preview=wizard/);
+    await expect(page.getByTestId('preview-save-status')).toContainText(
+      /You have used your free spec\. Your preview is still here/i
+    );
+    await expect(page.getByTestId('preview-save-pro')).toBeVisible();
+    await expect(page.getByTestId('spec-title-edit')).toContainText('Renamed Cut Shop');
+    expect(saveCalls).toBe(1);
+  });
+
   test('rename and Add stay in the preview that sign-in saves', async ({ page }) => {
     await dismissTour(page);
     await seedPreview(page);

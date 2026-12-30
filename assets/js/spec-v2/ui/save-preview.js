@@ -4,9 +4,11 @@
 
 export const WIZARD_PREVIEW_STORAGE_KEY = 'specifys_wizard_preview_spec';
 export const SAVE_PREVIEW_ERROR_KEY = 'specifys_wizard_preview_save_error';
+export const SAVE_PREVIEW_LIMIT_KEY = 'specifys_wizard_preview_save_limit';
 export const SAVING_MESSAGE = 'Saving your Spec…';
 export const SAVE_FAILED_MESSAGE = 'Could not save your Spec.';
-export const FREE_LIMIT_MESSAGE = "You've used your free spec credit.";
+export const FREE_LIMIT_MESSAGE = 'You have used your free spec. Your preview is still here.';
+export const PRO_PLAN_HREF = '/pages/pricing.html';
 
 const PREVIEW_ID_RE = /^[A-Za-z0-9_-]{8,80}$/;
 
@@ -36,6 +38,7 @@ export function clearStoredPreview(storage) {
   try {
     store?.removeItem?.(WIZARD_PREVIEW_STORAGE_KEY);
     store?.removeItem?.(SAVE_PREVIEW_ERROR_KEY);
+    store?.removeItem?.(SAVE_PREVIEW_LIMIT_KEY);
   } catch {
     /* preview stays if storage is blocked */
   }
@@ -59,12 +62,32 @@ export function readSaveError(storage) {
   }
 }
 
+export function rememberSaveLimit(storage) {
+  const store = storageOrNull(storage);
+  try {
+    store?.setItem?.(SAVE_PREVIEW_LIMIT_KEY, '1');
+    store?.setItem?.(SAVE_PREVIEW_ERROR_KEY, FREE_LIMIT_MESSAGE);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function readSaveLimit(storage) {
+  const store = storageOrNull(storage);
+  try {
+    return store?.getItem?.(SAVE_PREVIEW_LIMIT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function newPreviewId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
   return `prev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function ensurePreviewId(preview, storage) {
+  if (!preview || typeof preview !== 'object') return null;
   const current = String(preview?.previewId || preview?.metadata?.previewId || '').trim();
   const previewId = PREVIEW_ID_RE.test(current) ? current : newPreviewId();
   const next = {
@@ -102,7 +125,11 @@ function limitReached(status, payload) {
  */
 export async function saveWizardPreview(options = {}) {
   const storage = storageOrNull(options.storage);
-  const preview = ensurePreviewId(readStoredPreview(storage) || options.preview, storage);
+  const raw = readStoredPreview(storage) || options.preview;
+  if (!raw || typeof raw !== 'object') {
+    return { ok: false, limit: false, message: SAVE_FAILED_MESSAGE };
+  }
+  const preview = ensurePreviewId(raw, storage);
   if (!preview) {
     return { ok: false, limit: false, message: SAVE_FAILED_MESSAGE };
   }
@@ -130,7 +157,7 @@ export async function saveWizardPreview(options = {}) {
     });
     const data = await res.json().catch(() => ({}));
     if (limitReached(res.status, data)) {
-      rememberSaveError(FREE_LIMIT_MESSAGE, storage);
+      rememberSaveLimit(storage);
       return { ok: false, limit: true, message: FREE_LIMIT_MESSAGE };
     }
     if (!res.ok || !data?.specId) {
@@ -162,10 +189,14 @@ function escapeHtml(value) {
 }
 
 /** Compact save status. The header keeps the only sign-in button. */
-export function previewSaveStatusHtml({ saving = false, error = '' } = {}) {
+export function previewSaveStatusHtml({ saving = false, error = '', limit = false } = {}) {
   if (saving) {
     return `<div class="s2-preview-save-status" data-testid="preview-save-status" role="status"><p>${escapeHtml(SAVING_MESSAGE)}</p></div>`;
   }
-  if (!error) return '';
-  return `<div class="s2-preview-save-status" data-testid="preview-save-status" role="status"><p>${escapeHtml(error)}</p><button type="button" class="s2-btn s2-btn-primary" data-action="retry-save-preview" data-testid="preview-save-retry">Try again</button></div>`;
+  if (!error && !limit) return '';
+  const message = limit || error === FREE_LIMIT_MESSAGE ? FREE_LIMIT_MESSAGE : error;
+  if (limit || error === FREE_LIMIT_MESSAGE) {
+    return `<div class="s2-preview-save-status" data-testid="preview-save-status" role="status"><p>${escapeHtml(message)}</p><a class="s2-btn s2-btn-primary" href="${escapeHtml(PRO_PLAN_HREF)}" data-testid="preview-save-pro">See Pro plan</a></div>`;
+  }
+  return `<div class="s2-preview-save-status" data-testid="preview-save-status" role="status"><p>${escapeHtml(message)}</p><button type="button" class="s2-btn s2-btn-primary" data-action="retry-save-preview" data-testid="preview-save-retry">Try again</button></div>`;
 }
