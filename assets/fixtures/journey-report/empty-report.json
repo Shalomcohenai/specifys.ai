@@ -1,0 +1,64 @@
+{
+  "success": true,
+  "meta": {
+    "timezone": "Asia/Jerusalem",
+    "range": {
+      "preset": "7",
+      "fromDay": "2026-03-10",
+      "toDay": "2026-03-16",
+      "from": "2026-03-09T22:00:00.000Z",
+      "toExclusive": "2026-03-16T22:00:00.000Z"
+    },
+    "firstDataAt": null,
+    "firstDataDay": null,
+    "truncated": false,
+    "scannedEvents": 0,
+    "maxEvents": 15000,
+    "empty": true,
+    "emptyMessage": "measurement_not_collected",
+    "smallSample": false,
+    "smallSampleThreshold": 20,
+    "methodology": {
+      "uniqueness": "visitorId",
+      "outOfOrder": "Step counts are independent unique visitor sets. Later steps may exceed earlier ones when events arrive out of order; conversion rates are capped at 100% and drop-off never goes negative.",
+      "mainPath": ["visit", "wizard_started", "spec_generated", "signup_completed", "payment_completed"],
+      "productUsage": ["workspace_opened", "brief_opened", "agents_md_copied", "ask_ai_used", "pro_cta_clicked"],
+      "defaultTrafficClass": "human",
+      "timezone": "Asia/Jerusalem"
+    },
+    "trafficFilter": "human",
+    "fixture": true
+  },
+  "traffic": {
+    "activeFilter": "human",
+    "totals": { "human": 0, "suspected_bot": 0, "internal": 0, "raw": 0 }
+  },
+  "funnel": [
+    { "step": "visit", "count": 0, "rateFromPrevious": null, "dropOffCount": null, "dropOffRate": null },
+    { "step": "wizard_started", "count": 0, "rateFromPrevious": null, "dropOffCount": null, "dropOffRate": null },
+    { "step": "spec_generated", "count": 0, "rateFromPrevious": null, "dropOffCount": null, "dropOffRate": null },
+    { "step": "signup_completed", "count": 0, "rateFromPrevious": null, "dropOffCount": null, "dropOffRate": null },
+    { "step": "payment_completed", "count": 0, "rateFromPrevious": null, "dropOffCount": null, "dropOffRate": null }
+  ],
+  "productUsage": [
+    { "step": "workspace_opened", "count": 0, "rateFromVisit": null },
+    { "step": "brief_opened", "count": 0, "rateFromVisit": null },
+    { "step": "agents_md_copied", "count": 0, "rateFromVisit": null },
+    { "step": "ask_ai_used", "count": 0, "rateFromVisit": null },
+    { "step": "pro_cta_clicked", "count": 0, "rateFromVisit": null }
+  ],
+  "sources": [],
+  "devices": { "mobile": 0, "desktop": 0, "tablet": 0, "unknown": 0 },
+  "daily": [],
+  "goals": {
+    "label": "initial",
+    "windowDays": 14,
+    "firstDataDay": null,
+    "windowFromDay": null,
+    "windowToDay": null,
+    "targets": { "visitors": 100, "wizard_starts": 20, "generated_specs": 10, "signups": 3 },
+    "actual": { "visitors": 0, "wizard_starts": 0, "generated_specs": 0, "signups": 0 },
+    "progress": { "visitors": 0, "wizard_starts": 0, "generated_specs": 0, "signups": 0 }
+  },
+  "feedback": []
+}
