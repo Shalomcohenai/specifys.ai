@@ -68,7 +68,43 @@ export function renderSpecTitleHtml(spec, opts = {}) {
 }
 
 const PROTECTED_RENAME_KEY =
-  /^(id|ids|code|codes|route|routes|path|paths|href|url|urls|endpoint|method|slug|key|schemaVersion|contentHash)$/i;
+  /^(id|ids|code|codes|route|routes|path|paths|basePath|href|url|urls|endpoint|method|slug|key|schemaVersion|contentHash|presetId)$/i;
+
+/** Same common one-word names as backend/server/spec-v2/app-naming.js on PR #136. */
+const COMMON_WORD_APP_NAMES = new Set([
+  'app', 'book', 'books', 'task', 'tasks', 'home', 'user', 'users', 'team', 'teams',
+  'plan', 'plans', 'flow', 'flows', 'note', 'notes', 'list', 'lists', 'page', 'pages',
+  'screen', 'screens', 'order', 'orders', 'pass', 'passes', 'class', 'classes',
+  'board', 'inbox', 'profile', 'account', 'accounts', 'setting', 'settings',
+  'dashboard', 'calendar', 'checkout', 'payment', 'payments', 'message', 'messages',
+  'alert', 'alerts', 'report', 'reports', 'search', 'help', 'support', 'admin',
+  'owner', 'owners', 'client', 'clients', 'customer', 'customers', 'deal', 'deals',
+  'lead', 'leads', 'core', 'main', 'new', 'open', 'view', 'edit', 'save', 'start',
+  'next', 'back', 'data', 'api', 'job', 'jobs', 'shift', 'shifts'
+]);
+
+const SUBJECT_PATHS =
+  /^(title|overview\.appName|overview\.oneLiner|overview\.valueProposition|brief\.vision|brief\.coreValue|brief\.valueProposition|gtm\.oneLiner|goToMarket\.positioning)$/;
+
+/**
+ * @param {string} name
+ */
+export function isCommonWordName(name) {
+  const tokens = String(name || '')
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  return tokens.length === 1 && COMMON_WORD_APP_NAMES.has(tokens[0]);
+}
+
+/**
+ * @param {string} path
+ */
+function pathIsAppNameField(path) {
+  if (SUBJECT_PATHS.test(path) || path === 'title' || path === 'overview.appName') return true;
+  return /\.label$/.test(path) || /\.name$/.test(path) || path === 'label' || path === 'name';
+}
 
 /**
  * Ids, codes, and routes keep their stored values when the preview is renamed.
@@ -81,8 +117,44 @@ export function isProtectedRenameKey(key) {
   return /(?:Id|Ids|Code|Codes)$/.test(name);
 }
 
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function looksCapitalizedToken(token) {
+  return /^[A-Z]/.test(String(token || ''));
+}
+
+/**
+ * Replace clear mid-copy product mentions of a common one-word app name.
+ * Leaves ordinary English and Title Case phrases alone when unsure.
+ * @param {string} text
+ * @param {string} oldName
+ * @param {string} newName
+ */
+function replaceCommonWordProductMentions(text, oldName, newName) {
+  const source = String(text ?? '');
+  const from = String(oldName || '');
+  const to = String(newName || '');
+  if (!source || !from || from === to) return source;
+  const pattern = new RegExp(`(^|[^A-Za-z0-9])(${escapeRegExp(from)})(?=$|[^A-Za-z0-9])`, 'g');
+  return source.replace(pattern, (match, lead, _name, offset) => {
+    const nameStart = offset + lead.length;
+    const before = source.slice(0, nameStart);
+    const after = source.slice(nameStart + from.length);
+    if (nameStart === 0) return match;
+    if (/[.!?]\s*$/.test(before)) return match;
+    if (/(?:^|\n)\s*$/.test(before)) return match;
+    const prevToken = (before.match(/([A-Za-z0-9+]+)[^A-Za-z0-9]*$/) || [])[1];
+    const nextToken = (after.match(/^[^A-Za-z0-9]*([A-Za-z0-9+]+)/) || [])[1];
+    if (looksCapitalizedToken(prevToken) || looksCapitalizedToken(nextToken)) return match;
+    return `${lead}${to}`;
+  });
+}
+
 /**
  * Replace the old app name only as a whole phrase, exact case.
+ * Common one-word names only replace mentions that are clearly the product.
  * @param {string} text
  * @param {string} oldName
  * @param {string} newName
@@ -92,9 +164,26 @@ export function replaceAppNamePhrase(text, oldName, newName) {
   const from = String(oldName || '');
   const to = String(newName || '');
   if (!from || from === to || !source.includes(from)) return source;
-  const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const pattern = new RegExp(`(^|[^\\p{L}\\p{N}_])${escaped}(?=$|[^\\p{L}\\p{N}_])`, 'gu');
+  if (isCommonWordName(from)) return replaceCommonWordProductMentions(source, from, to);
+  const pattern = new RegExp(`(^|[^A-Za-z0-9])(${escapeRegExp(from)})(?=$|[^A-Za-z0-9])`, 'g');
   return source.replace(pattern, (_, lead) => `${lead}${to}`);
+}
+
+/**
+ * @param {string} text
+ * @param {string} path
+ * @param {string} oldName
+ * @param {string} newName
+ */
+function rewriteRenameField(text, path, oldName, newName) {
+  if (path === 'title' || path === 'overview.appName') return newName;
+  if (!isCommonWordName(oldName)) return replaceAppNamePhrase(text, oldName, newName);
+  if (String(text).trim() === oldName && pathIsAppNameField(path)) return newName;
+  if (SUBJECT_PATHS.test(path)) {
+    const leading = new RegExp(`^${escapeRegExp(oldName)}\\b`);
+    if (leading.test(text)) return text.replace(leading, newName);
+  }
+  return replaceAppNamePhrase(text, oldName, newName);
 }
 
 /**
@@ -103,18 +192,22 @@ export function replaceAppNamePhrase(text, oldName, newName) {
  * @param {string} oldName
  * @param {string} newName
  * @param {string} [key]
+ * @param {string} [path]
  */
-function rewritePreviewText(value, oldName, newName, key = '') {
+function rewritePreviewText(value, oldName, newName, key = '', path = '') {
   if (isProtectedRenameKey(key)) return value;
-  if (typeof value === 'string') return replaceAppNamePhrase(value, oldName, newName);
+  if (typeof value === 'string') return rewriteRenameField(value, path, oldName, newName);
   if (Array.isArray(value)) {
-    return value.map((item) => rewritePreviewText(item, oldName, newName, key));
+    return value.map((item, index) =>
+      rewritePreviewText(item, oldName, newName, key, `${path}[${index}]`)
+    );
   }
   if (value && typeof value === 'object') {
     /** @type {Record<string, unknown>} */
     const out = {};
     for (const [childKey, child] of Object.entries(value)) {
-      out[childKey] = rewritePreviewText(child, oldName, newName, childKey);
+      const childPath = path ? `${path}.${childKey}` : childKey;
+      out[childKey] = rewritePreviewText(child, oldName, newName, childKey, childPath);
     }
     return out;
   }

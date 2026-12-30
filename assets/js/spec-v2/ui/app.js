@@ -75,7 +75,7 @@ import {
   applyLocalRename,
   displayAppName,
   renderSpecTitleHtml
-} from './spec-title-edit.js?v=20261230i';
+} from './spec-title-edit.js?v=20261230j';
 import { attachCodeTipBehavior } from './spec-codes.js?v=20261230c';
 import { createFirstRunTour } from './first-run-tour.js?v=20261230i';
 

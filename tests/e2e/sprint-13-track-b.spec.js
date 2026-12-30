@@ -476,6 +476,53 @@ test.describe('Sprint 13 Track B — founder UX', () => {
     });
   });
 
+  test('common-word preview rename leaves ordinary copy alone', async ({ page }) => {
+    const bookSpec = {
+      ...PREVIEW_SPEC,
+      title: 'Book',
+      overview: { appName: 'Book', oneLiner: 'Book helps shops take appointments' },
+      brief: {
+        ...PREVIEW_SPEC.brief,
+        problem: 'Book an appointment without calling the shop',
+        valueProposition: 'Clients use Book today'
+      },
+      screens: PREVIEW_SPEC.screens.map((screen, index) =>
+        index === 0
+          ? {
+              ...screen,
+              wireframe: {
+                ...screen.wireframe,
+                components: screen.wireframe.components.map((component) =>
+                  component.id === 'c1' ? { ...component, label: 'Book' } : component
+                )
+              }
+            }
+          : screen
+      ),
+      tasks: [
+        {
+          ...PREVIEW_SPEC.tasks[0],
+          title: 'Ship booking screen',
+          description: 'try Book today'
+        }
+      ]
+    };
+    await seedPreview(page, bookSpec, { force: true });
+    await page.goto('/pages/spec-v2.html?preview=wizard', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('spec-title-edit')).toBeVisible({ timeout: 20000 });
+    await page.getByTestId('start-rename').click();
+    await page.getByTestId('rename-input').fill('Rosterly');
+    await page.getByTestId('commit-rename').click();
+    await expect(page.getByTestId('spec-title-edit')).toContainText('Rosterly');
+    await expect(page.getByTestId('spec-v2-main')).toContainText('Book an appointment without calling');
+    await expect(page.getByTestId('spec-v2-main')).toContainText('Clients use Rosterly today');
+    await expect(page.getByTestId('spec-v2-main')).not.toContainText('Rosterly an appointment');
+    await page.getByRole('tab', { name: /App Screens/i }).click();
+    await expect(page.getByTestId('screen-mockup')).toContainText('Rosterly');
+    await page.getByRole('tab', { name: /Build Plan/i }).click();
+    await expect(page.getByTestId('spec-v2-main')).toContainText('try Rosterly today');
+  });
+
   test('tour spotlight and card placement for all steps at 1440 and 390', async ({ page }) => {
     const viewports = [
       { width: 1440, height: 900 },

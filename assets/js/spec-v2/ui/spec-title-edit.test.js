@@ -6,7 +6,8 @@ import {
   displayAppName,
   isNameSuggested,
   renderSpecTitleHtml,
-  replaceAppNamePhrase
+  replaceAppNamePhrase,
+  isCommonWordName
 } from './spec-title-edit.js';
 
 test('isNameSuggested reads metadata / top-level / meta', () => {
@@ -98,4 +99,46 @@ test('applyLocalRename replaces the old name in preview text, not ids or routes'
   assert.equal(next.screens[0].route, '/easy-cut/book');
   assert.equal(next.screens[0].wireframe.components[0].label, 'Neighborhood Book');
   assert.equal(original.brief.problem, 'Easy Cut helps Easy Cutting stay booked');
+});
+
+test('common one-word names leave ordinary copy and update clear product mentions', () => {
+  assert.equal(isCommonWordName('Book'), true);
+  assert.equal(isCommonWordName('Easy Cut'), false);
+  const original = {
+    title: 'Book',
+    overview: { appName: 'Book', oneLiner: 'Book helps shops take appointments' },
+    brief: {
+      problem: 'Book an appointment without calling',
+      vision: 'Book an appointment without calling',
+      valueProposition: 'Clients use Book today'
+    },
+    tasks: [
+      { id: 'TASK-001', title: 'Tasks for the MVP', description: 'Ship Book this week' },
+      { id: 'TASK-002', title: 'Open Tasks', description: 'try Book today' }
+    ],
+    screens: [
+      {
+        id: 'SCR-001',
+        name: 'Book',
+        route: '/book',
+        wireframe: { components: [{ id: 'c1', type: 'app-bar', label: 'Book' }] }
+      }
+    ]
+  };
+  const next = applyLocalRename(original, 'Rosterly');
+  assert.equal(next.title, 'Rosterly');
+  assert.equal(next.overview.appName, 'Rosterly');
+  assert.equal(next.overview.oneLiner, 'Rosterly helps shops take appointments');
+  assert.equal(next.brief.problem, 'Book an appointment without calling');
+  assert.equal(next.brief.vision, 'Rosterly an appointment without calling');
+  assert.equal(next.brief.valueProposition, 'Clients use Rosterly today');
+  assert.equal(next.tasks[0].title, 'Tasks for the MVP');
+  assert.equal(next.tasks[0].description, 'Ship Book this week');
+  assert.equal(next.tasks[1].title, 'Open Tasks');
+  assert.equal(next.tasks[1].description, 'try Rosterly today');
+  assert.equal(next.screens[0].name, 'Rosterly');
+  assert.equal(next.screens[0].route, '/book');
+  assert.equal(next.screens[0].wireframe.components[0].label, 'Rosterly');
+  assert.equal(replaceAppNamePhrase('Book an appointment', 'Book', 'Rosterly'), 'Book an appointment');
+  assert.equal(replaceAppNamePhrase('try Book today', 'Book', 'Rosterly'), 'try Rosterly today');
 });
