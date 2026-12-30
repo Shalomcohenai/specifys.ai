@@ -15,9 +15,12 @@ Hebrew RTL report of how real visitors move through Specifys.AI:
 
 Default filter: `trafficClass=human`. Raw / suspected_bot / internal totals are always visible; toggle includes non-human traffic.
 
-## Out-of-order policy
+## Person resolution + cohort policy
 
-Step counts are independent unique `visitorId` sets. A later step may appear without an earlier one. Conversion rates on the main path are capped at 100%; drop-off never goes negative.
+- VisitorIds that share a verified `uid` are one person. Webhook `payment_completed` events use `visitorId` `srv_<orderId>` and join via `uid`, inheriting that person's first-touch source, device and traffic class.
+- If a uid is known as internal, its payment is internal.
+- A payment that cannot be linked is **unlinked** — never counted as a new visitor (shown in traffic totals and a sources row `unlinked`).
+- Main path is a **cohort**: a person counts at step N only if they also did every earlier main-path step in the range (arrival order does not matter). Rates are ≤100% by construction. Beside each step, **total** counts everyone who reached that step any way (e.g. direct signup).
 
 ## Firestore
 

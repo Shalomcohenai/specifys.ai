@@ -19,14 +19,17 @@
     "smallSample": true,
     "smallSampleThreshold": 20,
     "methodology": {
-      "uniqueness": "visitorId",
-      "outOfOrder": "Step counts are independent unique visitor sets. Later steps may exceed earlier ones when events arrive out of order; conversion rates are capped at 100% and drop-off never goes negative.",
+      "uniqueness": "person",
+      "personResolution": "VisitorIds that share a verified uid are one person. Webhook payments (srv_* visitorId) join via uid and inherit first-touch source/device/trafficClass; unlinkable payments are unlinked, not new visitors. Internal uid ⇒ internal payment.",
+      "cohort": "Main-path cohort requires all earlier steps in-range (order irrelevant). total is anyone who reached the step any way. Rates = cohort(N)/cohort(N-1) with no cap.",
       "mainPath": ["visit", "wizard_started", "spec_generated", "signup_completed", "payment_completed"],
       "productUsage": ["workspace_opened", "brief_opened", "agents_md_copied", "ask_ai_used", "pro_cta_clicked"],
       "defaultTrafficClass": "human",
       "timezone": "Asia/Jerusalem"
     },
+    "methodologyHe": "במסלול הראשי מוצג מספר האנשים שעברו את כל השלבים עד כאן (קבוצה), ולצידו סך כל מי שהגיעו לשלב הזה בכל דרך; אנשים מחוברים לפי חשבון מחובר (uid), ותשלום שלא ניתן לשייך מסומן כלא-מקושר ולא כמבקר חדש.",
     "trafficFilter": "human",
+    "unlinkedPayments": 1,
     "fixture": true
   },
   "traffic": {
@@ -35,15 +38,16 @@
       "human": 18,
       "suspected_bot": 4,
       "internal": 2,
-      "raw": 24
+      "raw": 24,
+      "unlinkedPayments": 1
     }
   },
   "funnel": [
-    { "step": "visit", "count": 18, "rateFromPrevious": null, "dropOffCount": null, "dropOffRate": null },
-    { "step": "wizard_started", "count": 9, "rateFromPrevious": 50, "dropOffCount": 9, "dropOffRate": 50 },
-    { "step": "spec_generated", "count": 5, "rateFromPrevious": 55.6, "dropOffCount": 4, "dropOffRate": 44.4 },
-    { "step": "signup_completed", "count": 2, "rateFromPrevious": 40, "dropOffCount": 3, "dropOffRate": 60 },
-    { "step": "payment_completed", "count": 1, "rateFromPrevious": 50, "dropOffCount": 1, "dropOffRate": 50 }
+    { "step": "visit", "cohort": 18, "total": 18, "count": 18, "rateFromPrevious": null, "dropOffCount": null, "dropOffRate": null },
+    { "step": "wizard_started", "cohort": 9, "total": 9, "count": 9, "rateFromPrevious": 50, "dropOffCount": 9, "dropOffRate": 50 },
+    { "step": "spec_generated", "cohort": 5, "total": 5, "count": 5, "rateFromPrevious": 55.6, "dropOffCount": 4, "dropOffRate": 44.4 },
+    { "step": "signup_completed", "cohort": 2, "total": 7, "count": 2, "rateFromPrevious": 40, "dropOffCount": 3, "dropOffRate": 60 },
+    { "step": "payment_completed", "cohort": 1, "total": 1, "count": 1, "rateFromPrevious": 50, "dropOffCount": 1, "dropOffRate": 50 }
   ],
   "productUsage": [
     { "step": "workspace_opened", "count": 4, "rateFromVisit": 22.2 },
@@ -80,8 +84,18 @@
       "content": "(none)",
       "visitors": 5,
       "specs": 1,
-      "signups": 0,
+      "signups": 5,
       "payments": 0
+    },
+    {
+      "source": "unlinked",
+      "medium": "(none)",
+      "campaign": "(none)",
+      "content": "(none)",
+      "visitors": 0,
+      "specs": 0,
+      "signups": 0,
+      "payments": 1
     }
   ],
   "devices": {

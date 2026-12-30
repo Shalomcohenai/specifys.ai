@@ -42,8 +42,11 @@ export function escapeText(value) {
     .replace(/"/g, '&quot;');
 }
 
-export function methodologyHe() {
-  return 'ספירת השלבים לפי מבקרים ייחודיים (visitorId). שלב מאוחר יותר יכול להופיע גם בלי שלב מוקדם (מחוץ לסדר). שיעורי המרה במסלול הראשי מוגבלים ל־100%, ונטישה לעולם אינה שלילית.';
+export function methodologyHe(reportMethodologyHe) {
+  return (
+    reportMethodologyHe ||
+    'במסלול הראשי מוצג מספר האנשים שעברו את כל השלבים עד כאן (קבוצה), ולצידו סך כל מי שהגיעו לשלב הזה בכל דרך; אנשים מחוברים לפי חשבון מחובר (uid), ותשלום שלא ניתן לשייך מסומן כלא-מקושר ולא כמבקר חדש.'
+  );
 }
 
 function el(doc, tag, attrs = {}, children = []) {
@@ -157,7 +160,8 @@ export function renderReport(root, report, options = {}) {
       html: `אנושיים: <strong data-testid="total-human">${formatCount(totals.human)}</strong>
         · חשוד כבוט: <strong data-testid="total-bot">${formatCount(totals.suspected_bot)}</strong>
         · פנימי: <strong data-testid="total-internal">${formatCount(totals.internal)}</strong>
-        · גולמי: <strong data-testid="total-raw">${formatCount(totals.raw)}</strong>`
+        · אנשים: <strong data-testid="total-raw">${formatCount(totals.raw)}</strong>
+        · תשלומים לא-מקושרים: <strong data-testid="total-unlinked">${formatCount(totals.unlinkedPayments || meta.unlinkedPayments || 0)}</strong>`
     })
   );
   const toggleLabel = el(doc, 'label', { className: 'journey-traffic-toggle' });
@@ -180,10 +184,16 @@ export function renderReport(root, report, options = {}) {
   });
   funnelSection.appendChild(el(doc, 'h2', { text: 'מסלול ראשי' }));
   funnelSection.appendChild(
-    el(doc, 'p', { className: 'journey-method', 'data-testid': 'methodology', text: methodologyHe() })
+    el(doc, 'p', {
+      className: 'journey-method',
+      'data-testid': 'methodology',
+      text: methodologyHe(meta.methodologyHe)
+    })
   );
   const funnelList = el(doc, 'ol', { className: 'journey-funnel-list' });
   for (const step of report.funnel || []) {
+    const cohort = step.cohort != null ? step.cohort : step.count;
+    const total = step.total != null ? step.total : step.count;
     const li = el(doc, 'li', {
       className: 'journey-funnel-step',
       'data-testid': `funnel-step-${step.step}`
@@ -198,7 +208,14 @@ export function renderReport(root, report, options = {}) {
       el(doc, 'div', {
         className: 'journey-funnel-count',
         'data-testid': `funnel-count-${step.step}`,
-        text: formatCount(step.count)
+        text: formatCount(cohort)
+      })
+    );
+    li.appendChild(
+      el(doc, 'div', {
+        className: 'journey-funnel-total',
+        'data-testid': `funnel-total-${step.step}`,
+        text: `סה״כ בשלב: ${formatCount(total)}`
       })
     );
     if (step.rateFromPrevious != null) {
@@ -206,7 +223,7 @@ export function renderReport(root, report, options = {}) {
         el(doc, 'div', {
           className: 'journey-funnel-rate',
           'data-testid': `funnel-rate-${step.step}`,
-          text: `מהשלב הקודם: ${formatRate(step.rateFromPrevious)}`
+          text: `מהשלב הקודם (קבוצה): ${formatRate(step.rateFromPrevious)}`
         })
       );
       li.appendChild(

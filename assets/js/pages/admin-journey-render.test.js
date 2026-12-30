@@ -30,6 +30,7 @@ describe('admin-journey-render helpers', () => {
     assert.equal(STEP_LABELS_HE.visit, 'ביקור');
     assert.equal(STEP_LABELS_HE.payment_completed, 'תשלום');
     assert.equal(GOAL_LABELS_HE.visitors, 'מבקרים');
-    assert.match(methodologyHe(), /100%/);
+    assert.match(methodologyHe(), /קבוצה/);
+    assert.match(methodologyHe(), /לא-מקושר/);
   });
 });

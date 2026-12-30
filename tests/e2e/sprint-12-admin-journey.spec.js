@@ -45,9 +45,12 @@ test.describe('Sprint 12 Track B — admin journey report', () => {
     await expect(page.getByTestId('fixture-banner')).toContainText(/test fixtures/i);
     await expect(page.getByTestId('main-funnel')).toBeVisible();
     await expect(page.getByTestId('funnel-count-visit')).toHaveText('18');
+    await expect(page.getByTestId('funnel-total-signup_completed')).toContainText('7');
+    await expect(page.getByTestId('funnel-count-signup_completed')).toHaveText('2');
     await expect(page.getByTestId('funnel-rate-wizard_started')).toContainText('50%');
     await expect(page.getByTestId('product-usage')).toBeVisible();
     await expect(page.getByTestId('sources-table')).toBeVisible();
+    await expect(page.getByTestId('sources-table')).toContainText('unlinked');
     await expect(page.getByTestId('device-split')).toBeVisible();
     await expect(page.getByTestId('daily-trend')).toBeVisible();
     await expect(page.getByTestId('initial-goals')).toBeVisible();
@@ -56,8 +59,9 @@ test.describe('Sprint 12 Track B — admin journey report', () => {
     await expect(page.getByTestId('total-human')).toHaveText('18');
     await expect(page.getByTestId('total-bot')).toHaveText('4');
     await expect(page.getByTestId('total-internal')).toHaveText('2');
+    await expect(page.getByTestId('total-unlinked')).toHaveText('1');
     await expect(page.getByTestId('small-sample')).toBeVisible();
-    await expect(page.getByTestId('methodology')).toBeVisible();
+    await expect(page.getByTestId('methodology')).toContainText(/קבוצה|uid|לא-מקושר/);
     await assertNoOrangeOrUnderline(page);
 
     const overflowX = await page.evaluate(() => {

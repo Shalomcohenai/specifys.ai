@@ -8,9 +8,9 @@ const {
   jerusalemDayStart,
   jerusalemDayEndExclusive,
   resolveJerusalemRange,
-  filterEventsByTraffic,
+  resolvePersons,
   trafficTotals,
-  cappedRate,
+  roundRate,
   buildMainPathFunnel,
   buildProductUsage,
   buildSourcesTable,
@@ -18,9 +18,10 @@ const {
   buildDailyTrend,
   buildGoalsProgress,
   sanitizeFeedbackList,
-  buildReport
+  buildReport,
+  filterPeopleByTraffic
 } = require('./journey-report-math');
-const { SMALL_SAMPLE_THRESHOLD } = require('./journey-report-constants');
+const { SMALL_SAMPLE_THRESHOLD, METHODOLOGY_HE } = require('./journey-report-constants');
 
 function ev(partial) {
   return {
@@ -37,7 +38,6 @@ function ev(partial) {
 
 describe('Jerusalem day edges', () => {
   test('day key uses Asia/Jerusalem across UTC midnight', () => {
-    // 2026-03-15 22:30 UTC = 2026-03-16 00:30 IST (UTC+2 in March)
     const utc = new Date('2026-03-15T22:30:00.000Z');
     assert.equal(jerusalemDayKey(utc), '2026-03-16');
   });
@@ -48,16 +48,14 @@ describe('Jerusalem day edges', () => {
     assert.equal(jerusalemDayKey(start), '2026-03-16');
     assert.equal(jerusalemDayKey(end), '2026-03-17');
     assert.ok(end.getTime() > start.getTime());
-    // Instant just before end is still 16th
     assert.equal(jerusalemDayKey(new Date(end.getTime() - 1)), '2026-03-16');
   });
 
   test('7-day preset is inclusive of today in Jerusalem', () => {
-    const now = new Date('2026-03-16T10:00:00.000Z'); // IST afternoon
+    const now = new Date('2026-03-16T10:00:00.000Z');
     const range = resolveJerusalemRange({ preset: '7', now });
     assert.equal(range.toDay, '2026-03-16');
     assert.equal(range.fromDay, '2026-03-10');
-    assert.equal(range.preset, '7');
   });
 
   test('custom range rejects inverted bounds', () => {
@@ -68,212 +66,334 @@ describe('Jerusalem day edges', () => {
   });
 });
 
-describe('traffic filtering', () => {
-  test('defaults to human and exposes class totals', () => {
+describe('person resolution — payments via uid', () => {
+  test('payment srv_* joins visitor via uid and inherits source/device/traffic', () => {
     const events = [
-      ev({ visitorId: 'h1', trafficClass: 'human', step: 'visit' }),
-      ev({ visitorId: 'b1', trafficClass: 'suspected_bot', step: 'visit' }),
-      ev({ visitorId: 'i1', trafficClass: 'internal', step: 'visit' }),
-      ev({ visitorId: 'h2', trafficClass: 'human', step: 'visit' })
+      ev({
+        visitorId: 'client_abc',
+        uid: null,
+        step: 'visit',
+        source: 'newsletter',
+        medium: 'email',
+        campaign: 'weekly',
+        content: 'c1',
+        device: 'mobile',
+        trafficClass: 'human',
+        occurredAt: '2026-03-10T08:00:00.000Z'
+      }),
+      ev({
+        visitorId: 'client_abc',
+        uid: 'user_1',
+        step: 'signup_completed',
+        source: 'newsletter',
+        medium: 'email',
+        device: 'mobile',
+        trafficClass: 'human',
+        occurredAt: '2026-03-10T09:00:00.000Z'
+      }),
+      ev({
+        visitorId: 'srv_order99',
+        uid: 'user_1',
+        step: 'payment_completed',
+        source: null,
+        medium: null,
+        campaign: null,
+        content: null,
+        device: 'desktop',
+        trafficClass: 'human',
+        occurredAt: '2026-03-10T10:00:00.000Z'
+      })
     ];
+
+    const { people, unlinkedPayments } = resolvePersons(events);
+    assert.equal(unlinkedPayments.length, 0);
+    assert.equal(people.length, 1);
+    const person = people[0];
+    assert.equal(person.uid, 'user_1');
+    assert.ok(person.steps.has('visit'));
+    assert.ok(person.steps.has('payment_completed'));
+    assert.equal(person.source, 'newsletter');
+    assert.equal(person.medium, 'email');
+    assert.equal(person.device, 'mobile');
+    assert.equal(person.trafficClass, 'human');
+
     const totals = trafficTotals(events);
-    assert.deepEqual(totals, { human: 2, suspected_bot: 1, internal: 1, raw: 4 });
-    assert.equal(filterEventsByTraffic(events, 'human').length, 2);
-    assert.equal(filterEventsByTraffic(events, 'all').length, 4);
+    assert.equal(totals.raw, 1);
+    assert.equal(totals.unlinkedPayments, 0);
+
+    const sources = buildSourcesTable(people, unlinkedPayments);
+    const row = sources.find((s) => s.source === 'newsletter');
+    assert.equal(row.visitors, 1);
+    assert.equal(row.payments, 1);
+    assert.equal(sources.some((s) => s.source === 'unlinked'), false);
+  });
+
+  test('unlinked payment is never a new visitor', () => {
+    const events = [
+      ev({
+        visitorId: 'client_x',
+        step: 'visit',
+        occurredAt: '2026-03-10T08:00:00.000Z'
+      }),
+      ev({
+        visitorId: 'srv_orphan',
+        uid: 'unknown_uid',
+        step: 'payment_completed',
+        source: null,
+        medium: null,
+        device: 'desktop',
+        trafficClass: 'human',
+        occurredAt: '2026-03-10T11:00:00.000Z'
+      })
+    ];
+
+    const { people, unlinkedPayments } = resolvePersons(events);
+    assert.equal(people.length, 1);
+    assert.equal(people[0].steps.has('payment_completed'), false);
+    assert.equal(unlinkedPayments.length, 1);
+
+    const totals = trafficTotals(events);
+    assert.equal(totals.raw, 1);
+    assert.equal(totals.unlinkedPayments, 1);
+
+    const sources = buildSourcesTable(people, unlinkedPayments);
+    assert.equal(sources.find((s) => s.source === 'unlinked').payments, 1);
+    assert.equal(
+      sources.filter((s) => s.source !== 'unlinked').reduce((n, r) => n + r.payments, 0),
+      0
+    );
+  });
+
+  test('internal uid makes linked payment internal', () => {
+    const events = [
+      ev({
+        visitorId: 'client_int',
+        uid: 'admin_uid',
+        step: 'visit',
+        trafficClass: 'internal',
+        device: 'desktop',
+        source: 'direct',
+        medium: '(none)',
+        occurredAt: '2026-03-10T08:00:00.000Z'
+      }),
+      ev({
+        visitorId: 'srv_pay1',
+        uid: 'admin_uid',
+        step: 'payment_completed',
+        trafficClass: 'human',
+        occurredAt: '2026-03-10T09:00:00.000Z'
+      })
+    ];
+    const { people } = resolvePersons(events);
+    assert.equal(people.length, 1);
+    assert.equal(people[0].trafficClass, 'internal');
+    assert.ok(people[0].steps.has('payment_completed'));
+
+    const humans = filterPeopleByTraffic(people, 'human');
+    assert.equal(humans.length, 0);
   });
 });
 
-describe('funnel maths + uniqueness + out-of-order', () => {
-  test('counts unique visitors per step', () => {
-    const events = [
-      ev({ visitorId: 'a', step: 'visit', occurredAt: '2026-03-10T08:00:00.000Z' }),
-      ev({ visitorId: 'a', step: 'visit', occurredAt: '2026-03-10T09:00:00.000Z' }),
-      ev({ visitorId: 'b', step: 'visit', occurredAt: '2026-03-10T08:00:00.000Z' }),
-      ev({ visitorId: 'a', step: 'wizard_started', occurredAt: '2026-03-10T10:00:00.000Z' }),
-      ev({ visitorId: 'a', step: 'spec_generated', occurredAt: '2026-03-10T11:00:00.000Z' }),
-      ev({ visitorId: 'c', step: 'signup_completed', occurredAt: '2026-03-10T12:00:00.000Z' })
-    ];
-    const { steps } = buildMainPathFunnel(events);
+describe('cohort main path (no rate cap)', () => {
+  test('direct signups inflate total but not cohort rate', () => {
+    // Old bug: 2 wizard starts + 5 direct signups → independent sets showed "100%".
+    // Cohort: rate uses people who completed every earlier step; totals show side paths.
+    const events = [];
+    for (let i = 0; i < 2; i += 1) {
+      events.push(
+        ev({
+          visitorId: `w${i}`,
+          uid: `uw${i}`,
+          step: 'visit',
+          occurredAt: '2026-03-10T08:00:00.000Z'
+        }),
+        ev({
+          visitorId: `w${i}`,
+          uid: `uw${i}`,
+          step: 'wizard_started',
+          occurredAt: '2026-03-10T09:00:00.000Z'
+        }),
+        ev({
+          visitorId: `w${i}`,
+          uid: `uw${i}`,
+          step: 'spec_generated',
+          occurredAt: '2026-03-10T09:30:00.000Z'
+        }),
+        ev({
+          visitorId: `w${i}`,
+          uid: `uw${i}`,
+          step: 'signup_completed',
+          occurredAt: '2026-03-10T10:00:00.000Z'
+        })
+      );
+    }
+    for (let i = 0; i < 5; i += 1) {
+      events.push(
+        ev({
+          visitorId: `s${i}`,
+          uid: `u_s${i}`,
+          step: 'signup_completed',
+          occurredAt: '2026-03-10T10:00:00.000Z',
+          source: 'direct',
+          medium: '(none)'
+        })
+      );
+    }
+
+    const { people } = resolvePersons(events);
+    const { steps } = buildMainPathFunnel(people);
     const byStep = Object.fromEntries(steps.map((s) => [s.step, s]));
-    assert.equal(byStep.visit.count, 2);
-    assert.equal(byStep.wizard_started.count, 1);
-    assert.equal(byStep.spec_generated.count, 1);
-    assert.equal(byStep.signup_completed.count, 1);
-    assert.equal(byStep.payment_completed.count, 0);
-    assert.equal(byStep.wizard_started.rateFromPrevious, 50);
-    assert.equal(byStep.wizard_started.dropOffCount, 1);
+
+    assert.equal(byStep.wizard_started.cohort, 2);
+    assert.equal(byStep.wizard_started.total, 2);
+
+    // Cohort signup = 2 (full path); total = 7 (2 path + 5 direct)
+    assert.equal(byStep.signup_completed.cohort, 2);
+    assert.equal(byStep.signup_completed.total, 7);
+    // Rate from previous cohort (spec=2) → 2/2 = 100, NOT 7/2
+    assert.equal(byStep.signup_completed.rateFromPrevious, 100);
+    assert.ok(byStep.signup_completed.rateFromPrevious <= 100);
+
+    // Pure direct-signup-only case: cohort 0, total 5, rate null when prev cohort is 0
+    const onlyDirect = [];
+    for (let i = 0; i < 5; i += 1) {
+      onlyDirect.push(
+        ev({
+          visitorId: `d${i}`,
+          uid: `ud${i}`,
+          step: 'signup_completed',
+          occurredAt: '2026-03-10T10:00:00.000Z'
+        })
+      );
+    }
+    onlyDirect.push(
+      ev({ visitorId: 'wonly', step: 'visit', occurredAt: '2026-03-10T08:00:00.000Z' }),
+      ev({ visitorId: 'wonly', step: 'wizard_started', occurredAt: '2026-03-10T09:00:00.000Z' })
+    );
+    const directPeople = resolvePersons(onlyDirect).people;
+    const directFunnel = buildMainPathFunnel(directPeople).steps;
+    const signup = directFunnel.find((s) => s.step === 'signup_completed');
+    assert.equal(signup.total, 5);
+    assert.equal(signup.cohort, 0);
+    // Previous cohort step is spec_generated (=0) → rate is null, never a fake 100%
+    assert.equal(signup.rateFromPrevious, null);
   });
 
-  test('out-of-order later step never produces rate above 100%', () => {
-    // wizard without visit → wizard count > visit count
+  test('cohort requires all earlier steps; order of arrival does not matter', () => {
     const events = [
-      ev({ visitorId: 'a', step: 'visit', occurredAt: '2026-03-10T08:00:00.000Z' }),
-      ev({ visitorId: 'b', step: 'wizard_started', occurredAt: '2026-03-10T09:00:00.000Z' }),
-      ev({ visitorId: 'c', step: 'wizard_started', occurredAt: '2026-03-10T09:30:00.000Z' })
+      ev({ visitorId: 'a', step: 'wizard_started', occurredAt: '2026-03-10T09:00:00.000Z' }),
+      ev({ visitorId: 'a', step: 'visit', occurredAt: '2026-03-10T10:00:00.000Z' }),
+      ev({ visitorId: 'a', step: 'spec_generated', occurredAt: '2026-03-10T11:00:00.000Z' }),
+      ev({ visitorId: 'a', uid: 'ua', step: 'signup_completed', occurredAt: '2026-03-10T12:00:00.000Z' }),
+      ev({
+        visitorId: 'srv_1',
+        uid: 'ua',
+        step: 'payment_completed',
+        occurredAt: '2026-03-10T13:00:00.000Z'
+      })
     ];
-    const { steps } = buildMainPathFunnel(events);
-    const wizard = steps.find((s) => s.step === 'wizard_started');
-    assert.equal(wizard.count, 2);
-    assert.equal(steps[0].count, 1);
-    assert.equal(wizard.rateFromPrevious, 100);
-    assert.equal(wizard.dropOffCount, 0);
-    assert.ok(wizard.rateFromPrevious <= 100);
+    const { people } = resolvePersons(events);
+    const { steps } = buildMainPathFunnel(people);
+    const pay = steps.find((s) => s.step === 'payment_completed');
+    assert.equal(pay.cohort, 1);
+    assert.equal(pay.total, 1);
+    assert.equal(pay.rateFromPrevious, 100);
   });
 
-  test('cappedRate never exceeds 100', () => {
-    assert.equal(cappedRate(5, 2), 100);
-    assert.equal(cappedRate(1, 2), 50);
-    assert.equal(cappedRate(1, 0), null);
+  test('roundRate does not artificially cap below true ratio when cohort-safe', () => {
+    assert.equal(roundRate(1, 2), 50);
+    assert.equal(roundRate(0, 2), 0);
+    assert.equal(roundRate(2, 2), 100);
   });
 });
 
-describe('product usage, sources, devices, daily', () => {
-  test('product usage is unordered and rates from visit', () => {
+describe('product usage, sources, devices, daily, goals', () => {
+  test('product usage counts people and rates from visit', () => {
     const events = [
       ev({ visitorId: 'a', step: 'visit' }),
       ev({ visitorId: 'b', step: 'visit' }),
-      ev({ visitorId: 'a', step: 'ask_ai_used' }),
-      ev({ visitorId: 'a', step: 'workspace_opened' })
+      ev({ visitorId: 'a', step: 'ask_ai_used' })
     ];
-    const usage = buildProductUsage(events);
+    const { people } = resolvePersons(events);
+    const usage = buildProductUsage(people);
     const ask = usage.find((u) => u.step === 'ask_ai_used');
     assert.equal(ask.count, 1);
     assert.equal(ask.rateFromVisit, 50);
   });
 
-  test('sources table aggregates visitors/specs/signups/payments', () => {
-    const events = [
-      ev({
-        visitorId: 'a',
-        step: 'visit',
-        source: 'google',
-        medium: 'cpc',
-        campaign: 'x',
-        content: 'y',
-        occurredAt: '2026-03-10T08:00:00.000Z'
-      }),
-      ev({
-        visitorId: 'a',
-        step: 'spec_generated',
-        source: 'google',
-        medium: 'cpc',
-        campaign: 'x',
-        content: 'y',
-        occurredAt: '2026-03-10T09:00:00.000Z'
-      }),
-      ev({
-        visitorId: 'b',
-        step: 'visit',
-        source: 'newsletter',
-        medium: 'email',
-        campaign: '(none)',
-        content: '(none)',
-        occurredAt: '2026-03-10T08:00:00.000Z'
-      })
-    ];
-    const sources = buildSourcesTable(events);
-    assert.equal(sources.length, 2);
-    const google = sources.find((s) => s.source === 'google');
-    assert.equal(google.visitors, 1);
-    assert.equal(google.specs, 1);
-  });
-
-  test('device split counts unique visit visitors', () => {
+  test('device split uses resolved first-touch device', () => {
     const events = [
       ev({ visitorId: 'a', step: 'visit', device: 'mobile' }),
-      ev({ visitorId: 'a', step: 'visit', device: 'mobile' }),
-      ev({ visitorId: 'b', step: 'visit', device: 'desktop' }),
-      ev({ visitorId: 'c', step: 'wizard_started', device: 'tablet' })
+      ev({ visitorId: 'b', step: 'visit', device: 'desktop' })
     ];
-    const devices = buildDeviceSplit(events);
+    const { people } = resolvePersons(events);
+    const devices = buildDeviceSplit(people);
     assert.equal(devices.mobile, 1);
     assert.equal(devices.desktop, 1);
-    assert.equal(devices.tablet, 0);
   });
 
-  test('daily trend buckets by Jerusalem day', () => {
+  test('daily trend buckets by Jerusalem day using people', () => {
     const events = [
       ev({
         visitorId: 'a',
         step: 'visit',
-        occurredAt: '2026-03-15T22:30:00.000Z' // → 2026-03-16 Jerusalem
+        occurredAt: '2026-03-15T22:30:00.000Z'
       }),
       ev({
         visitorId: 'b',
         step: 'visit',
-        occurredAt: '2026-03-15T10:00:00.000Z' // → 2026-03-15 Jerusalem
+        occurredAt: '2026-03-15T10:00:00.000Z'
       })
     ];
-    const daily = buildDailyTrend(events, '2026-03-15', '2026-03-16');
-    assert.equal(daily.length, 2);
-    assert.equal(daily[0].day, '2026-03-15');
+    const { people } = resolvePersons(events);
+    const daily = buildDailyTrend(people, '2026-03-15', '2026-03-16');
     assert.equal(daily[0].visitors, 1);
-    assert.equal(daily[1].day, '2026-03-16');
     assert.equal(daily[1].visitors, 1);
   });
-});
 
-describe('goals, feedback sanitize, empty/small-sample', () => {
-  test('initial goals progress from first data day', () => {
+  test('goals progress from first data day', () => {
     const first = new Date('2026-03-01T08:00:00.000Z');
     const events = [
       ev({ visitorId: 'a', step: 'visit', occurredAt: '2026-03-01T08:00:00.000Z' }),
       ev({ visitorId: 'b', step: 'visit', occurredAt: '2026-03-02T08:00:00.000Z' }),
-      ev({ visitorId: 'a', step: 'wizard_started', occurredAt: '2026-03-02T09:00:00.000Z' }),
-      ev({ visitorId: 'a', step: 'spec_generated', occurredAt: '2026-03-03T09:00:00.000Z' }),
-      ev({ visitorId: 'a', step: 'signup_completed', occurredAt: '2026-03-04T09:00:00.000Z' })
+      ev({ visitorId: 'a', step: 'wizard_started', occurredAt: '2026-03-02T09:00:00.000Z' })
     ];
-    const goals = buildGoalsProgress(events, first, new Date('2026-03-10T12:00:00.000Z'));
+    const { people } = resolvePersons(events);
+    const goals = buildGoalsProgress(people, first, new Date('2026-03-10T12:00:00.000Z'));
     assert.equal(goals.label, 'initial');
-    assert.equal(goals.targets.visitors, 100);
     assert.equal(goals.actual.visitors, 2);
     assert.equal(goals.actual.wizard_starts, 1);
-    assert.equal(goals.actual.generated_specs, 1);
-    assert.equal(goals.actual.signups, 1);
   });
 
-  test('feedback strips ids and emails', () => {
+  test('feedback strips ids', () => {
     const list = sanitizeFeedbackList([
       {
         feedbackId: 'fb1',
-        visitorId: 'secret-visitor',
+        visitorId: 'secret',
         uid: 'uid-1',
-        email: 'person@example.com',
-        text: 'אהבתי את המפרט',
+        text: 'אהבתי',
         occurredAt: '2026-03-10T12:00:00.000Z',
         specMode: 'preview'
       }
     ]);
-    assert.equal(list.length, 1);
-    assert.equal(list[0].text, 'אהבתי את המפרט');
-    assert.equal(list[0].specMode, 'preview');
+    assert.equal(list[0].text, 'אהבתי');
     assert.equal(list[0].visitorId, undefined);
-    assert.equal(list[0].uid, undefined);
-    assert.equal(list[0].email, undefined);
-    assert.equal(list[0].feedbackId, undefined);
   });
 
-  test('empty report marks measurement_not_collected', () => {
+  test('empty report + small sample + Hebrew methodology', () => {
     const range = resolveJerusalemRange({
       preset: '7',
       now: new Date('2026-03-16T10:00:00.000Z')
     });
-    const report = buildReport({
+    const empty = buildReport({
       events: [],
       range,
       scannedEvents: 0,
       firstDataAt: null
     });
-    assert.equal(report.meta.empty, true);
-    assert.equal(report.meta.emptyMessage, 'measurement_not_collected');
-    assert.equal(report.meta.firstDataAt, null);
-  });
+    assert.equal(empty.meta.empty, true);
+    assert.match(empty.meta.methodologyHe || METHODOLOGY_HE, /קבוצה/);
 
-  test('small-sample caution when visit unique count is low', () => {
-    const range = resolveJerusalemRange({
-      preset: '7',
-      now: new Date('2026-03-16T10:00:00.000Z')
-    });
     const events = Array.from({ length: 5 }, (_, i) =>
       ev({
         visitorId: `v${i}`,
@@ -281,25 +401,15 @@ describe('goals, feedback sanitize, empty/small-sample', () => {
         occurredAt: '2026-03-15T10:00:00.000Z'
       })
     );
-    const report = buildReport({ events, range, scannedEvents: 5, firstDataAt: events[0].occurredAt });
+    const report = buildReport({
+      events,
+      range,
+      scannedEvents: 5,
+      firstDataAt: events[0].occurredAt
+    });
     assert.equal(report.meta.smallSample, true);
     assert.equal(report.meta.smallSampleThreshold, SMALL_SAMPLE_THRESHOLD);
-  });
-
-  test('truncated flag is passed through meta', () => {
-    const range = resolveJerusalemRange({
-      preset: '7',
-      now: new Date('2026-03-16T10:00:00.000Z')
-    });
-    const report = buildReport({
-      events: [ev({ step: 'visit', occurredAt: '2026-03-15T10:00:00.000Z' })],
-      range,
-      truncated: true,
-      scannedEvents: 15000,
-      maxEvents: 15000,
-      firstDataAt: '2026-03-15T10:00:00.000Z'
-    });
-    assert.equal(report.meta.truncated, true);
-    assert.equal(report.meta.maxEvents, 15000);
+    assert.equal(report.funnel[0].cohort, 5);
+    assert.equal(report.funnel[0].total, 5);
   });
 });

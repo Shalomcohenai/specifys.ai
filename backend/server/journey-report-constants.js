@@ -55,22 +55,32 @@ const COLLECTIONS = Object.freeze({
 });
 
 /**
- * Out-of-order policy (main path):
- * - Step counts are unique visitors (visitorId) who recorded that step at least once
- *   in the selected range. Order is not required — a visitor who records
- *   wizard_started without a visit still counts toward wizard_started.
- * - Conversion rate from step N-1 → N is min(100%, count(N) / count(N-1)).
- * - Drop-off count is max(0, count(N-1) - count(N)); rates never exceed 100%.
+ * Person resolution + main-path cohort policy:
+ * - Join visitorIds that share a verified uid (signup / signed-in events carry both).
+ * - payment_completed from webhooks uses visitorId srv_<orderId>; it joins via uid
+ *   and inherits that person's first-touch source, device and traffic class.
+ * - If a uid is known as internal, its payment is internal.
+ * - A payment that cannot be linked is "unlinked" — never counted as a new visitor.
+ * - Main path cohort: a person counts at step N only if they also did every earlier
+ *   main-path step in the range (arrival order does not matter). Rates are ≤100%
+ *   by construction. "total" beside each step counts everyone who reached that step
+ *   any way (including direct signup).
  */
 const METHODOLOGY = Object.freeze({
-  uniqueness: 'visitorId',
-  outOfOrder:
-    'Step counts are independent unique visitor sets. Later steps may exceed earlier ones when events arrive out of order; conversion rates are capped at 100% and drop-off never goes negative.',
+  uniqueness: 'person',
+  personResolution:
+    'VisitorIds that share a verified uid are one person. Webhook payments (srv_* visitorId) join via uid and inherit first-touch source/device/trafficClass; unlinkable payments are unlinked, not new visitors. Internal uid ⇒ internal payment.',
+  cohort:
+    'Main-path cohort requires all earlier steps in-range (order irrelevant). total is anyone who reached the step any way. Rates = cohort(N)/cohort(N-1) with no cap.',
   mainPath: MAIN_PATH_STEPS.slice(),
   productUsage: PRODUCT_USAGE_STEPS.slice(),
   defaultTrafficClass: 'human',
   timezone: TIMEZONE
 });
+
+/** One plain Hebrew sentence for the report UI (cohort vs total + person link). */
+const METHODOLOGY_HE =
+  'במסלול הראשי מוצג מספר האנשים שעברו את כל השלבים עד כאן (קבוצה), ולצידו סך כל מי שהגיעו לשלב הזה בכל דרך; אנשים מחוברים לפי חשבון מחובר (uid), ותשלום שלא ניתן לשייך מסומן כלא-מקושר ולא כמבקר חדש.';
 
 module.exports = {
   TIMEZONE,
@@ -83,5 +93,6 @@ module.exports = {
   MAX_EVENTS,
   MAX_FEEDBACK,
   COLLECTIONS,
-  METHODOLOGY
+  METHODOLOGY,
+  METHODOLOGY_HE
 };
