@@ -399,6 +399,12 @@ describe('Sprint 8 Wave 1 — HTTP routes', () => {
       assert.equal(res.json.demoMode, true);
       assert.equal(res.json.specId, null);
       assert.ok(res.json.specV2.screens.length > 0);
+      assert.ok(res.json.parts && typeof res.json.parts === 'object');
+      for (const name of ['screens', 'overview', 'architecture', 'links']) {
+        assert.equal(typeof res.json.parts[name].ok, 'boolean');
+        assert.equal(typeof res.json.parts[name].ms, 'number');
+        assert.ok('reason' in res.json.parts[name]);
+      }
       assert.equal(db._store.size, before);
     });
   });
