@@ -13,7 +13,7 @@ import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-vi
 import { renderApiExplorerHtml } from './api-explorer.js?v=20261230f';
 import { renderRequirementsHtml } from './requirements-view.js?v=20261230d';
 import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261230f';
-import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261230i';
+import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261230k';
 import { buildWorkspaceUrl, buildWizardPreviewWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261228c';
 import { adaptSpecV2Example } from './example-adapter.js?v=20261228c';
 import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261230f';
@@ -59,7 +59,7 @@ import {
   trackJourneyStepAsync,
   trackProCtaJourney
 } from '../../shared/journey/journey-telemetry.js?v=20261230a';
-import { mountSpecFeedbackPrompt } from '../../shared/journey/spec-feedback.js?v=20261230i';
+import { mountSpecFeedbackPrompt } from '../../shared/journey/spec-feedback.js?v=20261230k';
 import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261228a';
 import {
   WIZARD_PREVIEW_STORAGE_KEY,
@@ -75,9 +75,9 @@ import {
   applyLocalRename,
   displayAppName,
   renderSpecTitleHtml
-} from './spec-title-edit.js?v=20261230j';
+} from './spec-title-edit.js?v=20261230k';
 import { attachCodeTipBehavior } from './spec-codes.js?v=20261230c';
-import { createFirstRunTour } from './first-run-tour.js?v=20261230i';
+import { createFirstRunTour } from './first-run-tour.js?v=20261230k';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 const WIZARD_SAVE_BANNER =
