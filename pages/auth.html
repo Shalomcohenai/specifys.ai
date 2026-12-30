@@ -422,7 +422,11 @@
                     successMsg.classList.remove('hidden');
                     successMsg.style.display = 'block';
                 }
-                const saved = await mod.saveWizardPreview({ token, apiBase });
+                const saved = await mod.saveWizardPreview({
+                    token,
+                    apiBase,
+                    userId: user.uid
+                });
                 if (saved.ok) return { ok: true, specId: saved.specId, viewerUrl: saved.viewerUrl };
                 return { ok: false, message: saved.message, limit: saved.limit };
             } catch (_) {

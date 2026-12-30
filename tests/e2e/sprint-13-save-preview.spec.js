@@ -164,12 +164,21 @@ test.describe('Sprint 13 — sign in saves the previewed Spec', () => {
     await mockSignedIn(page);
     await seedPreview(page);
     let saveCalls = 0;
+    let creditCalls = 0;
     await page.route('**/api/v2/spec/save-preview', async (route) => {
       saveCalls += 1;
       await route.fulfill({
         status: 402,
         contentType: 'application/json',
         body: JSON.stringify({ error: { code: 'INSUFFICIENT_CREDITS' } })
+      });
+    });
+    await page.route('**/api/v3/credits', async (route) => {
+      creditCalls += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ unlimited: false, total: 0 })
       });
     });
     await page.route('**/api/v2/spec/wizard-generate', async () => {
@@ -183,6 +192,7 @@ test.describe('Sprint 13 — sign in saves the previewed Spec', () => {
     );
     await expect(page.getByTestId('preview-save-pro')).toBeVisible();
     await expect(page.getByTestId('preview-save-pro')).toHaveAttribute('href', '/pages/pricing.html');
+    await expect(page.getByTestId('preview-save-again')).toBeVisible();
     await expect(page.getByTestId('preview-save-retry')).toHaveCount(0);
     await expect(page.getByTestId('spec-title-edit')).toContainText('Renamed Cut Shop');
     await expect(page.getByTestId('preview-banner')).toHaveCount(0);
@@ -197,8 +207,149 @@ test.describe('Sprint 13 — sign in saves the previewed Spec', () => {
       /You have used your free spec\. Your preview is still here/i
     );
     await expect(page.getByTestId('preview-save-pro')).toBeVisible();
+    await expect(page.getByTestId('preview-save-again')).toBeVisible();
     await expect(page.getByTestId('spec-title-edit')).toContainText('Renamed Cut Shop');
     expect(saveCalls).toBe(1);
+    expect(creditCalls).toBeGreaterThanOrEqual(1);
+  });
+
+  test('limit then Pro credits on reopen saves the preview', async ({ page }) => {
+    await dismissTour(page);
+    await mockSignedIn(page);
+    await seedPreview(page);
+    let saveCalls = 0;
+    let unlimited = false;
+    await page.route('**/api/v2/spec/save-preview', async (route) => {
+      saveCalls += 1;
+      if (!unlimited) {
+        await route.fulfill({
+          status: 402,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: { code: 'INSUFFICIENT_CREDITS' } })
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          specId: 'saved-after-upgrade',
+          persisted: true,
+          viewerUrl: '/pages/spec-v2.html?id=saved-after-upgrade'
+        })
+      });
+    });
+    await page.route('**/api/v3/credits', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          unlimited ? { unlimited: true, total: 0 } : { unlimited: false, total: 0 }
+        )
+      });
+    });
+    await page.route('**/api/v2/specs/saved-after-upgrade', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          specId: 'saved-after-upgrade',
+          specV2: { ...PREVIEW, id: 'saved-after-upgrade', preview: false }
+        })
+      });
+    });
+
+    await page.goto('/pages/spec-v2.html?preview=wizard');
+    await expect(page.getByTestId('preview-save-again')).toBeVisible();
+    expect(saveCalls).toBe(1);
+
+    unlimited = true;
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/id=saved-after-upgrade/);
+    expect(saveCalls).toBeGreaterThanOrEqual(2);
+  });
+
+  test('limit then a different account saves the preview', async ({ page }) => {
+    await dismissTour(page);
+    await mockSignedIn(page);
+    await seedPreview(page);
+    const saves = [];
+    await page.route('**/api/v2/spec/save-preview', async (route) => {
+      const body = route.request().postDataJSON();
+      saves.push(body);
+      if (saves.length === 1) {
+        await route.fulfill({
+          status: 402,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: { code: 'INSUFFICIENT_CREDITS' } })
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          specId: 'saved-by-other',
+          persisted: true,
+          viewerUrl: '/pages/spec-v2.html?id=saved-by-other'
+        })
+      });
+    });
+    await page.route('**/api/v3/credits', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ unlimited: false, total: 0 })
+      });
+    });
+    await page.route('**/api/v2/specs/saved-by-other', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          specId: 'saved-by-other',
+          specV2: { ...PREVIEW, id: 'saved-by-other', preview: false }
+        })
+      });
+    });
+
+    await page.goto('/pages/spec-v2.html?preview=wizard');
+    await expect(page.getByTestId('preview-save-again')).toBeVisible();
+    expect(saves.length).toBe(1);
+
+    await page.addInitScript(() => {
+      const user = {
+        uid: 'e2e-user-other',
+        email: 'other@specifys-ai.com',
+        displayName: 'Other Founder',
+        getIdToken: async () => 'e2e-other-token'
+      };
+      window.auth = {
+        currentUser: user,
+        onAuthStateChanged(cb) {
+          queueMicrotask(() => cb(user));
+          return () => {};
+        },
+        signOut: async () => {
+          window.auth.currentUser = null;
+        }
+      };
+      window.firebase = {
+        apps: [{}],
+        initializeApp() {
+          return {};
+        },
+        auth() {
+          return window.auth;
+        }
+      };
+    });
+    await seedPreview(page);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/id=saved-by-other/);
+    expect(saves.length).toBe(2);
   });
 
   test('rename and Add stay in the preview that sign-in saves', async ({ page }) => {

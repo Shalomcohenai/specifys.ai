@@ -10,6 +10,7 @@ import {
   trackJourneyStepAsync,
   trackProCtaJourney
 } from '../shared/journey/journey-telemetry.js?v=20261230a';
+import { clearSaveLimit } from '../spec-v2/ui/save-preview.js?v=20261230i';
 
 export const WIZARD_PREVIEW_STORAGE_KEY = 'specifys_wizard_preview_spec';
 
@@ -516,6 +517,7 @@ export function createIdeaWizard(root, options = {}) {
         }
       };
       try {
+        clearSaveLimit(storage);
         storage?.setItem?.(WIZARD_PREVIEW_STORAGE_KEY, JSON.stringify(previewSpec));
       } catch {
         /* storage may be blocked */

@@ -262,6 +262,8 @@ async function writePreviewSave(db, userId, previewId, specId, nowIso) {
 /**
  * Undo a save that could not spend a credit (race between two previews).
  * Must run inside the preview claim lock before the 402 response.
+ * Deletes the preview claim, the Spec parent, and nested Spec 2.0 docs
+ * (Firestore does not cascade subcollections).
  */
 async function deletePreviewSaveAndSpec(db, userId, previewId, specId) {
   if (!db) return;
@@ -271,6 +273,15 @@ async function deletePreviewSaveAndSpec(db, userId, previewId, specId) {
   }
   if (!specId) return;
   const specRef = db.collection('specs').doc(specId);
+  const nested = [
+    specRef.collection('specV2').doc('current'),
+    specRef.collection('workspace').doc('state')
+  ];
+  for (const ref of nested) {
+    if (ref && typeof ref.delete === 'function') {
+      await ref.delete();
+    }
+  }
   if (typeof specRef.delete === 'function') {
     await specRef.delete();
   }

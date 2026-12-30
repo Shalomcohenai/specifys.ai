@@ -247,9 +247,19 @@ describe('Sprint 13 — save preview', () => {
       assert.equal(specs.length, 1);
       const previewSaves = [...db._store.keys()].filter((key) => key.startsWith('previewSaves/'));
       assert.equal(previewSaves.length, 1);
+      const currentDocs = [...db._store.keys()].filter((key) =>
+        /^specs\/[^/]+\/specV2\/current$/.test(key)
+      );
+      assert.equal(currentDocs.length, 1);
+      const workspaceDocs = [...db._store.keys()].filter((key) =>
+        /^specs\/[^/]+\/workspace\/state$/.test(key)
+      );
+      assert.equal(workspaceDocs.length, 1);
 
       const failed = a.status === 402 ? a : b;
+      const won = a.status === 201 ? a : b;
       assert.equal(failed.json.error.code, 'INSUFFICIENT_CREDITS');
+      assert.ok(currentDocs[0].startsWith(`specs/${won.json.specId}/`));
     });
   });
 });

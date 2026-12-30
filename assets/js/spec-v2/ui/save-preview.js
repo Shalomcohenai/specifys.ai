@@ -33,6 +33,18 @@ export function readStoredPreview(storage) {
   }
 }
 
+export function clearSaveLimit(storage) {
+  const store = storageOrNull(storage);
+  try {
+    store?.removeItem?.(SAVE_PREVIEW_LIMIT_KEY);
+    if (store?.getItem?.(SAVE_PREVIEW_ERROR_KEY) === FREE_LIMIT_MESSAGE) {
+      store.removeItem(SAVE_PREVIEW_ERROR_KEY);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 export function clearStoredPreview(storage) {
   const store = storageOrNull(storage);
   try {
@@ -62,20 +74,86 @@ export function readSaveError(storage) {
   }
 }
 
-export function rememberSaveLimit(storage) {
+export function readSaveLimitRecord(storage) {
   const store = storageOrNull(storage);
   try {
-    store?.setItem?.(SAVE_PREVIEW_LIMIT_KEY, '1');
-    store?.setItem?.(SAVE_PREVIEW_ERROR_KEY, FREE_LIMIT_MESSAGE);
+    const raw = store?.getItem?.(SAVE_PREVIEW_LIMIT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    const userId = String(parsed.userId || '').trim();
+    const previewId = String(parsed.previewId || '').trim();
+    if (!userId || !previewId) return null;
+    return { userId, previewId };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Limit flag is scoped to one account + one preview.
+ * A new preview or another account clears it.
+ */
+export function rememberSaveLimit({ userId, previewId } = {}, storage) {
+  const uid = String(userId || '').trim();
+  const pid = String(previewId || '').trim();
+  const store = storageOrNull(storage);
+  if (!uid || !pid || !store) return;
+  try {
+    store.setItem(SAVE_PREVIEW_LIMIT_KEY, JSON.stringify({ userId: uid, previewId: pid }));
+    store.setItem(SAVE_PREVIEW_ERROR_KEY, FREE_LIMIT_MESSAGE);
   } catch {
     /* ignore */
   }
 }
 
-export function readSaveLimit(storage) {
-  const store = storageOrNull(storage);
+/**
+ * @param {{ userId?: string, previewId?: string }} [scope]
+ * @returns {boolean}
+ */
+export function readSaveLimit(scope = {}, storage) {
+  const record = readSaveLimitRecord(storage);
+  if (!record) return false;
+  const uid = scope.userId != null ? String(scope.userId).trim() : '';
+  const pid = scope.previewId != null ? String(scope.previewId).trim() : '';
+  if (pid && record.previewId !== pid) {
+    clearSaveLimit(storage);
+    return false;
+  }
+  if (uid && record.userId !== uid) {
+    clearSaveLimit(storage);
+    return false;
+  }
+  return true;
+}
+
+export function creditsAllowSave(credits) {
+  if (!credits || typeof credits !== 'object') return false;
+  if (credits.unlimited === true) return true;
+  const total = Number(credits.total != null ? credits.total : credits.remaining);
+  return Number.isFinite(total) && total > 0;
+}
+
+/**
+ * Plan/credits read only — does not attempt a save.
+ * @returns {Promise<boolean>}
+ */
+export async function accountCanSavePreview(options = {}) {
+  const token = options.token || (options.getToken ? await options.getToken() : '');
+  const base = apiBase(options.apiBase);
+  const fetchImpl = options.fetchImpl || (typeof fetch === 'function' ? fetch : null);
+  if (!token || !base || !fetchImpl) return false;
   try {
-    return store?.getItem?.(SAVE_PREVIEW_LIMIT_KEY) === '1';
+    const res = await fetchImpl(`${base}/api/v3/credits`, {
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      keepalive: true
+    });
+    if (!res?.ok) return false;
+    const data = await res.json().catch(() => null);
+    return creditsAllowSave(data);
   } catch {
     return false;
   }
@@ -157,7 +235,10 @@ export async function saveWizardPreview(options = {}) {
     });
     const data = await res.json().catch(() => ({}));
     if (limitReached(res.status, data)) {
-      rememberSaveLimit(storage);
+      rememberSaveLimit(
+        { userId: options.userId, previewId: preview.previewId },
+        storage
+      );
       return { ok: false, limit: true, message: FREE_LIMIT_MESSAGE };
     }
     if (!res.ok || !data?.specId) {
@@ -196,7 +277,7 @@ export function previewSaveStatusHtml({ saving = false, error = '', limit = fals
   if (!error && !limit) return '';
   const message = limit || error === FREE_LIMIT_MESSAGE ? FREE_LIMIT_MESSAGE : error;
   if (limit || error === FREE_LIMIT_MESSAGE) {
-    return `<div class="s2-preview-save-status" data-testid="preview-save-status" role="status"><p>${escapeHtml(message)}</p><a class="s2-btn s2-btn-primary" href="${escapeHtml(PRO_PLAN_HREF)}" data-testid="preview-save-pro">See Pro plan</a></div>`;
+    return `<div class="s2-preview-save-status" data-testid="preview-save-status" role="status"><p>${escapeHtml(message)}</p><span class="s2-preview-save-status__actions"><a class="s2-btn s2-btn-primary" href="${escapeHtml(PRO_PLAN_HREF)}" data-testid="preview-save-pro">See Pro plan</a><button type="button" class="s2-btn" data-action="retry-save-preview" data-testid="preview-save-again">Save again</button></span></div>`;
   }
   return `<div class="s2-preview-save-status" data-testid="preview-save-status" role="status"><p>${escapeHtml(message)}</p><button type="button" class="s2-btn s2-btn-primary" data-action="retry-save-preview" data-testid="preview-save-retry">Try again</button></div>`;
 }

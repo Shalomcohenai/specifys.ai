@@ -79,6 +79,8 @@ import {
 import { attachCodeTipBehavior } from './spec-codes.js?v=20261230c';
 import { createFirstRunTour } from './first-run-tour.js?v=20261230k';
 import {
+  accountCanSavePreview,
+  clearSaveLimit,
   previewSaveStatusHtml,
   readSaveError,
   readSaveLimit,
@@ -957,9 +959,16 @@ export function createSpecV2App(root, options = {}) {
   let previewSaveBusy = false;
   let previewSaveSaving = false;
 
+  function previewScope() {
+    return {
+      userId: authUser?.uid || '',
+      previewId: String(spec?.previewId || spec?.metadata?.previewId || '').trim()
+    };
+  }
+
   function previewSaveHtml() {
     if (!isWizardPreview && !boot.wizardPreview) return '';
-    const limit = readSaveLimit();
+    const limit = readSaveLimit(previewScope());
     return previewSaveStatusHtml({
       saving: previewSaveSaving,
       limit: previewSaveSaving ? false : limit,
@@ -967,19 +976,27 @@ export function createSpecV2App(root, options = {}) {
     });
   }
 
-  async function saveSignedInPreview() {
+  async function saveSignedInPreview({ force = false } = {}) {
     if (!isWizardPreview || !authUser || previewSaveBusy) return;
-    // Free-limit answers stay on the preview; do not POST again on every reload.
-    if (readSaveLimit()) {
-      paint();
-      return;
+    const scope = previewScope();
+    // Free-limit for this account+preview: do not POST again unless they can save now
+    // (credits/plan read) or they pressed Save again.
+    if (!force && readSaveLimit(scope)) {
+      const token = await getAuthToken().catch(() => '');
+      const canSave = await accountCanSavePreview({ token });
+      if (!canSave) {
+        paint();
+        return;
+      }
+      clearSaveLimit();
     }
+    if (force) clearSaveLimit();
     previewSaveBusy = true;
     previewSaveSaving = true;
     paint();
     if (spec) persistWizardPreviewSpec(spec);
     const token = await getAuthToken().catch(() => '');
-    const saved = await saveWizardPreview({ token });
+    const saved = await saveWizardPreview({ token, userId: authUser.uid });
     previewSaveBusy = false;
     previewSaveSaving = false;
     if (saved.ok) {
@@ -1976,7 +1993,7 @@ export function createSpecV2App(root, options = {}) {
         startSignIn();
         break;
       case 'retry-save-preview':
-        saveSignedInPreview();
+        saveSignedInPreview({ force: true });
         break;
       case 'sign-out':
         signOut().then(() => {

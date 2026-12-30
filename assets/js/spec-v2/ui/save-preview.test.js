@@ -7,9 +7,14 @@ import {
   SAVE_PREVIEW_LIMIT_KEY,
   SAVING_MESSAGE,
   WIZARD_PREVIEW_STORAGE_KEY,
+  accountCanSavePreview,
+  clearSaveLimit,
+  creditsAllowSave,
   previewSaveStatusHtml,
   readSaveLimit,
+  readSaveLimitRecord,
   readStoredPreview,
+  rememberSaveLimit,
   saveWizardPreview
 } from './save-preview.js';
 
@@ -101,12 +106,13 @@ test('failure keeps the preview', async () => {
   assert.equal(readStoredPreview(storage).title, 'Renamed Cut Shop');
 });
 
-test('free limit keeps the preview and says so plainly', async () => {
+test('free limit keeps the preview and scopes the flag to user and preview', async () => {
   const storage = memoryStorage({
     [WIZARD_PREVIEW_STORAGE_KEY]: JSON.stringify(preview)
   });
   const result = await saveWizardPreview({
     storage,
+    userId: 'user-a',
     token: 'tok',
     apiBase: 'https://api.example',
     fetchImpl: async () => ({
@@ -117,9 +123,45 @@ test('free limit keeps the preview and says so plainly', async () => {
   });
   assert.equal(result.limit, true);
   assert.equal(result.message, FREE_LIMIT_MESSAGE);
-  assert.equal(readSaveLimit(storage), true);
-  assert.equal(storage.getItem(SAVE_PREVIEW_LIMIT_KEY), '1');
+  assert.equal(readSaveLimit({ userId: 'user-a', previewId: preview.previewId }, storage), true);
+  assert.deepEqual(readSaveLimitRecord(storage), {
+    userId: 'user-a',
+    previewId: preview.previewId
+  });
   assert.equal(readStoredPreview(storage).screens[1].name, 'Walk-in list');
+});
+
+test('limit flag clears for a different account or a new preview', () => {
+  const storage = memoryStorage();
+  rememberSaveLimit({ userId: 'user-a', previewId: 'preview-123456' }, storage);
+  assert.equal(readSaveLimit({ userId: 'user-b', previewId: 'preview-123456' }, storage), false);
+  assert.equal(readSaveLimitRecord(storage), null);
+
+  rememberSaveLimit({ userId: 'user-a', previewId: 'preview-123456' }, storage);
+  assert.equal(readSaveLimit({ userId: 'user-a', previewId: 'preview-other' }, storage), false);
+  assert.equal(storage.getItem(SAVE_PREVIEW_LIMIT_KEY), null);
+});
+
+test('creditsAllowSave and accountCanSavePreview detect an upgrade', async () => {
+  assert.equal(creditsAllowSave({ unlimited: true, total: 0 }), true);
+  assert.equal(creditsAllowSave({ unlimited: false, total: 1 }), true);
+  assert.equal(creditsAllowSave({ unlimited: false, total: 0 }), false);
+
+  const storage = memoryStorage({
+    [WIZARD_PREVIEW_STORAGE_KEY]: JSON.stringify(preview)
+  });
+  rememberSaveLimit({ userId: 'user-a', previewId: preview.previewId }, storage);
+  const canSave = await accountCanSavePreview({
+    token: 'tok',
+    apiBase: 'https://api.example',
+    fetchImpl: async (url) => {
+      assert.match(url, /\/api\/v3\/credits$/);
+      return { ok: true, json: async () => ({ unlimited: true, total: 0 }) };
+    }
+  });
+  assert.equal(canSave, true);
+  clearSaveLimit(storage);
+  assert.equal(readSaveLimit({ userId: 'user-a', previewId: preview.previewId }, storage), false);
 });
 
 test('missing preview fails before any request', async () => {
@@ -148,6 +190,8 @@ test('saving and failure status stay compact', () => {
   const limited = previewSaveStatusHtml({ limit: true, error: FREE_LIMIT_MESSAGE });
   assert.match(limited, /You have used your free spec/);
   assert.match(limited, /See Pro plan/);
+  assert.match(limited, /Save again/);
+  assert.match(limited, /preview-save-again/);
   assert.match(limited, new RegExp(PRO_PLAN_HREF.replace(/\./g, '\\.')));
   assert.doesNotMatch(limited, /Try again/);
   assert.equal(previewSaveStatusHtml({}), '');
