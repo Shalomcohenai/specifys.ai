@@ -4,7 +4,7 @@
  * Sprint 13 follow-up — parallel parts observability, screen halves, abort/timeouts.
  */
 
-const { test, describe, mock } = require('node:test');
+const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
@@ -14,7 +14,11 @@ const {
   classifyPartFailure,
   mergeScreenHalves,
   publicPartsStatus,
-  DEFAULT_OVERALL_BUDGET_MS
+  linkRequirementsAndTasksToScreens,
+  completionTokenBudget,
+  DEFAULT_OVERALL_BUDGET_MS,
+  PART_TOKEN_BUDGETS,
+  REASONING_TOKEN_RESERVE
 } = require('../server/spec-v2/idea-content-generator');
 
 const IDEA = {
@@ -68,6 +72,50 @@ function architectureOk() {
       { method: 'GET', path: '/api/v1/donor-link/requests', purpose: 'List', auth: 'bearer' },
       { method: 'POST', path: '/api/v1/donor-link/requests', purpose: 'Create', auth: 'bearer' }
     ]
+  };
+}
+
+/**
+ * Injected clock for Node 18. Does not patch Date or global timers.
+ * CI runs Node 18, where mock.timers.enable({ apis }) is not supported.
+ */
+function createInjectedClock() {
+  let now = 1_000_000;
+  let seq = 1;
+  const timers = new Map();
+
+  return {
+    now: () => now,
+    setTimeout(fn, ms, ...args) {
+      const id = seq++;
+      timers.set(id, { fn, due: now + Number(ms || 0), args });
+      return id;
+    },
+    clearTimeout(id) {
+      timers.delete(id);
+    },
+    tick(ms) {
+      const target = now + Number(ms || 0);
+      while (true) {
+        let nextId = null;
+        let nextDue = Infinity;
+        for (const [id, timer] of timers) {
+          if (timer.due <= target && timer.due < nextDue) {
+            nextDue = timer.due;
+            nextId = id;
+          }
+        }
+        if (nextId == null) break;
+        const timer = timers.get(nextId);
+        timers.delete(nextId);
+        now = timer.due;
+        timer.fn(...timer.args);
+      }
+      now = target;
+    },
+    pendingCount() {
+      return timers.size;
+    }
   };
 }
 
@@ -143,10 +191,23 @@ describe('Sprint 13 parts — audience + model params', () => {
     const luna = buildChatCompletionBody({
       model: 'gpt-5.6-luna',
       maxTokens: 700,
+      reasoningEffort: 'low',
       messages: [{ role: 'user', content: 'x' }]
     });
     assert.equal(luna.max_completion_tokens, 700);
     assert.equal(luna.temperature, undefined);
+    assert.equal(luna.reasoning_effort, 'low');
+    assert.equal(classic.reasoning_effort, undefined);
+    assert.equal(completionTokenBudget(PART_TOKEN_BUDGETS.screensMain, 'gpt-4o-mini'), 900);
+    assert.equal(
+      completionTokenBudget(PART_TOKEN_BUDGETS.screensMain, 'gpt-5-mini'),
+      900 + REASONING_TOKEN_RESERVE
+    );
+    assert.ok(PART_TOKEN_BUDGETS.screensMain >= Math.ceil(560 * 1.4));
+    assert.ok(PART_TOKEN_BUDGETS.screensSupport >= Math.ceil(490 * 1.4));
+    assert.ok(PART_TOKEN_BUDGETS.links >= Math.ceil(810 * 1.4));
+    assert.ok(PART_TOKEN_BUDGETS.overview >= Math.ceil(470 * 1.4));
+    assert.ok(PART_TOKEN_BUDGETS.architecture >= Math.ceil(1060 * 1.4));
   });
 
   test('classifyPartFailure maps timeout, truncated, api_error, invalid_json', () => {
@@ -194,30 +255,30 @@ describe('Sprint 13 parts — screen halves + merge', () => {
 
 describe('Sprint 13 parts — mocked client failures', () => {
   test('slow screens (12s) still used when budget allows', async () => {
-    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
-    try {
-      const pending = generateIdeaContentSpec(IDEA, {
-        overallBudgetMs: 16000,
-        generateScreensPart: async () => {
-          await new Promise((resolve) => setTimeout(resolve, 12000));
-          return {
-            screens: [screen('Request board'), screen('Donor alerts'), screen('Your account')]
-          };
-        },
-        generateOverviewPart: async () => overviewOk(),
-        generateArchitecturePart: async () => architectureOk(),
-        generateLinksPart: async () => linksOk()
-      });
-      mock.timers.tick(12000);
-      const { parts, source, specV2 } = await pending;
-      assert.equal(parts.screens.ok, true);
-      assert.ok(parts.screens.ms >= 12000);
-      assert.equal(source, 'llm');
-      assert.ok(specV2.screens.some((s) => /request board/i.test(s.name)));
-      assert.match(specV2.overview.targetUsers, /Hospitals and Blood donation organizations/i);
-    } finally {
-      mock.timers.reset();
-    }
+    const clock = createInjectedClock();
+    const pending = generateIdeaContentSpec(IDEA, {
+      now: clock.now,
+      setTimeout: clock.setTimeout,
+      clearTimeout: clock.clearTimeout,
+      overallBudgetMs: 16000,
+      generateScreensPart: async () => {
+        await new Promise((resolve) => clock.setTimeout(resolve, 12000));
+        return {
+          screens: [screen('Request board'), screen('Donor alerts'), screen('Your account')]
+        };
+      },
+      generateOverviewPart: async () => overviewOk(),
+      generateArchitecturePart: async () => architectureOk(),
+      generateLinksPart: async () => linksOk()
+    });
+    clock.tick(12000);
+    const { parts, source, specV2 } = await pending;
+    assert.equal(parts.screens.ok, true);
+    assert.ok(parts.screens.ms >= 12000);
+    assert.equal(source, 'llm');
+    assert.ok(specV2.screens.some((s) => /request board/i.test(s.name)));
+    assert.match(specV2.overview.targetUsers, /Hospitals and Blood donation organizations/i);
+    assert.equal(clock.pendingCount(), 0);
   });
 
   test('truncation is reported as truncated', async () => {
@@ -253,46 +314,46 @@ describe('Sprint 13 parts — mocked client failures', () => {
   });
 
   test('callJsonLlm aborts on timeout and leaves no hanging handles', async () => {
-    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const clock = createInjectedClock();
     const signals = [];
-    try {
-      const pending = generateIdeaContentSpec(IDEA, {
-        overallBudgetMs: 2000,
-        openaiClient: {
-          chat: {
-            completions: {
-              create: (_body, opts = {}) =>
-                new Promise((_resolve, reject) => {
-                  signals.push(opts.signal);
-                  const onAbort = () => {
-                    const err = new Error('aborted');
-                    err.name = 'AbortError';
-                    reject(err);
-                  };
-                  if (opts.signal?.aborted) onAbort();
-                  else opts.signal?.addEventListener('abort', onAbort, { once: true });
-                })
-            }
+    const pending = generateIdeaContentSpec(IDEA, {
+      now: clock.now,
+      setTimeout: clock.setTimeout,
+      clearTimeout: clock.clearTimeout,
+      overallBudgetMs: 2000,
+      openaiClient: {
+        chat: {
+          completions: {
+            create: (_body, opts = {}) =>
+              new Promise((_resolve, reject) => {
+                signals.push(opts.signal);
+                const onAbort = () => {
+                  const err = new Error('aborted');
+                  err.name = 'AbortError';
+                  reject(err);
+                };
+                if (opts.signal?.aborted) onAbort();
+                else opts.signal?.addEventListener('abort', onAbort, { once: true });
+              })
           }
-        },
-        // Force the real callJsonLlm path for every part.
-        generateScreensPart: undefined,
-        generateScreensMainPart: undefined,
-        generateScreensSupportPart: undefined,
-        generateOverviewPart: undefined,
-        generateArchitecturePart: undefined,
-        generateLinksPart: undefined
-      });
-      mock.timers.tick(2500);
-      const { parts, source } = await pending;
-      assert.equal(source, 'deterministic');
-      assert.ok(Object.values(parts).every((p) => p.ok === false));
-      assert.ok(Object.values(parts).every((p) => p.reason === 'timeout'));
-      assert.ok(signals.length >= 1);
-      assert.ok(signals.every((s) => s && s.aborted === true));
-    } finally {
-      mock.timers.reset();
-    }
+        }
+      },
+      // Force the real callJsonLlm path for every part.
+      generateScreensPart: undefined,
+      generateScreensMainPart: undefined,
+      generateScreensSupportPart: undefined,
+      generateOverviewPart: undefined,
+      generateArchitecturePart: undefined,
+      generateLinksPart: undefined
+    });
+    clock.tick(2500);
+    const { parts, source } = await pending;
+    assert.equal(source, 'deterministic');
+    assert.ok(Object.values(parts).every((p) => p.ok === false));
+    assert.ok(Object.values(parts).every((p) => p.reason === 'timeout'));
+    assert.ok(signals.length >= 1);
+    assert.ok(signals.every((s) => s && s.aborted === true));
+    assert.equal(clock.pendingCount(), 0);
   });
 
   test('publicPartsStatus never includes user text fields', () => {
@@ -310,5 +371,229 @@ describe('Sprint 13 parts — mocked client failures', () => {
 
   test('default overall budget stays under the 20s pipeline cap', () => {
     assert.ok(DEFAULT_OVERALL_BUDGET_MS <= 16000);
+  });
+});
+
+describe('Sprint 13 parts — overlap links and typed features', () => {
+  test('barbershop requirements link by words when their order differs from screens', async () => {
+    const input = {
+      appName: 'Easy Cut',
+      ideaSummary: 'An app that helps small barbershops manage appointments and reminders',
+      targetUsers: 'Barbershop owners',
+      mustHaveFeatures: ['Book an appointment', 'Client reminders', 'Customer account'],
+      selectedIntegrations: ['whatsapp'],
+      launchGoal: '10 shops'
+    };
+    const screens = [
+      screen('Book an appointment'),
+      screen('Reminder preferences'),
+      screen('Customer Account')
+    ];
+    screens[0].purpose = 'Pick a service and time for the visit.';
+    screens[1].purpose = 'Choose how early the shop sends a reminder.';
+    screens[2].purpose = 'Update the customer contact details.';
+
+    const linked = linkRequirementsAndTasksToScreens(
+      {
+        requirements: [
+          {
+            id: 'REQ-001',
+            title: 'Client reminders',
+            description: 'Send a reminder before the visit.',
+            screenIds: ['SCR-001', 'SCR-001', 'SCR-099']
+          },
+          {
+            id: 'REQ-002',
+            title: 'Customer account',
+            description: 'Update contact details.',
+            screenIds: ['SCR-002']
+          },
+          {
+            id: 'REQ-003',
+            title: 'Book an appointment',
+            description: 'Pick a service and time.',
+            screenIds: ['SCR-003']
+          }
+        ],
+        tasks: [
+          {
+            id: 'TASK-001',
+            title: 'Ship reminders',
+            requirementIds: ['REQ-001'],
+            screenIds: ['SCR-001']
+          },
+          {
+            id: 'TASK-002',
+            title: 'Ship account',
+            requirementIds: ['REQ-002'],
+            screenIds: ['SCR-002']
+          },
+          {
+            id: 'TASK-003',
+            title: 'Ship booking',
+            requirementIds: ['REQ-003'],
+            screenIds: ['SCR-003']
+          }
+        ]
+      },
+      screens.map((item, index) => ({ ...item, id: `SCR-00${index + 1}` }))
+    );
+
+    const byTitle = Object.fromEntries(linked.requirements.map((req) => [req.title, req]));
+    assert.deepEqual(byTitle['Client reminders'].screenIds, ['SCR-002']);
+    assert.deepEqual(byTitle['Customer account'].screenIds, ['SCR-003']);
+    assert.deepEqual(byTitle['Book an appointment'].screenIds, ['SCR-001']);
+    assert.equal(new Set(byTitle['Client reminders'].screenIds).size, 1);
+    assert.deepEqual(linked.tasks[0].screenIds, byTitle['Client reminders'].screenIds);
+    assert.deepEqual(linked.tasks[1].screenIds, byTitle['Customer account'].screenIds);
+    assert.deepEqual(linked.tasks[2].screenIds, byTitle['Book an appointment'].screenIds);
+
+    const { specV2, source } = await generateIdeaContentSpec(input, {
+      generateScreensPart: async () => ({ screens }),
+      generateOverviewPart: async () => ({
+        oneLiner: 'Easy Cut helps barbershop owners keep appointments and reminders clear.',
+        targetUsers: 'Barbershop owners',
+        buyerPersona: 'Owners of small barbershops.',
+        nonGoals: ['No marketplace'],
+        successMetrics: ['10 shops'],
+        channels: ['Invite ten shops', 'Post locally', 'Ask two owners'],
+        hooks: ['Clear appointments'],
+        checklist: Array.from({ length: 8 }, (_, i) => ({
+          id: `gtm-${i + 1}`,
+          text: `Step ${i + 1}`,
+          phase: 'Pre-Launch'
+        }))
+      }),
+      generateArchitecturePart: async () => architectureOk(),
+      generateLinksPart: async () => ({
+        requirements: [
+          {
+            id: 'REQ-001',
+            title: 'Client reminders',
+            description: 'Send a reminder before the visit.',
+            acceptanceCriteria: ['Reminder time can be saved', 'A reminder is sent'],
+            screenIds: ['SCR-001']
+          },
+          {
+            id: 'REQ-002',
+            title: 'Customer account',
+            description: 'Update contact details.',
+            acceptanceCriteria: ['Details can be edited', 'Saved details appear'],
+            screenIds: ['SCR-002']
+          },
+          {
+            id: 'REQ-003',
+            title: 'Book an appointment',
+            description: 'Pick a service and time.',
+            acceptanceCriteria: ['A time can be chosen', 'The booking is confirmed'],
+            screenIds: ['SCR-003']
+          }
+        ],
+        tasks: [
+          { id: 'TASK-001', title: 'Ship reminders', requirementIds: ['REQ-001'], screenIds: ['SCR-001'] },
+          { id: 'TASK-002', title: 'Ship account', requirementIds: ['REQ-002'], screenIds: ['SCR-002'] },
+          { id: 'TASK-003', title: 'Ship booking', requirementIds: ['REQ-003'], screenIds: ['SCR-003'] }
+        ]
+      })
+    });
+
+    assert.notEqual(source, 'deterministic');
+    const reminderReq = specV2.requirements.find((req) => /reminder/i.test(req.title));
+    const accountReq = specV2.requirements.find((req) => /account/i.test(req.title));
+    const bookReq = specV2.requirements.find((req) => /book/i.test(req.title));
+    const reminderScreen = specV2.screens.find((item) => /reminder/i.test(item.name));
+    const accountScreen = specV2.screens.find((item) => /account/i.test(item.name));
+    const bookScreen = specV2.screens.find((item) => /book/i.test(item.name));
+    assert.ok(reminderReq.screenIds.includes(reminderScreen.id));
+    assert.ok(!reminderReq.screenIds.includes(accountScreen.id));
+    assert.ok(accountReq.screenIds.includes(accountScreen.id));
+    assert.ok(bookReq.screenIds.includes(bookScreen.id));
+    const reminderTask = specV2.tasks.find((task) => (task.requirementIds || []).includes(reminderReq.id));
+    assert.deepEqual(reminderTask.screenIds, reminderReq.screenIds);
+  });
+
+  test('five typed features stay reachable when only the support half succeeds', async () => {
+    const features = [
+      'Appointment booking',
+      'Client reminders',
+      'Staff roster',
+      'Service menu',
+      'Visit payments'
+    ];
+    const input = {
+      appName: 'Easy Cut',
+      ideaSummary: 'An app that helps small barbershops manage appointments and reminders',
+      targetUsers: 'Barbershop owners',
+      mustHaveFeatures: features,
+      selectedIntegrations: ['whatsapp'],
+      launchGoal: '10 shops'
+    };
+    const { specV2, parts, source } = await generateIdeaContentSpec(input, {
+      generateScreensMainPart: async () => {
+        throw Object.assign(new Error('timeout'), { code: 'TIMEOUT' });
+      },
+      generateScreensSupportPart: async () => ({
+        screens: [screen('Your account'), screen('Reminder preferences'), screen('Today overview')]
+      }),
+      generateOverviewPart: async () => overviewOk(),
+      generateArchitecturePart: async () => architectureOk(),
+      generateLinksPart: async () => ({
+        requirements: [
+          {
+            id: 'REQ-001',
+            title: 'Account',
+            description: 'Update account details.',
+            acceptanceCriteria: ['Details save', 'Profile opens']
+          },
+          {
+            id: 'REQ-002',
+            title: 'Reminders',
+            description: 'Choose reminder timing.',
+            acceptanceCriteria: ['Timing saves', 'Reminder sends']
+          },
+          {
+            id: 'REQ-003',
+            title: 'Overview',
+            description: 'See today overview.',
+            acceptanceCriteria: ['List loads', 'A visit opens']
+          }
+        ],
+        tasks: [
+          { id: 'TASK-001', title: 'Ship account', requirementIds: ['REQ-001'] },
+          { id: 'TASK-002', title: 'Ship reminders', requirementIds: ['REQ-002'] },
+          { id: 'TASK-003', title: 'Ship overview', requirementIds: ['REQ-003'] }
+        ]
+      })
+    });
+
+    assert.equal(parts.screens.ok, true);
+    assert.equal(parts.screens.halves.main.ok, false);
+    assert.equal(parts.screens.halves.support.ok, true);
+    assert.notEqual(source, 'deterministic');
+    assert.ok(specV2.screens.length >= 2);
+    assert.ok(specV2.screens.length <= 6);
+    assert.ok(
+      specV2.screens.some((item) => !/account|reminder|preference|overview/i.test(item.name)),
+      'core journey screen missing'
+    );
+    assert.ok(specV2.screens.some((item) => /account/i.test(item.name)));
+
+    for (const feature of features) {
+      const req = specV2.requirements.find((item) =>
+        feature
+          .toLowerCase()
+          .split(/\s+/)
+          .filter((word) => word.length > 3)
+          .every((word) => `${item.title} ${item.description}`.toLowerCase().includes(word.replace(/s$/, '')))
+      );
+      assert.ok(req, `missing requirement for ${feature}`);
+      assert.ok(req.screenIds.length >= 1, `${feature} has no screen`);
+      for (const screenId of req.screenIds) {
+        assert.ok(
+          specV2.screens.some((item) => item.id === screenId),
+          `${feature} points at missing ${screenId}`
+        );
+      }
+    }
   });
 });
