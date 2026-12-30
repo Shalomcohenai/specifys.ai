@@ -25,8 +25,10 @@ test('renderGtmAddonHtml shows visual launch dashboard', () => {
   assert.match(html, /Core Value Pitch/);
   assert.match(html, /Acquisition Channels/);
   assert.match(html, /Interactive Launch Checklist/);
-  assert.match(html, /Go-To-Market|Channels|GEO|Content pillars/i);
-  assert.match(html, /Tactics:/);
+  assert.match(html, /Search terms/);
+  assert.match(html, /Content pillars/);
+  assert.match(html, /Launch tactics/);
+  assert.doesNotMatch(html, /Go-To-Market Channels GEO Content pillars Tactics:/);
   assert.match(html, /Source: demo/);
 });
 

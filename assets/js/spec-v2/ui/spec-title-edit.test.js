@@ -5,7 +5,8 @@ import {
   applyLocalRename,
   displayAppName,
   isNameSuggested,
-  renderSpecTitleHtml
+  renderSpecTitleHtml,
+  replaceAppNamePhrase
 } from './spec-title-edit.js';
 
 test('isNameSuggested reads metadata / top-level / meta', () => {
@@ -64,4 +65,37 @@ test('applyLocalRename clears nameSuggested without mutating input', () => {
   assert.equal(next.overview.vision, 'Bookings');
   assert.equal(next.metadata.nameSuggested, false);
   assert.equal(next.nameSuggested, false);
+});
+
+test('applyLocalRename replaces the old name in preview text, not ids or routes', () => {
+  const original = {
+    id: 'Easy Cut',
+    title: 'Easy Cut',
+    overview: { appName: 'Easy Cut' },
+    brief: { problem: 'Easy Cut helps Easy Cutting stay booked', route: '/easy-cut' },
+    tasks: [{ id: 'TASK-001', title: 'Ship Easy Cut booking', description: 'Easy Cut home' }],
+    screens: [
+      {
+        id: 'SCR-001',
+        name: 'Book',
+        route: '/easy-cut/book',
+        wireframe: { components: [{ id: 'c1', type: 'app-bar', label: 'Easy Cut' }] }
+      }
+    ]
+  };
+  assert.equal(replaceAppNamePhrase('easy cut', 'Easy Cut', 'Neighborhood Book'), 'easy cut');
+  assert.equal(
+    replaceAppNamePhrase('Easy Cutting', 'Easy Cut', 'Neighborhood Book'),
+    'Easy Cutting'
+  );
+  const next = applyLocalRename(original, 'Neighborhood Book');
+  assert.equal(next.id, 'Easy Cut');
+  assert.equal(next.brief.problem, 'Neighborhood Book helps Easy Cutting stay booked');
+  assert.equal(next.brief.route, '/easy-cut');
+  assert.equal(next.tasks[0].id, 'TASK-001');
+  assert.equal(next.tasks[0].title, 'Ship Neighborhood Book booking');
+  assert.equal(next.screens[0].id, 'SCR-001');
+  assert.equal(next.screens[0].route, '/easy-cut/book');
+  assert.equal(next.screens[0].wireframe.components[0].label, 'Neighborhood Book');
+  assert.equal(original.brief.problem, 'Easy Cut helps Easy Cutting stay booked');
 });

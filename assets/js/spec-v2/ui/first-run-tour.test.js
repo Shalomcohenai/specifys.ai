@@ -10,6 +10,8 @@ import {
   computeSpotlightRect,
   spotlightContainsTarget,
   computeCardPosition,
+  computeTourFocusRect,
+  computeTourScrollDelta,
   rectsOverlapWithGap,
   TOUR_SPOTLIGHT_PAD,
   TOUR_VIEWPORT_PAD
@@ -149,4 +151,14 @@ test('mocked getBoundingClientRect: spotlight style contains target', () => {
     height: hole.height
   });
   assert.equal(spotlightContainsTarget(spotlightDom, targetBox), true);
+});
+
+test('tall mockup focus keeps the top part that fits beside the card', () => {
+  const target = rect({ top: 180, left: 520, width: 390, height: 820 });
+  const focus = computeTourFocusRect(target, { cardHeight: 200, viewportHeight: 900 });
+  assert.equal(focus.top, 180);
+  assert.ok(focus.height < target.height);
+  assert.ok(focus.bottom <= 900);
+  const delta = computeTourScrollDelta(target, { cardHeight: 200, viewportHeight: 900 });
+  assert.equal(delta, 180 - TOUR_VIEWPORT_PAD);
 });

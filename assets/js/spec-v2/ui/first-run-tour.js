@@ -61,6 +61,68 @@ export const TOUR_STEPS = Object.freeze([
  */
 
 /**
+ * When a tall target cannot share the viewport with the tour card,
+ * highlight only the top part that fits.
+ * @param {DomRectLike} targetRect
+ * @param {{ cardHeight: number, viewportHeight: number, pad?: number, gap?: number }} opts
+ * @returns {DomRectLike}
+ */
+export function computeTourFocusRect(targetRect, opts) {
+  const pad = opts.pad ?? TOUR_VIEWPORT_PAD;
+  const gap = opts.gap ?? TOUR_CARD_GAP;
+  const cardHeight = Math.max(0, Number(opts.cardHeight) || 0);
+  const viewportHeight = Math.max(0, Number(opts.viewportHeight) || 0);
+  const free = viewportHeight - pad * 2 - cardHeight - gap;
+  const height = Number(targetRect.height) || 0;
+  if (free <= 0 || height <= free) {
+    return {
+      top: targetRect.top,
+      left: targetRect.left,
+      width: targetRect.width,
+      height: targetRect.height,
+      right: targetRect.right,
+      bottom: targetRect.bottom
+    };
+  }
+  const focusHeight = Math.max(48, free);
+  return {
+    top: targetRect.top,
+    left: targetRect.left,
+    width: targetRect.width,
+    height: focusHeight,
+    right: targetRect.right,
+    bottom: targetRect.top + focusHeight
+  };
+}
+
+/**
+ * Scroll so the target (or its top part) and the tour card can both sit in the window.
+ * @param {DomRectLike} targetRect
+ * @param {{ cardHeight: number, viewportHeight: number, pad?: number, gap?: number }} opts
+ * @returns {number} pixels to scroll down (negative scrolls up)
+ */
+export function computeTourScrollDelta(targetRect, opts) {
+  const pad = opts.pad ?? TOUR_VIEWPORT_PAD;
+  const gap = opts.gap ?? TOUR_CARD_GAP;
+  const cardHeight = Math.max(0, Number(opts.cardHeight) || 0);
+  const viewportHeight = Math.max(0, Number(opts.viewportHeight) || 0);
+  const free = viewportHeight - pad * 2 - cardHeight - gap;
+  const height = Number(targetRect.height) || 0;
+  if (height > free && free > 0) {
+    return targetRect.top - pad;
+  }
+  const roomBelow = viewportHeight - pad - targetRect.bottom - gap - cardHeight;
+  if (roomBelow < 0) return -roomBelow;
+  if (targetRect.top < pad) return targetRect.top - pad;
+  return 0;
+}
+
+/**
+ * @param {DomRectLike} targetRect
+ * @param {number} [pad]
+ * @returns {{ top: number, left: number, width: number, height: number }}
+ */
+/**
  * @param {DomRectLike} targetRect
  * @param {number} [pad]
  * @returns {{ top: number, left: number, width: number, height: number }}
@@ -357,10 +419,10 @@ export function createFirstRunTour(options = {}) {
     return liveSteps;
   }
 
-  function applySpotlight(target, matchedSelector, step) {
+  function applySpotlight(target, matchedSelector, step, focusRect) {
     const spot = overlay?.querySelector?.('.s2-tour__spotlight');
     if (!spot || !target || !win) return;
-    const rect = target.getBoundingClientRect();
+    const rect = focusRect || target.getBoundingClientRect();
     const hole = computeSpotlightRect(rect);
     spot.style.top = `${Math.round(hole.top)}px`;
     spot.style.left = `${Math.round(hole.left)}px`;
@@ -376,12 +438,16 @@ export function createFirstRunTour(options = {}) {
 
   function placeCard(target, card, matchedSelector, step) {
     if (!target || !card || !doc || !win) return;
-    const rect = target.getBoundingClientRect();
     const narrow = win.innerWidth <= 720;
     overlay?.classList?.toggle?.('s2-tour--narrow', narrow);
 
     const cardWidth = card.offsetWidth || Math.min(352, win.innerWidth - TOUR_VIEWPORT_PAD * 2);
     const cardHeight = card.offsetHeight || 180;
+    const live = target.getBoundingClientRect();
+    const rect = computeTourFocusRect(live, {
+      cardHeight,
+      viewportHeight: win.innerHeight
+    });
 
     const { top, left } = computeCardPosition({
       targetRect: rect,
@@ -401,7 +467,23 @@ export function createFirstRunTour(options = {}) {
       card.style.removeProperty('right');
     }
 
-    applySpotlight(target, matchedSelector, step);
+    applySpotlight(target, matchedSelector, step, rect);
+  }
+
+  function scrollTourTarget(target, card) {
+    if (!target || !win) return;
+    const cardHeight = card?.offsetHeight || 180;
+    const live = target.getBoundingClientRect();
+    const delta = computeTourScrollDelta(live, {
+      cardHeight,
+      viewportHeight: win.innerHeight
+    });
+    if (Math.abs(delta) < 1) return;
+    try {
+      win.scrollBy(0, delta);
+    } catch {
+      /* ignore */
+    }
   }
 
   /**
@@ -468,16 +550,7 @@ export function createFirstRunTour(options = {}) {
     const card = overlay.querySelector('.s2-tour__card');
     if (!match?.el || !card) return null;
 
-    try {
-      match.el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
-    } catch {
-      try {
-        match.el.scrollIntoView();
-      } catch {
-        /* ignore */
-      }
-    }
-
+    scrollTourTarget(match.el, card);
     placeCard(match.el, card, match.matchedSelector, step);
     return match;
   }

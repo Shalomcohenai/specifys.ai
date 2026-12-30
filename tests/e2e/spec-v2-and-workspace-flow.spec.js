@@ -92,9 +92,11 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await page.getByRole('tab', { name: /Launch & Marketing/i }).click();
     await page.locator('.s2-main [data-action="generate-gtm"]').click();
     await expect(page.getByTestId('spec-v2-toast')).toContainText(/Launch|Marketing|GTM/i);
-    await expect(page.locator('.s2-gtm')).toContainText(/Go-To-Market|Channels|GEO|Content pillars/i);
-    await expect(page.locator('.s2-gtm')).toContainText(/Tactics:/);
-    await expect(page.locator('.s2-gtm')).not.toContainText(/Tactics:\s*$/);
+    await expect(page.locator('.s2-gtm')).toContainText(/Search terms|Content pillars|Launch tactics/i);
+    await expect(page.locator('.s2-gtm')).not.toContainText(
+      /Go-To-Market Channels GEO Content pillars Tactics:/
+    );
+    await expect(page.getByTestId('launch-tactics')).toBeVisible();
   });
 
   test('New Spec signed-out path shows Sign-In + Interactive Preview (no Pipeflow clone)', async ({

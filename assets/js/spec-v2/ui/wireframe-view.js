@@ -8,7 +8,7 @@ import { renderCodeBadgeHtml } from './spec-codes.js?v=20261230c';
 import {
   renderScreenMockupHtml,
   tableRowsForComponent
-} from './screen-mockups.js?v=20261230h';
+} from './screen-mockups.js?v=20261230k';
 
 export { tableRowsForComponent };
 

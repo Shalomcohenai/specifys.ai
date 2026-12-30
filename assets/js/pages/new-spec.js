@@ -123,7 +123,7 @@ export function createIdeaWizard(root, options = {}) {
   let appName = '';
   let ideaSummary = '';
   let targetUsers = '';
-  let launchGoal = 'Get first 10 paying users in 30 days';
+  let launchGoal = '';
   /** @type {string[]} */
   let features = [];
   /** @type {string[]} */

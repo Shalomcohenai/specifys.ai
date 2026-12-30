@@ -67,26 +67,86 @@ export function renderSpecTitleHtml(spec, opts = {}) {
   return parts.join('');
 }
 
+const PROTECTED_RENAME_KEY =
+  /^(id|ids|code|codes|route|routes|path|paths|href|url|urls|endpoint|method|slug|key|schemaVersion|contentHash)$/i;
+
+/**
+ * Ids, codes, and routes keep their stored values when the preview is renamed.
+ * @param {string} key
+ */
+export function isProtectedRenameKey(key) {
+  const name = String(key || '');
+  if (!name) return false;
+  if (PROTECTED_RENAME_KEY.test(name)) return true;
+  return /(?:Id|Ids|Code|Codes)$/.test(name);
+}
+
+/**
+ * Replace the old app name only as a whole phrase, exact case.
+ * @param {string} text
+ * @param {string} oldName
+ * @param {string} newName
+ */
+export function replaceAppNamePhrase(text, oldName, newName) {
+  const source = String(text ?? '');
+  const from = String(oldName || '');
+  const to = String(newName || '');
+  if (!from || from === to || !source.includes(from)) return source;
+  const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`(^|[^\\p{L}\\p{N}_])${escaped}(?=$|[^\\p{L}\\p{N}_])`, 'gu');
+  return source.replace(pattern, (_, lead) => `${lead}${to}`);
+}
+
+/**
+ * Walk preview text fields and swap the old name. Leaves ids, codes, and routes alone.
+ * @param {unknown} value
+ * @param {string} oldName
+ * @param {string} newName
+ * @param {string} [key]
+ */
+function rewritePreviewText(value, oldName, newName, key = '') {
+  if (isProtectedRenameKey(key)) return value;
+  if (typeof value === 'string') return replaceAppNamePhrase(value, oldName, newName);
+  if (Array.isArray(value)) {
+    return value.map((item) => rewritePreviewText(item, oldName, newName, key));
+  }
+  if (value && typeof value === 'object') {
+    /** @type {Record<string, unknown>} */
+    const out = {};
+    for (const [childKey, child] of Object.entries(value)) {
+      out[childKey] = rewritePreviewText(child, oldName, newName, childKey);
+    }
+    return out;
+  }
+  return value;
+}
+
 /**
  * Return a new spec with the renamed app. Does not mutate the input.
+ * Preview text fields swap the old name as a whole phrase.
  * @param {object|null|undefined} spec
  * @param {string} newName
  * @returns {object}
  */
 export function applyLocalRename(spec, newName) {
   const source = spec && typeof spec === 'object' ? spec : {};
-  const nextName = String(newName ?? '').trim() || displayAppName(source);
+  const oldName = displayAppName(source);
+  const nextName = String(newName ?? '').trim() || oldName;
+  const rewritten =
+    oldName && oldName !== nextName && oldName !== 'Untitled Spec'
+      ? rewritePreviewText(source, oldName, nextName)
+      : { ...source };
   const overview = {
-    ...(source.overview && typeof source.overview === 'object' ? source.overview : {}),
+    ...(rewritten.overview && typeof rewritten.overview === 'object' ? rewritten.overview : {}),
     appName: nextName
   };
   const metadata = {
-    ...(source.metadata && typeof source.metadata === 'object' ? source.metadata : {}),
+    ...(rewritten.metadata && typeof rewritten.metadata === 'object' ? rewritten.metadata : {}),
     nameSuggested: false
   };
 
   return {
-    ...source,
+    ...rewritten,
     title: nextName,
     overview,
     metadata,

@@ -56,7 +56,7 @@ const PREVIEW_SPEC = {
   },
   overview: { appName: 'Easy Cut' },
   brief: {
-    problem: 'Barbers lose walk-ins without online booking',
+    problem: 'Easy Cut helps barbers who lose walk-ins without online booking',
     targetUsers: 'Neighborhood barbershop owners',
     valueProposition: 'Book a haircut without calling the shop',
     coreGoals: ['Online booking', 'Client list'],
@@ -116,7 +116,15 @@ const PREVIEW_SPEC = {
     }
   ],
   integrations: [{ id: 'INT-001', name: 'WhatsApp', purpose: 'Send reminders' }],
-  tasks: [{ id: 'TASK-001', title: 'Ship booking screen', status: 'todo', requirementIds: ['REQ-001'] }],
+  tasks: [
+    {
+      id: 'TASK-001',
+      title: 'Ship booking screen',
+      description: 'Build the Easy Cut booking screen',
+      status: 'todo',
+      requirementIds: ['REQ-001']
+    }
+  ],
   apis: [],
   architecture: { nodes: [], edges: [], dataModels: [] },
   goToMarket: {
@@ -217,26 +225,30 @@ async function assertTourStepLayout(page, selector, opts = {}) {
       const s = spotlight.getBoundingClientRect();
       const c = card.getBoundingClientRect();
 
-      // Whole target must be in the viewport.
+      const partial = Boolean(stepId === 'mockup' && t.bottom > window.innerHeight + tol);
+      const focusBottom = partial ? Math.min(t.bottom, s.bottom) : t.bottom;
+
+      // Whole target must be in the viewport, unless a tall mockup only shows its top.
       const targetVisible =
         t.width > 2 &&
         t.height > 2 &&
         t.top >= -tol &&
         t.left >= -tol &&
-        t.bottom <= window.innerHeight + tol &&
-        t.right <= window.innerWidth + tol;
+        t.right <= window.innerWidth + tol &&
+        (partial ? t.top < window.innerHeight - 40 && s.bottom <= window.innerHeight + tol : t.bottom <= window.innerHeight + tol);
       if (!targetVisible) return false;
 
       const contains =
         s.left <= t.left + tol &&
         s.top <= t.top + tol &&
         s.right >= t.right - tol &&
-        s.bottom >= t.bottom - tol;
+        s.bottom >= focusBottom - tol;
       if (!contains) return false;
+      if (partial && s.height >= t.height - 8) return false;
 
-      // Highlight must not be much larger than target + pad (blocks page-sized holes).
+      // Highlight must not be much larger than the focused part + pad.
       const maxW = t.width + spotlightPad * 2 + sizeTol;
-      const maxH = t.height + spotlightPad * 2 + sizeTol;
+      const maxH = (partial ? s.height : t.height) + spotlightPad * 2 + sizeTol;
       if (s.width > maxW || s.height > maxH) return false;
 
       const pad = 4;
@@ -248,7 +260,7 @@ async function assertTourStepLayout(page, selector, opts = {}) {
       if (!cardInViewport) return false;
 
       const ix = Math.max(0, Math.min(c.right, t.right) - Math.max(c.left, t.left));
-      const iy = Math.max(0, Math.min(c.bottom, t.bottom) - Math.max(c.top, t.top));
+      const iy = Math.max(0, Math.min(c.bottom, focusBottom) - Math.max(c.top, t.top));
       const intersection = ix * iy;
       const noOverlap = intersection <= 1;
       return noOverlap;
@@ -314,6 +326,15 @@ test.describe('Sprint 13 Track B — founder UX', () => {
       'Help neighborhood barbers take bookings online without a complicated website'
     );
     await page.getByTestId('wizard-next-1').click();
+    await expect(page.getByTestId('wizard-step-2')).toBeVisible();
+    await page.getByTestId('wizard-next-2').click();
+    await expect(page.getByTestId('wizard-step-3')).toBeVisible();
+    await expect(page.getByTestId('wizard-launch-goal')).toHaveValue('');
+    await expect(page.getByTestId('wizard-launch-goal')).toHaveAttribute(
+      'placeholder',
+      /Get first 10 paying users in 30 days/
+    );
+    await page.getByTestId('wizard-back-3').click();
     await expect(page.getByTestId('wizard-step-2')).toBeVisible();
     await expect(page.locator('[data-step-indicator="1"]')).toHaveClass(/is-done/);
     await expect(page.locator('[data-step-indicator="1"]')).not.toHaveClass(/is-active/);
@@ -442,6 +463,13 @@ test.describe('Sprint 13 Track B — founder UX', () => {
     await page.getByTestId('rename-input').fill('Neighborhood Book');
     await page.getByTestId('commit-rename').click();
     await expect(page.getByTestId('spec-title-edit')).toContainText('Neighborhood Book');
+    await expect(page.getByTestId('spec-v2-main')).toContainText('Neighborhood Book helps barbers');
+    await expect(page.getByTestId('spec-v2-main')).not.toContainText('Easy Cut helps barbers');
+    await page.getByRole('tab', { name: /App Screens/i }).click();
+    await expect(page.getByTestId('screen-mockup')).toContainText('Neighborhood Book');
+    await expect(page.getByTestId('screen-mockup')).not.toContainText('Easy Cut');
+    await page.getByRole('tab', { name: /Build Plan/i }).click();
+    await expect(page.getByTestId('spec-v2-main')).toContainText('Build the Neighborhood Book booking screen');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('spec-title-edit')).toContainText('Neighborhood Book', {
       timeout: 20000
@@ -649,6 +677,9 @@ test.describe('Sprint 13 Track B — founder UX', () => {
     expect(desktopMetrics.contentTop).toBeLessThanOrEqual(260);
     expect(desktopMetrics.contentTop).toBeGreaterThan(80);
 
+    await expect(page.getByTestId('spec-feedback-open')).toBeVisible();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
     await expect(page.getByTestId('spec-feedback-open')).toBeVisible();
     await expect(page.getByTestId('spec-feedback-panel')).toBeHidden();
     const feedbackTop = await page.getByTestId('spec-feedback-open').evaluate((el) => {

@@ -490,6 +490,24 @@ body.spec-v2-page {
   white-space: nowrap;
 }
 
+.s2-task-card .s2-entity-name {
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.s2-req-card-head .s2-pill.s2-priority {
+  height: auto;
+  min-height: 0;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
 .s2-title-edit__pencil {
   display: inline-flex;
   align-items: center;
@@ -655,10 +673,13 @@ body.spec-v2-page {
 }
 
 .s2-mockup__brand {
+  min-width: 0;
   font-size: 0.98rem;
   font-weight: 700;
   color: var(--s2-ink);
   letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .s2-mockup__account-icon {
@@ -697,6 +718,8 @@ body.spec-v2-page {
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--s2-ink-soft);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .s2-mockup__copy {
@@ -704,6 +727,8 @@ body.spec-v2-page {
   font-size: 0.88rem;
   line-height: 1.4;
   color: var(--s2-ink);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .s2-mockup__list {
@@ -737,15 +762,20 @@ body.spec-v2-page {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--s2-ink);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .s2-mockup__list-detail {
   font-size: 0.78rem;
   color: var(--s2-ink-soft);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .s2-mockup__status {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  max-width: 46%;
   padding: 0.15rem 0.45rem;
   border-radius: 999px;
   font-size: 0.7rem;
@@ -753,6 +783,9 @@ body.spec-v2-page {
   line-height: 1.2;
   background: #e2e8f0;
   color: #334155;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: center;
 }
 
 .s2-mockup__status--ok {
@@ -861,6 +894,7 @@ body.spec-v2-page {
   justify-content: center;
   width: 100%;
   min-height: 42px;
+  height: auto;
   padding: 0.55rem 0.9rem;
   border: 0;
   border-radius: 10px;
@@ -871,6 +905,9 @@ body.spec-v2-page {
   font-weight: 650;
   cursor: pointer;
   text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .s2-mockup__btn:hover,
@@ -888,6 +925,7 @@ body.spec-v2-page {
 .s2-mockup__input {
   display: block;
   width: 100%;
+  min-width: 0;
   min-height: 36px;
   border-radius: 8px;
   border: 1px solid var(--s2-line);
@@ -895,12 +933,14 @@ body.spec-v2-page {
   color: var(--s2-ink-soft);
   padding: 0.45rem 0.65rem;
   font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .s2-mockup__bubble,
 .s2-mockup__toggle {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0.65rem;
@@ -908,6 +948,15 @@ body.spec-v2-page {
   border-radius: 10px;
   font-size: 0.88rem;
   color: var(--s2-ink);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.s2-mockup__bubble span,
+.s2-mockup__toggle span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .s2-mockup__banner {
@@ -917,6 +966,8 @@ body.spec-v2-page {
   border: 1px solid var(--s2-line);
   background: #f8fafc;
   font-size: 0.88rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
   color: var(--s2-ink);
 }
 

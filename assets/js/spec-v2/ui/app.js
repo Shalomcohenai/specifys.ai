@@ -8,12 +8,12 @@ import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261
 import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261228c';
 import { renderBriefHtml } from './brief-view.js?v=20261230e';
 import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261230f';
-import { renderWireframeHtml } from './wireframe-view.js?v=20261230h';
+import { renderWireframeHtml } from './wireframe-view.js?v=20261230k';
 import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261228c';
 import { renderApiExplorerHtml } from './api-explorer.js?v=20261230f';
 import { renderRequirementsHtml } from './requirements-view.js?v=20261230d';
 import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261230f';
-import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261228c';
+import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261230i';
 import { buildWorkspaceUrl, buildWizardPreviewWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261228c';
 import { adaptSpecV2Example } from './example-adapter.js?v=20261228c';
 import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261230f';
@@ -59,7 +59,7 @@ import {
   trackJourneyStepAsync,
   trackProCtaJourney
 } from '../../shared/journey/journey-telemetry.js?v=20261230a';
-import { mountSpecFeedbackPrompt } from '../../shared/journey/spec-feedback.js?v=20261230f';
+import { mountSpecFeedbackPrompt } from '../../shared/journey/spec-feedback.js?v=20261230i';
 import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261228a';
 import {
   WIZARD_PREVIEW_STORAGE_KEY,
@@ -75,9 +75,9 @@ import {
   applyLocalRename,
   displayAppName,
   renderSpecTitleHtml
-} from './spec-title-edit.js?v=20261230c';
+} from './spec-title-edit.js?v=20261230i';
 import { attachCodeTipBehavior } from './spec-codes.js?v=20261230c';
-import { createFirstRunTour } from './first-run-tour.js?v=20261230e';
+import { createFirstRunTour } from './first-run-tour.js?v=20261230i';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 const WIZARD_SAVE_BANNER =
@@ -2351,7 +2351,7 @@ export function createSpecV2App(root, options = {}) {
         getAuthToken
       });
 
-      // Quiet feedback trigger at the bottom — once per spec key. Telemetry unchanged.
+      // Quiet feedback trigger stays until this spec receives feedback. Shown telemetry stays once per spec.
       if (viewMode === 'preview' || viewMode === 'saved') {
         const slot =
           root.querySelector('[data-role="feedback-slot"]') ||
