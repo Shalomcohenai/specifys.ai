@@ -3,9 +3,11 @@
  * Loaded alongside spec-v2.css. No orange/amber. No underlined text.
  */
 
-/* Absolute tips / tab overflow must not widen the page (Sprint 7B checks). */
+/* Absolute tips / tab scroll must not widen the page (Sprint 7B checks). */
+html:has(body.spec-v2-page),
 body.spec-v2-page {
-  overflow-x: clip;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 .spec-v2-root,
@@ -270,23 +272,107 @@ body.spec-v2-page {
   margin-top: 0.35rem;
 }
 
-/* Overview: balanced 3×2 grid on desktop */
+/* Overview: balanced 3×2 grid on desktop — cards size to content */
 .s2-brief-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.85rem;
+  align-items: start;
+}
+
+.s2-brief-card {
+  height: auto;
+  align-self: start;
 }
 
 .s2-brief-card--empty {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-height: 7.5rem;
+  justify-content: flex-start;
+  gap: 0.35rem;
+  min-height: 0;
+}
+
+.s2-brief-empty-hint {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--s2-muted);
+  line-height: 1.35;
 }
 
 .s2-brief-add {
   align-self: flex-start;
+  margin-top: 0.15rem;
+}
+
+.s2-brief + .s2-contextual-add,
+.s2-brief + .s2-requirements,
+.s2-main > .s2-brief {
+  margin-bottom: 0;
+}
+
+.s2-main > .s2-requirements,
+.s2-main > .s2-contextual-add + .s2-requirements {
+  margin-top: 1.35rem;
+}
+
+.s2-jump-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--s2-line);
+  border-radius: 999px;
+  background: var(--s2-surface-2);
+  color: var(--s2-ink);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.s2-jump-link__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 10rem;
+}
+
+.s2-jump-link__code {
+  flex: 0 0 auto;
+  font-family: var(--s2-mono);
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--s2-accent);
+}
+
+.s2-wf-layout {
+  align-items: start;
+}
+
+.s2-wf-canvas-col,
+.s2-wf-canvas,
+.s2-wf-inspector {
+  min-height: 0;
+  height: fit-content;
+  align-self: start;
+}
+
+.s2-wf-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.s2-menus-desktop {
+  display: contents;
+}
+
+.s2-menus-mobile {
+  display: none;
 }
 
 [data-role='feedback-slot'],
@@ -1025,8 +1111,16 @@ body.spec-v2-page {
     justify-content: flex-start;
     flex-wrap: nowrap;
     gap: 0.3rem;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    overflow-x: visible;
+  }
+
+  .s2-menus-desktop {
+    display: none;
+  }
+
+  .s2-menus-mobile {
+    display: block;
+    flex: 0 0 auto;
   }
 
   .s2-topbar-meta .s2-btn,
@@ -1039,6 +1133,12 @@ body.spec-v2-page {
     padding-left: 0.55rem;
     padding-right: 0.55rem;
     font-size: 0.82rem;
+  }
+
+  .s2-topbar-meta [data-testid='top-open-workspace'] {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: center;
   }
 
   .s2-title-edit__name {

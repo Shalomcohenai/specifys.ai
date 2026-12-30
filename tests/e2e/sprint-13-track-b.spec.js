@@ -11,15 +11,22 @@ const WIZARD_PREVIEW_HANDOFF_KEY = 'specifys_wizard_preview_handoff';
 const ORANGE_RE =
   /#(ff6b35|b33a00|c2410c|ea580c|f97316|d97706|9a3412|8f2e00|e85d04|ff5722|f59e0b|ff8551|fbbf24|fcd34d|fb923c|fdba74)|rgb\(\s*(255\s*,\s*107|179\s*,\s*58|194\s*,\s*65|234\s*,\s*88|249\s*,\s*115|245\s*,\s*158|251\s*,\s*191)/i;
 
-/** Mirrors TOUR_STEPS selectors in first-run-tour.js (first match wins). */
-const TOUR_STEP_SELECTORS = [
-  '[data-testid="spec-title-edit"], [data-role="spec-title"]',
-  '[data-testid="viewer-actions"]',
-  '.s2-tabs',
-  '[data-tab="wireframes"]',
-  '[data-testid="screen-mockup"], [data-testid="spec-v2-main"]',
-  '[data-testid="how-this-works"]'
+/** Mirrors TOUR_STEPS in first-run-tour.js (first match wins). */
+const TOUR_STEPS_E2E = [
+  {
+    id: 'title',
+    selector: '[data-testid="spec-title-edit"], [data-role="spec-title"]'
+  },
+  { id: 'actions', selector: '[data-testid="viewer-actions"]' },
+  { id: 'tabs', selector: '.s2-tabs' },
+  { id: 'screens-tab', selector: '[data-tab="wireframes"]' },
+  {
+    id: 'mockup',
+    selector: '[data-testid="screen-mockup"], [data-testid="spec-v2-main"]'
+  },
+  { id: 'reopen', selector: '[data-testid="how-this-works"]' }
 ];
+const TOUR_STEP_SELECTORS = TOUR_STEPS_E2E.map((s) => s.selector);
 
 const PREVIEW_SPEC = {
   schemaVersion: '2.0',
@@ -150,61 +157,74 @@ async function seedPreview(page, spec = PREVIEW_SPEC, opts = {}) {
  * @param {import('@playwright/test').Page} page
  * @param {string} selector
  */
-async function assertTourStepLayout(page, selector) {
+/**
+ * Wait until tour placement has settled for this step, then assert spotlight
+ * contains the target and the card does not cover it.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} selector
+ * @param {{ stepId?: string, stepIndex?: number }} [opts]
+ */
+async function assertTourStepLayout(page, selector, opts = {}) {
   await page.waitForFunction(
-    (sel) => {
-      const tol = 6;
-    const parts = String(sel)
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    let target = null;
-    for (const part of parts) {
-      try {
-        target = document.querySelector(part);
-        if (target) break;
-      } catch {
-        /* invalid */
+    ({ sel, stepId, stepIndex }) => {
+      const tour = document.querySelector('[data-testid="first-run-tour"]');
+      if (!tour || tour.getAttribute('data-tour-settled') !== '1') return false;
+      if (stepId && tour.getAttribute('data-tour-step') !== stepId) return false;
+      if (stepIndex && tour.getAttribute('data-tour-step-index') !== String(stepIndex)) {
+        return false;
       }
-    }
-    const spotlight = document.querySelector('.s2-tour__spotlight');
-    const card = document.querySelector('.s2-tour__card');
-    if (!target || !spotlight || !card) {
-      return false;
-    }
-    const spotH = parseFloat(spotlight.style.height);
-    if (!Number.isFinite(spotH) || spotH < 4) {
-      return false;
-    }
-    const t = target.getBoundingClientRect();
-    const s = spotlight.getBoundingClientRect();
-    const c = card.getBoundingClientRect();
 
-    const contains =
-      s.left <= t.left + tol &&
-      s.top <= t.top + tol &&
-      s.right >= t.right - tol &&
-      s.bottom >= t.bottom - tol;
+      const tol = 6;
+      const parts = String(sel)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      let target = null;
+      for (const part of parts) {
+        try {
+          target = document.querySelector(part);
+          if (target) break;
+        } catch {
+          /* invalid */
+        }
+      }
+      const spotlight = document.querySelector('[data-testid="tour-spotlight"], .s2-tour__spotlight');
+      const card = document.querySelector('.s2-tour__card');
+      if (!target || !spotlight || !card) return false;
+      if (stepId && spotlight.getAttribute('data-tour-target') !== stepId) return false;
 
-    const pad = 4;
-    const inViewport =
-      c.left >= pad &&
-      c.top >= pad &&
-      c.right <= window.innerWidth - pad &&
-      c.bottom <= window.innerHeight - pad;
+      const spotH = parseFloat(spotlight.style.height);
+      if (!Number.isFinite(spotH) || spotH < 4) return false;
 
-    const ix = Math.max(0, Math.min(c.right, t.right) - Math.max(c.left, t.left));
-    const iy = Math.max(0, Math.min(c.bottom, t.bottom) - Math.max(c.top, t.top));
-    const intersection = ix * iy;
-    const targetArea = Math.max(1, t.width * t.height);
-    const stacked =
-      c.top >= t.bottom - tol ||
-      c.bottom <= t.top + tol ||
-      intersection <= targetArea * 0.15;
+      const t = target.getBoundingClientRect();
+      const s = spotlight.getBoundingClientRect();
+      const c = card.getBoundingClientRect();
+
+      const contains =
+        s.left <= t.left + tol &&
+        s.top <= t.top + tol &&
+        s.right >= t.right - tol &&
+        s.bottom >= t.bottom - tol;
+
+      const pad = 4;
+      const inViewport =
+        c.left >= pad &&
+        c.top >= pad &&
+        c.right <= window.innerWidth - pad &&
+        c.bottom <= window.innerHeight - pad;
+
+      const ix = Math.max(0, Math.min(c.right, t.right) - Math.max(c.left, t.left));
+      const iy = Math.max(0, Math.min(c.bottom, t.bottom) - Math.max(c.top, t.top));
+      const intersection = ix * iy;
+      const targetArea = Math.max(1, t.width * t.height);
+      const stacked =
+        c.top >= t.bottom - tol ||
+        c.bottom <= t.top + tol ||
+        intersection <= targetArea * 0.15;
 
       return contains && inViewport && stacked;
     },
-    selector,
+    { sel: selector, stepId: opts.stepId || null, stepIndex: opts.stepIndex || null },
     { timeout: 12000 }
   );
 }
@@ -247,18 +267,31 @@ test.describe('Sprint 13 Track B — founder UX', () => {
     await expect(page.getByTestId('wizard-app-name-optional')).toContainText(/Optional/i);
     await expect(page.getByTestId('wizard-app-name-hint')).toContainText(/suggest/i);
     await expect(page.getByTestId('wizard-language-hint')).toContainText(/any language/i);
+    await expect(page.locator('[data-step-indicator="1"]')).toHaveClass(/is-active/);
+    await expect(page.locator('[data-step-indicator="2"]')).not.toHaveClass(/is-active/);
+    // Retake optional-name shots on step 1 (not after advancing).
+    await page.screenshot({
+      path: path.join(ARTIFACTS, 'sprint13-wizard-optional-name-1440.png'),
+      fullPage: false
+    });
+
     await page.getByTestId('wizard-idea-summary').fill(
       'Help neighborhood barbers take bookings online without a complicated website'
     );
     await page.getByTestId('wizard-next-1').click();
     await expect(page.getByTestId('wizard-step-2')).toBeVisible();
+    await expect(page.locator('[data-step-indicator="1"]')).toHaveClass(/is-done/);
+    await expect(page.locator('[data-step-indicator="1"]')).not.toHaveClass(/is-active/);
+    await expect(page.locator('[data-step-indicator="2"]')).toHaveClass(/is-active/);
     await page.screenshot({
-      path: path.join(ARTIFACTS, 'sprint13-wizard-optional-name-1440.png'),
+      path: path.join(ARTIFACTS, 'sprint13-wizard-step2-progress-1440.png'),
       fullPage: false
     });
+
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/pages/new-spec.html', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('wizard-app-name-optional')).toBeVisible();
+    await expect(page.locator('[data-step-indicator="1"]')).toHaveClass(/is-active/);
     await page.screenshot({
       path: path.join(ARTIFACTS, 'sprint13-wizard-optional-name-390.png'),
       fullPage: false
@@ -290,6 +323,13 @@ test.describe('Sprint 13 Track B — founder UX', () => {
     await expect(page.getByTestId('auth-sign-in')).toContainText(/Sign in to save/i);
     await expect(page.getByTestId('auth-sign-in')).toHaveCount(1);
     await expect(page.locator('.s2-page-title')).toHaveCount(0);
+    // LINKED TO: name + code, no empty outer pill from nested buttons.
+    await expect(page.getByTestId('jump-screen-SCR-001')).toContainText(/Book a haircut/i);
+    await expect(page.getByTestId('jump-screen-SCR-001')).toContainText(/SCR-001/);
+    await expect(page.getByTestId('jump-task-TASK-001')).toContainText(/Ship booking/i);
+    await expect(page.locator('.s2-jump-link button')).toHaveCount(0);
+    await expect(page.getByTestId('brief-add-nonGoals')).toBeVisible();
+    await expect(page.locator('.s2-brief-empty-hint')).toContainText(/Nothing listed yet/i);
 
     await page.getByRole('tab', { name: /App Screens/i }).click();
     await expect(page.getByTestId('screen-mockup')).toBeVisible();
@@ -393,12 +433,23 @@ test.describe('Sprint 13 Track B — founder UX', () => {
       await expect(page.getByTestId('first-run-tour')).toBeVisible({ timeout: 20000 });
       await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
 
-      for (let step = 0; step < TOUR_STEP_SELECTORS.length; step += 1) {
+      for (let step = 0; step < TOUR_STEPS_E2E.length; step += 1) {
+        const meta = TOUR_STEPS_E2E[step];
         await expect(page.getByTestId('tour-progress')).toContainText(
-          `Step ${step + 1} of ${TOUR_STEP_SELECTORS.length}`
+          `Step ${step + 1} of ${TOUR_STEPS_E2E.length}`
         );
-        await assertTourStepLayout(page, TOUR_STEP_SELECTORS[step]);
-        if (step < TOUR_STEP_SELECTORS.length - 1) {
+        await assertTourStepLayout(page, meta.selector, {
+          stepId: meta.id,
+          stepIndex: step + 1
+        });
+        await page.screenshot({
+          path: path.join(
+            ARTIFACTS,
+            `sprint13-tour-step${step + 1}-${meta.id}-${vp.width}.png`
+          ),
+          fullPage: false
+        });
+        if (step < TOUR_STEPS_E2E.length - 1) {
           await page.getByTestId('tour-next').click();
         }
       }
@@ -562,6 +613,12 @@ test.describe('Sprint 13 Track B — founder UX', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(200);
+    await expect(page.getByTestId('more-menu-toggle')).toBeVisible();
+    await expect(page.getByTestId('tools-menu-toggle')).toBeHidden();
+    await expect(page.getByTestId('export-menu-toggle')).toBeHidden();
+    const workspaceBox = await page.getByTestId('top-open-workspace').boundingBox();
+    expect(workspaceBox).toBeTruthy();
+    expect(workspaceBox.x + workspaceBox.width).toBeLessThanOrEqual(390 + 1);
     const mobileMetrics = await page.evaluate(() => {
       window.scrollTo(0, 0);
       const topbar = document.querySelector('.s2-topbar');

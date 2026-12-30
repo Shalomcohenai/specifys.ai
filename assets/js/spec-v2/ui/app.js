@@ -6,12 +6,12 @@ import { createSpecV2Api } from './spec-v2-api.js?v=20261228c';
 import { createDemoSpecV2 } from './demo-data.js?v=20261228c';
 import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261228c';
 import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261228c';
-import { renderBriefHtml } from './brief-view.js?v=20261228c';
+import { renderBriefHtml } from './brief-view.js?v=20261230d';
 import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261230b';
 import { renderWireframeHtml } from './wireframe-view.js?v=20261230b';
 import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261228c';
 import { renderApiExplorerHtml } from './api-explorer.js?v=20261230b';
-import { renderRequirementsHtml } from './requirements-view.js?v=20261230b';
+import { renderRequirementsHtml } from './requirements-view.js?v=20261230d';
 import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261230b';
 import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261228c';
 import { buildWorkspaceUrl, buildWizardPreviewWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261228c';
@@ -77,7 +77,7 @@ import {
   renderSpecTitleHtml
 } from './spec-title-edit.js?v=20261230c';
 import { attachCodeTipBehavior } from './spec-codes.js?v=20261230b';
-import { createFirstRunTour } from './first-run-tour.js?v=20261230b';
+import { createFirstRunTour } from './first-run-tour.js?v=20261230d';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 const WIZARD_SAVE_BANNER =
@@ -399,72 +399,76 @@ export function createSpecV2App(root, options = {}) {
       </div>`;
   }
 
-  function toolsMenuHtml() {
+  function toolsMenuItems() {
     const taskId =
       (selection?.type === 'task' && selection.id) ||
       spec?.tasks?.find((t) => t.status !== 'done')?.id ||
       spec?.tasks?.[0]?.id ||
       '';
     const screenId = activeScreenId || spec?.screens?.[0]?.id || '';
+    return [
+      {
+        title: 'New Spec 2.0',
+        subtitle: 'Start a fresh Spec 2.0 from your product idea',
+        icon: TOOLBAR_ICONS.spark,
+        testId: 'new-spec-btn',
+        attrs: { 'data-action': 'open-new-spec' }
+      },
+      ...(viewerCanEdit()
+        ? [
+            {
+              title: 'Redesign this screen',
+              subtitle: 'Redraw the current screen mockup from your Spec',
+              icon: TOOLBAR_ICONS.refresh,
+              testId: 'tools-regenerate-wireframe',
+              attrs: {
+                'data-action': 'confirm-redesign-wireframe',
+                'data-screen-id': screenId
+              }
+            }
+          ]
+        : []),
+      {
+        title: 'Generate Launch & Marketing',
+        subtitle: 'Create or refresh audience, pitch, channels, and launch checklist',
+        icon: TOOLBAR_ICONS.megaphone,
+        testId: 'tools-generate-gtm',
+        attrs: { 'data-action': 'generate-gtm' }
+      },
+      {
+        title: 'Browse Example Apps',
+        subtitle: 'Switch between demo Spec 2.0 product examples',
+        icon: TOOLBAR_ICONS.grid,
+        testId: 'tools-browse-templates',
+        attrs: { 'data-action': 'focus-templates' }
+      },
+      {
+        title: 'Ask AI (Read-only)',
+        subtitle: 'Ask questions about this Spec — never edits your plan',
+        icon: TOOLBAR_ICONS.spark,
+        testId: 'tools-ask-ai',
+        attrs: { 'data-action': 'open-ask-ai' }
+      },
+      {
+        title: 'Copy Agent Brief',
+        subtitle: 'Copy a ready-to-paste brief for the selected or next task',
+        icon: TOOLBAR_ICONS.brief,
+        testId: 'tools-copy-agent-brief',
+        attrs: {
+          'data-action': 'copy-agent-brief',
+          'data-task-id': taskId
+        }
+      }
+    ];
+  }
+
+  function toolsMenuHtml() {
     return toolbarMenuHtml({
       id: 'tools-menu',
       label: 'Tools',
       testId: 'tools-menu-toggle',
       btnClass: 's2-btn s2-btn-ghost',
-      items: [
-        {
-          title: 'New Spec 2.0',
-          subtitle: 'Start a fresh Spec 2.0 from your product idea',
-          icon: TOOLBAR_ICONS.spark,
-          testId: 'new-spec-btn',
-          attrs: { 'data-action': 'open-new-spec' }
-        },
-        ...(viewerCanEdit()
-          ? [
-              {
-                title: 'Redesign this screen',
-                subtitle: 'Redraw the current screen mockup from your Spec',
-                icon: TOOLBAR_ICONS.refresh,
-                testId: 'tools-regenerate-wireframe',
-                attrs: {
-                  'data-action': 'confirm-redesign-wireframe',
-                  'data-screen-id': screenId
-                }
-              }
-            ]
-          : []),
-        {
-          title: 'Generate Launch & Marketing',
-          subtitle: 'Create or refresh audience, pitch, channels, and launch checklist',
-          icon: TOOLBAR_ICONS.megaphone,
-          testId: 'tools-generate-gtm',
-          attrs: { 'data-action': 'generate-gtm' }
-        },
-        {
-          title: 'Browse Example Apps',
-          subtitle: 'Switch between demo Spec 2.0 product examples',
-          icon: TOOLBAR_ICONS.grid,
-          testId: 'tools-browse-templates',
-          attrs: { 'data-action': 'focus-templates' }
-        },
-        {
-          title: 'Ask AI (Read-only)',
-          subtitle: 'Ask questions about this Spec — never edits your plan',
-          icon: TOOLBAR_ICONS.spark,
-          testId: 'tools-ask-ai',
-          attrs: { 'data-action': 'open-ask-ai' }
-        },
-        {
-          title: 'Copy Agent Brief',
-          subtitle: 'Copy a ready-to-paste brief for the selected or next task',
-          icon: TOOLBAR_ICONS.brief,
-          testId: 'tools-copy-agent-brief',
-          attrs: {
-            'data-action': 'copy-agent-brief',
-            'data-task-id': taskId
-          }
-        }
-      ]
+      items: toolsMenuItems()
     });
   }
 
@@ -486,7 +490,7 @@ export function createSpecV2App(root, options = {}) {
     return '/pages/spec-brief.html?example=loyalcart';
   }
 
-  function exportMenuHtml() {
+  function exportMenuItems() {
     /** @type {import('../../brand/toolbar-menu.js?v=20261228c').ToolbarMenuItem[]} */
     const items = [
       {
@@ -535,20 +539,54 @@ export function createSpecV2App(root, options = {}) {
         }
       }
     );
+    return items;
+  }
+
+  function exportMenuCallout() {
+    return {
+      text: 'Want unlimited specs & ongoing AI updates? Pro is $1.99/mo',
+      href: '/pages/pricing.html',
+      cta: 'Upgrade to Pro — $1.99/mo',
+      testId: 'export-pro-callout',
+      ctaTestId: 'export-pro-cta',
+      surface: 'spec-export'
+    };
+  }
+
+  function exportMenuHtml() {
     return toolbarMenuHtml({
       id: 'export-menu',
       label: 'Export / Sync',
       testId: 'export-menu-toggle',
       btnClass: 's2-btn s2-btn-ghost',
+      items: exportMenuItems(),
+      callout: exportMenuCallout()
+    });
+  }
+
+  /** Combined Tools + Export on narrow viewports so Open Workspace is not clipped. */
+  function moreMenuHtml() {
+    const items = [...toolsMenuItems(), ...exportMenuItems()].map((item) => {
+      const next = { ...item };
+      if (next.testId) next.testId = `more-${next.testId}`;
+      const attrs = { ...(next.attrs || {}) };
+      // Keep data-action hooks; drop duplicate testids that collide with desktop menus.
+      if (attrs['data-testid']) attrs['data-testid'] = `more-${attrs['data-testid']}`;
+      next.attrs = attrs;
+      return next;
+    });
+    const callout = {
+      ...exportMenuCallout(),
+      testId: 'more-export-pro-callout',
+      ctaTestId: 'more-export-pro-cta'
+    };
+    return toolbarMenuHtml({
+      id: 'more-menu',
+      label: 'Menu',
+      testId: 'more-menu-toggle',
+      btnClass: 's2-btn s2-btn-ghost',
       items,
-      callout: {
-        text: 'Want unlimited specs & ongoing AI updates? Pro is $1.99/mo',
-        href: '/pages/pricing.html',
-        cta: 'Upgrade to Pro — $1.99/mo',
-        testId: 'export-pro-callout',
-        ctaTestId: 'export-pro-cta',
-        surface: 'spec-export'
-      }
+      callout
     });
   }
 
@@ -684,8 +722,13 @@ export function createSpecV2App(root, options = {}) {
             </div>
           </div>
           <div class="s2-topbar-meta">
-            <div data-role="tools-menu-slot">${toolsMenuHtml()}</div>
-            <div data-role="export-menu-slot">${exportMenuHtml()}</div>
+            <div class="s2-menus-desktop" data-role="menus-desktop">
+              <div data-role="tools-menu-slot">${toolsMenuHtml()}</div>
+              <div data-role="export-menu-slot">${exportMenuHtml()}</div>
+            </div>
+            <div class="s2-menus-mobile" data-role="menus-mobile">
+              <div data-role="more-menu-slot">${moreMenuHtml()}</div>
+            </div>
             <div class="s2-auth-slot" data-role="auth-slot">${authControlsHtml()}</div>
             <a class="s2-btn s2-btn-primary" data-action="open-control-plane" data-testid="top-open-workspace" href="${escapeHtml(workspaceHref())}">Open Workspace</a>
           </div>
@@ -769,7 +812,18 @@ export function createSpecV2App(root, options = {}) {
       renderRequirementsHtml(spec.requirements, {
         query: reqQuery,
         status: reqStatus,
-        selectedId: selection?.type === 'requirement' ? selection.id : null
+        selectedId: selection?.type === 'requirement' ? selection.id : null,
+        screenNames: Object.fromEntries(
+          (spec.screens || []).map((s) => [s.id, s.name || s.title || s.id]).filter(([id]) => id)
+        ),
+        taskNames: Object.fromEntries(
+          (spec.tasks || []).map((t) => [t.id, t.title || t.name || t.id]).filter(([id]) => id)
+        ),
+        apiNames: Object.fromEntries(
+          (spec.apis || [])
+            .map((a) => [a.id, a.summary || a.name || `${a.method || ''} ${a.path || ''}`.trim() || a.id])
+            .filter(([id]) => id)
+        )
       }),
       renderScreenMapHtml(spec, selectedScreen()?.id || null)
     ].join('');
@@ -974,8 +1028,12 @@ export function createSpecV2App(root, options = {}) {
     if (toolsSlot) setHtmlIfChanged(toolsSlot, toolsMenuHtml());
     const exportSlot = qs(root, '[data-role="export-menu-slot"]');
     if (exportSlot) setHtmlIfChanged(exportSlot, exportMenuHtml());
-    const exportWorkspace = qs(root, '[data-testid="export-open-workspace"]');
-    if (exportWorkspace) exportWorkspace.setAttribute('href', workspaceHref());
+    const moreSlot = qs(root, '[data-role="more-menu-slot"]');
+    if (moreSlot) setHtmlIfChanged(moreSlot, moreMenuHtml());
+    for (const exportWorkspace of root.querySelectorAll?.('[data-testid="export-open-workspace"]') ||
+      []) {
+      exportWorkspace.setAttribute('href', workspaceHref());
+    }
 
     const switcher = qs(root, '[data-testid="example-switcher"]');
     if (switcher) {

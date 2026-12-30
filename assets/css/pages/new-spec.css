@@ -189,10 +189,12 @@ html {
   background: var(--wz-accent-soft);
   color: var(--wz-accent-deep);
   transform: translateY(-1px);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wz-accent) 25%, transparent);
 }
 
 .wizard-progress__step.is-done {
-  border-color: color-mix(in srgb, var(--wz-accent) 30%, var(--wz-line));
+  border-color: color-mix(in srgb, var(--wz-accent) 22%, var(--wz-line));
+  background: rgba(255, 255, 255, 0.55);
   color: var(--wz-accent);
 }
 
@@ -211,11 +213,17 @@ html {
   flex-shrink: 0;
 }
 
-.wizard-progress__step.is-active .wizard-progress__num,
-.wizard-progress__step.is-done .wizard-progress__num {
+.wizard-progress__step.is-active .wizard-progress__num {
   background: var(--wz-accent);
   border-color: var(--wz-accent);
   color: #fff;
+}
+
+.wizard-progress__step.is-done .wizard-progress__num {
+  background: color-mix(in srgb, var(--wz-accent) 18%, #fff);
+  border-color: color-mix(in srgb, var(--wz-accent) 40%, var(--wz-line));
+  color: var(--wz-accent-deep);
+  font-size: 0.85rem;
 }
 
 .wizard-progress__label {

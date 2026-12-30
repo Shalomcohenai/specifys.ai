@@ -330,6 +330,9 @@ export function createFirstRunTour(options = {}) {
     spot.style.left = `${Math.round(hole.left)}px`;
     spot.style.width = `${Math.round(hole.width)}px`;
     spot.style.height = `${Math.round(hole.height)}px`;
+    spot.setAttribute('data-testid', 'tour-spotlight');
+    const step = liveSteps[index];
+    if (step?.id) spot.setAttribute('data-tour-target', step.id);
   }
 
   function placeCard(target, card) {
@@ -379,6 +382,7 @@ export function createFirstRunTour(options = {}) {
       }
     }
     placeCard(target, card);
+    overlay.setAttribute('data-tour-settled', '1');
   }
 
   function schedulePlacement() {
@@ -427,6 +431,10 @@ export function createFirstRunTour(options = {}) {
       return;
     }
 
+    overlay.removeAttribute('data-tour-settled');
+    overlay.setAttribute('data-tour-step', step.id || String(index + 1));
+    overlay.setAttribute('data-tour-step-index', String(index + 1));
+
     const progress = overlay.querySelector('[data-testid="tour-progress"]');
     const title = overlay.querySelector('[data-testid="tour-title"]');
     const body = overlay.querySelector('[data-testid="tour-body"]');
@@ -438,6 +446,10 @@ export function createFirstRunTour(options = {}) {
     if (nextBtn) nextBtn.textContent = index >= liveSteps.length - 1 ? 'Finish' : 'Next';
     if (backBtn) backBtn.disabled = index === 0;
 
+    // Place immediately so card copy and spotlight never diverge across a step change.
+    // schedulePlacement() then refines after fonts/layout settle.
+    runPlacement();
+    overlay.setAttribute('data-tour-settled', '1');
     schedulePlacement();
     nextBtn?.focus?.();
   }

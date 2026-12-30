@@ -89,6 +89,25 @@ test('button component type always renders as a button with its own label', () =
   assert.doesNotMatch(html, /s2-mockup__list-name[^>]*>Confirm booking</);
 });
 
+test('generic Continue is rewritten from the screen name; duplicate text+card is collapsed', () => {
+  const html = renderScreenMockupHtml({
+    id: 'SCR-001',
+    name: 'Report Lost Pets',
+    wireframe: {
+      components: [
+        { id: 'c1', type: 'app-bar', label: 'Report Lost Pets' },
+        { id: 'c2', type: 'text', label: 'Use this screen to report lost pets.' },
+        { id: 'c3', type: 'card', label: 'Use this screen to report lost pets.' },
+        { id: 'c4', type: 'primary-button', label: 'Continue' }
+      ]
+    }
+  });
+  const matches = html.match(/Use this screen to report lost pets\./g) || [];
+  assert.equal(matches.length, 1);
+  assert.match(html, /Submit Report Lost Pets|Submit/);
+  assert.doesNotMatch(html, />Continue</);
+});
+
 test('tableRowsForComponent prefers sampleRows and never invents yoga/hoodie businesses', () => {
   const sample = tableRowsForComponent({
     type: 'table',

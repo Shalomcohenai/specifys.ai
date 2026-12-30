@@ -47,6 +47,7 @@ export function renderBriefHtml(brief = {}, opts = {}) {
           { class: 's2-brief-card s2-brief-card--empty', 'data-brief-key': card.key },
           [
             el('h3', { class: 's2-brief-label' }, escapeHtml(card.label)),
+            el('p', { class: 's2-brief-empty-hint' }, 'Nothing listed yet.'),
             el(
               'button',
               {

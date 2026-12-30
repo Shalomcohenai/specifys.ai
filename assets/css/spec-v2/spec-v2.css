@@ -668,6 +668,7 @@ body.spec-v2-page {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.8fr);
   gap: 1rem;
+  align-items: start;
 }
 
 .s2-wf-canvas,
@@ -676,7 +677,9 @@ body.spec-v2-page {
   border-radius: var(--s2-radius);
   background: var(--s2-surface);
   padding: 1rem;
-  min-height: 22rem;
+  min-height: 0;
+  height: fit-content;
+  align-self: start;
 }
 
 .s2-wf-component {

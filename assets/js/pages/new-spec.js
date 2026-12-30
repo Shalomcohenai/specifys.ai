@@ -199,11 +199,20 @@ export function createIdeaWizard(root, options = {}) {
   }
 
   function setProgress() {
+    const current = Number(step) || 1;
     const indicators = globalThis.document?.querySelectorAll?.('[data-step-indicator]');
-    indicators?.forEach((el) => {
-      const n = Number(el.getAttribute('data-step-indicator'));
-      el.classList.toggle('is-active', n === step);
-      el.classList.toggle('is-done', n < step);
+    indicators?.forEach((node) => {
+      const n = Number(node.getAttribute('data-step-indicator'));
+      const active = n === current;
+      const done = n < current;
+      node.classList.toggle('is-active', active);
+      node.classList.toggle('is-done', done);
+      node.setAttribute('aria-current', active ? 'step' : 'false');
+      const num = node.querySelector?.('.wizard-progress__num');
+      if (num) {
+        // Keep the step number; done state is visual via CSS (check mark overlay).
+        num.textContent = done ? '✓' : String(n);
+      }
     });
   }
 

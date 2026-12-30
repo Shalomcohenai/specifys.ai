@@ -231,12 +231,31 @@ function renderTopBar(component, screen) {
 }
 
 /**
+ * Prefer a screen-specific action when the Spec only says "Continue".
+ * @param {object} component
+ * @param {object} [screen]
+ */
+function actionButtonLabel(component, screen) {
+  const raw = safeLabel(component, '');
+  if (raw && !/^continue$/i.test(raw)) return raw;
+  const screenName = String(screen?.name || '').trim();
+  if (/book|appoint|schedule|shift/i.test(screenName)) return `Confirm ${screenName}`;
+  if (/report|submit|send/i.test(screenName)) return `Submit ${screenName}`;
+  if (/save|prefer|setting|account|profile/i.test(screenName)) return 'Save';
+  if (/map|sight/i.test(screenName)) return 'Share location';
+  if (/chat|message/i.test(screenName)) return 'Send message';
+  if (/earn|pay|wallet/i.test(screenName)) return 'View details';
+  if (screenName) return `Open ${screenName}`;
+  return 'Continue';
+}
+
+/**
  * Primary / secondary action — always a real button using the component label.
  * @param {object} component
- * @param {{ secondary?: boolean }} [opts]
+ * @param {{ secondary?: boolean, screen?: object }} [opts]
  */
 function renderActionButton(component, opts = {}) {
-  const label = safeLabel(component, 'Continue');
+  const label = actionButtonLabel(component, opts.screen);
   const secondary =
     opts.secondary || /secondary/i.test(String(component?.type || ''));
   return el(
@@ -265,7 +284,9 @@ function renderComponentBlock(component, screen, screenKind) {
   }
 
   if (kind === 'button') {
-    return el('div', { class: 's2-mockup__actions' }, [renderActionButton(component)]);
+    return el('div', { class: 's2-mockup__actions' }, [
+      renderActionButton(component, { screen })
+    ]);
   }
 
   if (kind === 'metrics') {
@@ -414,14 +435,28 @@ export function renderScreenMockupHtml(screen, stateKey = 'default', opts = {}) 
     ? screen.wireframe.components
     : [];
 
-  // Ensure a primary button type always paints as a button even if listed mid-stack.
+  // Dedupe consecutive identical labels (common generator artifact: text + card same sentence).
+  const seen = new Set();
+  const filtered = [];
+  for (const c of components) {
+    const key = String(c?.label || '')
+      .trim()
+      .toLowerCase();
+    const visual = componentVisualKind(c);
+    if (key && (visual === 'text' || visual === 'block') && seen.has(key)) {
+      continue;
+    }
+    if (key && (visual === 'text' || visual === 'block')) seen.add(key);
+    filtered.push(c);
+  }
+
   const bodyParts = overlay
     ? overlay
     : [
         el(
           'div',
           { class: 's2-mockup__body' },
-          components.map((c) => renderComponentBlock(c, screen, kind))
+          filtered.map((c) => renderComponentBlock(c, screen, kind))
         )
       ];
 

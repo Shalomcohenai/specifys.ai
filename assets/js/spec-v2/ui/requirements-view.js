@@ -1,5 +1,5 @@
 import { el, escapeHtml } from './dom.js?v=20261228c';
-import { renderCodeBadgeHtml } from './spec-codes.js?v=20261230b';
+import { renderCodeBadgeHtml } from './spec-codes.js?v=20261230c';
 
 export const REQ_STATUSES = ['draft', 'approved', 'in_dev', 'done', 'verified'];
 
@@ -27,9 +27,25 @@ export function filterRequirements(requirements = [], opts = {}) {
 }
 
 /**
- * @param {object} req
+ * Resolve a readable label for a linked entity id.
+ * @param {string} type
+ * @param {string} id
+ * @param {{ screenNames?: Record<string,string>, taskNames?: Record<string,string>, apiNames?: Record<string,string> }} [lookup]
  */
-function renderJumpLinks(req) {
+function linkedEntityLabel(type, id, lookup = {}) {
+  const code = String(id || '').trim();
+  if (!code) return '';
+  if (type === 'screen' && lookup.screenNames?.[code]) return String(lookup.screenNames[code]);
+  if (type === 'task' && lookup.taskNames?.[code]) return String(lookup.taskNames[code]);
+  if (type === 'api' && lookup.apiNames?.[code]) return String(lookup.apiNames[code]);
+  return '';
+}
+
+/**
+ * @param {object} req
+ * @param {{ screenNames?: Record<string,string>, taskNames?: Record<string,string>, apiNames?: Record<string,string> }} [lookup]
+ */
+function renderJumpLinks(req, lookup = {}) {
   const groups = [
     ['screen', req.screenIds || []],
     ['api', req.apiIds || []],
@@ -37,30 +53,53 @@ function renderJumpLinks(req) {
   ];
   return groups
     .flatMap(([type, ids]) =>
-      ids.map((id) =>
-        el(
-          'button',
-          {
-            type: 'button',
-            class: 's2-jump-link',
-            'data-entity-type': type,
-            'data-entity-id': id,
-            'data-action': `select-${type}`,
-            title: id
-          },
-          renderCodeBadgeHtml(id)
-        )
-      )
+      ids
+        .map((raw) => String(raw || '').trim())
+        .filter(Boolean)
+        .map((id) => {
+          const name = linkedEntityLabel(type, id, lookup);
+          // Single control — never nest a code-badge <button> inside (that left an empty pill).
+          return el(
+            'button',
+            {
+              type: 'button',
+              class: 's2-jump-link',
+              'data-entity-type': type,
+              'data-entity-id': id,
+              'data-action': `select-${type}`,
+              'data-testid': `jump-${type}-${id}`,
+              title: name ? `${name} (${id})` : id
+            },
+            [
+              name
+                ? el('span', { class: 's2-jump-link__name' }, escapeHtml(name))
+                : '',
+              el('span', { class: 's2-jump-link__code' }, escapeHtml(id))
+            ]
+          );
+        })
     )
     .join('');
 }
 
 /**
  * @param {Array<object>} requirements
- * @param {{query?: string, status?: string, selectedId?: string|null}} [opts]
+ * @param {{
+ *   query?: string,
+ *   status?: string,
+ *   selectedId?: string|null,
+ *   screenNames?: Record<string,string>,
+ *   taskNames?: Record<string,string>,
+ *   apiNames?: Record<string,string>
+ * }} [opts]
  */
 export function renderRequirementsHtml(requirements = [], opts = {}) {
   const filtered = filterRequirements(requirements, opts);
+  const lookup = {
+    screenNames: opts.screenNames || {},
+    taskNames: opts.taskNames || {},
+    apiNames: opts.apiNames || {}
+  };
   const statusOptions = ['', ...REQ_STATUSES]
     .map((s) =>
       el(
@@ -110,7 +149,13 @@ export function renderRequirementsHtml(requirements = [], opts = {}) {
                     class: `s2-pill s2-priority s2-priority-${escapeHtml(String(req.priority).toLowerCase())}`,
                     'data-testid': 'req-priority'
                   },
-                  escapeHtml(String(req.priority).toLowerCase() === 'must' ? 'Must have' : String(req.priority).toLowerCase() === 'nice' ? 'Nice to have' : String(req.priority))
+                  escapeHtml(
+                    String(req.priority).toLowerCase() === 'must'
+                      ? 'Must have'
+                      : String(req.priority).toLowerCase() === 'nice'
+                        ? 'Nice to have'
+                        : String(req.priority)
+                  )
                 )
               : '',
             statusLabel
@@ -127,7 +172,7 @@ export function renderRequirementsHtml(requirements = [], opts = {}) {
           el('ul', { class: 's2-ac-checklist' }, criteria),
           el('div', { class: 's2-jump-row' }, [
             el('span', { class: 's2-kicker' }, 'Linked to'),
-            renderJumpLinks(req) || el('span', { class: 's2-muted' }, 'None yet')
+            renderJumpLinks(req, lookup) || el('span', { class: 's2-muted' }, 'None yet')
           ])
         ]
       );
@@ -149,7 +194,11 @@ export function renderRequirementsHtml(requirements = [], opts = {}) {
           'data-action': 'filter-requirements',
           'aria-label': 'Filter goals'
         }),
-        el('select', { class: 's2-select', 'data-action': 'filter-req-status', 'aria-label': 'Filter by status' }, statusOptions)
+        el(
+          'select',
+          { class: 's2-select', 'data-action': 'filter-req-status', 'aria-label': 'Filter by status' },
+          statusOptions
+        )
       ])
     ]),
     el('div', { class: 's2-req-list' }, cards || el('p', { class: 's2-empty' }, 'No goals match.'))
