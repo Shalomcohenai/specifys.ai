@@ -20,6 +20,7 @@ const {
   buildFounderWireframe,
   buildPlainSummary,
   founderScreenName,
+  founderPurpose,
   applyFounderScreenCopy
 } = require('./screen-founder-copy');
 const { wrapUserData } = require('./english-input-normalizer');
@@ -154,50 +155,103 @@ function resolveIntegration(raw, index) {
 
 /**
  * Infer a plain audience from the idea when targetUsers is empty.
- * Never returns the banned "Early adopters who feel the pain…" phrase.
+ * Never returns the banned pain phrase or a raw gerund like "Dog Walking".
  */
 function inferAudience(ideaSummary, explicitUsers) {
   const users = cleanString(explicitUsers);
-  if (users) return users;
-  const idea = cleanString(ideaSummary).toLowerCase();
-  if (!idea) return 'People who need this product';
+  if (users && !/^people who need this product$/i.test(users)) return users;
+  const raw = cleanString(ideaSummary);
+  const idea = raw.toLowerCase();
+  if (!idea) return 'People getting started with this product';
 
-  const forMatch = idea.match(/\bfor\s+([a-z0-9][\w\s-]{2,60}?)(?:\s+with|\s+who|\s+that|\s+to\b|[.,]|$)/i);
-  if (forMatch) return clipWords(titleCase(forMatch[1]), 72);
+  // Prefer "for <audience>" when the capture looks like people (not a bare activity).
+  const forMatch = raw.match(
+    /\bfor\s+((?:[a-z][\w'-]*)(?:\s+(?:and\s+)?[a-z][\w'-]*){0,6})(?=\s+(?:who|that|with|to|in|without)\b|[.,]|$)/i
+  );
+  if (forMatch) {
+    const candidate = clipWords(forMatch[1].trim(), 72);
+    const looksLikePeople =
+      /\b(owners?|users?|teams?|managers?|staff|clients?|customers?|drivers?|couples?|cooks?|walkers?|volunteers?|coordinators?|freelancers?|students?|tutors?|patients?|members?|professionals?|shops?|agencies)\b/i.test(
+        candidate
+      );
+    if (looksLikePeople && !/^(scheduling|booking|tracking|managing|walking)\b/i.test(candidate)) {
+      return titleCase(candidate);
+    }
+  }
 
-  if (/barber|salon|hair/i.test(idea)) return 'Barbershop owners and their clients';
-  if (/volunteer|nonprofit|non-profit|shift/i.test(idea)) return 'Nonprofit coordinators and volunteers';
-  if (/clinic|dental|dentist|doctor|patient/i.test(idea)) return 'Clinic staff and patients';
-  if (/tutor|tutoring|lesson|student/i.test(idea)) return 'Tutors and students';
-  if (/dog\s*walk|pet\s*sit/i.test(idea)) return 'Pet owners and dog walkers';
-  if (/restaurant|inventory|kitchen/i.test(idea)) return 'Restaurant managers and kitchen staff';
-  if (/freelancer|invoice/i.test(idea)) return 'Freelancers who invoice clients';
-  if (/wedding|guest\s*list/i.test(idea)) return 'Couples and wedding planners';
-  if (/recipe/i.test(idea)) return 'Home cooks who share recipes';
-  if (/parking/i.test(idea)) return 'Drivers looking for parking and lot owners';
-  if (/yoga|pilates|fitness/i.test(idea)) return 'Studio members and owners';
-  if (/crm|sales|deal|pipeline/i.test(idea)) return 'Small sales teams';
-  if (/monitor|webhook|cron|uptime/i.test(idea)) return 'Developers who run background jobs';
+  if (/\b(barbershops?|barber|salon|haircut)\b/i.test(idea)) return 'Barbershop owners and their clients';
+  if (/\b(volunteer|nonprofit|non-profit)\b/i.test(idea)) return 'Nonprofit coordinators and volunteers';
+  if (/\b(clinic|dental|dentist|doctor|patient)\b/i.test(idea)) return 'Clinic staff and patients';
+  if (/\b(tutor|tutoring|lesson)\b/i.test(idea)) return 'Tutors and students';
+  if (/\b(dog|pet)\b/i.test(idea) && /\bwalk/i.test(idea)) return 'Pet owners and dog walkers';
+  if (/\b(restaurant|inventory|kitchen)\b/i.test(idea)) return 'Restaurant managers and kitchen staff';
+  if (/\b(freelancer|invoice)\b/i.test(idea)) return 'Freelancers who invoice clients';
+  if (/\b(wedding|guest\s*list|rsvp)\b/i.test(idea)) return 'Couples and wedding planners';
+  if (/\brecipe\b/i.test(idea)) return 'Home cooks who share recipes';
+  if (/\b(parking|spot|lot)\b/i.test(idea)) return 'Drivers and lot owners';
+  if (/\b(repair|workshop|spare|parts?)\b/i.test(idea)) return 'Workshop owners and technicians';
+  if (/\b(yoga|pilates|fitness)\b/i.test(idea)) return 'Studio members and owners';
+  if (/\b(crm|sales|deal|pipeline)\b/i.test(idea)) return 'Small sales teams';
+  if (/\b(monitor|webhook|cron|uptime)\b/i.test(idea)) return 'Developers who run background jobs';
 
-  return 'People who need this product';
+  // Lead with a people noun when the idea starts with one ("Parents coordinate…").
+  const leadPeople = raw.match(
+    /^(parents|musicians|teachers|neighbors|students|cooks|drivers|freelancers|owners|teams|families|couples)\b/i
+  );
+  if (leadPeople) {
+    return `${titleCase(leadPeople[1])} who match this idea`;
+  }
+
+  // Neutral — never the banned phrase; quote a short idea snippet.
+  const snippet = clipWords(
+    raw
+      .replace(/^(an?\s+)?(app|tool|platform|product)(\s+that)?\s+(helps?\s+)?/i, '')
+      .replace(/^(an?\s+)?(app|tool|platform|product)\s+for\s+/i, ''),
+    48
+  );
+  return snippet ? `People working on: ${snippet}` : 'People getting started with this product';
 }
 
 function composeOneLiner(appName, targetUsers, ideaSummary) {
   const name = cleanString(appName, 'This app');
-  const users = cleanString(targetUsers, 'people who need this product');
   const idea = cleanString(ideaSummary).replace(/[.!?;:,]+$/g, '');
   if (!idea) {
-    return `${name} helps ${users} get a clear, usable product into daily use.`;
+    return `${name} helps people get a clear, usable product into daily use.`;
   }
   if (new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(idea)) {
     return idea.endsWith('.') ? idea : `${idea}.`;
   }
+  // "An app for…" / "Uber for dog walking" → "{Name} is …" (keep idea capitalization).
   if (/^(an?\s+)?(app|application|tool|platform|product)\b/i.test(idea)) {
-    const rest = idea.replace(/^(an?\s+)/i, (m) => m.toLowerCase());
-    return `${name} is ${rest.charAt(0).toLowerCase()}${rest.slice(1)}.`.replace(/\.\.+$/, '.');
+    const rest = idea.replace(/^(An?\s+)/, (m) => m.toLowerCase());
+    return `${name} is ${rest}.`.replace(/\.\.+$/, '.');
+  }
+  if (/^(uber|airbnb|shopify|notion)\s+for\b/i.test(idea)) {
+    return `${name} is ${idea}.`.replace(/\.\.+$/, '.');
   }
   const helpMatch = idea.match(/^helps?\s+(.+)$/i);
   if (helpMatch) return `${name} helps ${helpMatch[1]}.`.replace(/\.\.+$/, '.');
+
+  // Prefer a neutral quote of the idea over a broken "helps X with Y" concat.
+  const users = cleanString(targetUsers);
+  const ideaLower = idea.toLowerCase();
+  const usersLower = users.toLowerCase();
+  const usersOverlapIdea =
+    usersLower &&
+    usersLower
+      .split(/\s+/)
+      .filter((w) => w.length > 3)
+      .some((w) => ideaLower.includes(w));
+  if (
+    !users ||
+    /^people (who need|getting started|working on)/i.test(users) ||
+    usersOverlapIdea ||
+    ideaLower.startsWith(usersLower) ||
+    // Long noun-phrase ideas read better as "is for:" than "helps X with Y".
+    idea.split(/\s+/).length >= 6
+  ) {
+    return `${name} is for: ${idea}.`.replace(/\.\.+$/, '.');
+  }
   return `${name} helps ${users} with ${idea.charAt(0).toLowerCase()}${idea.slice(1)}.`.replace(
     /\.\.+$/,
     '.'
@@ -208,38 +262,45 @@ function extractIdeaNouns(ideaSummary, features) {
   const text = `${ideaSummary} ${features.join(' ')}`.toLowerCase();
   const nouns = [];
   const push = (name) => {
+    if (!name || /^(primary|account|access|record|workflow|reminders?)$/i.test(name)) return;
     if (!nouns.some((n) => n.toLowerCase() === name.toLowerCase())) nouns.push(name);
   };
   push('User');
-  if (/\b(appointments?|bookings?|schedul\w*|visits?|slots?)\b/i.test(text)) push('Appointment');
+  if (/\b(appointments?|schedul\w*|visits?)\b/i.test(text)) push('Appointment');
   if (/\bbookings?\b/i.test(text)) push('Booking');
-  if (/\b(shift|volunteer)\w*/i.test(text)) push('Shift');
+  if (/\b(shift|volunteer)\b/i.test(text)) push('Shift');
   if (/\bclasses?\b/i.test(text)) push('Class');
-  if (/\b(lesson|course|tutor)\w*/i.test(text)) push('Session');
-  if (/\b(pass|membership|subscription)\w*/i.test(text)) push('Pass');
-  if (/\b(invoice|billing|payment)\w*/i.test(text)) push('Invoice');
-  if (/\b(order|cart|checkout)\w*/i.test(text)) push('Order');
-  if (/\b(inventory|stock|ingredient)\w*/i.test(text)) push('InventoryItem');
-  if (/\b(guest|rsvp|wedding)\w*/i.test(text)) push('Guest');
-  if (/\b(recipe|ingredient|cook)\w*/i.test(text)) push('Recipe');
-  if (/\b(parking|spot|lot)\w*/i.test(text)) push('ParkingSpot');
-  if (/\b(dog|walk|pet)\w*/i.test(text)) push('Walk');
-  if (/\b(deal|pipeline|lead|crm)\w*/i.test(text)) push('Deal');
-  if (/\b(ticket|support|inbox)\w*/i.test(text)) push('Ticket');
-  if (/\b(monitor|webhook|cron|alert|incident)\w*/i.test(text)) {
+  if (/\b(lesson|course|tutor)\b/i.test(text)) push('Session');
+  if (/\b(pass|membership|subscription)\b/i.test(text)) push('Pass');
+  if (/\b(invoice|billing|payment)\b/i.test(text)) push('Invoice');
+  if (/\b(order|cart|checkout)\b/i.test(text)) push('Order');
+  if (/\b(inventory|stock)\b/i.test(text)) push('InventoryItem');
+  if (/\b(guest|rsvp|wedding)\b/i.test(text)) push('Guest');
+  if (/\b(recipe|cook)\b/i.test(text)) push('Recipe');
+  if (/\b(parking|spot|lot)\b/i.test(text)) push('ParkingSpot');
+  if (/\b(dog|pet)\b/i.test(text) && /\bwalk/i.test(text)) push('Walk');
+  if (/\b(deal|pipeline|crm)\b/i.test(text) || /\bleads?\b/i.test(text)) push('Deal');
+  if (/\b(ticket|support|helpdesk)\b/i.test(text)) push('Ticket');
+  if (/\b(monitor|webhook|cron|incident)\b/i.test(text)) {
     push('Monitor');
     push('Alert');
   }
   if (/\b(remind)\w*/i.test(text)) push('Reminder');
-  if (/\b(clinic|patient|dental|dentist)\w*/i.test(text)) push('PatientVisit');
-  // Feature noun fallbacks
+  if (/\b(clinic|patient|dental|dentist)\b/i.test(text)) push('PatientVisit');
+  if (/\b(repair|workshop|job)\b/i.test(text)) push('RepairJob');
+  if (/\b(spare|parts?)\b/i.test(text)) push('Part');
   for (const feature of features) {
     const words = cleanString(feature)
       .split(/[^a-z0-9]+/i)
-      .filter((w) => w.length > 3 && !/^(with|from|that|this|have|your|into|about)$/i.test(w));
+      .filter(
+        (w) =>
+          w.length > 3 &&
+          !/^(with|from|that|this|have|your|into|about|primary|access|workflow)$/i.test(w)
+      );
     if (words[0]) push(titleCase(words[0]));
   }
-  while (nouns.length < 4) push(`Record${nouns.length}`);
+  // Prefer fewer real models over padded "ItemN" / "Primary" junk.
+  if (nouns.length < 2) push('Record');
   return nouns.slice(0, 5);
 }
 
@@ -290,10 +351,12 @@ function buildIdeaEndpoints(appName, models) {
   ];
   const fromModels = models.slice(0, 4).map((model, index) => {
     const slug = slugify(model.name);
+    // Avoid broken plurals like "primarys".
+    const collection = /s$/i.test(slug) ? slug : `${slug}s`;
     return {
       id: padId('API', index + 4),
       method: index % 2 === 0 ? 'GET' : 'POST',
-      path: `${base}/${slug}${index % 2 === 0 ? 's' : 's'}`,
+      path: `${base}/${collection}`,
       purpose:
         index % 2 === 0
           ? `List ${model.name} records for the current workspace.`
@@ -382,84 +445,183 @@ function uniqueScreenName(candidate, used) {
 }
 
 /**
- * Build 5–6 screens from the user's features + idea only.
- * No domain template extras (no Course Catalog on a barbershop, etc.).
+ * Pull a short screen title from a verb + object phrase in the idea.
+ * General pattern — not a per-industry list — so unseen ideas still get honest screens.
+ */
+function extractVerbObjectScreens(ideaSummary) {
+  const idea = cleanString(ideaSummary);
+  if (!idea) return [];
+  const out = [];
+  const verbRe =
+    /\b(track(?:ing)?|manage(?:ment)?|shar(?:e|ing)|book(?:ing)?|find(?:ing)?|coordinat(?:e|ing)|borrow(?:ing)?|lend(?:ing)?|rent(?:ing)?|schedul(?:e|ing)|reserv(?:e|ing)|updat(?:e|ing)|organiz(?:e|ing)|list(?:ing)?|monitor(?:ing)?|log(?:ging)?|assign(?:ing)?|collect(?:ing)?|send(?:ing)?|creat(?:e|ing))\s+([a-z][\w'-]*(?:\s+[a-z][\w'-]*){0,4})/gi;
+  let match;
+  while ((match = verbRe.exec(idea)) && out.length < 3) {
+    const rawVerb = match[1].toLowerCase();
+    const imperative = rawVerb
+      .replace(/borrowing/g, 'borrow')
+      .replace(/lending/g, 'lend')
+      .replace(/renting/g, 'rent')
+      .replace(/sharing/g, 'share')
+      .replace(/booking/g, 'book')
+      .replace(/finding/g, 'find')
+      .replace(/coordinating/g, 'coordinate')
+      .replace(/scheduling/g, 'schedule')
+      .replace(/reserving/g, 'reserve')
+      .replace(/updating/g, 'update')
+      .replace(/organizing/g, 'organize')
+      .replace(/listing/g, 'list')
+      .replace(/monitoring/g, 'monitor')
+      .replace(/logging/g, 'log')
+      .replace(/assigning/g, 'assign')
+      .replace(/collecting/g, 'collect')
+      .replace(/sending/g, 'send')
+      .replace(/creating/g, 'create')
+      .replace(/tracking/g, 'track')
+      .replace(/management/g, 'manage');
+    let object = cleanString(match[2])
+      .replace(/\b(for|with|by|to|from|and|the|their|our|your|a|an)\b.*$/i, '')
+      .trim();
+    if (!object || object.length < 3) continue;
+    object = clipWords(object, 36);
+    const name = clipWords(titleCase(`${imperative} ${object}`), 56);
+    const purpose = clipWords(`Use this screen to ${imperative} ${object.toLowerCase()}.`, 120);
+    if (!out.some((s) => s.name.toLowerCase() === name.toLowerCase())) {
+      out.push({ name, purpose, feature: null });
+    }
+  }
+  return out;
+}
+
+/**
+ * Derive a few honest screens from the idea's own nouns/verbs + explicit features.
+ * Prefer fewer neutral screens over invented reminder/schedule/owner extras.
+ */
+function deriveScreensFromIdea(ideaSummary, features) {
+  const idea = cleanString(ideaSummary);
+  const lower = idea.toLowerCase();
+  const screens = [];
+  const push = (name, purpose) => {
+    if (!name || /primary workflow/i.test(name)) return;
+    if (screens.some((s) => s.name.toLowerCase() === name.toLowerCase())) return;
+    if (screens.some((s) => s.purpose.toLowerCase() === purpose.toLowerCase())) return;
+    // Near-duplicate purpose (same job, different label) — keep the first.
+    const purposeKey = purpose
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+    if (
+      screens.some((s) => {
+        const other = s.purpose
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim();
+        return other === purposeKey || (other.includes(purposeKey) && purposeKey.length > 20);
+      })
+    ) {
+      return;
+    }
+    screens.push({ name, purpose, feature: null });
+  };
+
+  for (const feature of features) {
+    const name = founderScreenName(feature, 'general', idea) || titleCase(feature);
+    if (!name || /primary workflow/i.test(name)) continue;
+    const purpose = founderPurpose(name, feature, idea, '');
+    push(name, purpose);
+  }
+
+  // Idea-driven screens from common product nouns (whole-word on the idea).
+  // "scheduling" alone is not enough when the idea is about volunteer shifts.
+  const mentionsBooking =
+    /\b(appointments?|bookings?|visits?)\b/i.test(lower) ||
+    (/\bschedul\w*/i.test(lower) && !/\b(shift|volunteer|carpool|rehearsal)\b/i.test(lower));
+  if (mentionsBooking && !screens.some((s) => /book|visit|appoint|schedul/i.test(s.name))) {
+    push(
+      founderScreenName('Book appointment', 'general', idea) || 'Book a time',
+      'Choose a time and confirm it in one step.'
+    );
+  }
+  if (/\b(shift|volunteer)\b/i.test(lower) && !screens.some((s) => /shift/i.test(s.name))) {
+    push('Pick a shift', 'The volunteer chooses an open shift and signs up.');
+  }
+  if (
+    /\b(dog|pet)\b/i.test(lower) &&
+    /\bwalk/i.test(lower) &&
+    !screens.some((s) => /walk/i.test(s.name))
+  ) {
+    push('Book a walk', 'The pet owner picks a walker and books a walk.');
+  }
+  if (/\b(guest|wedding|rsvp)\b/i.test(lower) && !screens.some((s) => /guest/i.test(s.name))) {
+    push('Manage guest list', 'The host updates guests and tracks RSVPs.');
+  }
+  if (
+    /\b(parking|spot|lot)\b/i.test(lower) &&
+    !screens.some((s) => /spot|parking|reserv/i.test(s.name))
+  ) {
+    push('Reserve a spot', 'The driver reserves an open parking spot.');
+  }
+  if (
+    /\b(repair|workshop|spare|parts?)\b/i.test(lower) &&
+    !screens.some((s) => /repair|job|parts/i.test(s.name))
+  ) {
+    push('Track a repair job', 'The workshop owner updates a job and spare parts used.');
+  }
+  if (
+    /\b(invoice|billing)\b/i.test(lower) &&
+    !screens.some((s) => /invoice|billing|payment/i.test(s.name))
+  ) {
+    push('Create invoice', 'Create and send an invoice to a client.');
+  }
+
+  // General verb+object extraction only when no product screen was derived yet.
+  if (!screens.length) {
+    for (const derived of extractVerbObjectScreens(idea)) {
+      push(derived.name, derived.purpose);
+    }
+  }
+
+  // Reminders only when the idea or features mention them — never invent.
+  const mentionsReminders =
+    /\b(remind|notif|alert)\w*/i.test(lower) || features.some((f) => /remind|notif/i.test(f));
+  if (mentionsReminders && !screens.some((s) => /remind/i.test(s.name))) {
+    push('Reminder preferences', 'Choose when people get nudged so fewer things are missed.');
+  }
+
+  // Always allow a simple account screen once we have at least one product screen.
+  if (screens.length >= 1) {
+    push('Your account', 'Update profile details and see what is coming up.');
+  }
+
+  // If still empty, one honest screen that quotes the idea — never "Primary Workflow".
+  if (!screens.length) {
+    push(
+      'Main flow',
+      clipWords(`Take the next clear step for: ${idea || 'this product'}`, 120)
+    );
+    push('Your account', 'Update profile details and see what is coming up.');
+  }
+
+  return screens.slice(0, 6);
+}
+
+/**
+ * Build screens from the user's features + idea only.
+ * No domain template extras; no invented reminder/schedule/owner screens.
  */
 function buildIdeaScreenDefs(appName, ideaSummary, features) {
   const used = new Set();
-  const defs = [];
-
-  for (const feature of features) {
-    if (defs.length >= 6) break;
-    const enriched = enrichScreenDef(
-      { feature, name: founderScreenName(feature, 'general', ideaSummary) || feature },
-      { domain: 'general', ideaSummary, appName }
-    );
-    const name = uniqueScreenName(enriched.name, used);
-    defs.push({
-      name,
-      purpose: enriched.purpose,
-      plainSummary: buildPlainSummary(name, enriched.purpose, ideaSummary),
-      feature
-    });
-  }
-
-  const idea = cleanString(ideaSummary).toLowerCase();
-  const fillers = [];
-  if (/\b(appoint|book|schedul|visit|shift|walk|lesson|class)\w*/i.test(idea)) {
-    fillers.push({
-      name: 'Upcoming schedule',
-      purpose: 'See what is coming next and change a time without hunting.',
-      feature: null
-    });
-  }
-  if (/\b(remind|notif|alert)\w*/i.test(idea) || features.some((f) => /remind|notif/i.test(f))) {
-    fillers.push({
-      name: 'Reminder preferences',
-      purpose: 'Choose when people get nudged so fewer things are missed.',
-      feature: null
-    });
-  }
-  fillers.push({
-    name: 'Owner overview',
-    purpose: 'See today’s activity and what still needs a decision.',
-    feature: null
-  });
-  fillers.push({
-    name: 'Your account',
-    purpose: 'Update profile details and see what is coming up.',
-    feature: null
-  });
-  fillers.push({
-    name: 'Get started',
-    purpose: 'Finish the first setup steps so the product is ready to use.',
-    feature: null
-  });
-
-  for (const filler of fillers) {
-    if (defs.length >= 6) break;
-    if (used.has(filler.name.toLowerCase())) continue;
-    const name = uniqueScreenName(filler.name, used);
-    defs.push({
-      name,
-      purpose: filler.purpose,
-      plainSummary: buildPlainSummary(name, filler.purpose, ideaSummary),
-      feature: filler.feature
-    });
-  }
-
-  while (defs.length < 5) {
-    const name = uniqueScreenName(`Main step ${defs.length + 1}`, used);
-    const purpose = `Complete the next clear step for ${cleanString(appName, 'this product')}.`;
-    defs.push({
+  const derived = deriveScreensFromIdea(ideaSummary, features);
+  return derived.map((def) => {
+    const name = uniqueScreenName(def.name, used);
+    const purpose = cleanString(def.purpose) || founderPurpose(name, def.feature, ideaSummary, appName);
+    const plainSummary = buildPlainSummary(name, purpose, ideaSummary);
+    return {
       name,
       purpose,
-      plainSummary: buildPlainSummary(name, purpose, ideaSummary),
-      feature: null
-    });
-  }
-
-  return defs.slice(0, 6);
+      plainSummary,
+      feature: def.feature
+    };
+  });
 }
 
 function buildBuyerPersona(targetUsers, ideaSummary) {
@@ -514,19 +676,16 @@ function buildSafeIdeaSpec(input = {}) {
     'Ship a usable MVP and get the first 10 real users'
   );
   const features = asStringArray(input.mustHaveFeatures);
-  const featureList =
-    features.length > 0
-      ? features
-      : ['Primary workflow', 'Account access', 'Reminders and follow-up'];
-
-  // Never keep banned template phrases as features.
-  const cleanedFeatures = featureList
+  // Never invent "Primary workflow" / reminder features when the user left features empty.
+  const cleanedFeatures = features
     .map((f) => cleanString(f))
-    .filter((f) => f && !FORBIDDEN_FALLBACK_PHRASES.some((re) => re.test(f)));
-  const finalFeatures =
-    cleanedFeatures.length > 0
-      ? cleanedFeatures
-      : ['Primary workflow', 'Account access', 'Reminders and follow-up'];
+    .filter(
+      (f) =>
+        f &&
+        !FORBIDDEN_FALLBACK_PHRASES.some((re) => re.test(f)) &&
+        !/^primary workflow$/i.test(f)
+    );
+  const finalFeatures = cleanedFeatures;
 
   const selectedIntegrations = asStringArray(input.selectedIntegrations);
   const integrations =
@@ -536,8 +695,9 @@ function buildSafeIdeaSpec(input = {}) {
 
   const oneLiner = composeOneLiner(appName, targetUsers, ideaSummary);
   const ideaLower = `${ideaSummary} ${finalFeatures.join(' ')}`.toLowerCase();
+  const flowCount = Math.max(finalFeatures.length, 1);
   const nonGoals = [
-    `Do not expand beyond the first ${finalFeatures.length} must-have flows in week one`,
+    `Do not expand beyond the first ${flowCount} must-have flows in week one`,
     `Do not add a second product line until ${clipWords(launchGoal, 48)} is met`,
     `Do not require a native mobile app for the first release of ${appName}`
   ];
@@ -973,7 +1133,9 @@ async function generateLinksPart(input, screens, deps, timeoutMs) {
 }
 
 function applyScreensPart(base, part, input) {
-  if (!part || !Array.isArray(part.screens) || part.screens.length < 3) return null;
+  if (!part || typeof part !== 'object' || !Array.isArray(part.screens) || part.screens.length < 3) {
+    return null;
+  }
   const used = new Set();
   const ideaSummary = cleanString(input.ideaSummary);
   const appName = cleanString(input.appName, base.title);
@@ -989,32 +1151,17 @@ function applyScreensPart(base, part, input) {
   const screens = defs.map((def, index) => {
     const id = padId('SCR', index + 1);
     const reqId = padId('REQ', index + 1);
-    const sampleRows = Array.isArray(def.raw.sampleRows) ? def.raw.sampleRows : null;
-    let wireframe = buildFounderWireframe(def.name, def.purpose, reqId, {
+    const primaryFromAi = Array.isArray(def.raw.components)
+      ? def.raw.components.find((c) => /button|cta|primary/i.test(String(c.type || '')))
+      : null;
+    const wireframe = buildFounderWireframe(def.name, def.purpose, reqId, {
       plainSummary: def.plainSummary,
       ideaSummary,
-      appName
+      appName,
+      components: def.raw.components,
+      sampleRows: def.raw.sampleRows,
+      primaryLabel: cleanString(primaryFromAi?.label || def.raw.primaryLabel)
     });
-    if (sampleRows && sampleRows.length) {
-      wireframe = {
-        ...wireframe,
-        components: wireframe.components.map((c) =>
-          c.type === 'table' ? { ...c, sampleRows } : c
-        )
-      };
-    }
-    if (Array.isArray(def.raw.components) && def.raw.components.length) {
-      const extras = def.raw.components.slice(0, 4).map((c, i) => ({
-        id: `${slugify(def.name)}-x${i + 1}`,
-        type: cleanString(c.type, 'text'),
-        label: cleanString(c.label, def.name),
-        requirementIds: [reqId]
-      }));
-      wireframe = {
-        ...wireframe,
-        components: [...wireframe.components.slice(0, 4), ...extras].slice(0, 8)
-      };
-    }
     return {
       id,
       name: def.name,
@@ -1071,14 +1218,17 @@ function applyScreensPart(base, part, input) {
 }
 
 function applyOverviewPart(base, part, input) {
-  if (!part || typeof part !== 'object') return null;
-  const oneLiner = cleanString(part.oneLiner, base.overview.oneLiner);
+  // Empty {} or missing oneLiner is not a successful AI part.
+  if (!part || typeof part !== 'object' || !Object.keys(part).length) return null;
+  if (!cleanString(part.oneLiner)) return null;
+  const oneLiner = cleanString(part.oneLiner);
   const targetUsers = cleanString(
     part.targetUsers,
     inferAudience(input.ideaSummary, input.targetUsers)
   );
   if (/early adopters who feel the pain/i.test(oneLiner)) return null;
   if (/early adopters who feel the pain/i.test(targetUsers)) return null;
+  if (/^people who need this product$/i.test(targetUsers)) return null;
 
   const buyerPersona = cleanString(part.buyerPersona, buildBuyerPersona(targetUsers, input.ideaSummary));
   const nonGoals = asStringArray(part.nonGoals);
@@ -1153,7 +1303,8 @@ function applyOverviewPart(base, part, input) {
 }
 
 function applyArchitecturePart(base, part, input) {
-  if (!part || typeof part !== 'object') return null;
+  // Empty {} is not a successful AI part.
+  if (!part || typeof part !== 'object' || !Object.keys(part).length) return null;
   const modelsIn = Array.isArray(part.dataModels) ? part.dataModels : [];
   const endpointsIn = Array.isArray(part.endpoints) ? part.endpoints : [];
   if (modelsIn.length < 3 || endpointsIn.length < 4) return null;
@@ -1199,7 +1350,8 @@ function applyArchitecturePart(base, part, input) {
 }
 
 function applyLinksPart(base, part) {
-  if (!part || typeof part !== 'object') return null;
+  // Empty {} is not a successful AI part.
+  if (!part || typeof part !== 'object' || !Object.keys(part).length) return null;
   const reqIn = Array.isArray(part.requirements) ? part.requirements : [];
   const taskIn = Array.isArray(part.tasks) ? part.tasks : [];
   if (reqIn.length < 3 || taskIn.length < 3) return null;
@@ -1399,9 +1551,11 @@ async function generateIdeaContentSpec(input = {}, deps = {}) {
     }
   }
 
+  // Preserve AI wireframes; only fill missing plainSummary / shell pieces.
   spec = applyFounderScreenCopy(spec, {
     ideaSummary: input.ideaSummary,
-    appName: input.appName
+    appName: input.appName,
+    preserveAiWireframes: true
   });
 
   const successes = PART_NAMES.filter((n) => partStatus[n].ok).length;

@@ -76,7 +76,12 @@ function refineDeterministicScreens(spec, input) {
 
   return applyFounderScreenCopy(
     { ...spec, screens: refined },
-    { ideaSummary: input.ideaSummary, appName: input.appName }
+    {
+      ideaSummary: input.ideaSummary,
+      appName: input.appName,
+      // Never wipe AI components / sampleRows / button labels in a later pass.
+      preserveAiWireframes: true
+    }
   );
 }
 
