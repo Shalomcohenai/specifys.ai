@@ -27,6 +27,7 @@ const { answerAskAi } = require('./ask-ai-responder');
 const { recordFunnelEvent, FUNNEL_EVENT_ALLOWLIST } = require('./funnel-telemetry');
 const { runWizardEnglishPipeline } = require('./wizard-english-pipeline');
 const { normalizeUserText, TRANSLATION_ERROR_CODE } = require('./english-input-normalizer');
+const { sanitizeSpecForOutput } = require('./english-language');
 const {
   CURRENT_DOC_ID,
   createSpecV2StorageService,
@@ -316,8 +317,9 @@ function createSprint8SpecRouter(deps = {}) {
   }
 
   async function persistNewSpec(userId, specV2) {
+    const safeSpec = sanitizeSpecForOutput(specV2);
     if (typeof deps.persistNewSpec === 'function') {
-      return deps.persistNewSpec(userId, specV2);
+      return deps.persistNewSpec(userId, safeSpec);
     }
     if (!db) {
       throw createHttpError('Database unavailable', 500, 'INTERNAL_ERROR');
@@ -325,8 +327,8 @@ function createSprint8SpecRouter(deps = {}) {
     const now = nowIso();
     const payload = {
       userId,
-      title: String(specV2.title || specV2.overview?.appName || 'Untitled Spec').slice(0, 500),
-      specV2,
+      title: String(safeSpec.title || safeSpec.overview?.appName || 'Untitled Spec').slice(0, 500),
+      specV2: safeSpec,
       createdAt: now,
       updatedAt: now,
       version: 1,
@@ -351,17 +353,17 @@ function createSprint8SpecRouter(deps = {}) {
       .collection('specV2')
       .doc(CURRENT_DOC_ID)
       .set({
-        ...specV2,
-        version: Number(specV2.version) || 1,
-        createdAt: specV2.createdAt || now,
+        ...safeSpec,
+        version: Number(safeSpec.version) || 1,
+        createdAt: safeSpec.createdAt || now,
         updatedAt: now
       });
 
     // Initialize workspace/state for control-plane / Workspace v2.
-    const workspace = workspaceFromSpecV2(specV2);
+    const workspace = workspaceFromSpecV2(safeSpec);
     await db.collection('specs').doc(specId).collection('workspace').doc('state').set(workspace);
 
-    return { specId, specV2, workspace };
+    return { specId, specV2: safeSpec, workspace };
   }
 
   /**
@@ -391,8 +393,9 @@ function createSprint8SpecRouter(deps = {}) {
   }
 
   async function saveSpecV2Atomic(specId, specV2, extra = {}) {
+    const safeSpec = sanitizeSpecForOutput(specV2);
     if (typeof deps.saveSpecV2Atomic === 'function') {
-      return deps.saveSpecV2Atomic(specId, specV2, extra);
+      return deps.saveSpecV2Atomic(specId, safeSpec, extra);
     }
     if (!db) {
       throw createHttpError('Database unavailable', 500, 'INTERNAL_ERROR');
@@ -400,14 +403,14 @@ function createSprint8SpecRouter(deps = {}) {
     // Dual-write parent.specV2 + specs/{id}/specV2/current so signed-in GET
     // and share/ask-ai always see the same document after Quick-Add.
     if (storage && typeof storage.dualWriteSpecV2 === 'function') {
-      return storage.dualWriteSpecV2(specId, specV2, { extraParentFields: extra });
+      return storage.dualWriteSpecV2(specId, safeSpec, { extraParentFields: extra });
     }
     const now = nowIso();
     const toSave = {
-      ...specV2,
-      version: Number(specV2.version) || 1,
+      ...safeSpec,
+      version: Number(safeSpec.version) || 1,
       updatedAt: now,
-      createdAt: specV2.createdAt || now
+      createdAt: safeSpec.createdAt || now
     };
     const parentPatch = {
       specV2: toSave,
@@ -472,6 +475,8 @@ function createSprint8SpecRouter(deps = {}) {
           normalizeWizardInput: deps.normalizeWizardInput,
           translateBatch: deps.translateBatch,
           translateText: deps.translateText,
+          suggestAppNameAsync: deps.suggestAppNameAsync,
+          suggestNameWithLlm: deps.suggestNameWithLlm,
           ...deps.generateDeps
         });
       } catch (pipeErr) {
@@ -482,11 +487,12 @@ function createSprint8SpecRouter(deps = {}) {
       }
 
       const { specV2, source, nameSuggested, translated } = pipelineResult;
+      const safeSpecV2 = sanitizeSpecForOutput(specV2);
 
       if (demoMode) {
         return res.status(200).json({
           specId: null,
-          specV2,
+          specV2: safeSpecV2,
           persisted: false,
           demoMode: true,
           source,
@@ -497,7 +503,7 @@ function createSprint8SpecRouter(deps = {}) {
         });
       }
 
-      const { specId } = await persistNewSpec(req.user.uid, specV2);
+      const { specId } = await persistNewSpec(req.user.uid, safeSpecV2);
 
       let creditResult = null;
       if (creditGate.unlimited === true) {
@@ -520,7 +526,7 @@ function createSprint8SpecRouter(deps = {}) {
 
       return res.status(201).json({
         specId,
-        specV2,
+        specV2: safeSpecV2,
         persisted: true,
         source,
         nameSuggested: Boolean(nameSuggested),
@@ -588,13 +594,13 @@ function createSprint8SpecRouter(deps = {}) {
         specV2.overview?.appName ||
         'Shared Spec';
 
-      // NEVER return PII / private metadata. NEVER write.
+      // NEVER return PII / private metadata / original-language input. NEVER write.
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({
         ok: true,
         readOnly: true,
         title,
-        specV2
+        specV2: sanitizeSpecForOutput(specV2)
       });
     } catch (err) {
       return mapError(err, next, 'Failed to load shared Spec');
@@ -730,7 +736,7 @@ function createSprint8SpecRouter(deps = {}) {
         addedItem,
         nameSuggested:
           kind === 'rename' ? false : saved?.metadata?.nameSuggested ?? current?.metadata?.nameSuggested,
-        specV2: saved
+        specV2: sanitizeSpecForOutput(saved)
       });
     } catch (err) {
       if (err && err.code === TRANSLATION_ERROR_CODE) {

@@ -26,6 +26,7 @@ const {
   canonicalizeWireframeForScreen,
   shapeGoToMarketAddon
 } = require('./canonicalize-generated');
+const { sanitizeSpecForOutput } = require('./english-language');
 
 function defaultAuthMiddleware(req, res, next) {
   const { verifyFirebaseToken } = require('../middleware/auth');
@@ -311,7 +312,7 @@ function createSpecV2Router(deps = {}) {
         return res.json({
           success: true,
           specId,
-          specV2,
+          specV2: sanitizeSpecForOutput(specV2),
           upgraded: true
         });
       }

@@ -11,12 +11,7 @@
  * HARD INVARIANT: never mutates the spec or Firestore. Answers only.
  */
 
-const {
-  hasHebrewScript,
-  hasArabicScript,
-  looksLikeSpanish,
-  collectNonEnglishIssues
-} = require('./english-language');
+const { hasNonLatinLetter } = require('./english-language');
 
 function cleanString(value, fallback = '') {
   const s = String(value == null ? '' : value).trim();
@@ -864,8 +859,8 @@ async function defaultLlmAnswer(spec, question, deps = {}) {
 function isEnglishAnswer(text) {
   const s = cleanString(text);
   if (!s) return false;
-  if (hasHebrewScript(s) || hasArabicScript(s) || looksLikeSpanish(s)) return false;
-  return collectNonEnglishIssues({ answer: s }).length === 0;
+  // Script-strict only — Latin proper names in an English answer are fine.
+  return !hasNonLatinLetter(s);
 }
 
 async function answerAskAi(spec, question, deps = {}) {

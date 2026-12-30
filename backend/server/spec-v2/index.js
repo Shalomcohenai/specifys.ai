@@ -47,7 +47,7 @@ const {
   TRANSLATION_ERROR_CODE,
   wrapUserData
 } = require('./english-input-normalizer');
-const { suggestAppName, renameAppInSpec } = require('./app-naming');
+const { suggestAppName, suggestAppNameAsync, renameAppInSpec } = require('./app-naming');
 const {
   buildPlainSummary,
   buildFounderWireframe,
@@ -102,6 +102,7 @@ module.exports = {
   TRANSLATION_ERROR_CODE,
   wrapUserData,
   suggestAppName,
+  suggestAppNameAsync,
   renameAppInSpec,
   buildPlainSummary,
   buildFounderWireframe,
@@ -110,7 +111,10 @@ module.exports = {
   assertEnglishOnly: englishLanguage.assertEnglishOnly,
   collectNonEnglishIssues: englishLanguage.collectNonEnglishIssues,
   needsTranslation: englishLanguage.needsTranslation,
+  hasNonLatinLetter: englishLanguage.hasNonLatinLetter,
+  isConfidentlyEnglish: englishLanguage.isConfidentlyEnglish,
+  wizardBatchNeedsTranslation: englishLanguage.wizardBatchNeedsTranslation,
+  sanitizeSpecForOutput: englishLanguage.sanitizeSpecForOutput,
   hasHebrewScript: englishLanguage.hasHebrewScript,
-  hasArabicScript: englishLanguage.hasArabicScript,
-  looksLikeSpanish: englishLanguage.looksLikeSpanish
+  hasArabicScript: englishLanguage.hasArabicScript
 };

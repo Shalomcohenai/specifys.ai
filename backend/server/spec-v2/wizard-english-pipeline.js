@@ -6,30 +6,34 @@
  *
  * Never returns a mixed-language Spec. English input skips translation (no slowdown).
  * Translation / provider failure → recoverable error; no credit charge (caller must not charge).
+ * Never stores original-language input inside the Spec document.
  */
 
 const { generateFounderSpecV2 } = require('./founder-spec-generator');
 const { normalizeWizardInput, createTranslationError, TRANSLATION_ERROR_CODE } = require(
   './english-input-normalizer'
 );
-const { suggestAppName } = require('./app-naming');
+const { suggestAppNameAsync } = require('./app-naming');
 const { applyFounderScreenCopy, enrichScreenDef, founderScreenName, founderPurpose } = require(
   './screen-founder-copy'
 );
-const { assertEnglishOnly, collectNonEnglishIssues, cleanString } = require('./english-language');
+const {
+  assertEnglishOnly,
+  collectNonEnglishIssues,
+  cleanString,
+  sanitizeSpecForOutput
+} = require('./english-language');
 
-function attachMetadata(spec, { nameSuggested, translated, originalInput }) {
+function attachMetadata(spec, { nameSuggested, translated }) {
   const metadata = {
     ...(spec.metadata && typeof spec.metadata === 'object' ? spec.metadata : {}),
     nameSuggested: Boolean(nameSuggested),
     englishNormalized: true,
     inputTranslated: Boolean(translated)
   };
-  // Keep original only when needed for recovery — never displayed in Spec UI fields.
-  if (originalInput) {
-    metadata.originalInput = originalInput;
-  }
-  return { ...spec, metadata };
+  delete metadata.originalInput;
+  delete metadata._originalInput;
+  return sanitizeSpecForOutput({ ...spec, metadata });
 }
 
 function refineDeterministicScreens(spec, input) {
@@ -66,16 +70,23 @@ function refineDeterministicScreens(spec, input) {
   );
 }
 
+function preservedFromRaw(rawInput, ideaSummary) {
+  return {
+    appName: cleanString(rawInput.appName),
+    ideaSummary,
+    targetUsers: cleanString(rawInput.targetUsers),
+    mustHaveFeatures: Array.isArray(rawInput.mustHaveFeatures) ? rawInput.mustHaveFeatures : [],
+    selectedIntegrations: Array.isArray(rawInput.selectedIntegrations)
+      ? rawInput.selectedIntegrations
+      : [],
+    launchGoal: cleanString(rawInput.launchGoal),
+    demoMode: Boolean(rawInput.demoMode)
+  };
+}
+
 /**
  * @param {object} rawInput wizard body (appName optional)
  * @param {object} [deps]
- * @returns {Promise<{
- *   specV2: object,
- *   source: string,
- *   nameSuggested: boolean,
- *   translated: boolean,
- *   preservedInput: object|null
- * }>}
  */
 async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
   const ideaSummary = cleanString(rawInput.ideaSummary);
@@ -89,6 +100,7 @@ async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
 
   const generateFn = deps.generateFounderSpecV2 || generateFounderSpecV2;
   const normalizeFn = deps.normalizeWizardInput || normalizeWizardInput;
+  const suggestFn = deps.suggestAppNameAsync || suggestAppNameAsync;
 
   let normalized;
   try {
@@ -110,37 +122,23 @@ async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
     );
   } catch (err) {
     if (err && err.code === TRANSLATION_ERROR_CODE) throw err;
-    throw createTranslationError(
-      undefined,
-      {
-        appName: cleanString(rawInput.appName),
-        ideaSummary,
-        targetUsers: cleanString(rawInput.targetUsers),
-        mustHaveFeatures: Array.isArray(rawInput.mustHaveFeatures)
-          ? rawInput.mustHaveFeatures
-          : [],
-        selectedIntegrations: Array.isArray(rawInput.selectedIntegrations)
-          ? rawInput.selectedIntegrations
-          : [],
-        launchGoal: cleanString(rawInput.launchGoal),
-        demoMode: Boolean(rawInput.demoMode)
-      },
-      { reason: 'normalize_threw', cause: String(err?.message || err) }
-    );
+    throw createTranslationError(undefined, preservedFromRaw(rawInput, ideaSummary), {
+      reason: 'normalize_threw',
+      cause: String(err?.message || err)
+    });
   }
 
   const input = { ...normalized.input };
   let nameSuggested = false;
   if (!cleanString(input.appName)) {
-    input.appName = suggestAppName(input.ideaSummary, input.targetUsers);
+    const suggested = await suggestFn(input.ideaSummary, input.targetUsers, deps);
+    input.appName = suggested.appName;
     nameSuggested = true;
   }
 
-  // Prefer domain-aware feature → screen names inside the generator input.
   if (Array.isArray(input.mustHaveFeatures) && input.mustHaveFeatures.length) {
     input.mustHaveFeatures = input.mustHaveFeatures.map((feature) => {
       const screenish = founderScreenName(feature, 'general', input.ideaSummary);
-      // Keep the feature wording for requirements; screen naming is applied later.
       return cleanString(feature) || screenish;
     });
   }
@@ -154,43 +152,29 @@ async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
   let specV2 = refineDeterministicScreens(generated, input);
   specV2 = attachMetadata(specV2, {
     nameSuggested,
-    translated: normalized.translated,
-    originalInput: normalized.originalInput
+    translated: normalized.translated
   });
 
-  // Never ship mixed language. If enrichment somehow polluted copy, fall back once.
-  let issues = collectNonEnglishIssues(stripOriginalInput(specV2));
+  let issues = collectNonEnglishIssues(specV2);
   if (issues.length) {
     const { specV2: deterministic } = await generateFn(input, { skipLlm: true });
     specV2 = refineDeterministicScreens(deterministic, input);
     specV2 = attachMetadata(specV2, {
       nameSuggested,
-      translated: normalized.translated,
-      originalInput: normalized.originalInput
+      translated: normalized.translated
     });
-    issues = collectNonEnglishIssues(stripOriginalInput(specV2));
+    issues = collectNonEnglishIssues(specV2);
     if (issues.length) {
       throw createTranslationError(
         'We could not prepare an English-only Spec from your idea. Your input was kept and no credit was charged. Please try again.',
-        normalized.originalInput || {
-          appName: cleanString(rawInput.appName),
-          ideaSummary,
-          targetUsers: cleanString(rawInput.targetUsers),
-          mustHaveFeatures: Array.isArray(rawInput.mustHaveFeatures)
-            ? rawInput.mustHaveFeatures
-            : [],
-          selectedIntegrations: Array.isArray(rawInput.selectedIntegrations)
-            ? rawInput.selectedIntegrations
-            : [],
-          launchGoal: cleanString(rawInput.launchGoal),
-          demoMode: Boolean(rawInput.demoMode)
-        },
+        preservedFromRaw(rawInput, ideaSummary),
         { reason: 'output_guard', issues: issues.slice(0, 20) }
       );
     }
   }
 
-  assertEnglishOnly(stripOriginalInput(specV2), 'wizard spec');
+  assertEnglishOnly(specV2, 'wizard spec');
+  specV2 = sanitizeSpecForOutput(specV2);
 
   return {
     specV2,
@@ -201,17 +185,10 @@ async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
   };
 }
 
-function stripOriginalInput(spec) {
-  if (!spec || typeof spec !== 'object') return spec;
-  const metadata = spec.metadata && typeof spec.metadata === 'object' ? { ...spec.metadata } : {};
-  delete metadata.originalInput;
-  return { ...spec, metadata };
-}
-
 module.exports = {
   runWizardEnglishPipeline,
   refineDeterministicScreens,
   attachMetadata,
-  stripOriginalInput,
+  sanitizeSpecForOutput,
   founderPurpose
 };
