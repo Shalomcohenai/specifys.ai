@@ -185,11 +185,12 @@ export function cellLooksLikeTimeSlot(cell) {
 }
 
 /**
+ * Prefer list rows unless the first cell itself looks like a day/time chip.
+ * Do not force slots just because the screen kind is calendar — Home screens
+ * often mention "schedule" in purpose while listing named appointments.
  * @param {string[][]} rows
- * @param {string} [screenKind]
  */
-function rowsLookLikeSlots(rows, screenKind) {
-  if (screenKind === 'calendar') return true;
+function rowsLookLikeSlots(rows) {
   return (Array.isArray(rows) ? rows : []).some((r) => cellLooksLikeTimeSlot(r?.[0]));
 }
 
@@ -456,7 +457,7 @@ function renderComponentBlock(component, screen, screenKind) {
   if (kind === 'rows') {
     const rows = tableRowsForComponent(component, { screenName });
     if (!rows.length) return '';
-    const looksLikeSlots = rowsLookLikeSlots(rows, screenKind);
+    const looksLikeSlots = rowsLookLikeSlots(rows);
     const heading =
       label && label !== 'Content'
         ? el('p', { class: 's2-mockup__section-label' }, escapeHtml(label))
@@ -494,7 +495,7 @@ function renderComponentBlock(component, screen, screenKind) {
   // Cards / blocks with authored sampleRows render as lists (same shape as backend rows).
   const authoredRows = tableRowsForComponent(component, { screenName });
   if (authoredRows.length) {
-    const looksLikeSlots = rowsLookLikeSlots(authoredRows, screenKind);
+    const looksLikeSlots = rowsLookLikeSlots(authoredRows);
     return el('div', { class: 's2-mockup__section' }, [
       label && label !== 'Content'
         ? el('p', { class: 's2-mockup__section-label' }, escapeHtml(label))

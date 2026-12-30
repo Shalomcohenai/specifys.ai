@@ -206,7 +206,7 @@ test('names like Alex/Sam are list rows, not time-slot chips', () => {
   const html = renderScreenMockupHtml({
     id: 'SCR-011',
     name: 'Home',
-    purpose: 'See today',
+    purpose: 'See today’s schedule',
     wireframe: {
       components: [
         { id: 'c1', type: 'app-bar', label: 'Home' },
