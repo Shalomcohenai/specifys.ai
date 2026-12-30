@@ -97,14 +97,14 @@ export function neutralRowsFromScreenName(screenName = '') {
  * @param {{ screenName?: string }} [opts]
  * @returns {string[][]}
  */
-export function tableRowsForComponent(component = {}, opts = {}) {
+export function tableRowsForComponent(component = {}, _opts = {}) {
   if (Array.isArray(component.sampleRows) && component.sampleRows.length) {
     return component.sampleRows
       .map((row) => (Array.isArray(row) ? row.map((cell) => String(cell ?? '')) : null))
       .filter(Boolean)
       .slice(0, 4);
   }
-  return neutralRowsFromScreenName(opts.screenName || component.label || '');
+  return [];
 }
 
 /**
@@ -311,25 +311,29 @@ function renderComponentBlock(component, screen, screenKind) {
 
   if (kind === 'rows') {
     const rows = tableRowsForComponent(component, { screenName });
+    if (!rows.length) return '';
     const looksLikeSlots =
       screenKind === 'calendar' ||
       rows.some((r) => /\d{1,2}:\d{2}|am|pm|tue|wed|thu|fri|sat|sun|mon/i.test(String(r[0] || '')));
+    const heading =
+      label && label !== 'Content'
+        ? el('p', { class: 's2-mockup__section-label' }, escapeHtml(label))
+        : '';
     return el('div', { class: 's2-mockup__section' }, [
-      el('p', { class: 's2-mockup__section-label' }, escapeHtml(label)),
+      heading,
       looksLikeSlots ? renderSlotPicker(rows) : el('div', { class: 's2-mockup__list' }, renderListRows(rows))
     ]);
   }
 
   if (kind === 'fields') {
     const fieldLabel = label === 'Content' ? 'Name' : label;
+    const example = String(component?.example || '').trim();
+    const passwordField = /password|passwd|passcode/i.test(`${fieldLabel} ${example}`);
+    const shown = passwordField ? '••••••••' : example;
     return el('div', { class: 's2-mockup__section' }, [
       el('label', { class: 's2-mockup__field' }, [
         el('span', { class: 's2-mockup__section-label' }, escapeHtml(fieldLabel)),
-        el('span', { class: 's2-mockup__input', 'data-testid': 'mockup-field' }, 'Type here…')
-      ]),
-      el('label', { class: 's2-mockup__field' }, [
-        el('span', { class: 's2-mockup__section-label' }, 'Notes'),
-        el('span', { class: 's2-mockup__input' }, 'Optional details')
+        el('span', { class: 's2-mockup__input', 'data-testid': 'mockup-field' }, escapeHtml(shown))
       ])
     ]);
   }
@@ -348,6 +352,12 @@ function renderComponentBlock(component, screen, screenKind) {
   // Generic block / card — light section, not another identical grey card stack.
   if (screenKind === 'calendar' && !component.sampleRows) {
     const rows = tableRowsForComponent(component, { screenName });
+    if (!rows.length) {
+      return el('div', { class: 's2-mockup__section s2-mockup__section--card' }, [
+        el('p', { class: 's2-mockup__section-label' }, escapeHtml(label)),
+        el('p', { class: 's2-mockup__copy' }, escapeHtml(`About ${screenName || 'this screen'}`))
+      ]);
+    }
     return el('div', { class: 's2-mockup__section' }, [
       el('p', { class: 's2-mockup__section-label' }, escapeHtml(label)),
       renderSlotPicker(rows)
@@ -355,9 +365,17 @@ function renderComponentBlock(component, screen, screenKind) {
   }
 
   if (screenKind === 'settings') {
+    const example = String(component?.example || '').trim();
+    if (/input|form|field/i.test(String(component?.type || '')) || example) {
+      return el('div', { class: 's2-mockup__section' }, [
+        el('label', { class: 's2-mockup__field' }, [
+          el('span', { class: 's2-mockup__section-label' }, escapeHtml(label)),
+          el('span', { class: 's2-mockup__input', 'data-testid': 'mockup-field' }, escapeHtml(example))
+        ])
+      ]);
+    }
     return el('div', { class: 's2-mockup__section' }, [
-      el('div', { class: 's2-mockup__toggle' }, [el('span', {}, escapeHtml(label || 'Email alerts')), el('span', {}, 'On')]),
-      el('div', { class: 's2-mockup__toggle' }, [el('span', {}, 'Weekly summary'), el('span', {}, 'Off')])
+      el('div', { class: 's2-mockup__toggle' }, [el('span', {}, escapeHtml(label || 'Preference')), el('span', {}, 'On')])
     ]);
   }
 
@@ -416,6 +434,31 @@ function renderStateOverlay(screen, stateKey, opts = {}) {
   return null;
 }
 
+function componentText(component) {
+  return `${component?.label || ''} ${component?.example || ''}`.trim();
+}
+
+/**
+ * Account and settings mockups never show a password together with success and error messages.
+ * @param {object[]} components
+ * @param {string} screenKind
+ */
+export function hidePasswordBesideMessages(components, screenKind) {
+  const list = Array.isArray(components) ? components : [];
+  const accountish = screenKind === 'settings' || screenKind === 'form';
+  const hasPassword = list.some((c) => /password|passwd|passcode/i.test(componentText(c)));
+  const hasSuccess = list.some((c) => /success|saved|updated|all set/i.test(String(c?.label || '')));
+  const hasError = list.some((c) => /error|invalid|failed|wrong|could not|unable/i.test(String(c?.label || '')));
+  if (!hasPassword) return list;
+  if (accountish && hasSuccess && hasError) {
+    return list.filter((c) => !/password|passwd|passcode/i.test(componentText(c)));
+  }
+  return list.map((c) => {
+    if (!/password|passwd|passcode/i.test(componentText(c))) return c;
+    return { ...c, example: '' };
+  });
+}
+
 /**
  * @param {object|null|undefined} screen
  * @param {'default'|'loading'|'empty'|'error'} [stateKey]
@@ -431,9 +474,10 @@ export function renderScreenMockupHtml(screen, stateKey = 'default', opts = {}) 
 
   const kind = inferScreenKind(screen);
   const overlay = renderStateOverlay(screen, stateKey, opts);
-  const components = Array.isArray(screen.wireframe?.components)
+  const rawComponents = Array.isArray(screen.wireframe?.components)
     ? screen.wireframe.components
     : [];
+  const components = hidePasswordBesideMessages(rawComponents, kind);
 
   // Skip text/card copy already shown above the mock as the screen summary,
   // and collapse identical text+card pairs (common generator artifact).

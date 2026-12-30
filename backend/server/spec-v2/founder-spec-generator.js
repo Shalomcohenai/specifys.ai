@@ -1573,10 +1573,7 @@ function buildDeterministicSpecV2Legacy(input = {}) {
 
   const domain = detectDomain(ideaSummary, featureList);
   const selectedIntegrations = asStringArray(input.selectedIntegrations);
-  const integrations =
-    selectedIntegrations.length > 0
-      ? selectedIntegrations.map((item, i) => resolveIntegration(item, i))
-      : [resolveIntegration('email', 0), resolveIntegration('analytics', 1)];
+  const integrations = selectedIntegrations.map((item, i) => resolveIntegration(item, i));
 
   const oneLiner = composeCoreValue(appName, targetUsers, ideaSummary);
   const nonGoals = domainNonGoals(domain, appName);

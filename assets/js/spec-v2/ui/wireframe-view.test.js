@@ -82,7 +82,7 @@ test('tableRowsForComponent never invents unrelated businesses', () => {
     { screenName: 'Book a haircut' }
   );
   assert.doesNotMatch(JSON.stringify(barber), /Sunrise Yoga|Merino Hoodie|Acme deal/i);
-  assert.match(JSON.stringify(barber), /Book a haircut/);
+  assert.deepEqual(barber, []);
 
   const withSample = tableRowsForComponent({
     type: 'table',

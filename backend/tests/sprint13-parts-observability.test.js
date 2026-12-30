@@ -199,12 +199,12 @@ describe('Sprint 13 parts — audience + model params', () => {
     assert.equal(luna.temperature, undefined);
     assert.equal(luna.reasoning_effort, 'low');
     assert.equal(classic.reasoning_effort, undefined);
-    assert.equal(completionTokenBudget(PART_TOKEN_BUDGETS.screens, 'gpt-4o-mini'), 1600);
+    assert.equal(completionTokenBudget(PART_TOKEN_BUDGETS.screens, 'gpt-4o-mini'), 2800);
     assert.equal(
       completionTokenBudget(PART_TOKEN_BUDGETS.screens, 'gpt-5-mini'),
-      1600 + REASONING_TOKEN_RESERVE
+      2800 + REASONING_TOKEN_RESERVE
     );
-    assert.ok(PART_TOKEN_BUDGETS.screens >= Math.ceil(1040 * 1.4));
+    assert.ok(PART_TOKEN_BUDGETS.screens >= Math.ceil(1800 * 1.4));
     assert.ok(PART_TOKEN_BUDGETS.links >= Math.ceil(810 * 1.4));
     assert.ok(PART_TOKEN_BUDGETS.overview >= Math.ceil(470 * 1.4));
     assert.ok(PART_TOKEN_BUDGETS.architecture >= Math.ceil(1060 * 1.4));
