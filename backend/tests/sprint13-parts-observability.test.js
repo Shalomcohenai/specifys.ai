@@ -13,6 +13,7 @@ const {
   buildChatCompletionBody,
   classifyPartFailure,
   mergeScreenHalves,
+  dedupeScreens,
   publicPartsStatus,
   linkRequirementsAndTasksToScreens,
   completionTokenBudget,
@@ -198,13 +199,12 @@ describe('Sprint 13 parts — audience + model params', () => {
     assert.equal(luna.temperature, undefined);
     assert.equal(luna.reasoning_effort, 'low');
     assert.equal(classic.reasoning_effort, undefined);
-    assert.equal(completionTokenBudget(PART_TOKEN_BUDGETS.screensMain, 'gpt-4o-mini'), 900);
+    assert.equal(completionTokenBudget(PART_TOKEN_BUDGETS.screens, 'gpt-4o-mini'), 1600);
     assert.equal(
-      completionTokenBudget(PART_TOKEN_BUDGETS.screensMain, 'gpt-5-mini'),
-      900 + REASONING_TOKEN_RESERVE
+      completionTokenBudget(PART_TOKEN_BUDGETS.screens, 'gpt-5-mini'),
+      1600 + REASONING_TOKEN_RESERVE
     );
-    assert.ok(PART_TOKEN_BUDGETS.screensMain >= Math.ceil(560 * 1.4));
-    assert.ok(PART_TOKEN_BUDGETS.screensSupport >= Math.ceil(490 * 1.4));
+    assert.ok(PART_TOKEN_BUDGETS.screens >= Math.ceil(1040 * 1.4));
     assert.ok(PART_TOKEN_BUDGETS.links >= Math.ceil(810 * 1.4));
     assert.ok(PART_TOKEN_BUDGETS.overview >= Math.ceil(470 * 1.4));
     assert.ok(PART_TOKEN_BUDGETS.architecture >= Math.ceil(1060 * 1.4));
@@ -220,36 +220,78 @@ describe('Sprint 13 parts — audience + model params', () => {
   });
 });
 
-describe('Sprint 13 parts — screen halves + merge', () => {
-  test('one half succeeding is still used', async () => {
+describe('Sprint 13 parts — one screens call + dedupe', () => {
+  test('screens timeout keeps the fallback and the other parts', async () => {
     const { source, parts, specV2 } = await generateIdeaContentSpec(IDEA, {
-      generateScreensMainPart: async () => ({
-        screens: [screen('Request board'), screen('Match donors'), screen('Confirm delivery')]
-      }),
-      generateScreensSupportPart: async () => {
+      generateScreensPart: async () => {
         throw Object.assign(new Error('timeout'), { code: 'TIMEOUT' });
       },
       generateOverviewPart: async () => overviewOk(),
       generateArchitecturePart: async () => architectureOk(),
       generateLinksPart: async () => linksOk()
     });
-    assert.equal(parts.screens.ok, true);
-    assert.equal(parts.screens.halves.main.ok, true);
-    assert.equal(parts.screens.halves.support.ok, false);
-    assert.equal(parts.screens.halves.support.reason, 'timeout');
-    assert.ok(specV2.screens.some((s) => /request board/i.test(s.name)));
-    assert.notEqual(source, 'deterministic');
+    assert.equal(parts.screens.ok, false);
+    assert.equal(parts.screens.reason, 'timeout');
+    assert.equal(parts.screens.halves, undefined);
+    assert.ok(specV2.screens.length >= 2);
+    assert.equal(source, 'partial');
   });
 
-  test('mergeScreenHalves de-duplicates names', () => {
+  test('merge drops repeated production screen names and never adds a number suffix', () => {
     const merged = mergeScreenHalves(
-      { screens: [screen('Your account'), screen('Request board')] },
-      { screens: [screen('Your account'), screen('Donor alerts')] }
+      {
+        screens: [
+          screen('Appointment Booking'),
+          screen('Reminder Settings'),
+          screen('Voting Overview'),
+          screen('Donor Profile'),
+          screen('Sightings Map')
+        ]
+      },
+      {
+        screens: [
+          screen('Appointment Booking 2'),
+          screen('Reminder Settings 2'),
+          screen('Voting Overview 2'),
+          screen('Donor Profile Details'),
+          { ...screen('Lost Pets Map'), purpose: 'Use Sightings Map.' }
+        ]
+      }
     );
-    const names = merged.screens.map((s) => s.name.toLowerCase());
-    assert.equal(new Set(names).size, names.length);
-    assert.ok(names.includes('your account'));
-    assert.ok(names.includes('your account 2') || names.filter((n) => /account/.test(n)).length === 2);
+    const names = merged.screens.map((s) => s.name);
+    assert.deepEqual(names, [
+      'Appointment Booking',
+      'Reminder Settings',
+      'Voting Overview',
+      'Donor Profile',
+      'Sightings Map'
+    ]);
+    assert.equal(names.some((name) => /\s\d+$/.test(name)), false);
+    const again = dedupeScreens(merged.screens);
+    assert.equal(again.length, merged.screens.length);
+  });
+
+  test('three distinct screens stay valid after repeats are dropped', async () => {
+    const { parts, specV2 } = await generateIdeaContentSpec(IDEA, {
+      generateScreensPart: async () => ({
+        screens: [
+          screen('Appointment Booking'),
+          screen('Appointment Booking 2'),
+          screen('Reminder Settings'),
+          screen('Donor Profile'),
+          screen('Donor Profile Details')
+        ]
+      }),
+      generateOverviewPart: async () => overviewOk(),
+      generateArchitecturePart: async () => architectureOk(),
+      generateLinksPart: async () => linksOk()
+    });
+    assert.equal(parts.screens.ok, true);
+    assert.deepEqual(
+      specV2.screens.map((item) => item.name),
+      ['Appointment Booking', 'Reminder Settings', 'Donor Profile']
+    );
+    assert.equal(specV2.screens.some((item) => /\s\d+$/.test(item.name)), false);
   });
 });
 
@@ -340,8 +382,6 @@ describe('Sprint 13 parts — mocked client failures', () => {
       },
       // Force the real callJsonLlm path for every part.
       generateScreensPart: undefined,
-      generateScreensMainPart: undefined,
-      generateScreensSupportPart: undefined,
       generateOverviewPart: undefined,
       generateArchitecturePart: undefined,
       generateLinksPart: undefined
@@ -512,7 +552,7 @@ describe('Sprint 13 parts — overlap links and typed features', () => {
     assert.deepEqual(reminderTask.screenIds, reminderReq.screenIds);
   });
 
-  test('five typed features stay reachable when only the support half succeeds', async () => {
+  test('five typed features stay reachable on one screens answer', async () => {
     const features = [
       'Appointment booking',
       'Client reminders',
@@ -529,11 +569,15 @@ describe('Sprint 13 parts — overlap links and typed features', () => {
       launchGoal: '10 shops'
     };
     const { specV2, parts, source } = await generateIdeaContentSpec(input, {
-      generateScreensMainPart: async () => {
-        throw Object.assign(new Error('timeout'), { code: 'TIMEOUT' });
-      },
-      generateScreensSupportPart: async () => ({
-        screens: [screen('Your account'), screen('Reminder preferences'), screen('Today overview')]
+      generateScreensPart: async () => ({
+        screens: [
+          screen('Appointment booking'),
+          screen('Client reminders'),
+          screen('Staff roster'),
+          screen('Service menu'),
+          screen('Visit payments'),
+          screen('Your account')
+        ]
       }),
       generateOverviewPart: async () => overviewOk(),
       generateArchitecturePart: async () => architectureOk(),
@@ -541,42 +585,30 @@ describe('Sprint 13 parts — overlap links and typed features', () => {
         requirements: [
           {
             id: 'REQ-001',
-            title: 'Account',
-            description: 'Update account details.',
-            acceptanceCriteria: ['Details save', 'Profile opens']
+            title: 'Appointment booking',
+            description: 'Book a visit.',
+            acceptanceCriteria: ['A time can be chosen', 'The booking is confirmed']
           },
           {
             id: 'REQ-002',
-            title: 'Reminders',
-            description: 'Choose reminder timing.',
+            title: 'Client reminders',
+            description: 'Send a reminder.',
             acceptanceCriteria: ['Timing saves', 'Reminder sends']
-          },
-          {
-            id: 'REQ-003',
-            title: 'Overview',
-            description: 'See today overview.',
-            acceptanceCriteria: ['List loads', 'A visit opens']
           }
         ],
         tasks: [
-          { id: 'TASK-001', title: 'Ship account', requirementIds: ['REQ-001'] },
-          { id: 'TASK-002', title: 'Ship reminders', requirementIds: ['REQ-002'] },
-          { id: 'TASK-003', title: 'Ship overview', requirementIds: ['REQ-003'] }
+          { id: 'TASK-001', title: 'Ship booking', requirementIds: ['REQ-001'] },
+          { id: 'TASK-002', title: 'Ship reminders', requirementIds: ['REQ-002'] }
         ]
       })
     });
 
     assert.equal(parts.screens.ok, true);
-    assert.equal(parts.screens.halves.main.ok, false);
-    assert.equal(parts.screens.halves.support.ok, true);
+    assert.equal(parts.links.ok, true);
     assert.notEqual(source, 'deterministic');
-    assert.ok(specV2.screens.length >= 2);
+    assert.ok(specV2.screens.length >= 3);
     assert.ok(specV2.screens.length <= 6);
-    assert.ok(
-      specV2.screens.some((item) => !/account|reminder|preference|overview/i.test(item.name)),
-      'core journey screen missing'
-    );
-    assert.ok(specV2.screens.some((item) => /account/i.test(item.name)));
+    assert.equal(specV2.screens.some((item) => /\s\d+$/.test(item.name)), false);
 
     for (const feature of features) {
       const req = specV2.requirements.find((item) =>
@@ -596,4 +628,69 @@ describe('Sprint 13 parts — overlap links and typed features', () => {
       }
     }
   });
+
+  for (const featureCount of [0, 1, 2]) {
+    test(`links with ${featureCount} typed features accepts one requirement and fills screen gaps`, async () => {
+      const features = ['Appointment booking', 'Client reminders'].slice(0, featureCount);
+      const input = {
+        appName: 'Easy Cut',
+        ideaSummary: 'An app that helps small barbershops manage appointments and reminders',
+        targetUsers: 'Barbershop owners',
+        mustHaveFeatures: features,
+        selectedIntegrations: ['whatsapp'],
+        launchGoal: '10 shops'
+      };
+      const screens = [
+        screen('Book an appointment'),
+        screen('Reminder preferences'),
+        screen('Your account')
+      ];
+      const { specV2, parts } = await generateIdeaContentSpec(input, {
+        generateScreensPart: async () => ({ screens }),
+        generateOverviewPart: async () => overviewOk(),
+        generateArchitecturePart: async () => architectureOk(),
+        generateLinksPart: async () => ({
+          requirements: [
+            {
+              id: 'REQ-001',
+              title: features[0] || 'Book an appointment',
+              description: 'Pick a service and time.',
+              acceptanceCriteria: ['A time can be chosen', 'The booking is confirmed']
+            }
+          ],
+          tasks: [
+            {
+              id: 'TASK-001',
+              title: 'Ship booking',
+              requirementIds: ['REQ-001']
+            }
+          ]
+        })
+      });
+
+      assert.equal(parts.links.ok, true);
+      assert.ok(specV2.requirements.some((req) => /book|appointment/i.test(`${req.title} ${req.description}`)));
+      for (const item of specV2.screens) {
+        assert.ok(
+          specV2.requirements.some((req) => (req.screenIds || []).includes(item.id)),
+          `${item.name} has no requirement`
+        );
+      }
+      for (const feature of features) {
+        const req = specV2.requirements.find((item) =>
+          feature
+            .toLowerCase()
+            .split(/\s+/)
+            .filter((word) => word.length > 3)
+            .every((word) => `${item.title} ${item.description}`.toLowerCase().includes(word.replace(/s$/, '')))
+        );
+        assert.ok(req, `missing requirement for ${feature}`);
+        assert.ok(req.screenIds.length >= 1, `${feature} has no screen`);
+      }
+      const fallbackOnly = specV2.requirements.filter((req) =>
+        specV2.screens.some((item) => item.name === req.title)
+      );
+      assert.ok(fallbackOnly.length >= 1, 'gap screens should keep a fallback requirement');
+    });
+  }
 });
