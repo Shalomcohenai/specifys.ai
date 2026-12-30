@@ -374,42 +374,111 @@ export async function bootWorkspaceApp(root, options = {}) {
     });
   }
 
+  function exportMenuItems() {
+    return [
+      {
+        title: 'Export AGENTS.md Pack',
+        subtitle: 'Download repo guardrails for AI coding agents',
+        icon: TOOLBAR_ICONS.export,
+        testId: 'export-pack-btn',
+        attrs: { 'data-action': 'export-pack' }
+      },
+      {
+        title: 'Share Link',
+        subtitle: 'Copy a link so teammates can open this workspace',
+        icon: TOOLBAR_ICONS.share,
+        testId: 'share-btn',
+        attrs: { 'data-action': 'share' }
+      },
+      {
+        title: 'Copy Agent Prompt',
+        subtitle: 'Copy the next-task prompt to your clipboard',
+        icon: TOOLBAR_ICONS.copy,
+        testId: 'export-copy-agent-prompt',
+        attrs: { 'data-copy-next-prompt': true }
+      },
+      {
+        title: 'Copy Remote MCP Config',
+        subtitle: 'Connect Cursor, Claude Code, or Codex directly',
+        icon: TOOLBAR_ICONS.mcp,
+        testId: 'export-copy-mcp',
+        attrs: { 'data-action': 'connect-ide' }
+      }
+    ];
+  }
+
   function exportMenuHtml() {
     return toolbarMenuHtml({
       id: 'export-menu',
       label: 'Export / Sync',
       testId: 'export-menu-toggle',
       btnClass: 'ws-btn ws-btn--ghost',
-      items: [
-        {
-          title: 'Export AGENTS.md Pack',
-          subtitle: 'Download repo guardrails for AI coding agents',
-          icon: TOOLBAR_ICONS.export,
-          testId: 'export-pack-btn',
-          attrs: { 'data-action': 'export-pack' }
-        },
-        {
-          title: 'Share Link',
-          subtitle: 'Copy a link so teammates can open this workspace',
-          icon: TOOLBAR_ICONS.share,
-          testId: 'share-btn',
-          attrs: { 'data-action': 'share' }
-        },
-        {
-          title: 'Copy Agent Prompt',
-          subtitle: 'Copy the next-task prompt to your clipboard',
-          icon: TOOLBAR_ICONS.copy,
-          testId: 'export-copy-agent-prompt',
-          attrs: { 'data-copy-next-prompt': true }
-        },
-        {
-          title: 'Copy Remote MCP Config',
-          subtitle: 'Connect Cursor, Claude Code, or Codex directly',
-          icon: TOOLBAR_ICONS.mcp,
-          testId: 'export-copy-mcp',
-          attrs: { 'data-action': 'connect-ide' }
-        }
-      ]
+      items: exportMenuItems()
+    });
+  }
+
+  /** Combined Tools + Export on narrow viewports so the header stays tidy. */
+  function moreMenuHtml() {
+    const taskId = nextTaskId();
+    const items = [
+      {
+        title: 'Compile Agent Prompt',
+        subtitle: 'Generate a ready-to-run prompt for Cursor or Claude',
+        icon: TOOLBAR_ICONS.compile,
+        testId: 'more-tools-compile-agent-prompt',
+        attrs: { 'data-compile-prompt': taskId, 'data-ide': 'cursor' }
+      },
+      {
+        title: 'Drift Scan',
+        subtitle: 'Compare code against spec and flag mismatches',
+        icon: TOOLBAR_ICONS.scan,
+        testId: 'more-tools-run-drift-scan',
+        attrs: { 'data-drift-scan': true }
+      },
+      {
+        title: 'Traceability Matrix',
+        subtitle: 'Check which requirements have screens and tasks',
+        icon: TOOLBAR_ICONS.matrix,
+        testId: 'more-tools-traceability',
+        attrs: { 'data-action': 'focus-traceability' }
+      },
+      {
+        title: 'Change Proposals',
+        subtitle: 'Review and approve suggested spec updates',
+        icon: TOOLBAR_ICONS.inbox,
+        testId: 'more-tools-proposals',
+        attrs: { 'data-action': 'focus-proposals' }
+      },
+      {
+        title: 'Spec 2.0 View',
+        subtitle: 'Open the visual Spec 2.0 for this project',
+        icon: TOOLBAR_ICONS.view,
+        tag: 'a',
+        href: specV2Href(),
+        testId: 'more-spec-v2-view-link',
+        attrs: {}
+      },
+      ...exportMenuItems().map((item) => ({
+        ...item,
+        testId: item.testId ? `more-${item.testId}` : undefined,
+        attrs: { ...(item.attrs || {}) }
+      }))
+    ];
+    if (ctx.authUser) {
+      items.push({
+        title: 'Sign Out',
+        subtitle: 'Leave this signed-in session',
+        icon: TOOLBAR_ICONS.view,
+        testId: 'more-auth-sign-out',
+        attrs: { 'data-action': 'sign-out' }
+      });
+    }
+    return toolbarMenuHtml({
+      id: 'more-menu',
+      label: 'Menu',
+      testId: 'more-menu-toggle',
+      btnClass: 'ws-btn ws-btn--ghost',
+      items
     });
   }
 
@@ -487,8 +556,13 @@ export async function bootWorkspaceApp(root, options = {}) {
           </div>
           <div class="ws-actions">
             <div class="ws-auth-slot" data-role="auth-slot">${renderAuthControlsHtml(ctx.authUser)}</div>
-            <div data-role="tools-menu-slot">${toolsMenuHtml()}</div>
-            <div data-role="export-menu-slot">${exportMenuHtml()}</div>
+            <div class="ws-menus-desktop" data-role="menus-desktop">
+              <div data-role="tools-menu-slot">${toolsMenuHtml()}</div>
+              <div data-role="export-menu-slot">${exportMenuHtml()}</div>
+            </div>
+            <div class="ws-menus-mobile" data-role="menus-mobile">
+              <div data-role="more-menu-slot">${moreMenuHtml()}</div>
+            </div>
             <button type="button" class="ws-btn ws-btn--primary" data-action="connect-ide" data-testid="connect-ide-btn" title="Opens setup to connect Cursor, Claude Code, or Codex">Connect Your AI Coder</button>
           </div>
         </header>
@@ -1750,6 +1824,9 @@ export async function bootWorkspaceApp(root, options = {}) {
       ctx.authUser = user;
       const slot = root.querySelector('[data-role="auth-slot"]');
       if (slot) slot.innerHTML = renderAuthControlsHtml(user);
+      const moreSlot = root.querySelector('[data-role="more-menu-slot"]');
+      if (moreSlot) moreSlot.innerHTML = moreMenuHtml();
+      bindToolbarMenus(root);
     }).catch(() => {});
 
   if (!forceDemo) {

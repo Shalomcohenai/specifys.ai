@@ -198,6 +198,9 @@ export function resolveLabelCollisions(placements, nodeBoxes) {
 export function plainArchitectureEdgeLabel(raw) {
   const text = String(raw || '').trim();
   if (!text) return '';
+  if (/^https?$/i.test(text)) {
+    return 'sends and receives data';
+  }
   if (/\bhttps?\s*json\b|\bjson\s*over\s*https\b|\brest\b|\bgraphql\b/i.test(text)) {
     return 'sends and receives data';
   }

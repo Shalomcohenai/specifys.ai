@@ -62,25 +62,18 @@ test('authored coreGoals keep every chosen feature (no 5-item cap)', () => {
   assert.deepEqual(resolveCoreGoals({ coreGoals: goals }, []), goals);
 });
 
-test('legacy screen-name coreGoals fall back to final requirement titles', () => {
-  const screens = [
-    { id: 'SCR-001', name: 'Book a Time' },
-    { id: 'SCR-002', name: 'Reminder Preferences' },
-    { id: 'SCR-003', name: 'Your Account' }
-  ];
+test('chosen features that share screen names stay in coreGoals', () => {
+  const goals = ['Client list', 'Payments', 'Reminders', 'Staff schedule', 'Deposits', 'Waitlist'];
   const requirements = [
     { id: 'REQ-001', title: 'Manage Appointments' },
-    { id: 'REQ-002', title: 'Your Account' },
-    { id: 'REQ-003', title: 'Reminder Preferences' }
+    { id: 'REQ-002', title: 'Take payments' }
   ];
-  assert.deepEqual(
-    resolveCoreGoals(
-      {
-        coreGoals: ['Book a Time', 'Reminder Preferences', 'Your Account']
-      },
-      requirements,
-      screens
-    ),
-    ['Manage Appointments']
+  assert.deepEqual(resolveCoreGoals({ coreGoals: goals }, requirements), goals);
+  const html = renderBriefHtml(
+    { problem: 'Walk-ins', targetUsers: 'Barbers', valueProposition: 'Book online', coreGoals: goals },
+    { requirements }
   );
+  for (const goal of goals) assert.match(html, new RegExp(goal));
+  assert.doesNotMatch(html, /Manage Appointments/);
+  assert.doesNotMatch(html, /Take payments/);
 });

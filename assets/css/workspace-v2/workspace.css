@@ -78,7 +78,6 @@ body.ws-page {
   top: 0;
   z-index: 20;
   min-width: 0;
-  overflow: hidden;
 }
 
 .ws-actions {
@@ -1231,7 +1230,6 @@ body.ws-page {
     max-height: none;
     height: auto;
     min-height: 56px;
-    overflow: hidden;
   }
 
   .ws-actions {
@@ -1271,6 +1269,77 @@ body.ws-page {
   .ws-auth-badge.s2-auth-badge,
   .ws-auth-slot .s2-auth-badge {
     padding: 0 0.35rem;
+  }
+}
+
+.ws-menus-desktop {
+  display: contents;
+}
+
+.ws-menus-mobile {
+  display: none;
+}
+
+/* Collapse Tools + Export into Menu before the header clips or overlaps. */
+@media (max-width: 1023px) {
+  .ws-menus-desktop {
+    display: none;
+  }
+
+  .ws-menus-mobile {
+    display: block;
+    flex: 0 0 auto;
+  }
+
+  .ws-auth-slot [data-action='sign-out'] {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .ws-topbar {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .ws-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+
+  .ws-brand-lockup .brand-wordmark {
+    display: none;
+  }
+
+  .ws-brand__title {
+    max-width: 8.5rem;
+  }
+
+  .ws-demo-badge {
+    display: none;
+  }
+
+  [data-testid='connect-ide-btn'] {
+    max-width: 11.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-left: 0.55rem;
+    padding-right: 0.55rem;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .ws-brand__title {
+    max-width: 6.5rem;
+  }
+
+  [data-testid='connect-ide-btn'] {
+    max-width: 9.5rem;
   }
 }
 
@@ -1589,7 +1658,6 @@ body.ws-page {
     max-height: none;
     min-height: 64px;
     padding: 0.65rem 1rem;
-    overflow: hidden;
     flex-wrap: wrap;
     row-gap: 0.45rem;
   }
