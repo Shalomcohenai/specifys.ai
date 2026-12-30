@@ -1,6 +1,15 @@
 import { el, escapeHtml } from './dom.js?v=20261228c';
+import { renderCodeBadgeHtml } from './spec-codes.js?v=20261230b';
 
 export const REQ_STATUSES = ['draft', 'approved', 'in_dev', 'done', 'verified'];
+
+const STATUS_LABELS = Object.freeze({
+  draft: 'Draft',
+  approved: 'Approved',
+  in_dev: 'In progress',
+  done: 'Done',
+  verified: 'Verified'
+});
 
 /**
  * @param {Array<object>} requirements
@@ -36,9 +45,10 @@ function renderJumpLinks(req) {
             class: 's2-jump-link',
             'data-entity-type': type,
             'data-entity-id': id,
-            'data-action': `select-${type}`
+            'data-action': `select-${type}`,
+            title: id
           },
-          escapeHtml(id)
+          renderCodeBadgeHtml(id)
         )
       )
     )
@@ -56,7 +66,7 @@ export function renderRequirementsHtml(requirements = [], opts = {}) {
       el(
         'option',
         { value: s, selected: (opts.status || '') === s || (!opts.status && s === '') },
-        s || 'All statuses'
+        s ? STATUS_LABELS[s] || s : 'All statuses'
       )
     )
     .join('');
@@ -71,12 +81,14 @@ export function renderRequirementsHtml(requirements = [], opts = {}) {
               type: 'checkbox',
               disabled: true,
               checked: req.status === 'done' || req.status === 'verified' ? true : undefined,
-              'aria-label': `Criterion ${i + 1}`
+              'aria-label': `Done-when item ${i + 1}`
             }),
             el('span', {}, escapeHtml(c))
           ])
         )
         .join('');
+
+      const statusLabel = STATUS_LABELS[req.status] || req.status || '';
 
       return el(
         'article',
@@ -90,7 +102,7 @@ export function renderRequirementsHtml(requirements = [], opts = {}) {
         },
         [
           el('div', { class: 's2-req-card-head' }, [
-            el('span', { class: 's2-req-id' }, escapeHtml(req.id)),
+            renderCodeBadgeHtml(req.id),
             req.priority
               ? el(
                   'span',
@@ -98,18 +110,24 @@ export function renderRequirementsHtml(requirements = [], opts = {}) {
                     class: `s2-pill s2-priority s2-priority-${escapeHtml(String(req.priority).toLowerCase())}`,
                     'data-testid': 'req-priority'
                   },
-                  escapeHtml(String(req.priority).toLowerCase())
+                  escapeHtml(String(req.priority).toLowerCase() === 'must' ? 'Must have' : String(req.priority).toLowerCase() === 'nice' ? 'Nice to have' : String(req.priority))
                 )
               : '',
-            el('span', { class: `s2-status s2-status-${escapeHtml(req.status)}` }, escapeHtml(req.status))
+            statusLabel
+              ? el(
+                  'span',
+                  { class: `s2-status s2-status-${escapeHtml(req.status)}` },
+                  escapeHtml(statusLabel)
+                )
+              : ''
           ]),
-          el('h3', {}, escapeHtml(req.title)),
+          el('h3', { class: 's2-entity-name' }, escapeHtml(req.title)),
           el('p', {}, escapeHtml(req.description || '')),
-          el('p', { class: 's2-kicker' }, 'Acceptance criteria'),
+          el('p', { class: 's2-kicker' }, 'Done when'),
           el('ul', { class: 's2-ac-checklist' }, criteria),
           el('div', { class: 's2-jump-row' }, [
-            el('span', { class: 's2-kicker' }, 'Jumps'),
-            renderJumpLinks(req) || el('span', { class: 's2-muted' }, 'None')
+            el('span', { class: 's2-kicker' }, 'Linked to'),
+            renderJumpLinks(req) || el('span', { class: 's2-muted' }, 'None yet')
           ])
         ]
       );
@@ -126,14 +144,14 @@ export function renderRequirementsHtml(requirements = [], opts = {}) {
         el('input', {
           type: 'search',
           class: 's2-input',
-          placeholder: 'Filter requirements…',
+          placeholder: 'Filter goals…',
           value: opts.query || '',
           'data-action': 'filter-requirements',
-          'aria-label': 'Filter requirements'
+          'aria-label': 'Filter goals'
         }),
         el('select', { class: 's2-select', 'data-action': 'filter-req-status', 'aria-label': 'Filter by status' }, statusOptions)
       ])
     ]),
-    el('div', { class: 's2-req-list' }, cards || el('p', { class: 's2-empty' }, 'No requirements match.'))
+    el('div', { class: 's2-req-list' }, cards || el('p', { class: 's2-empty' }, 'No goals match.'))
   ]);
 }

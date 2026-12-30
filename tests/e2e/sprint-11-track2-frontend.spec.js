@@ -95,13 +95,19 @@ test.describe('Sprint 11 Track 2 frontend', () => {
     await page.evaluate(
       ({ key, value }) => {
         sessionStorage.setItem(key, value);
+        try {
+          localStorage.setItem('specifys_spec_v2_tour_done', '1');
+        } catch {
+          /* ignore */
+        }
       },
       { key: WIZARD_PREVIEW_STORAGE_KEY, value: JSON.stringify(PREVIEW_SPEC) }
     );
     await page.reload();
     await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
 
-    await page.getByTestId('bar-add-screen').click();
+    await page.getByTestId('add-menu-toggle').click();
+    await page.getByTestId('add-menu-screen').click();
     await expect(page.getByTestId('add-screen-modal')).toBeVisible();
     await page.getByTestId('add-screen-name').fill('Studio Reviews');
     await page.getByTestId('add-screen-purpose').fill('Members leave and read studio reviews');
@@ -110,7 +116,8 @@ test.describe('Sprint 11 Track 2 frontend', () => {
     await page.getByRole('tab', { name: /App Screens/i }).click();
     await expect(page.getByTestId('spec-v2-main')).toContainText(/Studio Reviews/i);
 
-    await page.getByTestId('bar-add-integration').click();
+    await page.getByTestId('add-menu-toggle').click();
+    await page.getByTestId('add-menu-integration').click();
     await expect(page.getByTestId('add-integration-modal')).toBeVisible();
     await page.getByTestId('integration-preset-custom').click();
     await page.getByTestId('add-integration-custom-name').fill('Shopify');
@@ -249,10 +256,10 @@ test.describe('Sprint 11 Track 2 frontend', () => {
     expect(consoleErrors.filter((e) => !unavailableInTests.test(e))).toEqual([]);
   });
 
-  test('source files keep Sprint 11 cache-bust for Track 2 surfaces', async () => {
+  test('source files keep Sprint 13 cache-bust for Track 2 surfaces', async () => {
     const specHtml = fs.readFileSync(path.join(process.cwd(), 'pages/spec-v2.html'), 'utf8');
     const wsHtml = fs.readFileSync(path.join(process.cwd(), 'pages/workspace.html'), 'utf8');
-    expect(specHtml).toMatch(/\?v=20261228c/);
-    expect(wsHtml).toMatch(/\?v=20261228c/);
+    expect(specHtml).toMatch(/\?v=20261230b/);
+    expect(wsHtml).toMatch(/\?v=20261230b/);
   });
 });

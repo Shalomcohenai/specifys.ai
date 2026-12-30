@@ -1,4 +1,5 @@
 import { el, escapeHtml, escapeAttr } from './dom.js?v=20261228c';
+import { renderCodeBadgeHtml } from './spec-codes.js?v=20261230b';
 
 /**
  * Auto-layout screens on a grid when positions are missing.
@@ -85,25 +86,25 @@ export function renderScreenMapHtml(spec, selectedScreenId = null) {
           style: `left:${screen.position.x}px;top:${screen.position.y}px`
         },
         [
-          el('span', { class: 's2-map-node-id' }, escapeHtml(screen.id)),
           el('span', { class: 's2-map-node-name' }, escapeHtml(screen.name)),
+          el('span', { class: 's2-map-node-id' }, renderCodeBadgeHtml(screen.id)),
           el(
             'span',
-            { class: 's2-map-node-badge', title: 'Linked requirements' },
-            `${reqCount} REQ`
+            { class: 's2-map-node-badge', title: 'Linked goals' },
+            `${reqCount} goal${reqCount === 1 ? '' : 's'}`
           )
         ]
       );
     })
     .join('');
 
-  return el('section', { class: 's2-screen-map', 'aria-label': 'Visual Screen Map' }, [
+  return el('section', { class: 's2-screen-map', 'aria-label': 'Screen map' }, [
     el('header', { class: 's2-map-header' }, [
       el('div', {}, [
         el('p', { class: 's2-kicker' }, 'Screen Map'),
-        el('h2', { class: 's2-section-title' }, 'Navigate the product surface')
+        el('h2', { class: 's2-section-title' }, 'How people move through your app')
       ]),
-      el('p', { class: 's2-map-hint' }, 'Click a screen to highlight linked requirements, APIs, and tasks.')
+      el('p', { class: 's2-map-hint' }, 'Click a screen to open its mockup and see linked goals.')
     ]),
     el(
       'div',

@@ -1,6 +1,26 @@
+/**
+ * App Screens view — realistic mockups, plain-English labels, Advanced states.
+ * Built from scratch for Sprint 13 Track B (replaces the prior wireframe chrome).
+ */
+
 import { el, escapeHtml } from './dom.js?v=20261228c';
+import { renderCodeBadgeHtml } from './spec-codes.js?v=20261230b';
+import {
+  renderScreenMockupHtml,
+  tableRowsForComponent
+} from './screen-mockups.js?v=20261230b';
+
+export { tableRowsForComponent };
 
 export const WIREFRAME_STATES = ['default', 'loading', 'empty', 'error'];
+
+/** Plain labels shown in the Advanced state switcher. */
+export const STATE_LABELS = Object.freeze({
+  default: 'Normal',
+  loading: 'Loading',
+  empty: 'Nothing here yet',
+  error: 'Something went wrong'
+});
 
 /**
  * @param {object} screen
@@ -9,216 +29,26 @@ export const WIREFRAME_STATES = ['default', 'loading', 'empty', 'error'];
 export function resolveWireframeState(screen, state = 'default') {
   const states = screen?.wireframe?.states || {};
   const key = WIREFRAME_STATES.includes(state) ? state : 'default';
+  // Older specs may store states as a string array — treat that as no payloads.
+  const payloadSource =
+    states && typeof states === 'object' && !Array.isArray(states) ? states : {};
   return {
     key,
-    payload: states[key] || states.default || { banner: null, rows: 0, cta: null }
+    payload: payloadSource[key] || payloadSource.default || { banner: null, rows: 0, cta: null }
   };
 }
 
 /**
- * @param {string} type
+ * One-sentence summary of what the user does on this screen.
+ * Prefer plainSummary; fall back to purpose, then description.
+ * @param {object} screen
  */
-function visualClassForType(type) {
-  const t = String(type || '').toLowerCase();
-  if (/app-?bar|topbar|header/.test(t)) return 's2-wf-visual--appbar';
-  if (/side|nav/.test(t)) return 's2-wf-visual--sidebar';
-  if (/metric|stat|kpi/.test(t)) return 's2-wf-visual--metrics';
-  if (/table|grid|list/.test(t)) return 's2-wf-visual--table';
-  if (/form|input|email|text-input|field/.test(t)) return 's2-wf-visual--form';
-  if (/button|cta|primary/.test(t)) return 's2-wf-visual--cta';
-  if (/card/.test(t)) return 's2-wf-visual--card';
-  return 's2-wf-visual--block';
-}
-
-/**
- * Domain-aware placeholder rows for table wireframes.
- * CRM-only keeps "Acme deal" / "Beta lead"; every other domain gets its own rows.
- * @param {object} component
- * @returns {string[][]}
- */
-export function tableRowsForComponent(component = {}) {
-  if (Array.isArray(component.sampleRows) && component.sampleRows.length) {
-    return component.sampleRows
-      .map((row) => (Array.isArray(row) ? row.map((cell) => String(cell ?? '')) : null))
-      .filter(Boolean)
-      .slice(0, 3);
-  }
-  const label = String(component.label || component.type || '').toLowerCase();
-  if (/deal|pipeline|crm|lead|sales/.test(label)) {
-    return [
-      ['Acme deal', 'Alex', 'Open'],
-      ['Beta lead', 'Sam', 'New']
-    ];
-  }
-  if (/class|studio|book|yoga|pass|fitness|schedule/.test(label)) {
-    return [
-      ['Sunrise Yoga', 'Maya', 'Open'],
-      ['Power Flow', 'Jordan', 'Full']
-    ];
-  }
-  if (/habit|streak|check/.test(label)) {
-    return [
-      ['Morning run', 'You', 'Done'],
-      ['Read 20 min', 'You', 'Due']
-    ];
-  }
-  if (/monitor|alert|incident|cron|webhook/.test(label)) {
-    return [
-      ['api.health', 'Pager', 'OK'],
-      ['nightly-job', 'On-call', 'Fail']
-    ];
-  }
-  if (/ticket|support|queue|inbox/.test(label)) {
-    return [
-      ['Billing glitch', 'Alex', 'Open'],
-      ['Login help', 'Sam', 'New']
-    ];
-  }
-  if (/order|cart|product|commerce|shop/.test(label)) {
-    return [
-      ['Merino Hoodie', 'Alex', 'Shipped'],
-      ['Trail Bottle', 'Sam', 'New']
-    ];
-  }
-  if (/course|lesson|student|tutor/.test(label)) {
-    return [
-      ['Intro Algebra', 'Casey', 'Live'],
-      ['Essay Clinic', 'Riley', 'Draft']
-    ];
-  }
-  return [
-    ['First item', 'Alex', 'Open'],
-    ['Second item', 'Sam', 'New']
-  ];
-}
-
-/**
- * Structural preview blocks so wireframes look like real UI chrome.
- * @param {object} component
- */
-function renderVisualMock(component) {
-  const kind = visualClassForType(component.type);
-  const label = String(component.label || component.type || 'Block').trim();
-  if (kind === 's2-wf-visual--appbar') {
-    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-      el('span', { class: 's2-wf-dot' }, ''),
-      el('span', { class: 's2-wf-dot' }, ''),
-      el('span', { class: 's2-wf-label-chip' }, escapeHtml(label)),
-      el('span', { class: 's2-wf-pill-mock s2-wf-pill-mock--labeled' }, 'Account')
-    ]);
-  }
-  if (kind === 's2-wf-visual--sidebar') {
-    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-      el('span', { class: 's2-wf-nav-item is-active' }, escapeHtml(label)),
-      el('span', { class: 's2-wf-nav-item' }, 'Overview'),
-      el('span', { class: 's2-wf-nav-item' }, 'Settings'),
-      el('span', { class: 's2-wf-nav-item' }, 'Reports')
-    ]);
-  }
-  if (kind === 's2-wf-visual--metrics') {
-    const parts = label.split(/[·|/,&]+/).map((s) => s.trim()).filter(Boolean);
-    const metrics = (parts.length ? parts : [label, 'Active', 'Revenue']).slice(0, 3);
-    return el(
-      'div',
-      { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' },
-      metrics.map((m, i) =>
-        el('span', { class: 's2-wf-metric s2-wf-metric--labeled' }, [
-          el('span', { class: 's2-wf-metric-label' }, escapeHtml(m)),
-          el('span', { class: 's2-wf-metric-value' }, i === 0 ? '128' : i === 1 ? '64%' : '$12k')
-        ])
-      )
-    );
-  }
-  if (kind === 's2-wf-visual--table') {
-    const rows = tableRowsForComponent(component);
-    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-      el('div', { class: 's2-wf-table-head' }, escapeHtml(label)),
-      el('div', { class: 's2-wf-table-row' }, [
-        el('span', {}, 'Name'),
-        el('span', {}, 'Owner'),
-        el('span', {}, 'Status')
-      ]),
-      ...rows.map((row) =>
-        el(
-          'div',
-          { class: 's2-wf-table-row' },
-          row.map((cell, idx) =>
-            idx === row.length - 1
-              ? el('span', { class: 's2-wf-chip' }, escapeHtml(cell))
-              : el('span', {}, escapeHtml(cell))
-          )
-        )
-      )
-    ]);
-  }
-  if (kind === 's2-wf-visual--form') {
-    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-      el('label', { class: 's2-wf-field-labeled' }, [
-        el('span', {}, escapeHtml(label)),
-        el('span', { class: 's2-wf-input-mock' }, 'Type here…')
-      ]),
-      el('label', { class: 's2-wf-field-labeled' }, [
-        el('span', {}, 'Email'),
-        el('span', { class: 's2-wf-input-mock' }, 'name@company.com')
-      ]),
-      el('span', { class: 's2-wf-chip' }, 'Optional'),
-      el('span', { class: 's2-wf-chip' }, 'Required')
-    ]);
-  }
-  if (kind === 's2-wf-visual--cta') {
-    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-      el('span', { class: 's2-wf-cta-block s2-wf-cta-block--labeled' }, escapeHtml(label || 'Continue'))
-    ]);
-  }
-  if (kind === 's2-wf-visual--card') {
-    return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-      el('span', { class: 's2-wf-label-chip' }, escapeHtml(label)),
-      el('span', { class: 's2-wf-card-line' }, 'Primary detail'),
-      el('span', { class: 's2-wf-chip' }, 'Linked'),
-      el('span', { class: 's2-wf-chip' }, 'Ready')
-    ]);
-  }
-  return el('div', { class: `s2-wf-visual ${kind}`, 'aria-hidden': 'true' }, [
-    el('span', { class: 's2-wf-label-chip' }, escapeHtml(label)),
-    el('span', { class: 's2-wf-card-line' }, 'Preview content')
-  ]);
-}
-
-/**
- * @param {object} component
- */
-function renderComponent(component) {
-  const chips = (component.requirementIds || [])
-    .map((id) =>
-      el(
-        'button',
-        {
-          type: 'button',
-          class: 's2-req-chip',
-          'data-entity-type': 'requirement',
-          'data-entity-id': id,
-          'data-action': 'select-requirement'
-        },
-        escapeHtml(id)
-      )
-    )
-    .join('');
-
-  return el(
-    'div',
-    {
-      class: `s2-wf-component s2-wf-type-${escapeHtml(String(component.type || 'card').replace(/\s+/g, '-'))}`,
-      'data-component-id': component.id
-    },
-    [
-      el('div', { class: 's2-wf-component-head' }, [
-        el('span', { class: 's2-wf-type' }, escapeHtml(component.type || 'block')),
-        el('span', { class: 's2-wf-label' }, escapeHtml(component.label || ''))
-      ]),
-      renderVisualMock(component),
-      el('div', { class: 's2-wf-chips' }, chips || el('span', { class: 's2-muted' }, 'No REQ links'))
-    ]
-  );
+export function screenPlainSummary(screen) {
+  const plain = String(screen?.plainSummary || '').trim();
+  if (plain) return plain;
+  const purpose = String(screen?.purpose || '').trim();
+  if (purpose) return purpose;
+  return String(screen?.description || '').trim();
 }
 
 /**
@@ -228,8 +58,9 @@ function renderComponent(component) {
 function renderScreenSwitcher(screens, activeId) {
   if (!Array.isArray(screens) || screens.length < 2) return '';
   const buttons = screens
-    .map((s) =>
-      el(
+    .map((s) => {
+      const label = String(s.name || s.id || 'Screen').trim();
+      return el(
         'button',
         {
           type: 'button',
@@ -237,18 +68,22 @@ function renderScreenSwitcher(screens, activeId) {
           'data-action': 'select-screen',
           'data-entity-id': s.id,
           'data-testid': `wireframe-screen-${escapeHtml(s.id)}`,
-          'aria-pressed': s.id === activeId ? 'true' : 'false'
+          'aria-pressed': s.id === activeId ? 'true' : 'false',
+          title: s.id ? `Opens ${s.id}` : undefined
         },
-        escapeHtml(s.id)
-      )
-    )
+        [
+          el('span', { class: 's2-screen-switch__name' }, escapeHtml(label)),
+          s.id ? el('span', { class: 's2-screen-switch__code' }, escapeHtml(s.id)) : ''
+        ]
+      );
+    })
     .join('');
   return el(
     'div',
     {
       class: 's2-screen-switcher',
       role: 'group',
-      'aria-label': 'Wireframe screens',
+      'aria-label': 'App screens',
       'data-testid': 'wireframe-screen-switcher'
     },
     buttons
@@ -256,19 +91,15 @@ function renderScreenSwitcher(screens, activeId) {
 }
 
 /**
- * @param {object|null} screen
- * @param {'default'|'loading'|'empty'|'error'} [state]
- * @param {object|null} [inspectorRequirement]
- * @param {{ regenerating?: boolean, screens?: object[] }} [opts]
+ * Collapsed Advanced panel: screen states + redesign.
+ * @param {object} screen
+ * @param {string} key
+ * @param {{ regenerating?: boolean, canEdit?: boolean, advancedOpen?: boolean }} opts
  */
-export function renderWireframeHtml(screen, state = 'default', inspectorRequirement = null, opts = {}) {
-  if (!screen) {
-    return el('section', { class: 's2-wireframes' }, [
-      el('p', { class: 's2-empty' }, 'Select a screen from the Screen Map to inspect its wireframe.')
-    ]);
-  }
+function renderAdvancedPanel(screen, key, opts = {}) {
+  const canEdit = opts.canEdit !== false;
+  const open = Boolean(opts.advancedOpen);
 
-  const { key, payload } = resolveWireframeState(screen, state);
   const stateSwitcher = WIREFRAME_STATES.map((s) =>
     el(
       'button',
@@ -277,66 +108,153 @@ export function renderWireframeHtml(screen, state = 'default', inspectorRequirem
         class: `s2-state-btn${s === key ? ' is-active' : ''}`,
         'data-action': 'wireframe-state',
         'data-state': s,
-        'aria-pressed': s === key ? 'true' : 'false'
+        'aria-pressed': s === key ? 'true' : 'false',
+        'data-testid': `wireframe-state-${s}`
       },
-      escapeHtml(s)
+      escapeHtml(STATE_LABELS[s] || s)
     )
   ).join('');
 
-  const banner = payload.banner
-    ? el('div', { class: `s2-wf-banner s2-wf-banner-${key}` }, escapeHtml(payload.banner))
+  const redesign = canEdit
+    ? el(
+        'button',
+        {
+          type: 'button',
+          class: 's2-btn s2-btn-ghost',
+          'data-action': 'confirm-redesign-wireframe',
+          'data-screen-id': screen.id,
+          'data-testid': 'regenerate-wireframe',
+          disabled: opts.regenerating ? true : undefined
+        },
+        opts.regenerating ? 'Redesigning…' : 'Redesign this screen'
+      )
     : '';
 
-  const cta = payload.cta ? el('div', { class: 's2-wf-cta-preview' }, escapeHtml(payload.cta)) : '';
+  const redesignHint = canEdit
+    ? el(
+        'p',
+        { class: 's2-advanced__hint', 'data-testid': 'redesign-hint' },
+        'Redesign redraws this screen’s mockup from your Spec. Labels and linked goals stay; the layout preview refreshes.'
+      )
+    : '';
 
-  const components = (screen.wireframe?.components || []).map(renderComponent).join('');
-  const switcher = renderScreenSwitcher(opts.screens || [], screen.id);
-
-  const inspector = inspectorRequirement
-    ? el('aside', { class: 's2-wf-inspector', 'aria-live': 'polite' }, [
-        el('p', { class: 's2-kicker' }, 'Requirement'),
-        el('h3', {}, escapeHtml(`${inspectorRequirement.id} · ${inspectorRequirement.title}`)),
-        el('p', { class: 's2-wf-inspector-desc' }, escapeHtml(inspectorRequirement.description || '')),
-        el('p', { class: 's2-kicker' }, 'Acceptance criteria'),
+  return el(
+    'details',
+    {
+      class: 's2-advanced',
+      'data-testid': 'screen-advanced',
+      open: open ? true : undefined
+    },
+    [
+      el('summary', { class: 's2-advanced__summary' }, 'Advanced'),
+      el('div', { class: 's2-advanced__body' }, [
         el(
-          'ul',
-          { class: 's2-ac-list' },
-          (inspectorRequirement.acceptanceCriteria || []).map((c) => el('li', {}, escapeHtml(c)))
-        )
+          'p',
+          { class: 's2-advanced__why' },
+          'Developers need these extra views — Normal, Loading, Nothing here yet, and Something went wrong — so the real app behaves well in every situation.'
+        ),
+        el(
+          'div',
+          {
+            class: 's2-state-switcher',
+            role: 'group',
+            'aria-label': 'Screen preview state'
+          },
+          stateSwitcher
+        ),
+        redesignHint,
+        redesign
       ])
-    : el('aside', { class: 's2-wf-inspector s2-wf-inspector-empty' }, [
-        el('p', { class: 's2-muted' }, 'Click a REQ chip on any component to inspect acceptance criteria.')
-      ]);
+    ]
+  );
+}
+
+/**
+ * @param {object|null} inspectorRequirement
+ */
+function renderInspector(inspectorRequirement) {
+  if (!inspectorRequirement) {
+    return el('aside', { class: 's2-wf-inspector s2-wf-inspector-empty' }, [
+      el(
+        'p',
+        { class: 's2-muted' },
+        'Select a linked goal on the Overview tab to see what this screen must deliver.'
+      )
+    ]);
+  }
+
+  return el('aside', { class: 's2-wf-inspector', 'aria-live': 'polite' }, [
+    el('p', { class: 's2-kicker' }, 'Linked goal'),
+    el('h3', { class: 's2-wf-inspector-title' }, [
+      el('span', { class: 's2-entity-name' }, escapeHtml(inspectorRequirement.title || '')),
+      ' ',
+      renderCodeBadgeHtml(inspectorRequirement.id)
+    ]),
+    el('p', { class: 's2-wf-inspector-desc' }, escapeHtml(inspectorRequirement.description || '')),
+    el('p', { class: 's2-kicker' }, 'Done when'),
+    el(
+      'ul',
+      { class: 's2-ac-list' },
+      (inspectorRequirement.acceptanceCriteria || []).map((c) => el('li', {}, escapeHtml(c)))
+    )
+  ]);
+}
+
+/**
+ * @param {object|null} screen
+ * @param {'default'|'loading'|'empty'|'error'} [state]
+ * @param {object|null} [inspectorRequirement]
+ * @param {{
+ *   regenerating?: boolean,
+ *   screens?: object[],
+ *   canEdit?: boolean,
+ *   advancedOpen?: boolean
+ * }} [opts]
+ */
+export function renderWireframeHtml(screen, state = 'default', inspectorRequirement = null, opts = {}) {
+  if (!screen) {
+    return el('section', { class: 's2-wireframes' }, [
+      el(
+        'p',
+        { class: 's2-empty' },
+        'Pick a screen from the map on Overview, or use Add → Screen to create one.'
+      )
+    ]);
+  }
+
+  const { key, payload } = resolveWireframeState(screen, state);
+  const summary = screenPlainSummary(screen);
+  const switcher = renderScreenSwitcher(opts.screens || [], screen.id);
+  const mockup = renderScreenMockupHtml(screen, key, { payload });
+  const advanced = renderAdvancedPanel(screen, key, opts);
+  const inspector = renderInspector(inspectorRequirement);
 
   return el('section', { class: 's2-wireframes', 'data-screen-id': screen.id }, [
     el('header', { class: 's2-wf-header' }, [
-      el('div', {}, [
+      el('div', { class: 's2-wf-header__copy' }, [
         el('p', { class: 's2-kicker' }, 'App Screens'),
-        el('h2', { class: 's2-section-title' }, escapeHtml(`${screen.id} · ${screen.name}`)),
-        el('p', { class: 's2-section-sub' }, escapeHtml(screen.description || ''))
+        el('h2', { class: 's2-section-title s2-wf-screen-title' }, [
+          el('span', { class: 's2-entity-name' }, escapeHtml(screen.name || 'Screen')),
+          ' ',
+          renderCodeBadgeHtml(screen.id)
+        ]),
+        summary
+          ? el('p', { class: 's2-section-sub', 'data-testid': 'screen-plain-summary' }, escapeHtml(summary))
+          : ''
       ]),
-      el('div', { class: 's2-wf-header-actions' }, [
-        switcher,
-        el('div', { class: 's2-state-switcher', role: 'group', 'aria-label': 'Wireframe state' }, stateSwitcher),
-        el(
-          'button',
-          {
-            type: 'button',
-            class: 's2-btn s2-btn-ghost',
-            'data-action': 'regenerate-wireframe',
-            'data-screen-id': screen.id,
-            'data-testid': 'regenerate-wireframe',
-            disabled: opts.regenerating ? true : undefined
-          },
-          opts.regenerating ? 'Regenerating…' : 'Regenerate Wireframe'
-        )
-      ])
+      el('div', { class: 's2-wf-header-actions' }, [switcher])
     ]),
     el('div', { class: 's2-wf-layout' }, [
-      el('div', { class: `s2-wf-canvas layout-${escapeHtml(screen.wireframe?.layout || 'stack')}` }, [
-        banner,
-        components,
-        cta
+      el('div', { class: 's2-wf-canvas-col' }, [
+        el(
+          'div',
+          {
+            class: `s2-wf-canvas layout-${escapeHtml(screen.wireframe?.layout || 'stack')}`,
+            'data-testid': 'screen-canvas'
+          },
+          [mockup]
+        ),
+        advanced
       ]),
       inspector
     ])

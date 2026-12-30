@@ -138,6 +138,14 @@ test.describe('Sprint 8 Wave 2 — Idea Wizard + Spec Viewer', () => {
     });
 
     await mockWizardApis(page);
+    // Sprint 13 covers the tour; keep this flow unblocked for Ask AI clicks.
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem('specifys_spec_v2_tour_done', '1');
+      } catch {
+        /* ignore */
+      }
+    });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${baseURL}/pages/new-spec.html`);
 
@@ -170,11 +178,11 @@ test.describe('Sprint 8 Wave 2 — Idea Wizard + Spec Viewer', () => {
 
     await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
     await expect(page.getByTestId('preview-banner')).toContainText(/Sign in free to save/i);
-    await expect(page.getByTestId('create-own-spec')).toBeVisible();
-    await expect(page.getByTestId('create-own-spec')).toHaveAttribute(
-      'href',
-      '/pages/new-spec.html'
-    );
+    // Preview mode: editing actions + How this works; Create Your Own is for examples/share only.
+    await expect(page.getByTestId('viewer-actions')).toBeVisible();
+    await expect(page.getByTestId('add-menu-toggle')).toBeVisible();
+    await expect(page.getByTestId('how-this-works')).toBeVisible();
+    await expect(page.getByTestId('create-own-spec')).toHaveCount(0);
     await expect(page.locator('[data-role="spec-title"]')).toContainText(/Pulse Habit/i);
     await expect(page.getByTestId('spec-v2-main')).toContainText(/Remote teams|Daily check-ins|User Accounts/i);
 

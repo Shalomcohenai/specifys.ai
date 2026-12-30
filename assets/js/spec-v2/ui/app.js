@@ -7,12 +7,12 @@ import { createDemoSpecV2 } from './demo-data.js?v=20261228c';
 import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261228c';
 import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261228c';
 import { renderBriefHtml } from './brief-view.js?v=20261228c';
-import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261228c';
-import { renderWireframeHtml } from './wireframe-view.js?v=20261228c';
+import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261230b';
+import { renderWireframeHtml } from './wireframe-view.js?v=20261230b';
 import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261228c';
-import { renderApiExplorerHtml } from './api-explorer.js?v=20261228c';
-import { renderRequirementsHtml } from './requirements-view.js?v=20261228c';
-import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261228c';
+import { renderApiExplorerHtml } from './api-explorer.js?v=20261230b';
+import { renderRequirementsHtml } from './requirements-view.js?v=20261230b';
+import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261230b';
 import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261228c';
 import { buildWorkspaceUrl, buildWizardPreviewWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261228c';
 import { adaptSpecV2Example } from './example-adapter.js?v=20261228c';
@@ -40,7 +40,6 @@ import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20
 import { tabIconHtml } from './tab-icons.js?v=20261228c';
 import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js?v=20261228c';
 import {
-  renderQuickAddBarHtml,
   renderQuickAddModalHtml,
   renderContextualAddCta,
   renderIntegrationsHtml,
@@ -64,8 +63,21 @@ import { mountSpecFeedbackPrompt } from '../../shared/journey/spec-feedback.js?v
 import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261228a';
 import {
   WIZARD_PREVIEW_STORAGE_KEY,
+  stageWizardPreviewHandoff,
   writeWizardPreviewSpec
-} from '../../workspace-v2/wizard-preview-workspace.js?v=20261228c';
+} from '../../workspace-v2/wizard-preview-workspace.js?v=20261230b';
+import {
+  canEditSpec,
+  renderViewerActionsHtml,
+  showCreateOwnSpec
+} from './viewer-actions.js?v=20261230b';
+import {
+  applyLocalRename,
+  displayAppName,
+  renderSpecTitleHtml
+} from './spec-title-edit.js?v=20261230b';
+import { attachCodeTipBehavior } from './spec-codes.js?v=20261230b';
+import { createFirstRunTour } from './first-run-tour.js?v=20261230b';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 const WIZARD_SAVE_BANNER =
@@ -276,6 +288,16 @@ export function createSpecV2App(root, options = {}) {
   /** @type {string|null} */
   let shareTokenLoaded = boot.shareToken || null;
   let shareBusy = false;
+  let addMenuOpen = false;
+  let renameEditing = false;
+  let renameDraft = '';
+  let advancedOpen = false;
+  let redesignConfirmOpen = false;
+  /** @type {string|null} */
+  let redesignScreenId = null;
+  /** @type {ReturnType<typeof createFirstRunTour>|null} */
+  let tour = null;
+  let tourBooted = false;
 
   function trackSafe(fn) {
     try {
@@ -315,6 +337,20 @@ export function createSpecV2App(root, options = {}) {
 
   function showShareButton() {
     return !isSharedReadOnly;
+  }
+
+  function currentViewMode() {
+    return resolveSpecViewMode({
+      isWizardPreview,
+      isSharedReadOnly,
+      isPersistedSpec,
+      boot,
+      sourceLabel
+    });
+  }
+
+  function viewerCanEdit() {
+    return canEditSpec(currentViewMode()) && !isSharedReadOnly;
   }
 
   function isPreviewOrDemoShare() {
@@ -383,16 +419,20 @@ export function createSpecV2App(root, options = {}) {
           testId: 'new-spec-btn',
           attrs: { 'data-action': 'open-new-spec' }
         },
-        {
-          title: 'Regenerate Wireframe',
-          subtitle: 'Refresh the current screen wireframe with AI',
-          icon: TOOLBAR_ICONS.refresh,
-          testId: 'tools-regenerate-wireframe',
-          attrs: {
-            'data-action': 'regenerate-wireframe',
-            'data-screen-id': screenId
-          }
-        },
+        ...(viewerCanEdit()
+          ? [
+              {
+                title: 'Redesign this screen',
+                subtitle: 'Redraw the current screen mockup from your Spec',
+                icon: TOOLBAR_ICONS.refresh,
+                testId: 'tools-regenerate-wireframe',
+                attrs: {
+                  'data-action': 'confirm-redesign-wireframe',
+                  'data-screen-id': screenId
+                }
+              }
+            ]
+          : []),
         {
           title: 'Generate Launch & Marketing',
           subtitle: 'Create or refresh audience, pitch, channels, and launch checklist',
@@ -517,8 +557,8 @@ export function createSpecV2App(root, options = {}) {
     return `
       <div class="s2-shared-banner" data-testid="shared-readonly-banner" role="status">
         <div>
-          <strong>Shared Read-Only Spec</strong>
-          <p class="s2-muted" style="margin:0.25rem 0 0;">You’re viewing a shared Spec. Editing and Quick-Add are disabled — Ask AI still works.</p>
+          <strong>Shared Spec (view only)</strong>
+          <p class="s2-muted" style="margin:0.25rem 0 0;">You’re viewing a shared Spec. Editing is turned off — Ask AI still works.</p>
         </div>
         <a class="s2-btn s2-btn-primary" href="/pages/new-spec.html" data-testid="shared-create-own">Create Your Own Spec</a>
       </div>`;
@@ -530,8 +570,8 @@ export function createSpecV2App(root, options = {}) {
     return `
       <div class="s2-fallback-banner" data-testid="spec-not-found-banner" role="status">
         <div>
-          <strong>Spec not found or requires sign-in — showing demo instead</strong>
-          <p class="s2-muted" style="margin:0.25rem 0 0;">Requested id <code>${escapeHtml(requestedMissingId || '')}</code> is unavailable offline.</p>
+          <strong>This Spec isn’t available — showing an example instead</strong>
+          <p class="s2-muted" style="margin:0.25rem 0 0;">Sign in if you expected a saved Spec, or start a new one.</p>
         </div>
         <div class="s2-fallback-banner__actions">
           <button type="button" class="s2-btn s2-btn-primary" data-action="sign-in" data-testid="banner-sign-in">Sign In</button>
@@ -541,6 +581,7 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function modalHtml() {
+    if (redesignConfirmOpen) return redesignConfirmModalHtml();
     if (!modalOpen) return '';
     if (modalMode === 'share-preview') {
       return `
@@ -639,7 +680,9 @@ export function createSpecV2App(root, options = {}) {
             <div class="s2-brand-context">
               <h1 class="s2-page-title">Spec 2.0</h1>
               <span class="s2-context-dot" aria-hidden="true">·</span>
-              <p class="s2-page-sub" data-role="spec-title">Loading…</p>
+              <div class="s2-title-slot" data-role="title-slot">
+                <p class="s2-page-sub" data-role="spec-title">Loading…</p>
+              </div>
               <span class="s2-meta-id" data-role="spec-id" data-testid="spec-id" hidden></span>
             </div>
             <span class="s2-demo-badge" data-role="source-pill" data-testid="spec-source" hidden>Demo</span>
@@ -654,22 +697,15 @@ export function createSpecV2App(root, options = {}) {
         <div data-role="fallback-slot">${fallbackBannerHtml()}</div>
         <div class="s2-subheader" data-testid="spec-subheader">
           ${exampleSwitcherHtml()}
-          <div class="s2-subheader-actions">
-            <a
-              class="s2-create-own"
-              href="/pages/new-spec.html"
-              data-testid="create-own-spec"
-              data-action="create-own-spec"
-            >+ Create Your Own Spec</a>
-            ${
-              isSharedReadOnly
-                ? ''
-                : `${
-                    showShareButton()
-                      ? `<button type="button" class="s2-btn s2-btn-ghost s2-share-btn" data-action="share-link" data-testid="subheader-share-link">${shareBusy ? 'Sharing…' : 'Share Link'}</button>`
-                      : ''
-                  }${renderQuickAddBarHtml({ activeTab })}`
-            }
+          <div class="s2-subheader-actions" data-role="viewer-actions-slot">
+            ${renderViewerActionsHtml({
+              mode: currentViewMode(),
+              canEdit: viewerCanEdit(),
+              showCreateOwn: showCreateOwnSpec(currentViewMode()),
+              showShare: showShareButton(),
+              shareBusy,
+              addMenuOpen
+            })}
           </div>
         </div>
         <div data-role="preview-slot"></div>
@@ -699,8 +735,28 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function maybeContextualAdd(kind) {
-    if (isSharedReadOnly) return '';
+    if (!viewerCanEdit()) return '';
     return renderContextualAddCta(kind);
+  }
+
+  function redesignConfirmModalHtml() {
+    if (!redesignConfirmOpen) return '';
+    return `
+      <div class="s2-modal" data-testid="redesign-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="s2-redesign-title">
+        <div class="s2-modal__dialog">
+          <header class="s2-modal__header">
+            <h2 id="s2-redesign-title">Redesign this screen?</h2>
+            <button type="button" class="s2-icon-btn" data-action="close-modal" aria-label="Close">×</button>
+          </header>
+          <div class="s2-modal__body">
+            <p>This redraws the screen mockup from your Spec. Your screen name, goals, and labels stay the same — only the layout preview refreshes.</p>
+            <footer class="s2-modal__footer">
+              <button type="button" class="s2-btn s2-btn-ghost" data-action="close-modal">Cancel</button>
+              <button type="button" class="s2-btn s2-btn-primary" data-action="regenerate-wireframe" data-screen-id="${escapeHtml(redesignScreenId || '')}" data-testid="confirm-redesign">Redesign screen</button>
+            </footer>
+          </div>
+        </div>
+      </div>`;
   }
 
   function renderOverview() {
@@ -739,7 +795,9 @@ export function createSpecV2App(root, options = {}) {
           maybeContextualAdd('screen'),
           renderWireframeHtml(selectedScreen(), wireframeState, selectedRequirement(), {
             regenerating: wireframeBusy,
-            screens: spec.screens || []
+            screens: spec.screens || [],
+            canEdit: viewerCanEdit(),
+            advancedOpen
           })
         ].join('');
       case 'system':
@@ -871,7 +929,7 @@ export function createSpecV2App(root, options = {}) {
   }
 
   function paint() {
-    const title = qs(root, '[data-role="spec-title"]');
+    const titleSlot = qs(root, '[data-role="title-slot"]');
     const sourcePill = qs(root, '[data-role="source-pill"]');
     const specIdEl = qs(root, '[data-role="spec-id"]');
     const previewSlot = qs(root, '[data-role="preview-slot"]');
@@ -880,8 +938,18 @@ export function createSpecV2App(root, options = {}) {
     const main = qs(root, '[data-role="main"]');
     const modalSlot = qs(root, '[data-role="modal-slot"]');
     const topWorkspace = qs(root, '[data-testid="top-open-workspace"]');
+    const actionsSlot = qs(root, '[data-role="viewer-actions-slot"]');
 
-    if (title) title.textContent = spec?.title || 'Untitled Spec 2.0';
+    if (titleSlot) {
+      setHtmlIfChanged(
+        titleSlot,
+        renderSpecTitleHtml(spec, {
+          canRename: viewerCanEdit(),
+          editing: renameEditing,
+          draft: renameDraft || displayAppName(spec)
+        })
+      );
+    }
     if (sourcePill) {
       const isLive = sourceLabel === 'api';
       const isPreview = Boolean(spec?.preview);
@@ -897,7 +965,6 @@ export function createSpecV2App(root, options = {}) {
       const id = spec?.id || '';
       specIdEl.textContent = id;
       specIdEl.hidden = true;
-      if (title && id) title.setAttribute('title', id);
     }
     if (topWorkspace) topWorkspace.setAttribute('href', workspaceHref());
     if (authSlot) setHtmlIfChanged(authSlot, renderAuthControlsHtml(authUser));
@@ -927,51 +994,18 @@ export function createSpecV2App(root, options = {}) {
       }
     }
 
-    const subActions = qs(root, '.s2-subheader-actions');
-    if (subActions) {
-      let shareBtn = qs(subActions, '[data-testid="subheader-share-link"]');
-      if (showShareButton()) {
-        if (!shareBtn) {
-          shareBtn = globalThis.document?.createElement?.('button');
-          if (shareBtn) {
-            shareBtn.type = 'button';
-            shareBtn.className = 's2-btn s2-btn-ghost s2-share-btn';
-            shareBtn.setAttribute('data-action', 'share-link');
-            shareBtn.setAttribute('data-testid', 'subheader-share-link');
-            const createOwn = qs(subActions, '[data-testid="create-own-spec"]');
-            if (createOwn?.nextSibling) {
-              subActions.insertBefore(shareBtn, createOwn.nextSibling);
-            } else {
-              subActions.appendChild(shareBtn);
-            }
-          }
-        }
-        if (shareBtn) {
-          shareBtn.textContent = shareBusy ? 'Sharing…' : 'Share Link';
-          shareBtn.disabled = Boolean(shareBusy);
-        }
-      } else if (shareBtn) {
-        shareBtn.remove();
-      }
-    }
-
-    const quickAdd = qs(root, '[data-testid="quick-add-bar"]');
-    if (isSharedReadOnly) {
-      quickAdd?.remove();
-    } else if (quickAdd) {
-      const wrap = globalThis.document?.createElement?.('div');
-      if (wrap) {
-        wrap.innerHTML = renderQuickAddBarHtml({ activeTab }).trim();
-        const next = wrap.firstElementChild;
-        if (next) quickAdd.replaceWith(next);
-      }
-    } else if (subActions && !isSharedReadOnly) {
-      const wrap = globalThis.document?.createElement?.('div');
-      if (wrap) {
-        wrap.innerHTML = renderQuickAddBarHtml({ activeTab }).trim();
-        const next = wrap.firstElementChild;
-        if (next) subActions.appendChild(next);
-      }
+    if (actionsSlot) {
+      setHtmlIfChanged(
+        actionsSlot,
+        renderViewerActionsHtml({
+          mode: currentViewMode(),
+          canEdit: viewerCanEdit(),
+          showCreateOwn: showCreateOwnSpec(currentViewMode()),
+          showShare: showShareButton(),
+          shareBusy,
+          addMenuOpen
+        })
+      );
     }
 
     qsa(root, '.s2-tab').forEach((tab) => {
@@ -1008,6 +1042,67 @@ export function createSpecV2App(root, options = {}) {
     if (reqStatusEl) reqStatusEl.value = reqStatus;
 
     syncHighlights();
+    attachCodeTipBehavior(root);
+    maybeStartTour();
+  }
+
+  function maybeStartTour() {
+    if (tourBooted) return;
+    if (!spec) return;
+    const mode = currentViewMode();
+    if (!tour) {
+      tour = createFirstRunTour({
+        root: globalThis.document || root,
+        storage: typeof localStorage !== 'undefined' ? localStorage : null
+      });
+    }
+    tourBooted = true;
+    // Auto-start only for first wizard preview in this browser.
+    globalThis.setTimeout?.(() => {
+      try {
+        tour?.start?.({ mode });
+      } catch {
+        /* never block the page */
+      }
+    }, 400);
+  }
+
+  async function onRenameCommit() {
+    if (!viewerCanEdit() || !spec) return;
+    const input = qs(root, '[data-testid="rename-input"]');
+    const nextName = String(input?.value ?? renameDraft ?? '').trim();
+    if (!nextName) {
+      showToast('Enter a name for your app');
+      return;
+    }
+    if (canPersistQuickAdd()) {
+      generateBusy = true;
+      paint();
+      const result = await persistQuickAdd({ kind: 'rename', name: nextName });
+      generateBusy = false;
+      if (result?.specV2) {
+        renameEditing = false;
+        renameDraft = '';
+        paint();
+        showToast(`Renamed to ${displayAppName(spec)}`);
+        return;
+      }
+      paint();
+      return;
+    }
+    spec = applyLocalRename(spec, nextName);
+    if (spec.meta) {
+      spec = {
+        ...spec,
+        meta: { ...spec.meta, nameSuggested: false }
+      };
+    }
+    api.seedCache(spec);
+    persistWizardPreviewSpec(spec);
+    renameEditing = false;
+    renameDraft = '';
+    paint();
+    showToast(`Renamed to ${displayAppName(spec)}`);
   }
 
   async function copyAgentBrief(taskId) {
@@ -1329,9 +1424,11 @@ export function createSpecV2App(root, options = {}) {
   }
 
   async function onRegenerateWireframe(screenId) {
-    if (!spec || wireframeBusy) return;
-    const id = screenId || selectedScreen()?.id;
+    if (!spec || wireframeBusy || !viewerCanEdit()) return;
+    const id = screenId || redesignScreenId || selectedScreen()?.id;
     if (!id) return;
+    redesignConfirmOpen = false;
+    redesignScreenId = null;
     wireframeBusy = true;
     paint();
     const result = await api.regenerateWireframe(spec.id, id);
@@ -1340,9 +1437,10 @@ export function createSpecV2App(root, options = {}) {
       screens: (spec.screens || []).map((s) => (s.id === id ? { ...s, wireframe: result.wireframe } : s))
     };
     api.seedCache(spec);
+    persistWizardPreviewSpec(spec);
     wireframeBusy = false;
     paint();
-    showToast(result.source === 'demo' ? 'Wireframe refreshed (demo)' : 'Wireframe regenerated');
+    showToast(result.source === 'demo' ? 'Screen redesigned (demo)' : 'Screen redesigned');
   }
 
   async function runGenerateSpec({ idea, title }, { previewOnly = false } = {}) {
@@ -1508,6 +1606,7 @@ export function createSpecV2App(root, options = {}) {
       }
       case 'wireframe-state':
         wireframeState = target.getAttribute('data-state') || 'default';
+        advancedOpen = true;
         paint();
         break;
       case 'filter-apis':
@@ -1529,11 +1628,58 @@ export function createSpecV2App(root, options = {}) {
       case 'generate-gtm':
         onGenerateGtm();
         break;
+      case 'confirm-redesign-wireframe':
+        if (!viewerCanEdit()) break;
+        redesignScreenId =
+          target.getAttribute('data-screen-id') || activeScreenId || selectedScreen()?.id;
+        redesignConfirmOpen = true;
+        addMenuOpen = false;
+        paint();
+        break;
       case 'regenerate-wireframe':
         onRegenerateWireframe(
-          target.getAttribute('data-screen-id') || activeScreenId || selectedScreen()?.id
+          target.getAttribute('data-screen-id') ||
+            redesignScreenId ||
+            activeScreenId ||
+            selectedScreen()?.id
         );
         break;
+      case 'toggle-add-menu':
+        if (!viewerCanEdit()) break;
+        addMenuOpen = !addMenuOpen;
+        paint();
+        break;
+      case 'open-tour':
+        try {
+          if (!tour) {
+            tour = createFirstRunTour({
+              root: globalThis.document || root,
+              storage: typeof localStorage !== 'undefined' ? localStorage : null
+            });
+          }
+          tour.open();
+        } catch {
+          showToast('Guide unavailable right now');
+        }
+        break;
+      case 'start-rename':
+        if (!viewerCanEdit()) break;
+        renameEditing = true;
+        renameDraft = displayAppName(spec);
+        paint();
+        qs(root, '[data-testid="rename-input"]')?.focus?.();
+        break;
+      case 'commit-rename':
+        onRenameCommit();
+        break;
+      case 'cancel-rename':
+        renameEditing = false;
+        renameDraft = '';
+        paint();
+        break;
+      case 'toggle-code-tip':
+        // Handled by attachCodeTipBehavior — do not preventDefault cascade issues.
+        return;
       case 'copy-agent-brief':
         copyAgentBrief(
           target.getAttribute('data-task-id') ||
@@ -1547,9 +1693,19 @@ export function createSpecV2App(root, options = {}) {
         });
         break;
       case 'open-client-brief':
-        // Anchor opens /pages/spec-brief.html — brief page fires brief_opened.
+        // Brief opens in a new tab with rel=noopener, which does NOT inherit
+        // sessionStorage. Stage a short-lived localStorage handoff of the
+        // Spec currently on screen (including rename / Quick-Add edits).
+        if ((isWizardPreview || boot.wizardPreview) && spec) {
+          const localStore =
+            options.localStorage ||
+            (typeof localStorage !== 'undefined' ? localStorage : null);
+          stageWizardPreviewHandoff(localStore, spec);
+        }
+        // Anchor navigates; Brief page fires brief_opened.
         return;
       case 'share-link':
+        addMenuOpen = false;
         onShareLink();
         break;
       case 'open-new-spec':
@@ -1561,13 +1717,15 @@ export function createSpecV2App(root, options = {}) {
         paint();
         break;
       case 'open-add-screen':
-        if (isSharedReadOnly) break;
+        if (!viewerCanEdit()) break;
+        addMenuOpen = false;
         modalOpen = true;
         modalMode = 'screen';
         paint();
         break;
       case 'open-add-integration':
-        if (isSharedReadOnly) break;
+        if (!viewerCanEdit()) break;
+        addMenuOpen = false;
         modalOpen = true;
         modalMode = 'integration';
         integrationPresetId = 'stripe';
@@ -1575,7 +1733,8 @@ export function createSpecV2App(root, options = {}) {
         paint();
         break;
       case 'open-add-feature':
-        if (isSharedReadOnly) break;
+        if (!viewerCanEdit()) break;
+        addMenuOpen = false;
         modalOpen = true;
         modalMode = 'feature';
         paint();
@@ -1615,6 +1774,8 @@ export function createSpecV2App(root, options = {}) {
         modalOpen = false;
         modalMode = 'form';
         modalValidationError = '';
+        redesignConfirmOpen = false;
+        redesignScreenId = null;
         paint();
         break;
       case 'focus-templates': {
@@ -1690,6 +1851,15 @@ export function createSpecV2App(root, options = {}) {
     bindToolbarMenus(root);
 
     root.addEventListener('click', (event) => {
+      if (
+        addMenuOpen &&
+        !event.target?.closest?.('[data-testid="add-menu"]') &&
+        !event.target?.closest?.('[data-testid="add-menu-toggle"]')
+      ) {
+        addMenuOpen = false;
+        paint();
+      }
+
       const target = event.target?.closest?.('[data-action]');
       if (!target || !root.contains(target)) return;
       const action = target.getAttribute('data-action');
@@ -1715,6 +1885,16 @@ export function createSpecV2App(root, options = {}) {
       onAction(action, target, event);
     });
 
+    root.addEventListener(
+      'toggle',
+      (event) => {
+        if (event.target?.matches?.('[data-testid="screen-advanced"]')) {
+          advancedOpen = Boolean(event.target.open);
+        }
+      },
+      true
+    );
+
     root.addEventListener('click', (event) => {
       const cta = event.target?.closest?.('[data-pro-cta]');
       if (!cta || !root.contains(cta)) return;
@@ -1726,6 +1906,36 @@ export function createSpecV2App(root, options = {}) {
     });
 
     root.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && event.target?.matches?.('[data-testid="rename-input"]')) {
+        event.preventDefault();
+        onRenameCommit();
+        return;
+      }
+      if (event.key === 'Escape' && renameEditing) {
+        renameEditing = false;
+        renameDraft = '';
+        paint();
+        return;
+      }
+      // Add menu keyboard: ArrowDown opens / focuses first item when toggle focused.
+      if (
+        (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') &&
+        event.target?.matches?.('[data-testid="add-menu-toggle"]')
+      ) {
+        if (!addMenuOpen) {
+          event.preventDefault();
+          addMenuOpen = true;
+          paint();
+          qs(root, '[data-testid="add-menu-screen"]')?.focus?.();
+          return;
+        }
+      }
+      if (addMenuOpen && event.key === 'Escape') {
+        addMenuOpen = false;
+        paint();
+        qs(root, '[data-testid="add-menu-toggle"]')?.focus?.();
+        return;
+      }
       const target = event.target?.closest?.(
         '[data-action][role="button"], [data-action].s2-map-node, .s2-tab'
       );

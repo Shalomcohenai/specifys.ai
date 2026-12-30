@@ -9,6 +9,16 @@ import { buildAgentsMd } from './agent-pack.js?v=20261228c';
 export const WIZARD_PREVIEW_STORAGE_KEY = 'specifys_wizard_preview_spec';
 
 /**
+ * Short-lived cross-tab handoff. Needed because Export → Brief opens
+ * `target=_blank` with `rel=noopener`, which does NOT inherit sessionStorage.
+ * Spec content never goes in the URL.
+ */
+export const WIZARD_PREVIEW_HANDOFF_KEY = 'specifys_wizard_preview_handoff';
+
+/** Handoff expires quickly so leftover localStorage cannot revive stale specs. */
+export const WIZARD_PREVIEW_HANDOFF_TTL_MS = 60_000;
+
+/**
  * @param {Storage|null|undefined} storage
  * @returns {object|null}
  */
@@ -21,6 +31,95 @@ export function readWizardPreviewSpec(storage) {
   } catch {
     return null;
   }
+}
+
+/**
+ * Stage the current in-memory Spec for a new tab (Brief) opened with noopener.
+ * @param {Storage|null|undefined} localStore
+ * @param {object} spec
+ * @param {{ now?: number }} [opts]
+ * @returns {boolean}
+ */
+export function stageWizardPreviewHandoff(localStore, spec, opts = {}) {
+  if (!localStore?.setItem || !spec || typeof spec !== 'object') return false;
+  try {
+    const payload = {
+      stagedAt: typeof opts.now === 'number' ? opts.now : Date.now(),
+      spec: {
+        ...spec,
+        preview: true,
+        persisted: false,
+        meta: {
+          ...(spec.meta || {}),
+          wizardPreview: true,
+          previewNotice:
+            spec.meta?.previewNotice ||
+            'Sign in free to save this spec permanently to your account'
+        }
+      }
+    };
+    localStore.setItem(WIZARD_PREVIEW_HANDOFF_KEY, JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Consume a fresh handoff into this tab's sessionStorage, then delete it.
+ * Refresh of the Brief tab keeps working via sessionStorage after consume.
+ * @param {Storage|null|undefined} localStore
+ * @param {Storage|null|undefined} sessionStore
+ * @param {{ now?: number, ttlMs?: number }} [opts]
+ * @returns {object|null}
+ */
+export function consumeWizardPreviewHandoff(localStore, sessionStore, opts = {}) {
+  if (!localStore?.getItem) return null;
+  const ttl =
+    typeof opts.ttlMs === 'number' ? opts.ttlMs : WIZARD_PREVIEW_HANDOFF_TTL_MS;
+  const now = typeof opts.now === 'number' ? opts.now : Date.now();
+  try {
+    const raw = localStore.getItem(WIZARD_PREVIEW_HANDOFF_KEY);
+    if (!raw) return null;
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      try {
+        localStore.removeItem?.(WIZARD_PREVIEW_HANDOFF_KEY);
+      } catch {
+        /* ignore */
+      }
+      return null;
+    }
+    const stagedAt = Number(parsed?.stagedAt || 0);
+    const spec = parsed?.spec;
+    const fresh = stagedAt > 0 && now - stagedAt <= ttl;
+    try {
+      localStore.removeItem?.(WIZARD_PREVIEW_HANDOFF_KEY);
+    } catch {
+      /* ignore */
+    }
+    if (!fresh || !spec || typeof spec !== 'object') return null;
+    writeWizardPreviewSpec(sessionStore, spec);
+    return spec;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve wizard preview for a page that may have been opened in a new tab.
+ * Prefers this tab's sessionStorage; falls back to consuming a short-lived handoff.
+ * @param {Storage|null|undefined} sessionStore
+ * @param {Storage|null|undefined} localStore
+ * @param {{ now?: number, ttlMs?: number }} [opts]
+ * @returns {object|null}
+ */
+export function resolveWizardPreviewForTab(sessionStore, localStore, opts = {}) {
+  const fromSession = readWizardPreviewSpec(sessionStore);
+  if (fromSession) return fromSession;
+  return consumeWizardPreviewHandoff(localStore, sessionStore, opts);
 }
 
 /**

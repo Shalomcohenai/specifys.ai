@@ -1,4 +1,5 @@
 import { el, escapeHtml } from './dom.js?v=20261228c';
+import { renderCodeBadgeHtml } from './spec-codes.js?v=20261230b';
 
 /**
  * @param {string|null|undefined} auth
@@ -78,13 +79,14 @@ export function renderApiExplorerHtml(apis = [], opts = {}) {
               'data-entity-id': id,
               'data-action': 'select-requirement'
             },
-            escapeHtml(id)
+            renderCodeBadgeHtml(id)
           )
         )
         .join('');
 
       const authLabel = formatAuthLabel(api.auth);
       const expanded = api.id === opts.selectedId;
+      const summaryText = String(api.summary || api.path || 'Connection').trim();
       return el(
         'article',
         {
@@ -99,8 +101,8 @@ export function renderApiExplorerHtml(apis = [], opts = {}) {
         [
           el('div', { class: 's2-api-card-head' }, [
             el('span', { class: `s2-method s2-method-${escapeHtml(String(api.method || '').toLowerCase())}` }, escapeHtml(api.method)),
-            el('code', { class: 's2-api-path' }, escapeHtml(api.path)),
-            el('span', { class: 's2-api-id' }, escapeHtml(api.id)),
+            el('span', { class: 's2-entity-name s2-api-summary-title' }, escapeHtml(summaryText)),
+            renderCodeBadgeHtml(api.id),
             el(
               'span',
               {
@@ -111,7 +113,7 @@ export function renderApiExplorerHtml(apis = [], opts = {}) {
               expanded ? '▾' : '▸'
             )
           ]),
-          el('p', { class: 's2-api-summary' }, escapeHtml(api.summary || '')),
+          el('code', { class: 's2-api-path' }, escapeHtml(api.path)),
           el('div', { class: 's2-api-meta' }, [
             el('span', { 'data-testid': 'api-auth' }, authLabel),
             el('div', { class: 's2-wf-chips' }, pills)
@@ -119,15 +121,15 @@ export function renderApiExplorerHtml(apis = [], opts = {}) {
           expanded
             ? el('div', { class: 's2-api-schemas' }, [
                 el('div', {}, [
-                  el('p', { class: 's2-kicker' }, 'Request'),
+                  el('p', { class: 's2-kicker' }, 'What it sends'),
                   el('pre', { class: 's2-code' }, escapeHtml(previewSchema(api.requestSchema)))
                 ]),
                 el('div', {}, [
-                  el('p', { class: 's2-kicker' }, 'Response'),
+                  el('p', { class: 's2-kicker' }, 'What it returns'),
                   el('pre', { class: 's2-code' }, escapeHtml(previewSchema(api.responseSchema)))
                 ])
               ])
-            : el('p', { class: 's2-muted s2-api-expand-hint' }, 'Click to expand request/response schemas')
+            : el('p', { class: 's2-muted s2-api-expand-hint' }, 'Click to see what this connection sends and returns')
         ]
       );
     })
@@ -136,19 +138,19 @@ export function renderApiExplorerHtml(apis = [], opts = {}) {
   return el('section', { class: 's2-api-explorer' }, [
     el('header', { class: 's2-section-header s2-section-header-row' }, [
       el('div', {}, [
-        el('p', { class: 's2-kicker' }, 'API'),
-        el('h2', { class: 's2-section-title' }, 'Contract explorer')
+        el('p', { class: 's2-kicker' }, 'Connections'),
+        el('h2', { class: 's2-section-title' }, 'How parts of the app talk to each other')
       ]),
       el('div', { class: 's2-filters' }, [
         el('label', { class: 's2-filter' }, [
-          el('span', { class: 's2-sr-only' }, 'Filter endpoints'),
+          el('span', { class: 's2-sr-only' }, 'Filter connections'),
           el('input', {
             type: 'search',
             class: 's2-input',
-            placeholder: 'Filter by path, id, REQ…',
+            placeholder: 'Filter connections…',
             value: opts.query || '',
             'data-action': 'filter-apis',
-            'aria-label': 'Filter endpoints'
+            'aria-label': 'Filter connections'
           })
         ]),
         el('label', { class: 's2-filter' }, [
@@ -157,6 +159,6 @@ export function renderApiExplorerHtml(apis = [], opts = {}) {
         ])
       ])
     ]),
-    el('div', { class: 's2-api-list' }, list || el('p', { class: 's2-empty' }, 'No endpoints match this filter.'))
+    el('div', { class: 's2-api-list' }, list || el('p', { class: 's2-empty' }, 'No connections match this filter.'))
   ]);
 }

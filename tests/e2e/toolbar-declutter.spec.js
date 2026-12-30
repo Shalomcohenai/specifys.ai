@@ -38,8 +38,9 @@ test.describe('Decluttered Spec 2.0 + Workspace toolbars', () => {
     await expect(toolsPanel).toBeVisible();
     await expect(toolsPanel).toContainText('New Spec 2.0');
     await expect(toolsPanel).toContainText('Start a fresh Spec 2.0 from your product idea');
-    await expect(toolsPanel).toContainText('Regenerate Wireframe');
-    await expect(toolsPanel).toContainText('Refresh the current screen wireframe with AI');
+    // Example/demo mode hides redesign (no editing). Launch tools remain.
+    await expect(toolsPanel).not.toContainText('Regenerate Wireframe');
+    await expect(toolsPanel).not.toContainText('Redesign this screen');
     await expect(toolsPanel).toContainText('Generate Launch & Marketing');
     await expect(toolsPanel.getByTestId('new-spec-btn')).toBeVisible();
 

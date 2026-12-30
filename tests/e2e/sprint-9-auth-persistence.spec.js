@@ -82,8 +82,9 @@ test.describe('Sprint 9 Wave 1 — Auth readiness, Auth UX & Share UI', () => {
 
     await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('shared-readonly-banner')).toBeVisible();
-    await expect(page.getByTestId('shared-readonly-banner')).toContainText(/Shared Read-Only Spec/i);
+    await expect(page.getByTestId('shared-readonly-banner')).toContainText(/Shared Spec \(view only\)|Shared Read-Only/i);
     await expect(page.getByTestId('quick-add-bar')).toHaveCount(0);
+    await expect(page.getByTestId('add-menu')).toHaveCount(0);
     await expect(page.getByTestId('subheader-share-link')).toHaveCount(0);
     await expect(page.getByRole('tab', { name: /Ask AI/i })).toBeVisible();
   });
@@ -104,15 +105,15 @@ test.describe('Sprint 9 Wave 1 — Auth readiness, Auth UX & Share UI', () => {
     expect(html).toMatch(/forceDemo[\s\S]*known/);
   });
 
-  test('spec-v2 page bumps cache-bust to 20261228c', async () => {
+  test('spec-v2 page bumps cache-bust to 20261230b', async () => {
     const specHtml = fs.readFileSync('pages/spec-v2.html', 'utf8');
     const wsHtml = fs.readFileSync('pages/workspace.html', 'utf8');
-    expect(specHtml).toMatch(/\?v=20261228c/);
-    expect(wsHtml).toMatch(/\?v=20261228c/);
+    expect(specHtml).toMatch(/\?v=20261230b/);
+    expect(wsHtml).toMatch(/\?v=20261230b/);
     // Entry modules must be dynamically imported so a broken graph can show a boot error.
-    expect(specHtml).toMatch(/await import\('\/assets\/js\/spec-v2\/ui\/app\.js\?v=20261228c'\)/);
+    expect(specHtml).toMatch(/await import\('\/assets\/js\/spec-v2\/ui\/app\.js\?v=20261230b'\)/);
     expect(specHtml).toMatch(/spec-v2-boot-error|showBootError/);
-    expect(wsHtml).toMatch(/await import\('\/assets\/js\/workspace-v2\/app\.js\?v=20261228c'\)/);
+    expect(wsHtml).toMatch(/await import\('\/assets\/js\/workspace-v2\/app\.js\?v=20261230b'\)/);
   });
 
   test('spec-v2 app.js cache-busts critical relative imports', async () => {
@@ -318,10 +319,12 @@ test.describe('Sprint 9 Wave 1 — Auth readiness, Auth UX & Share UI', () => {
     await expect(page.locator('[data-role="spec-title"]')).toContainText(/Sprint9 Verified App/i);
     await expect(page.getByTestId('spec-not-found-banner')).toHaveCount(0);
     await expect(page.getByTestId('subheader-share-link')).toBeVisible();
-    await expect(page.getByTestId('quick-add-bar')).toBeVisible();
+    await expect(page.getByTestId('add-menu-toggle')).toBeVisible();
+    await expect(page.getByTestId('quick-add-bar')).toHaveCount(0);
 
-    // + Add Screen → POST /api/v2/spec/test-123/quick-add
-    await page.getByTestId('bar-add-screen').click();
+    // Add → Screen → POST /api/v2/spec/test-123/quick-add
+    await page.getByTestId('add-menu-toggle').click();
+    await page.getByTestId('add-menu-screen').click();
     await expect(page.getByTestId('add-screen-modal')).toBeVisible();
     await page.getByTestId('add-screen-name').fill('Settings');
     await page.getByTestId('add-screen-purpose').fill('Configure the product');
@@ -347,8 +350,8 @@ test.describe('Sprint 9 Wave 1 — Auth readiness, Auth UX & Share UI', () => {
       .poll(() => posts.filter((p) => p.type === 'quick-add' && p.body?.kind === 'checklist_toggle').length)
       .toBeGreaterThan(0);
 
-    // Ask AI → /test-123/ask-ai (NOT /demo/ask-ai)
-    await page.getByTestId('bar-ask-ai').click();
+    // Ask AI tab → /test-123/ask-ai (NOT /demo/ask-ai)
+    await page.getByRole('tab', { name: /Ask AI/i }).click();
     await expect(page.getByTestId('ask-ai-panel')).toBeVisible();
     await page.getByTestId('ask-ai-starter-mvp-scope').click();
     await expect.poll(() => posts.filter((p) => p.type === 'ask-ai').length).toBeGreaterThan(0);
@@ -357,7 +360,7 @@ test.describe('Sprint 9 Wave 1 — Auth readiness, Auth UX & Share UI', () => {
       posts.some((p) => p.type === 'ask-ai' && /\/api\/v2\/spec\/test-123\/ask-ai/.test(p.url))
     ).toBeTruthy();
 
-    // Share Link → POST /share + toast with URL
+    // Share → POST /share + toast with URL
     await page.getByTestId('subheader-share-link').click();
     await expect.poll(() => posts.filter((p) => p.type === 'share').length).toBeGreaterThan(0);
     expect(

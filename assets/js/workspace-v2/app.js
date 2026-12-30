@@ -69,7 +69,7 @@ import {
   TOOLBAR_ICONS,
   bindToolbarMenus
 } from '../brand/toolbar-menu.js?v=20261228c';
-import { loadWizardPreviewWorkspace } from './wizard-preview-workspace.js?v=20261228c';
+import { loadWizardPreviewWorkspace } from './wizard-preview-workspace.js?v=20261230b';
 
 function $(sel, root = document) {
   return root.querySelector(sel);

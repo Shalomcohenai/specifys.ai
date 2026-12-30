@@ -130,6 +130,8 @@ export function createIdeaWizard(root, options = {}) {
   let integrations = [];
   let customFeatureDraft = '';
   let startedTracked = false;
+  /** When true, show translation-failed retry UI (503 TRANSLATION_FAILED). */
+  let translationFailed = false;
 
   function upgradeCardHtml() {
     if (!upgradeCredits) return '';
@@ -147,10 +149,42 @@ export function createIdeaWizard(root, options = {}) {
         </div>`;
   }
 
+  function translationFailedHtml() {
+    if (!translationFailed) return '';
+    return `
+        <div class="wizard-retry" data-testid="wizard-translation-failed" role="alert">
+          <p class="wizard-retry__copy">${escapeHtml(
+            errorMsg ||
+              'We could not prepare an English Spec from your idea. Your input was kept and no credit was charged. Please try again.'
+          )}</p>
+          <button type="button" class="wizard-btn wizard-btn-primary" data-action="retry-generate" data-testid="wizard-retry-generate">
+            Try again
+          </button>
+        </div>`;
+  }
+
   function errorBannerHtml() {
     if (upgradeCredits) return upgradeCardHtml();
+    if (translationFailed) return translationFailedHtml();
     if (!errorMsg) return '';
     return `<p class="wizard-error" data-testid="wizard-error">${escapeHtml(errorMsg)}</p>`;
+  }
+
+  /**
+   * Restore fields from a 503 preservedInput payload without wiping what the user typed
+   * when the server omitted a key.
+   * @param {object|null|undefined} preserved
+   */
+  function applyPreservedInput(preserved) {
+    if (!preserved || typeof preserved !== 'object') return;
+    if (preserved.appName != null) appName = String(preserved.appName);
+    if (preserved.ideaSummary != null) ideaSummary = String(preserved.ideaSummary);
+    if (preserved.targetUsers != null) targetUsers = String(preserved.targetUsers);
+    if (preserved.launchGoal != null) launchGoal = String(preserved.launchGoal);
+    if (Array.isArray(preserved.mustHaveFeatures)) features = preserved.mustHaveFeatures.map(String);
+    if (Array.isArray(preserved.selectedIntegrations)) {
+      integrations = preserved.selectedIntegrations.map(String);
+    }
   }
 
   function trackStartedOnce() {
@@ -220,7 +254,7 @@ export function createIdeaWizard(root, options = {}) {
 
   function validateStep1() {
     readStep1FromDom();
-    if (!appName) return 'Please give your app a name.';
+    // App name is optional — Specifys.AI suggests one when left empty.
     if (!ideaSummary || ideaSummary.length < 12) {
       return 'Describe the problem your app solves in a short sentence.';
     }
@@ -242,12 +276,17 @@ export function createIdeaWizard(root, options = {}) {
         <div class="wizard-samples" data-testid="wizard-samples" aria-label="Sample ideas">${samples}</div>
         <div class="wizard-fields">
           <label class="wizard-field">
-            <span>App Name</span>
+            <span class="wizard-field__label-row">
+              <span>App Name</span>
+              <span class="wizard-optional" data-testid="wizard-app-name-optional">Optional</span>
+            </span>
             <input type="text" name="appName" value="${escapeHtml(appName)}" placeholder="e.g. Pulse Habit" data-testid="wizard-app-name" autocomplete="off" />
+            <span class="wizard-field__hint" data-testid="wizard-app-name-hint">Leave empty and Specifys.AI will suggest a name.</span>
           </label>
           <label class="wizard-field">
             <span>What problem does your app solve?</span>
             <textarea name="ideaSummary" rows="3" placeholder="e.g. Help remote teams build healthy habits without another spreadsheet" data-testid="wizard-idea-summary">${escapeHtml(ideaSummary)}</textarea>
+            <span class="wizard-field__hint" data-testid="wizard-language-hint">Write in any language — your Spec will be prepared in English.</span>
           </label>
           <label class="wizard-field">
             <span>Who is it for?</span>
@@ -393,11 +432,13 @@ export function createIdeaWizard(root, options = {}) {
     if (busy) return;
     const goalEl = root.querySelector('[data-testid="wizard-launch-goal"]');
     if (goalEl) launchGoal = String(goalEl.value || '').trim();
+    readStep1FromDom();
 
     const step1Error = validateStep1();
     if (step1Error) {
       step = 1;
       errorMsg = step1Error;
+      translationFailed = false;
       paint();
       return;
     }
@@ -405,6 +446,7 @@ export function createIdeaWizard(root, options = {}) {
     busy = true;
     errorMsg = '';
     upgradeCredits = false;
+    translationFailed = false;
     paint();
 
     try {
@@ -412,13 +454,14 @@ export function createIdeaWizard(root, options = {}) {
       const user = getCurrentUser();
       const demoMode = !user;
       const body = {
-        appName,
         ideaSummary,
         targetUsers: targetUsers || undefined,
         mustHaveFeatures: features.slice(),
         selectedIntegrations: integrations.slice(),
         launchGoal: launchGoal || undefined
       };
+      // Optional — omit when empty so the backend can suggest a name.
+      if (appName) body.appName = appName;
       if (demoMode) body.demoMode = true;
 
       const result = await callWizardGenerate(body);
@@ -442,15 +485,24 @@ export function createIdeaWizard(root, options = {}) {
       }
 
       // Demo / unsigned path — stash preview and open Spec Viewer immediately.
+      const nameSuggested = Boolean(
+        result.nameSuggested || result.specV2?.metadata?.nameSuggested
+      );
       const previewSpec = {
         ...(result.specV2 || {}),
         preview: true,
         persisted: false,
         demoMode: true,
+        nameSuggested,
+        metadata: {
+          ...(result.specV2?.metadata || {}),
+          nameSuggested
+        },
         meta: {
           ...(result.specV2?.meta || {}),
           previewNotice: 'Sign in free to save this spec permanently to your account',
-          wizardPreview: true
+          wizardPreview: true,
+          nameSuggested
         }
       };
       try {
@@ -466,17 +518,32 @@ export function createIdeaWizard(root, options = {}) {
         err?.status === 402 ||
         code === 'INSUFFICIENT_CREDITS' ||
         /insufficient[_\s-]?credits/i.test(String(err?.message || ''));
+      const isTranslationFailed =
+        err?.status === 503 || code === 'TRANSLATION_FAILED';
       if (isCredits) {
         errorMsg =
           'You’ve used your free Spec credits. Specifys Pro is $1.99/mo for unlimited Specs & Workspace updates.';
         upgradeCredits = true;
+        translationFailed = false;
+      } else if (isTranslationFailed) {
+        const preserved =
+          err?.payload?.error?.preservedInput || err?.payload?.preservedInput || null;
+        applyPreservedInput(preserved);
+        errorMsg =
+          err?.message ||
+          'We could not prepare an English Spec from your idea. Your input was kept and no credit was charged. Please try again.';
+        upgradeCredits = false;
+        translationFailed = true;
+        step = 1;
       } else if (err?.status === 401) {
         errorMsg =
           'Sign in to save your Spec, or try again — we’ll open a preview if the network allows.';
         upgradeCredits = false;
+        translationFailed = false;
       } else {
         errorMsg = err?.message || 'Could not generate your Spec. Please try again.';
         upgradeCredits = false;
+        translationFailed = false;
       }
       paint();
     }
@@ -509,26 +576,31 @@ export function createIdeaWizard(root, options = {}) {
           const err = validateStep1();
           if (err) {
             errorMsg = err;
+            translationFailed = false;
             paint();
             return;
           }
           errorMsg = '';
+          translationFailed = false;
           step = 2;
           paint();
           return;
         }
         if (step === 2) {
           errorMsg = '';
+          translationFailed = false;
           step = 3;
           paint();
         }
         break;
       case 'prev-step':
         errorMsg = '';
+        translationFailed = false;
         step = Math.max(1, step - 1);
         paint();
         break;
       case 'generate':
+      case 'retry-generate':
         onGenerate();
         break;
       default:
@@ -625,6 +697,7 @@ export function createIdeaWizard(root, options = {}) {
       step,
       busy,
       upgradeCredits,
+      translationFailed,
       errorMsg,
       appName,
       ideaSummary,
