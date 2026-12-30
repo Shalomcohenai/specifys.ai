@@ -10,6 +10,27 @@ function hasBriefContent(value) {
 }
 
 /**
+ * Readable list for Target Users: arrays or comma-joined strings without spaces.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function formatTargetUsers(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => String(item ?? '').trim())
+      .filter(Boolean)
+      .join(', ');
+  }
+  const raw = String(value ?? '').trim();
+  if (!raw.includes(',')) return raw;
+  return raw
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(', ');
+}
+
+/**
  * @param {object} brief
  * @param {{ canEdit?: boolean }} [opts]
  */
@@ -26,7 +47,7 @@ export function renderBriefHtml(brief = {}, opts = {}) {
 
   const cards = [
     { key: 'problem', label: 'Problem', value: problem },
-    { key: 'targetUsers', label: 'Target Users', value: brief.targetUsers },
+    { key: 'targetUsers', label: 'Target Users', value: brief.targetUsers, format: 'people' },
     {
       key: 'coreValue',
       label: 'Core Value',
@@ -63,7 +84,13 @@ export function renderBriefHtml(brief = {}, opts = {}) {
       }
 
       let body;
-      if (Array.isArray(card.value)) {
+      if (card.format === 'people') {
+        body = el(
+          'p',
+          { class: 's2-brief-text' },
+          escapeHtml(formatTargetUsers(card.value))
+        );
+      } else if (Array.isArray(card.value)) {
         const items = card.value.map((item) => String(item ?? '').trim()).filter(Boolean);
         body = el(
           'ul',

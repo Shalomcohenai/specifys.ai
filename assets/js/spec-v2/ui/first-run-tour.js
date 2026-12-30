@@ -2,8 +2,6 @@
  * First-run Spec Viewer tour — short, plain-English, reopenable.
  */
 
-import { escapeHtml } from './dom.js?v=20261228c';
-
 export const TOUR_STORAGE_KEY = 'specifys_spec_v2_tour_done';
 
 /** @constant — viewport padding for card clamping */
@@ -14,6 +12,9 @@ export const TOUR_CARD_GAP = 12;
 
 /** @constant — pad around target for spotlight hole */
 export const TOUR_SPOTLIGHT_PAD = 8;
+
+/** Spotlight CSS transition duration (ms) — keep in sync with founder-ux.css */
+export const TOUR_SPOTLIGHT_TRANSITION_MS = 180;
 
 export const TOUR_STEPS = Object.freeze([
   {
@@ -42,9 +43,10 @@ export const TOUR_STEPS = Object.freeze([
   },
   {
     id: 'mockup',
-    selector: '[data-testid="screen-mockup"], [data-testid="spec-v2-main"]',
-    title: 'Real labels, not jargon',
-    body: 'Each mockup uses your real labels — not developer jargon.'
+    selector: '[data-testid="screen-mockup"]',
+    prepareTab: 'wireframes',
+    title: 'See a screen',
+    body: 'This is how the screen could look. Pick another screen above to see it.'
   },
   {
     id: 'reopen',
@@ -271,8 +273,9 @@ export function shouldAutoStartTour(opts = {}) {
 /**
  * @param {string} selector
  * @param {ParentNode} root
+ * @returns {{ el: Element, matchedSelector: string } | null}
  */
-function queryFirst(selector, root) {
+function queryFirstMatch(selector, root) {
   if (!selector || !root?.querySelector) return null;
   const parts = String(selector)
     .split(',')
@@ -281,7 +284,7 @@ function queryFirst(selector, root) {
   for (const part of parts) {
     try {
       const el = root.querySelector(part);
-      if (el) return el;
+      if (el) return { el, matchedSelector: part };
     } catch {
       /* invalid selector */
     }
@@ -290,11 +293,21 @@ function queryFirst(selector, root) {
 }
 
 /**
+ * @param {string} selector
+ * @param {ParentNode} root
+ */
+function queryFirst(selector, root) {
+  return queryFirstMatch(selector, root)?.el || null;
+}
+
+/**
  * @param {{
  *   root?: HTMLElement|Document,
  *   storage?: Storage|null,
  *   document?: Document,
- *   steps?: typeof TOUR_STEPS
+ *   steps?: typeof TOUR_STEPS,
+ *   getTab?: () => string|null|undefined,
+ *   setTab?: (tabId: string) => void
  * }} [options]
  */
 export function createFirstRunTour(options = {}) {
@@ -303,6 +316,8 @@ export function createFirstRunTour(options = {}) {
   const storage = options.storage || (typeof localStorage !== 'undefined' ? localStorage : null);
   const allSteps = Array.isArray(options.steps) ? options.steps : TOUR_STEPS;
   const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+  const getTab = typeof options.getTab === 'function' ? options.getTab : null;
+  const setTab = typeof options.setTab === 'function' ? options.setTab : null;
 
   let active = false;
   let index = 0;
@@ -315,13 +330,34 @@ export function createFirstRunTour(options = {}) {
   let placementGeneration = 0;
   /** @type {((event: Event) => void)|null} */
   let onViewportChange = null;
+  let stepBusy = false;
+  /** Ignore scroll/resize while we programmatically place a step. */
+  let suppressViewportReschedule = false;
+
+  /** Tab / scroll when the tour opened — restored on Finish/Skip. */
+  let entryTab = null;
+  let entryScrollX = 0;
+  let entryScrollY = 0;
+  /** Tab before a prepareTab step — restored on Back from that step. */
+  let tabBeforePrepare = null;
+
+  function prefersReducedMotion() {
+    try {
+      return Boolean(win?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    } catch {
+      return false;
+    }
+  }
 
   function resolveLiveSteps() {
-    liveSteps = allSteps.filter((step) => Boolean(queryFirst(step.selector, root)));
+    liveSteps = allSteps.filter((step) => {
+      if (step.prepareTab) return true;
+      return Boolean(queryFirst(step.selector, root));
+    });
     return liveSteps;
   }
 
-  function applySpotlight(target) {
+  function applySpotlight(target, matchedSelector, step) {
     const spot = overlay?.querySelector?.('.s2-tour__spotlight');
     if (!spot || !target || !win) return;
     const rect = target.getBoundingClientRect();
@@ -331,11 +367,14 @@ export function createFirstRunTour(options = {}) {
     spot.style.width = `${Math.round(hole.width)}px`;
     spot.style.height = `${Math.round(hole.height)}px`;
     spot.setAttribute('data-testid', 'tour-spotlight');
-    const step = liveSteps[index];
     if (step?.id) spot.setAttribute('data-tour-target', step.id);
+    if (matchedSelector) {
+      spot.setAttribute('data-tour-matched-selector', matchedSelector);
+      overlay?.setAttribute('data-tour-matched-selector', matchedSelector);
+    }
   }
 
-  function placeCard(target, card) {
+  function placeCard(target, card, matchedSelector, step) {
     if (!target || !card || !doc || !win) return;
     const rect = target.getBoundingClientRect();
     const narrow = win.innerWidth <= 720;
@@ -362,78 +401,203 @@ export function createFirstRunTour(options = {}) {
       card.style.removeProperty('right');
     }
 
-    applySpotlight(target);
+    applySpotlight(target, matchedSelector, step);
   }
 
-  function runPlacement() {
-    if (!active || !overlay || !liveSteps.length) return;
+  /**
+   * Wait until the spotlight's CSS transition has painted its final box
+   * (or one frame when reduced-motion disables the transition).
+   * @param {number} generation
+   */
+  function waitForSpotlightPaint(generation) {
+    return new Promise((resolve) => {
+      if (generation !== placementGeneration || !active || !overlay) {
+        resolve(false);
+        return;
+      }
+      const spot = overlay.querySelector('.s2-tour__spotlight');
+      const finish = () => {
+        if (generation !== placementGeneration || !active) {
+          resolve(false);
+          return;
+        }
+        // One more frame so getBoundingClientRect reflects the painted end state.
+        win.requestAnimationFrame(() => {
+          win.requestAnimationFrame(() => {
+            resolve(generation === placementGeneration && active);
+          });
+        });
+      };
+
+      if (!spot || prefersReducedMotion()) {
+        finish();
+        return;
+      }
+
+      let settled = false;
+      const onEnd = (event) => {
+        if (settled) return;
+        if (event && event.target !== spot) return;
+        if (event && event.propertyName && !/^(top|left|width|height)$/.test(event.propertyName)) {
+          return;
+        }
+        settled = true;
+        spot.removeEventListener('transitionend', onEnd);
+        finish();
+      };
+      spot.addEventListener('transitionend', onEnd);
+      win.setTimeout(() => onEnd(null), TOUR_SPOTLIGHT_TRANSITION_MS + 80);
+    });
+  }
+
+  function markSettled(generation) {
+    if (generation !== placementGeneration || !active || !overlay) return;
+    overlay.setAttribute('data-tour-settled', '1');
+  }
+
+  function clearSettled() {
+    overlay?.removeAttribute?.('data-tour-settled');
+  }
+
+  function runPlacement(generation) {
+    if (!active || !overlay || !liveSteps.length) return null;
+    if (generation !== placementGeneration) return null;
     const step = liveSteps[index];
-    if (!step) return;
-    const target = queryFirst(step.selector, root);
+    if (!step) return null;
+    const match = queryFirstMatch(step.selector, root);
     const card = overlay.querySelector('.s2-tour__card');
-    if (!target || !card) return;
+    if (!match?.el || !card) return null;
+
     try {
-      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+      match.el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
     } catch {
       try {
-        target.scrollIntoView();
+        match.el.scrollIntoView();
       } catch {
         /* ignore */
       }
     }
-    placeCard(target, card);
-    overlay.setAttribute('data-tour-settled', '1');
+
+    placeCard(match.el, card, match.matchedSelector, step);
+    return match;
+  }
+
+  /**
+   * Measure → paint spotlight → wait for transition end → mark settled.
+   * @param {{ clearFirst?: boolean }} [opts]
+   */
+  async function placeAndSettle(opts = {}) {
+    if (!win || !active) return;
+    const generation = ++placementGeneration;
+    if (opts.clearFirst !== false) clearSettled();
+    suppressViewportReschedule = true;
+
+    try {
+      const fonts = doc?.fonts;
+      if (fonts?.ready && typeof fonts.ready.then === 'function') {
+        try {
+          await fonts.ready;
+        } catch {
+          /* ignore */
+        }
+      }
+
+      await new Promise((resolve) => {
+        win.requestAnimationFrame(() => win.requestAnimationFrame(resolve));
+      });
+      if (generation !== placementGeneration || !active) return;
+
+      runPlacement(generation);
+      const ok = await waitForSpotlightPaint(generation);
+      if (ok) markSettled(generation);
+    } finally {
+      win.requestAnimationFrame?.(() => {
+        suppressViewportReschedule = false;
+      });
+    }
   }
 
   function schedulePlacement() {
-    if (!win) return;
-    const generation = ++placementGeneration;
-    const done = () => {
-      if (generation !== placementGeneration || !active) return;
-      runPlacement();
-    };
-
-    const afterFonts = (fn) => {
-      const fonts = doc?.fonts;
-      if (fonts?.ready && typeof fonts.ready.then === 'function') {
-        fonts.ready.then(fn).catch(fn);
-      } else {
-        fn();
-      }
-    };
-
-    win.requestAnimationFrame(() => {
-      win.requestAnimationFrame(() => {
-        afterFonts(() => {
-          if (typeof win.requestIdleCallback === 'function') {
-            win.requestIdleCallback(done, { timeout: 120 });
-          } else {
-            done();
-          }
-        });
-      });
-    });
+    if (!win || !active || suppressViewportReschedule || stepBusy) return;
+    // Scroll/resize refine — clear settled until the new hole has finished painting.
+    void placeAndSettle({ clearFirst: true });
   }
 
-  function paintStep() {
+  /**
+   * Ensure prepareTab content exists; return false to skip the step.
+   * @param {object} step
+   */
+  async function prepareStep(step) {
+    if (!step?.prepareTab || !setTab) {
+      return Boolean(queryFirst(step.selector, root));
+    }
+
+    const current = getTab?.() ?? null;
+    if (current !== step.prepareTab) {
+      if (tabBeforePrepare == null) tabBeforePrepare = current;
+      setTab(step.prepareTab);
+    }
+
+    const deadline = Date.now() + 4000;
+    while (Date.now() < deadline) {
+      if (queryFirst(step.selector, root)) return true;
+      await new Promise((r) => win?.setTimeout?.(r, 50) || setTimeout(r, 50));
+    }
+    return Boolean(queryFirst(step.selector, root));
+  }
+
+  function restoreTabBeforePrepare() {
+    if (tabBeforePrepare != null && setTab && getTab) {
+      if (getTab() !== tabBeforePrepare) setTab(tabBeforePrepare);
+    }
+    tabBeforePrepare = null;
+  }
+
+  function restoreEntryState() {
+    if (entryTab != null && setTab && getTab && getTab() !== entryTab) {
+      setTab(entryTab);
+    }
+    tabBeforePrepare = null;
+    try {
+      win?.scrollTo?.(entryScrollX, entryScrollY);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function paintStep() {
     if (!overlay || !liveSteps.length) return;
     const step = liveSteps[index];
     if (!step) return;
-    const target = queryFirst(step.selector, root);
-    if (!target) {
-      // Skip missing targets without blocking the page.
+
+    clearSettled();
+    overlay.setAttribute('data-tour-step', step.id || String(index + 1));
+    overlay.setAttribute('data-tour-step-index', String(index + 1));
+    overlay.removeAttribute('data-tour-matched-selector');
+
+    const ready = await prepareStep(step);
+    if (!ready) {
+      // No target (e.g. no mockup) — skip this step.
+      liveSteps = liveSteps.filter((_, i) => i !== index);
+      if (!liveSteps.length) {
+        finish(true);
+        return;
+      }
+      if (index >= liveSteps.length) index = liveSteps.length - 1;
+      await paintStep();
+      return;
+    }
+
+    const match = queryFirstMatch(step.selector, root);
+    if (!match?.el) {
       if (index < liveSteps.length - 1) {
         index += 1;
-        paintStep();
+        await paintStep();
       } else {
         finish(true);
       }
       return;
     }
-
-    overlay.removeAttribute('data-tour-settled');
-    overlay.setAttribute('data-tour-step', step.id || String(index + 1));
-    overlay.setAttribute('data-tour-step-index', String(index + 1));
 
     const progress = overlay.querySelector('[data-testid="tour-progress"]');
     const title = overlay.querySelector('[data-testid="tour-title"]');
@@ -446,16 +610,12 @@ export function createFirstRunTour(options = {}) {
     if (nextBtn) nextBtn.textContent = index >= liveSteps.length - 1 ? 'Finish' : 'Next';
     if (backBtn) backBtn.disabled = index === 0;
 
-    // Place immediately so card copy and spotlight never diverge across a step change.
-    // schedulePlacement() then refines after fonts/layout settle.
-    runPlacement();
-    overlay.setAttribute('data-tour-settled', '1');
-    schedulePlacement();
+    await placeAndSettle({ clearFirst: true });
     nextBtn?.focus?.();
   }
 
   function onKeyDown(event) {
-    if (!active) return;
+    if (!active || stepBusy) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       skip();
@@ -511,8 +671,10 @@ export function createFirstRunTour(options = {}) {
   function finish(markDone) {
     if (!active) return;
     active = false;
+    stepBusy = false;
     placementGeneration += 1;
     if (markDone) markTourCompleted(storage);
+    restoreEntryState();
     if (onViewportChange) {
       win?.removeEventListener?.('scroll', onViewportChange, true);
       win?.removeEventListener?.('resize', onViewportChange);
@@ -531,44 +693,71 @@ export function createFirstRunTour(options = {}) {
     previousFocus = null;
   }
 
+  function captureEntryState() {
+    entryTab = getTab?.() ?? null;
+    entryScrollX = win?.scrollX || 0;
+    entryScrollY = win?.scrollY || 0;
+    tabBeforePrepare = null;
+  }
+
   function open() {
     if (!doc?.body) return;
     resolveLiveSteps();
     if (!liveSteps.length) return;
     if (active) {
       index = 0;
-      paintStep();
+      void goToStep(0);
       return;
     }
     previousFocus = doc.activeElement || null;
+    captureEntryState();
     active = true;
     index = 0;
     mountOverlay();
-    paintStep();
+    void goToStep(0);
+  }
+
+  async function goToStep(nextIndex, { fromBack = false } = {}) {
+    if (!active || !overlay) return;
+    if (stepBusy) return;
+    stepBusy = true;
+    const nextBtn = overlay.querySelector('[data-testid="tour-next"]');
+    const backBtn = overlay.querySelector('[data-testid="tour-back"]');
+    if (nextBtn) nextBtn.disabled = true;
+    if (backBtn) backBtn.disabled = true;
+    try {
+      const leaving = liveSteps[index];
+      if (fromBack && leaving?.prepareTab) {
+        restoreTabBeforePrepare();
+      }
+      index = nextIndex;
+      await paintStep();
+    } finally {
+      stepBusy = false;
+      if (nextBtn) nextBtn.disabled = false;
+      if (backBtn) backBtn.disabled = index === 0;
+    }
   }
 
   function start({ force = false } = {}) {
     if (!force && !shouldAutoStartTour({ mode: 'preview', storage })) {
-      // Caller may pass mode via options later — force path used by How this works.
       if (!force) return;
     }
     open();
   }
 
   function next() {
-    if (!active) return;
+    if (!active || stepBusy) return;
     if (index >= liveSteps.length - 1) {
       finish(true);
       return;
     }
-    index += 1;
-    paintStep();
+    void goToStep(index + 1);
   }
 
   function back() {
-    if (!active || index === 0) return;
-    index -= 1;
-    paintStep();
+    if (!active || stepBusy || index === 0) return;
+    void goToStep(index - 1, { fromBack: true });
   }
 
   function skip() {

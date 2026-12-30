@@ -998,6 +998,12 @@ body.spec-v2-page {
   transition: top 0.18s ease, left 0.18s ease, width 0.18s ease, height 0.18s ease;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .s2-tour__spotlight {
+    transition: none;
+  }
+}
+
 .s2-tour__card {
   position: absolute;
   z-index: 2;

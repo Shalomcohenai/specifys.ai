@@ -11,20 +11,33 @@ const WIZARD_PREVIEW_HANDOFF_KEY = 'specifys_wizard_preview_handoff';
 const ORANGE_RE =
   /#(ff6b35|b33a00|c2410c|ea580c|f97316|d97706|9a3412|8f2e00|e85d04|ff5722|f59e0b|ff8551|fbbf24|fcd34d|fb923c|fdba74)|rgb\(\s*(255\s*,\s*107|179\s*,\s*58|194\s*,\s*65|234\s*,\s*88|249\s*,\s*115|245\s*,\s*158|251\s*,\s*191)/i;
 
-/** Mirrors TOUR_STEPS in first-run-tour.js (first match wins). */
+/** Spotlight pad around the target — keep in sync with TOUR_SPOTLIGHT_PAD. */
+const TOUR_SPOTLIGHT_PAD = 8;
+
+/** Mirrors TOUR_STEPS in first-run-tour.js (exact selector; first CSV part wins). */
 const TOUR_STEPS_E2E = [
   {
     id: 'title',
-    selector: '[data-testid="spec-title-edit"], [data-role="spec-title"]'
+    selector: '[data-testid="spec-title-edit"], [data-role="spec-title"]',
+    expectedMatched: '[data-testid="spec-title-edit"]'
   },
-  { id: 'actions', selector: '[data-testid="viewer-actions"]' },
-  { id: 'tabs', selector: '.s2-tabs' },
-  { id: 'screens-tab', selector: '[data-tab="wireframes"]' },
+  { id: 'actions', selector: '[data-testid="viewer-actions"]', expectedMatched: '[data-testid="viewer-actions"]' },
+  { id: 'tabs', selector: '.s2-tabs', expectedMatched: '.s2-tabs' },
+  {
+    id: 'screens-tab',
+    selector: '[data-tab="wireframes"]',
+    expectedMatched: '[data-tab="wireframes"]'
+  },
   {
     id: 'mockup',
-    selector: '[data-testid="screen-mockup"], [data-testid="spec-v2-main"]'
+    selector: '[data-testid="screen-mockup"]',
+    expectedMatched: '[data-testid="screen-mockup"]'
   },
-  { id: 'reopen', selector: '[data-testid="how-this-works"]' }
+  {
+    id: 'reopen',
+    selector: '[data-testid="how-this-works"]',
+    expectedMatched: '[data-testid="how-this-works"]'
+  }
 ];
 const TOUR_STEP_SELECTORS = TOUR_STEPS_E2E.map((s) => s.selector);
 
@@ -158,15 +171,16 @@ async function seedPreview(page, spec = PREVIEW_SPEC, opts = {}) {
  * @param {string} selector
  */
 /**
- * Wait until tour placement has settled for this step, then assert spotlight
- * contains the target and the card does not cover it.
+ * Wait until tour placement has settled for this step, then assert the painted
+ * spotlight tightly fits the exact target (no page-sized fallback).
  * @param {import('@playwright/test').Page} page
  * @param {string} selector
- * @param {{ stepId?: string, stepIndex?: number }} [opts]
+ * @param {{ stepId?: string, stepIndex?: number, expectedMatched?: string }} [opts]
  */
 async function assertTourStepLayout(page, selector, opts = {}) {
+  const expectedMatched = opts.expectedMatched || String(selector).split(',')[0].trim();
   await page.waitForFunction(
-    ({ sel, stepId, stepIndex }) => {
+    ({ sel, stepId, stepIndex, expectedMatched: matched, spotlightPad }) => {
       const tour = document.querySelector('[data-testid="first-run-tour"]');
       if (!tour || tour.getAttribute('data-tour-settled') !== '1') return false;
       if (stepId && tour.getAttribute('data-tour-step') !== stepId) return false;
@@ -174,58 +188,79 @@ async function assertTourStepLayout(page, selector, opts = {}) {
         return false;
       }
 
-      const tol = 6;
-      const parts = String(sel)
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
+      const used =
+        tour.getAttribute('data-tour-matched-selector') ||
+        document
+          .querySelector('[data-testid="tour-spotlight"], .s2-tour__spotlight')
+          ?.getAttribute('data-tour-matched-selector');
+      if (!used || used !== matched) return false;
+
+      // Exact selector only — never allow a page-main fallback for mockup.
+      if (String(sel).includes('screen-mockup') && /spec-v2-main/.test(used)) return false;
+
       let target = null;
-      for (const part of parts) {
-        try {
-          target = document.querySelector(part);
-          if (target) break;
-        } catch {
-          /* invalid */
-        }
+      try {
+        target = document.querySelector(matched);
+      } catch {
+        return false;
       }
-      const spotlight = document.querySelector('[data-testid="tour-spotlight"], .s2-tour__spotlight');
+      const spotlight = document.querySelector(
+        '[data-testid="tour-spotlight"], .s2-tour__spotlight'
+      );
       const card = document.querySelector('.s2-tour__card');
       if (!target || !spotlight || !card) return false;
       if (stepId && spotlight.getAttribute('data-tour-target') !== stepId) return false;
 
-      const spotH = parseFloat(spotlight.style.height);
-      if (!Number.isFinite(spotH) || spotH < 4) return false;
-
+      const tol = 6;
+      const sizeTol = 10;
       const t = target.getBoundingClientRect();
       const s = spotlight.getBoundingClientRect();
       const c = card.getBoundingClientRect();
+
+      // Whole target must be in the viewport.
+      const targetVisible =
+        t.width > 2 &&
+        t.height > 2 &&
+        t.top >= -tol &&
+        t.left >= -tol &&
+        t.bottom <= window.innerHeight + tol &&
+        t.right <= window.innerWidth + tol;
+      if (!targetVisible) return false;
 
       const contains =
         s.left <= t.left + tol &&
         s.top <= t.top + tol &&
         s.right >= t.right - tol &&
         s.bottom >= t.bottom - tol;
+      if (!contains) return false;
+
+      // Highlight must not be much larger than target + pad (blocks page-sized holes).
+      const maxW = t.width + spotlightPad * 2 + sizeTol;
+      const maxH = t.height + spotlightPad * 2 + sizeTol;
+      if (s.width > maxW || s.height > maxH) return false;
 
       const pad = 4;
-      const inViewport =
+      const cardInViewport =
         c.left >= pad &&
         c.top >= pad &&
         c.right <= window.innerWidth - pad &&
         c.bottom <= window.innerHeight - pad;
+      if (!cardInViewport) return false;
 
       const ix = Math.max(0, Math.min(c.right, t.right) - Math.max(c.left, t.left));
       const iy = Math.max(0, Math.min(c.bottom, t.bottom) - Math.max(c.top, t.top));
       const intersection = ix * iy;
-      const targetArea = Math.max(1, t.width * t.height);
-      const stacked =
-        c.top >= t.bottom - tol ||
-        c.bottom <= t.top + tol ||
-        intersection <= targetArea * 0.15;
-
-      return contains && inViewport && stacked;
+      const noOverlap = intersection <= 1;
+      return noOverlap;
     },
-    { sel: selector, stepId: opts.stepId || null, stepIndex: opts.stepIndex || null },
-    { timeout: 12000 }
+    {
+      sel: selector,
+      stepId: opts.stepId || null,
+      stepIndex: opts.stepIndex || null,
+      expectedMatched,
+      spotlightPad: TOUR_SPOTLIGHT_PAD
+    },
+    { timeout: 15000 }
   );
 }
 
@@ -418,40 +453,59 @@ test.describe('Sprint 13 Track B — founder UX', () => {
       { width: 1440, height: 900 },
       { width: 390, height: 844 }
     ];
+    const motionModes = /** @type {const} */ (['no-preference', 'reduce']);
 
     for (const vp of viewports) {
-      await page.setViewportSize(vp);
-      await seedPreview(page, PREVIEW_SPEC, { autoCompleteTour: false, force: true });
-      await page.addInitScript(() => {
-        try {
-          localStorage.removeItem('specifys_spec_v2_tour_done');
-        } catch {
-          /* ignore */
-        }
-      });
-      await page.goto('/pages/spec-v2.html?preview=wizard', { waitUntil: 'domcontentloaded' });
-      await expect(page.getByTestId('first-run-tour')).toBeVisible({ timeout: 20000 });
-      await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
+      for (const motion of motionModes) {
+        await page.setViewportSize(vp);
+        await page.emulateMedia({ reducedMotion: motion });
+        await seedPreview(page, PREVIEW_SPEC, { autoCompleteTour: false, force: true });
+        await page.addInitScript(() => {
+          try {
+            localStorage.removeItem('specifys_spec_v2_tour_done');
+          } catch {
+            /* ignore */
+          }
+        });
+        await page.goto('/pages/spec-v2.html?preview=wizard', { waitUntil: 'domcontentloaded' });
+        await expect(page.getByTestId('first-run-tour')).toBeVisible({ timeout: 20000 });
+        await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
 
-      for (let step = 0; step < TOUR_STEPS_E2E.length; step += 1) {
-        const meta = TOUR_STEPS_E2E[step];
-        await expect(page.getByTestId('tour-progress')).toContainText(
-          `Step ${step + 1} of ${TOUR_STEPS_E2E.length}`
-        );
-        await assertTourStepLayout(page, meta.selector, {
-          stepId: meta.id,
-          stepIndex: step + 1
-        });
-        await page.screenshot({
-          path: path.join(
-            ARTIFACTS,
-            `sprint13-tour-step${step + 1}-${meta.id}-${vp.width}.png`
-          ),
-          fullPage: false
-        });
-        if (step < TOUR_STEPS_E2E.length - 1) {
-          await page.getByTestId('tour-next').click();
+        for (let step = 0; step < TOUR_STEPS_E2E.length; step += 1) {
+          const meta = TOUR_STEPS_E2E[step];
+          await expect(page.getByTestId('tour-progress')).toContainText(
+            `Step ${step + 1} of ${TOUR_STEPS_E2E.length}`
+          );
+          if (meta.id === 'mockup') {
+            await expect(page.getByTestId('tour-body')).toContainText(
+              /how the screen could look/i
+            );
+            await expect(page.getByTestId('screen-mockup')).toBeVisible();
+          }
+          await assertTourStepLayout(page, meta.selector, {
+            stepId: meta.id,
+            stepIndex: step + 1,
+            expectedMatched: meta.expectedMatched
+          });
+          // Canonical screenshots once per viewport (motion = no-preference).
+          if (motion === 'no-preference') {
+            await page.screenshot({
+              path: path.join(
+                ARTIFACTS,
+                `sprint13-tour-step${step + 1}-${meta.id}-${vp.width}.png`
+              ),
+              fullPage: false
+            });
+          }
+          if (step < TOUR_STEPS_E2E.length - 1) {
+            await page.getByTestId('tour-next').click();
+          }
         }
+
+        // Finish restores the entry tab (overview) — not App Screens left open by step 5.
+        await page.getByTestId('tour-next').click(); // Finish on last step
+        await expect(page.getByTestId('first-run-tour')).toHaveCount(0);
+        await expect(page.locator('.s2-tab.is-active[data-tab="overview"]')).toBeVisible();
       }
     }
   });

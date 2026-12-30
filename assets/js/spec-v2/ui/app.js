@@ -6,7 +6,7 @@ import { createSpecV2Api } from './spec-v2-api.js?v=20261228c';
 import { createDemoSpecV2 } from './demo-data.js?v=20261228c';
 import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261228c';
 import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261228c';
-import { renderBriefHtml } from './brief-view.js?v=20261230d';
+import { renderBriefHtml } from './brief-view.js?v=20261230e';
 import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261230b';
 import { renderWireframeHtml } from './wireframe-view.js?v=20261230b';
 import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261228c';
@@ -77,7 +77,7 @@ import {
   renderSpecTitleHtml
 } from './spec-title-edit.js?v=20261230c';
 import { attachCodeTipBehavior } from './spec-codes.js?v=20261230b';
-import { createFirstRunTour } from './first-run-tour.js?v=20261230d';
+import { createFirstRunTour } from './first-run-tour.js?v=20261230e';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
 const WIZARD_SAVE_BANNER =
@@ -1102,15 +1102,31 @@ export function createSpecV2App(root, options = {}) {
     maybeStartTour();
   }
 
+  /**
+   * Switch tabs for the tour without journey / Spec V2 view telemetry.
+   * @param {string} tabId
+   */
+  function setTabSilent(tabId) {
+    activeTab = resolveTabId(tabId || 'overview');
+    if (activeTab === 'wireframes') ensureWireframeSelection();
+    paint();
+  }
+
+  function buildTour() {
+    return createFirstRunTour({
+      root: globalThis.document || root,
+      storage: typeof localStorage !== 'undefined' ? localStorage : null,
+      getTab: () => activeTab,
+      setTab: setTabSilent
+    });
+  }
+
   function maybeStartTour() {
     if (tourBooted) return;
     if (!spec) return;
     const mode = currentViewMode();
     if (!tour) {
-      tour = createFirstRunTour({
-        root: globalThis.document || root,
-        storage: typeof localStorage !== 'undefined' ? localStorage : null
-      });
+      tour = buildTour();
     }
     tourBooted = true;
     // Auto-start only for first wizard preview in this browser.
@@ -1707,12 +1723,7 @@ export function createSpecV2App(root, options = {}) {
         break;
       case 'open-tour':
         try {
-          if (!tour) {
-            tour = createFirstRunTour({
-              root: globalThis.document || root,
-              storage: typeof localStorage !== 'undefined' ? localStorage : null
-            });
-          }
+          if (!tour) tour = buildTour();
           tour.open();
         } catch {
           showToast('Guide unavailable right now');
