@@ -59,17 +59,36 @@ async function mockJourneyIngest(page) {
 }
 
 async function blockThirdPartyAnalytics(page, hits) {
-  await page.route('**/googletagmanager.com/**', async (route) => {
+  // Playwright globs need an extra * before the host: **/host/** does not match https://www.host/...
+  await page.route(/googletagmanager\.com|google-analytics\.com/, async (route) => {
     hits.ga += 1;
     await route.abort();
   });
-  await page.route('**/google-analytics.com/**', async (route) => {
-    hits.ga += 1;
-    await route.abort();
-  });
-  await page.route('**/_vercel/insights/**', async (route) => {
+  await page.route(/\/_vercel\/insights\//, async (route) => {
     hits.vercel += 1;
     await route.abort();
+  });
+}
+
+async function countThirdPartyScripts(page) {
+  return page.evaluate(() => ({
+    ga: document.querySelectorAll('script[src*="googletagmanager"], script[src*="google-analytics"]').length,
+    vercel: document.querySelectorAll('script[src*="/_vercel/insights"]').length
+  }));
+}
+
+/** Human-path tests must override Playwright's webdriver bit and localhost suppression. */
+async function humanPathOverrides(page) {
+  await page.addInitScript(() => {
+    window.__SPECIFYS_JOURNEY_TEST__ = { webdriver: false, publicHost: true };
+    try {
+      Object.defineProperty(Navigator.prototype, 'webdriver', {
+        configurable: true,
+        get: () => false
+      });
+    } catch {
+      /* ignore */
+    }
   });
 }
 
@@ -77,6 +96,7 @@ test.describe('Sprint 12 journey measurement', () => {
   test('attribution survives landing → wizard and steps fire once (desktop)', async ({
     page
   }) => {
+    await humanPathOverrides(page);
     const events = await mockJourneyIngest(page);
     // Capture first-touch UTMs on the wizard landing URL, then continue the flow.
     await page.goto(
@@ -117,18 +137,110 @@ test.describe('Sprint 12 journey measurement', () => {
 
   test('internal flag suppresses GA and Vercel requests', async ({ page }) => {
     const hits = { ga: 0, vercel: 0 };
+    await humanPathOverrides(page);
     await blockThirdPartyAnalytics(page, hits);
     await mockJourneyIngest(page);
     await page.goto('/pages/new-spec.html?internal=1');
     await page.waitForTimeout(1000);
     expect(hits.ga).toBe(0);
     expect(hits.vercel).toBe(0);
+    const scripts = await countThirdPartyScripts(page);
+    expect(scripts.ga).toBe(0);
+    expect(scripts.vercel).toBe(0);
 
     // Flag persists and still suppresses on next navigation.
     await page.goto('/pages/spec-v2.html?example=loyalcart');
     await page.waitForTimeout(800);
     expect(hits.ga).toBe(0);
     expect(hits.vercel).toBe(0);
+  });
+
+  test('automation webdriver traffic makes no GA4 or Vercel Analytics request', async ({
+    page
+  }) => {
+    const hits = { ga: 0, vercel: 0 };
+    await page.addInitScript(() => {
+      // Isolate webdriver: pretend this is a public host so localhost is not the cause.
+      window.__SPECIFYS_JOURNEY_TEST__ = { publicHost: true };
+    });
+    await blockThirdPartyAnalytics(page, hits);
+    await mockJourneyIngest(page);
+    await page.goto('/pages/new-spec.html');
+    await expect(page.getByTestId('wizard-shell')).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => navigator.webdriver)).toBe(true);
+    expect(hits.ga).toBe(0);
+    expect(hits.vercel).toBe(0);
+    const scripts = await countThirdPartyScripts(page);
+    expect(scripts.ga).toBe(0);
+    expect(scripts.vercel).toBe(0);
+  });
+
+  test('human path loads GA4 and Vercel Analytics when webdriver is overridden', async ({
+    page
+  }) => {
+    const hits = { ga: 0, vercel: 0 };
+    await humanPathOverrides(page);
+    await blockThirdPartyAnalytics(page, hits);
+    await mockJourneyIngest(page);
+    await page.goto('/pages/new-spec.html');
+    await expect(page.getByTestId('wizard-shell')).toBeVisible({ timeout: 15000 });
+    await expect.poll(async () => hits.ga).toBeGreaterThan(0);
+    await expect.poll(async () => hits.vercel).toBeGreaterThan(0);
+    const scripts = await countThirdPartyScripts(page);
+    expect(scripts.ga).toBeGreaterThan(0);
+    expect(scripts.vercel).toBeGreaterThan(0);
+  });
+
+  test('signed-in internal account is recognised before GA on later pages', async ({
+    page
+  }) => {
+    const hits = { ga: 0, vercel: 0 };
+    await humanPathOverrides(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('firebase:authUser:test:[DEFAULT]', '{"uid":"admin-1"}');
+      window.auth = {
+        currentUser: {
+          uid: 'admin-1',
+          email: 'specifysai@gmail.com',
+          getIdToken: async () => 'internal-admin-token'
+        }
+      };
+    });
+    await blockThirdPartyAnalytics(page, hits);
+    await page.route('**/api/v2/telemetry/journey', async (route) => {
+      const auth = route.request().headers().authorization || '';
+      const marked = /internal-admin-token/.test(auth);
+      const post = route.request().postDataJSON?.() || JSON.parse(route.request().postData() || '{}');
+      await route.fulfill({
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          stored: true,
+          duplicate: false,
+          eventId: post.eventId,
+          trafficClass: marked ? 'internal' : 'human',
+          markInternal: marked
+        })
+      });
+    });
+
+    await page.goto('/pages/new-spec.html');
+    await expect(page.getByTestId('wizard-shell')).toBeVisible({ timeout: 15000 });
+    await expect
+      .poll(async () => page.evaluate(() => localStorage.getItem('specifys_journey_internal')))
+      .toBe('1');
+
+    hits.ga = 0;
+    hits.vercel = 0;
+    await page.goto('/pages/spec-v2.html?example=loyalcart');
+    await page.waitForTimeout(1000);
+    expect(hits.ga).toBe(0);
+    expect(hits.vercel).toBe(0);
+    const scripts = await countThirdPartyScripts(page);
+    expect(scripts.ga).toBe(0);
+    expect(scripts.vercel).toBe(0);
   });
 
   test('duplicate eventId does not create a second logical send from client retries', async ({
@@ -170,6 +282,7 @@ test.describe('Sprint 12 journey measurement', () => {
   });
 
   test('product still works when journey endpoint fails', async ({ page }) => {
+    await humanPathOverrides(page);
     await page.route('**/api/v2/telemetry/journey', async (route) => {
       await route.abort('failed');
     });
@@ -206,6 +319,7 @@ test.describe('Sprint 12 journey measurement', () => {
       viewport: { width: 390, height: 844 }
     });
     const page = await context.newPage();
+    await humanPathOverrides(page);
     const events = await mockJourneyIngest(page);
     await page.goto('/pages/new-spec.html');
     await expect(page.getByTestId('wizard-shell')).toBeVisible({ timeout: 15000 });

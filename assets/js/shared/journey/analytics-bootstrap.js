@@ -7,6 +7,7 @@
  *
  * Internal traffic (opt-in flag, localhost/preview, later server-marked accounts) is
  * NOT sent to GA4 or Vercel Analytics. Journey events still record as trafficClass=internal.
+ * navigator.webdriver traffic is also withheld from GA4/Vercel.
  *
  * Consent: there is no CMP today; load behaviour matches the previous unconditional
  * analytics include for non-internal visitors.
@@ -20,12 +21,58 @@ import {
   syncInternalFlagFromUrl,
   shouldSuppressThirdPartyAnalytics,
   getOrCaptureAttribution,
-  claimDedupeOnce
+  claimDedupeOnce,
+  maybeHasPersistedSession,
+  isBrowserInternal
 } from './journey-ids.js';
-import { trackJourneyStepAsync, installJourneyWindowBridge } from './journey-telemetry.js';
+import { trackJourneyStep, trackJourneyStepAsync, installJourneyWindowBridge } from './journey-telemetry.js';
 
 let bootstrapped = false;
 let gtagStarted = false;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Best-effort ID token from Firebase compat / existing page globals.
+ * @returns {Promise<string|null>}
+ */
+export async function defaultGetAuthToken() {
+  try {
+    const auth =
+      (typeof window !== 'undefined' && (window.auth || window.firebase?.auth?.())) || null;
+    const user = auth?.currentUser;
+    if (user && typeof user.getIdToken === 'function') {
+      return (await user.getIdToken()) || null;
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/**
+ * Wait briefly for a persisted signed-in session so internal accounts can be
+ * recognised before GA4 / Vercel load.
+ * @param {() => Promise<string|null>|string|null} getter
+ * @param {number} timeoutMs
+ * @returns {Promise<string|null>}
+ */
+async function waitForAuthToken(getter, timeoutMs) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const token = await getter();
+      if (token) return token;
+    } catch {
+      /* ignore */
+    }
+    if (!maybeHasPersistedSession() && Date.now() - start > 40) return null;
+    await sleep(50);
+  }
+  return null;
+}
 
 /**
  * @param {{
@@ -36,7 +83,7 @@ let gtagStarted = false;
  *   skipVisit?: boolean
  * }} [options]
  */
-export function bootstrapSiteAnalytics(options = {}) {
+export async function bootstrapSiteAnalytics(options = {}) {
   if (bootstrapped) return { skipped: true, reason: 'already_bootstrapped' };
   bootstrapped = true;
 
@@ -44,7 +91,29 @@ export function bootstrapSiteAnalytics(options = {}) {
   syncInternalFlagFromUrl();
   getOrCaptureAttribution();
 
-  const suppress = shouldSuppressThirdPartyAnalytics();
+  const getAuthToken = options.getAuthToken || defaultGetAuthToken;
+  let suppress = shouldSuppressThirdPartyAnalytics();
+
+  // Signed-in sessions: classify with the verified token before loading GA/Vercel.
+  if (!suppress && maybeHasPersistedSession()) {
+    const token = await waitForAuthToken(getAuthToken, 1200);
+    if (token && !options.skipVisit) {
+      const path =
+        typeof window !== 'undefined'
+          ? String(window.location.pathname || '/').split('?')[0]
+          : '/';
+      if (claimDedupeOnce(`visit:${path}`)) {
+        await trackJourneyStep('visit', {
+          baseUrl: options.baseUrl,
+          getAuthToken: async () => token,
+          meta: { surface: 'page' },
+          skipDedupe: true,
+          preferBeacon: false
+        });
+      }
+      suppress = shouldSuppressThirdPartyAnalytics() || isBrowserInternal();
+    }
+  }
 
   if (!suppress) {
     loadGtag(options);
@@ -52,7 +121,6 @@ export function bootstrapSiteAnalytics(options = {}) {
   }
 
   if (!options.skipVisit) {
-    // One visit per path per tab session — avoids double-fire from module remounts / reloads.
     const path =
       typeof window !== 'undefined'
         ? String(window.location.pathname || '/').split('?')[0]
@@ -60,7 +128,7 @@ export function bootstrapSiteAnalytics(options = {}) {
     if (claimDedupeOnce(`visit:${path}`)) {
       trackJourneyStepAsync('visit', {
         baseUrl: options.baseUrl,
-        getAuthToken: options.getAuthToken,
+        getAuthToken,
         meta: { surface: 'page' },
         skipDedupe: true
       });
@@ -155,11 +223,7 @@ export function trackPageVisit(options = {}) {
   });
 }
 
-// Auto-boot when loaded as a module on product pages / analytics include.
 if (typeof window !== 'undefined') {
-  const auto = document?.currentScript?.dataset?.auto !== 'false';
-  // ESM modules don't have document.currentScript reliably — default auto for product pages
-  // that import this module for side effects. Jekyll include will call bootstrapSiteAnalytics.
   window.__specifysJourneyBootstrap = bootstrapSiteAnalytics;
   window.__specifysTrackPageVisit = trackPageVisit;
 }

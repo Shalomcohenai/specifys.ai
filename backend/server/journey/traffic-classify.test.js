@@ -34,18 +34,33 @@ describe('Sprint 12 — traffic classification', () => {
       }).suspected,
       false
     );
-    // Single automation signal alone is not enough when UA looks human.
+    // navigator.webdriver alone is sufficient — real visitors do not set it.
     assert.equal(
       detectSuspectedBot({
         userAgent: 'Mozilla/5.0 Chrome/120.0',
         automationSignals: { webdriver: true }
+      }).suspected,
+      true
+    );
+    assert.equal(
+      detectSuspectedBot({
+        userAgent: 'Mozilla/5.0 Chrome/120.0',
+        automationSignals: { webdriver: true }
+      }).reason,
+      'webdriver'
+    );
+    // Other weak signals still need two independent hits.
+    assert.equal(
+      detectSuspectedBot({
+        userAgent: 'Mozilla/5.0 Chrome/120.0',
+        automationSignals: { headlessHint: true }
       }).suspected,
       false
     );
     assert.equal(
       detectSuspectedBot({
         userAgent: 'Mozilla/5.0 Chrome/120.0',
-        automationSignals: { webdriver: true, headlessHint: true }
+        automationSignals: { headlessHint: true, missingLanguage: true }
       }).suspected,
       true
     );

@@ -108,6 +108,32 @@ describe('Sprint 12 client ids + attribution', () => {
     assert.equal(shouldSuppressThirdPartyAnalytics(), true);
     clearBrowserInternal();
   });
+
+  test('webdriver alone suppresses third-party analytics', async () => {
+    const { isAutomationWebdriver } = await import('./journey-ids.js');
+    const prevWindow = globalThis.window;
+    const prevWebdriver = Object.getOwnPropertyDescriptor(globalThis.navigator, 'webdriver');
+    globalThis.window = {
+      location: { hostname: 'www.specifys-ai.com' },
+      __SPECIFYS_JOURNEY_TEST__: { publicHost: true }
+    };
+    Object.defineProperty(globalThis.navigator, 'webdriver', {
+      configurable: true,
+      get: () => true
+    });
+    try {
+      clearBrowserInternal();
+      assert.equal(isAutomationWebdriver(), true);
+      assert.equal(shouldSuppressThirdPartyAnalytics(), true);
+    } finally {
+      if (prevWebdriver) {
+        Object.defineProperty(globalThis.navigator, 'webdriver', prevWebdriver);
+      } else {
+        delete globalThis.navigator.webdriver;
+      }
+      globalThis.window = prevWindow;
+    }
+  });
 });
 
 describe('Sprint 12 trackJourneyStep', () => {
@@ -136,6 +162,47 @@ describe('Sprint 12 trackJourneyStep', () => {
     assert.ok(body.visitorId);
     assert.ok(body.sessionId);
     assert.equal(body.uid, undefined);
+  });
+
+  test('webdriver visit is not posted as clientInternal so the server can classify suspected_bot', async () => {
+    const prevWindow = globalThis.window;
+    const prevWebdriver = Object.getOwnPropertyDescriptor(globalThis.navigator, 'webdriver');
+    globalThis.window = {
+      location: { hostname: 'www.specifys-ai.com', pathname: '/pages/new-spec.html' },
+      __SPECIFYS_JOURNEY_TEST__: { publicHost: true }
+    };
+    Object.defineProperty(globalThis.navigator, 'webdriver', {
+      configurable: true,
+      get: () => true
+    });
+    clearBrowserInternal();
+    const calls = [];
+    try {
+      await trackJourneyStep('visit', {
+        baseUrl: 'http://journey.test',
+        eventId: createEventId(),
+        skipDedupe: true,
+        preferBeacon: false,
+        fetchImpl: async (_url, init) => {
+          calls.push(JSON.parse(init.body));
+          return {
+            ok: true,
+            status: 202,
+            json: async () => ({ ok: true, stored: true, markInternal: false })
+          };
+        }
+      });
+    } finally {
+      if (prevWebdriver) {
+        Object.defineProperty(globalThis.navigator, 'webdriver', prevWebdriver);
+      } else {
+        delete globalThis.navigator.webdriver;
+      }
+      globalThis.window = prevWindow;
+    }
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].clientInternal, false);
+    assert.equal(calls[0].automationSignals.webdriver, true);
   });
 
   test('skips payment_completed and unknown steps', async () => {

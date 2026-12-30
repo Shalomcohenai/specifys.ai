@@ -46,7 +46,11 @@ console.log('\n=== WP3 Telemetry foundation ===');
 {
   const html = read('_includes/analytics.html');
   assert('homepage no longer uses 20s gtag deferral', !html.includes('setTimeout(loadGtag, 20000)'));
-  assert('optimize_lcp uses standard async gtag', html.includes('defer_gtag and optimize_lcp != true'));
+  // Sprint 12 moved gtag loading into the journey bootstrap; optimize_lcp still loads immediately.
+  assert(
+    'optimize_lcp uses standard async gtag',
+    html.includes('bootstrapSiteAnalytics') && html.includes('optimizeLcp')
+  );
 }
 
 console.log(`\nWP3 telemetry verification: ${passed} passed, ${failed} failed\n`);

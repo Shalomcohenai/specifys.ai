@@ -8,6 +8,8 @@
  * 2. Never drop events — only classify
  * 3. When unsure, classify as human
  * 4. Do not classify by country
+ * 5. navigator.webdriver alone is sufficient for suspected_bot
+ * 6. Other weak automation signals still need two independent hits
  */
 
 const { isAdminEmail } = require('../admin-config');
@@ -87,9 +89,12 @@ function detectSuspectedBot(input = {}) {
   }
 
   const signals = input.automationSignals || {};
-  // Require at least two independent automation signals when UA looks human.
+  // A real visitor browser does not set navigator.webdriver.
+  if (signals.webdriver) {
+    return { suspected: true, reason: 'webdriver' };
+  }
+  // Other weak signals still need two independent hits when UA looks human.
   let score = 0;
-  if (signals.webdriver) score += 1;
   if (signals.headlessHint) score += 1;
   if (signals.missingLanguage) score += 1;
   if (signals.zeroScreen) score += 1;

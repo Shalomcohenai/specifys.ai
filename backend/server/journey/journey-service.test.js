@@ -132,6 +132,21 @@ describe('Sprint 12 — journey contract + service', () => {
     );
     assert.equal(result.stored, true);
     assert.equal(result.trafficClass, 'suspected_bot');
+
+    const webdriverOnly = await recordJourneyEvent(
+      {
+        eventId: 'e_wd_00123456789',
+        step: 'visit',
+        visitorId: 'v_wd_00123456789',
+        sessionId: 's_wd_00123456789',
+        page: '/',
+        userAgent: 'Mozilla/5.0 Chrome/120.0',
+        automationSignals: { webdriver: true }
+      },
+      { db: createMemoryDb() }
+    );
+    assert.equal(webdriverOnly.stored, true);
+    assert.equal(webdriverOnly.trafficClass, 'suspected_bot');
   });
 
   test('never stores idea/spec/email in journey meta', async () => {

@@ -19,11 +19,17 @@ Shared contract for `journey_events` / `spec_feedback`. Track B builds the admin
 4. Optional GA4: mark journey-mirrored key events in the specify-ai property if desired (`spec_generated`, `signup_completed`, `checkout_started`, `payment_completed`). Journey storage does not depend on GA4 key events.
 5. Internal QA: open any page with `?internal=1` (persists in localStorage). Clear with `?internal=0`.
 
+**Do rules/indexes deploy automatically?** No GitHub Action in this repo runs `firebase deploy`. `.github/workflows/deploy-backend.yml` deploys the Render backend only. `scripts/backend/deploy.sh` can deploy Firestore when run by hand. Until rules are deployed, Admin SDK ingest still writes (rules only constrain client SDKs; unmatched collections are already client-denied). Until indexes are deployed, writes still succeed; Track B admin queries that need the new composites may fail until indexes exist.
+
 ## Classification (server)
 
 - **internal:** admin emails, `*@mail.grokbot.com`, client `?internal=1` flag, localhost/preview hosts, Lemon test-mode payments
-- **suspected_bot:** known bot UAs, automation UAs, ≥2 automation signals — events are stored, never dropped
+- **suspected_bot:** `navigator.webdriver` alone, known bot UAs, automation UAs, or ≥2 other weak automation signals — events are stored, never dropped
 - **human:** default when unsure; never classified by country
+
+## First page view for a signed-in internal account
+
+If a Firebase session is already persisted, bootstrap waits briefly for an ID token and the visit ingest. When the server returns `markInternal`, the browser is flagged and GA4/Vercel are not loaded on that page or later pages. If auth restore is slower than the wait, the first page view may still load GA4/Vercel once; the ingest response then marks the browser so later pages skip third-party analytics.
 
 ## Steps → fire sites
 

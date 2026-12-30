@@ -57,6 +57,10 @@ export function mountSpecFeedbackPrompt(options) {
   if (!container || !specKey) {
     return { destroy() {}, shown: false };
   }
+  // Unit tests use a memory DOM without document.createElement — never throw.
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+    return { destroy() {}, shown: false };
+  }
   if (hasShownFeedbackForSpec(specKey)) {
     return { destroy() {}, shown: false };
   }

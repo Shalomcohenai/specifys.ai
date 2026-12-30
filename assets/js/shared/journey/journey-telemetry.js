@@ -12,11 +12,11 @@ import {
   getOrCaptureAttribution,
   syncInternalFlagFromUrl,
   isBrowserInternal,
+  isInternalHostClient,
   markBrowserInternal,
   detectDevice,
   collectAutomationSignals,
-  claimDedupeOnce,
-  shouldSuppressThirdPartyAnalytics
+  claimDedupeOnce
 } from './journey-ids.js';
 
 const RENDER_API_DEFAULT = 'https://specifys-ai-backend.onrender.com';
@@ -132,7 +132,7 @@ export async function trackJourneyStep(step, options = {}) {
     clientAt: new Date().toISOString(),
     page: options.page || pagePathOnly(),
     device: options.device || detectDevice(),
-    clientInternal: isBrowserInternal() || shouldSuppressThirdPartyAnalytics(),
+    clientInternal: isBrowserInternal() || isInternalHostClient(),
     pageHost: pageHostOnly(),
     automationSignals: collectAutomationSignals(),
     source: attribution.source,
@@ -278,7 +278,7 @@ export async function submitSpecFeedback(options = {}) {
     visitorId: getOrCreateVisitorId(),
     text: text.slice(0, 500),
     specMode: options.specMode || 'saved',
-    clientInternal: isBrowserInternal() || shouldSuppressThirdPartyAnalytics(),
+    clientInternal: isBrowserInternal() || isInternalHostClient(),
     pageHost: pageHostOnly(),
     automationSignals: collectAutomationSignals()
   };

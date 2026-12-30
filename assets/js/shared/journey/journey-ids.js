@@ -233,7 +233,7 @@ export function collectAutomationSignals() {
     const nav = typeof navigator !== 'undefined' ? navigator : {};
     const ua = String(nav.userAgent || '');
     return {
-      webdriver: Boolean(nav.webdriver),
+      webdriver: isAutomationWebdriver(),
       headlessHint: /HeadlessChrome|PhantomJS/i.test(ua),
       missingLanguage: !nav.language,
       zeroScreen:
@@ -252,10 +252,26 @@ export function collectAutomationSignals() {
 }
 
 /**
+ * Test-only overrides. Production pages never set this object.
+ * Human-path Playwright tests use it to clear webdriver / localhost suppression.
+ * @returns {{ webdriver?: boolean, publicHost?: boolean }}
+ */
+export function journeyTestOverrides() {
+  try {
+    const raw =
+      typeof window !== 'undefined' ? window.__SPECIFYS_JOURNEY_TEST__ : null;
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
  * True when this browser looks like localhost / preview (client-side internal).
  * @returns {boolean}
  */
 export function isInternalHostClient() {
+  if (journeyTestOverrides().publicHost === true) return false;
   try {
     const h = String(
       typeof window !== 'undefined' ? window.location.hostname || '' : ''
@@ -269,6 +285,39 @@ export function isInternalHostClient() {
   return false;
 }
 
+/**
+ * navigator.webdriver is set by Playwright/Selenium and not by real visitors.
+ * @returns {boolean}
+ */
+export function isAutomationWebdriver() {
+  const override = journeyTestOverrides().webdriver;
+  if (override === false) return false;
+  if (override === true) return true;
+  try {
+    return Boolean(typeof navigator !== 'undefined' && navigator.webdriver);
+  } catch {
+    return false;
+  }
+}
+
 export function shouldSuppressThirdPartyAnalytics() {
-  return isBrowserInternal() || isInternalHostClient();
+  return isBrowserInternal() || isInternalHostClient() || isAutomationWebdriver();
+}
+
+/**
+ * Firebase persists a signed-in user under keys that start with firebase:authUser.
+ * @returns {boolean}
+ */
+export function maybeHasPersistedSession() {
+  try {
+    const store = typeof localStorage !== 'undefined' ? localStorage : null;
+    if (!store) return false;
+    for (let i = 0; i < store.length; i += 1) {
+      const key = store.key(i);
+      if (key && key.startsWith('firebase:authUser')) return true;
+    }
+  } catch {
+    /* ignore */
+  }
+  return false;
 }
