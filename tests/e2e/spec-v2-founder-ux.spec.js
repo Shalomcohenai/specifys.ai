@@ -126,7 +126,9 @@ test.describe('Spec Viewer founder UX', () => {
 
     await page.getByRole('tab', { name: /Ask AI/i }).click();
     await expect(page.getByTestId('ask-ai-panel')).toBeVisible();
-    await expect(page.getByTestId('ask-ai-banner')).toContainText(/never edit or overwrite/i);
+    await expect(page.getByTestId('ask-ai-readonly-note')).toContainText(
+      /Ask AI answers questions and does not change your spec/i
+    );
     await page.getByTestId('ask-ai-starter-mvp-scope').click();
     await expect(page.getByTestId('ask-ai-answer')).toBeVisible();
     await expect(page.getByTestId('ask-ai-answer')).toContainText(/week|MVP|freelancer|scope/i);

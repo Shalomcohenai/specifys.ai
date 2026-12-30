@@ -4,7 +4,7 @@
 
 import { createDemoGoToMarket, createDemoSpecV2, DEMO_SPEC_ID, buildHonestPreviewSpec } from './demo-data.js?v=20261230m';
 import { adaptSpecV2Example } from './example-adapter.js?v=20261228c';
-import { getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261230f';
+import { getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261230m';
 import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261230m';
 import {
   canonicalizeProjectId,

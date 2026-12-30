@@ -2,7 +2,7 @@
  * Spec 2.0 visual-first interactive UI bootstrap.
  */
 
-import { createSpecV2Api } from './spec-v2-api.js?v=20261230f';
+import { createSpecV2Api } from './spec-v2-api.js?v=20261230m';
 import { createDemoSpecV2 } from './demo-data.js?v=20261230m';
 import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261228c';
 import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261228c';

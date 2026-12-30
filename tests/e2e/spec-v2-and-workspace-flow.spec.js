@@ -90,8 +90,8 @@ test.describe('Spec 2.0 + Workspace cross-navigation flow', () => {
     await expect(page.locator('.s2-upgrade-banner')).toHaveCount(0);
 
     await page.getByRole('tab', { name: /Launch & Marketing/i }).click();
-    await page.locator('.s2-main [data-action="generate-gtm"]').click();
-    await expect(page.getByTestId('spec-v2-toast')).toContainText(/Launch|Marketing|GTM/i);
+    // Examples hide Refresh Plan; the catalog already ships Launch & Marketing copy.
+    await expect(page.getByTestId('refresh-launch-plan')).toHaveCount(0);
     await expect(page.locator('.s2-gtm')).toContainText(/Search terms|Content pillars|Launch tactics/i);
     await expect(page.locator('.s2-gtm')).not.toContainText(
       /Go-To-Market Channels GEO Content pillars Tactics:/
