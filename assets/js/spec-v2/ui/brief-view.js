@@ -31,31 +31,56 @@ export function formatTargetUsers(value) {
 }
 
 /**
- * Prefer authored coreGoals. When empty (visitor chose no features), use
- * requirement titles so older generated specs still show 3–5 goals.
+ * Account / settings chrome must never become a Core Goal.
+ * @param {string} title
+ */
+function isSupportGoalTitle(title) {
+  const t = String(title || '').trim();
+  if (!t) return true;
+  return (
+    /\b(account|profile|settings|preferences?)\b/i.test(t) || /^reminder preferences$/i.test(t)
+  );
+}
+
+/**
+ * Prefer authored coreGoals (chosen features — keep every one).
+ * When empty or when stored goals are only screen/account chrome (legacy
+ * fallback), use final requirement titles the visitor sees.
  * @param {object} brief
  * @param {object[]} [requirements]
+ * @param {object[]} [screens]
  * @returns {string[]}
  */
-export function resolveCoreGoals(brief = {}, requirements = []) {
+export function resolveCoreGoals(brief = {}, requirements = [], screens = []) {
   const listed = Array.isArray(brief?.coreGoals)
     ? brief.coreGoals.map((g) => String(g ?? '').trim()).filter(Boolean)
     : [];
-  if (listed.length) return listed;
-  return (Array.isArray(requirements) ? requirements : [])
+  const screenNames = new Set(
+    (Array.isArray(screens) ? screens : [])
+      .map((s) => String(s?.name || '').trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const listedAreScreenChrome =
+    listed.length > 0 &&
+    listed.every((g) => screenNames.has(g.toLowerCase()) || isSupportGoalTitle(g));
+
+  if (listed.length && !listedAreScreenChrome) return listed;
+
+  const titles = (Array.isArray(requirements) ? requirements : [])
     .map((req) => String(req?.title || '').trim())
-    .filter(Boolean)
-    .slice(0, 5);
+    .filter((title) => title && !isSupportGoalTitle(title));
+  const nonScreen = titles.filter((title) => !screenNames.has(title.toLowerCase()));
+  return (nonScreen.length ? nonScreen : titles).slice(0, 5);
 }
 
 /**
  * @param {object} brief
- * @param {{ canEdit?: boolean, requirements?: object[] }} [opts]
+ * @param {{ canEdit?: boolean, requirements?: object[], screens?: object[] }} [opts]
  */
 export function renderBriefHtml(brief = {}, opts = {}) {
   const canEdit = Boolean(opts.canEdit);
   const problem = brief.problem || brief.vision || '';
-  const coreGoals = resolveCoreGoals(brief, opts.requirements);
+  const coreGoals = resolveCoreGoals(brief, opts.requirements, opts.screens);
   const nonGoals = Array.isArray(brief.nonGoals)
     ? brief.nonGoals
     : Array.isArray(brief.constraints)

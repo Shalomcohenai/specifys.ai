@@ -1866,10 +1866,21 @@ function buildDeterministicSpecV2Legacy(input = {}) {
       valueProposition: oneLiner,
       coreGoals: featureList.length
         ? featureList.slice()
-        : requirements
-            .map((req) => cleanString(req.title))
-            .filter(Boolean)
-            .slice(0, 5),
+        : (() => {
+            const titles = requirements
+              .map((req) => cleanString(req.title))
+              .filter(
+                (title) =>
+                  title &&
+                  !/\b(account|profile|settings|preferences?)\b/i.test(title) &&
+                  !/^reminder preferences$/i.test(title)
+              );
+            const screenNames = new Set(
+              (screens || []).map((s) => cleanString(s?.name).toLowerCase()).filter(Boolean)
+            );
+            const nonScreen = titles.filter((t) => !screenNames.has(t.toLowerCase()));
+            return (nonScreen.length ? nonScreen : titles).slice(0, 5);
+          })(),
       successMetrics: successMetrics.slice(),
       constraints: nonGoals.slice(),
       nonGoals: nonGoals.slice(),

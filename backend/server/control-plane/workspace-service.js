@@ -293,17 +293,17 @@ function createWorkspaceService(deps) {
     const { state, migrated, specData } = await getOrMigrateWorkspace(specId, userId, {
       actor: userId
     });
-    // Parent Spec title lives on the specs/{id} doc; workspace/state historically omitted it.
+    // Spec title is canonical (rename updates Spec; workspace/state.title can lag).
+    // Prefer Spec so already-renamed docs show the new name in Workspace / exports.
     const title =
-      (state && state.title) ||
       specData?.title ||
       specData?.specV2?.title ||
       specData?.specV2?.overview?.appName ||
+      (state && state.title) ||
       null;
-    const workspace =
-      title && !(state && state.title)
-        ? { ...state, title: String(title).slice(0, 500) }
-        : state;
+    const workspace = title
+      ? { ...state, title: String(title).slice(0, 500) }
+      : state;
     return { workspace, migrated };
   }
 
@@ -329,7 +329,14 @@ function createWorkspaceService(deps) {
       ? body.driftAlerts
       : prev?.driftAlerts || [];
 
+    const title =
+      body?.title != null
+        ? String(body.title).slice(0, 500)
+        : prev?.title != null
+          ? String(prev.title).slice(0, 500)
+          : undefined;
     const state = {
+      ...(title ? { title } : {}),
       requirements,
       tasks,
       proposedChanges,

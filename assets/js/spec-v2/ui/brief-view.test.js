@@ -61,3 +61,26 @@ test('authored coreGoals keep every chosen feature (no 5-item cap)', () => {
   ];
   assert.deepEqual(resolveCoreGoals({ coreGoals: goals }, []), goals);
 });
+
+test('legacy screen-name coreGoals fall back to final requirement titles', () => {
+  const screens = [
+    { id: 'SCR-001', name: 'Book a Time' },
+    { id: 'SCR-002', name: 'Reminder Preferences' },
+    { id: 'SCR-003', name: 'Your Account' }
+  ];
+  const requirements = [
+    { id: 'REQ-001', title: 'Manage Appointments' },
+    { id: 'REQ-002', title: 'Your Account' },
+    { id: 'REQ-003', title: 'Reminder Preferences' }
+  ];
+  assert.deepEqual(
+    resolveCoreGoals(
+      {
+        coreGoals: ['Book a Time', 'Reminder Preferences', 'Your Account']
+      },
+      requirements,
+      screens
+    ),
+    ['Manage Appointments']
+  );
+});

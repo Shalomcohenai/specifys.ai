@@ -6,9 +6,9 @@ import { createSpecV2Api } from './spec-v2-api.js?v=20261230m';
 import { createDemoSpecV2 } from './demo-data.js?v=20261230m';
 import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261228c';
 import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261228c';
-import { renderBriefHtml } from './brief-view.js?v=20261230f';
+import { renderBriefHtml } from './brief-view.js?v=20261231a';
 import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261230f';
-import { renderWireframeHtml, pickLinkedGoalForScreen } from './wireframe-view.js?v=20261230p';
+import { renderWireframeHtml, pickLinkedGoalForScreen } from './wireframe-view.js?v=20261231a';
 import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261230f';
 import { renderApiExplorerHtml } from './api-explorer.js?v=20261230f';
 import { renderRequirementsHtml } from './requirements-view.js?v=20261230d';
@@ -850,7 +850,8 @@ export function createSpecV2App(root, options = {}) {
     return [
       renderBriefHtml(spec.brief, {
         canEdit: viewerCanEdit(),
-        requirements: spec.requirements || []
+        requirements: spec.requirements || [],
+        screens: spec.screens || []
       }),
       maybeContextualAdd('feature'),
       renderRequirementsHtml(spec.requirements, {
@@ -876,8 +877,8 @@ export function createSpecV2App(root, options = {}) {
   function renderSystemView() {
     return [
       renderArchitectureHtml(spec.architecture, spec.dataModels),
+      // Integrations section already includes one + Add Integration CTA.
       renderIntegrationsHtml(spec.integrations || []),
-      maybeContextualAdd('integration'),
       renderApiExplorerHtml(spec.apis, {
         query: apiQuery,
         method: apiMethod,

@@ -104,7 +104,28 @@ test('actionButtonLabel uses whole words and prefers the screen name', () => {
       name: 'Dashboard',
       purpose: 'overview with sending digests'
     }),
-    'Continue with Dashboard'
+    'Continue'
+  );
+  assert.equal(
+    actionButtonLabel(cont, {
+      name: 'Home',
+      purpose: 'see today’s schedule'
+    }),
+    'Continue'
+  );
+  assert.equal(
+    actionButtonLabel(cont, {
+      name: 'Home',
+      purpose: 'add new clients and see today’s schedule'
+    }),
+    'Add clients'
+  );
+  assert.equal(
+    actionButtonLabel(cont, {
+      name: 'Overview',
+      purpose: 'create reports for owners'
+    }),
+    'Create Overview'
   );
   assert.equal(
     actionButtonLabel(cont, { name: 'Address Book', purpose: 'add contacts' }),

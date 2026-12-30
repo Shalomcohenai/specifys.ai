@@ -822,6 +822,22 @@ function createSprint8SpecRouter(deps = {}) {
         launchChecklistState: specV2.checklistState || data.launchChecklistState || {}
       });
 
+      // Keep workspace/state.title aligned with Spec rename (header, AGENTS.md, exports).
+      if (kind === 'rename' && db) {
+        const newTitle = String(saved.title || body.name || '').trim().slice(0, 500);
+        if (newTitle) {
+          try {
+            const wsRef = db.collection('specs').doc(specId).collection('workspace').doc('state');
+            const wsSnap = await wsRef.get();
+            if (wsSnap.exists) {
+              await wsRef.set({ title: newTitle, updatedAt: nowIso() }, { merge: true });
+            }
+          } catch (_err) {
+            // Spec title remains canonical via getWorkspace; do not fail the rename.
+          }
+        }
+      }
+
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({
         ok: true,

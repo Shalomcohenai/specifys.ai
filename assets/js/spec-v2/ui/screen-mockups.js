@@ -343,16 +343,20 @@ export function actionButtonLabel(component, screen) {
     }
   }
 
-  if (hasWholeWord(name, 'dashboard|home|overview|feed|list')) {
-    return name ? `Continue with ${name}` : 'Continue';
-  }
-
   // Remaining purpose heuristics — whole words only.
   if (hasWholeWord(purpose, 'create|start') && name) return `Create ${name}`;
   if (hasWholeWord(purpose, 'submit|report') && name) return `Submit ${name}`;
   if (hasWholeWord(purpose, 'save')) return 'Save';
   if (hasWholeWord(purpose, 'send') && hasWholeWord(purpose, 'messages?')) {
     return 'Send message';
+  }
+
+  // Home / Dashboard / Overview: natural purpose action above, else plain Continue.
+  if (hasWholeWord(name, 'dashboard|home|overview')) {
+    return 'Continue';
+  }
+  if (hasWholeWord(name, 'feed|list')) {
+    return name ? `Continue with ${name}` : 'Continue';
   }
 
   if (name) return `Continue with ${name}`;
