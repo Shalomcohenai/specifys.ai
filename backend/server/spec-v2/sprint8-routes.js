@@ -709,6 +709,7 @@ function createSprint8SpecRouter(deps = {}) {
         } else if (kind === 'rename') {
           const nameNorm = await normalizeUserTextFn(body.name || body.appName || body.newName, {
             purpose: 'app name',
+            allowBrandShortcut: true,
             translateText: deps.translateText,
             ...deps.normalizeDeps
           });

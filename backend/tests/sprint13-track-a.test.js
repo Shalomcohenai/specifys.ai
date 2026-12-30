@@ -23,6 +23,8 @@ const {
   hasNonLatinLetter,
   needsTranslation,
   isConfidentlyEnglish,
+  isClearlyForeign,
+  classifyText,
   wizardBatchNeedsTranslation,
   collectNonEnglishIssues,
   sanitizeSpecForOutput,
@@ -357,6 +359,32 @@ const TRANSLATE_MAP = {
   }
 };
 
+const LATIN_MUST_REACH_PROVIDER = Object.freeze([
+  'App zur Terminbuchung in kleinen Friseursalons',
+  'Eine App in der Kunden Termine an einem Ort buchen',
+  'Applicazione per prenotare appuntamenti in piccoli saloni',
+  'Un app per gestire a casa le spese in famiglia',
+  'Een app om afspraken te maken in kleine kapsalons',
+  'App voor klanten die in de stad willen eten',
+  'Une app pour reserver un coiffeur a Paris',
+  'On peut reserver un coiffeur en ligne',
+  'Um app para levar a familia a parques',
+  'App para llevar a los ninos a la escuela',
+  'reservas peluqueria',
+  'En app for att boka tider i sma salonger'
+]);
+
+const ENGLISH_MUST_SKIP_PROVIDER = Object.freeze([
+  'A simple CRM for freelancers with invoices that are easy to send',
+  'An app that helps small barbershops manage their appointments and reminders'
+]);
+
+const ENGLISH_MAY_REACH_PROVIDER = Object.freeze([
+  'Barbershop booking app',
+  'Track workouts, share progress, compete',
+  'Uber for dog walking'
+]);
+
 describe('Sprint 13 — language detection', () => {
   test('non-Latin scripts are always flagged (Hebrew, Arabic, Russian, Chinese)', () => {
     assert.equal(hasNonLatinLetter('ספר קל'), true);
@@ -369,6 +397,32 @@ describe('Sprint 13 — language detection', () => {
     assert.equal(needsTranslation(CHINESE_WIZARD.ideaSummary), true);
   });
 
+  test('review Latin samples reach the provider (DE/IT/NL/FR/PT/ES/SV)', () => {
+    for (const sample of LATIN_MUST_REACH_PROVIDER) {
+      assert.equal(
+        needsTranslation(sample),
+        true,
+        `expected provider for: ${sample} (got ${classifyText(sample)})`
+      );
+      assert.equal(isConfidentlyEnglish(sample), false, sample);
+    }
+  });
+
+  test('strong English samples skip the provider', () => {
+    for (const sample of ENGLISH_MUST_SKIP_PROVIDER) {
+      assert.equal(needsTranslation(sample), false, sample);
+      assert.equal(isConfidentlyEnglish(sample), true, sample);
+    }
+  });
+
+  test('short English samples may reach the provider but are not clearly foreign', () => {
+    for (const sample of ENGLISH_MAY_REACH_PROVIDER) {
+      assert.equal(isClearlyForeign(sample), false, sample);
+      assert.equal(classifyText(sample), 'uncertain', sample);
+      assert.equal(needsTranslation(sample), true, sample);
+    }
+  });
+
   test('Latin non-English (FR/DE/PT/ES) is not confidently English → provider path', () => {
     assert.equal(isConfidentlyEnglish(FRENCH_WIZARD.ideaSummary), false);
     assert.equal(needsTranslation(FRENCH_WIZARD.ideaSummary), true);
@@ -378,12 +432,21 @@ describe('Sprint 13 — language detection', () => {
     assert.equal(needsTranslation('Peluquería'), true);
   });
 
-  test('single-word Spanish field forces wizard batch translation with English idea', () => {
+  test('single-word Spanish / unaccented satellite forces wizard batch with English idea', () => {
     assert.equal(
       wizardBatchNeedsTranslation({
         appName: 'Peluquería',
-        ideaSummary: 'An app for booking appointments at small salons with client reminders',
+        ideaSummary: 'An app that helps small barbershops manage their appointments and reminders',
         targetUsers: 'Salon owners',
+        launchGoal: 'Ten salons in the first month'
+      }),
+      true
+    );
+    assert.equal(
+      wizardBatchNeedsTranslation({
+        appName: 'SalonBook',
+        ideaSummary: 'An app that helps small barbershops manage their appointments and reminders',
+        targetUsers: 'Peluqueria pequena',
         launchGoal: 'Ten salons in the first month'
       }),
       true
@@ -398,18 +461,31 @@ describe('Sprint 13 — language detection', () => {
     assert.equal(collectNonEnglishIssues({ idea }).length, 0);
   });
 
-  test('clearly English input does not need translation', () => {
-    assert.equal(needsTranslation('Yoga class booking for boutique studios'), false);
-    assert.equal(needsTranslation('FlowMat'), false);
+  test('clearly English input does not need translation; ideaSummary never uses brand shortcut', () => {
+    assert.equal(
+      needsTranslation('An app that helps small barbershops manage their appointments and reminders'),
+      false
+    );
+    assert.equal(needsTranslation('FlowMat'), true);
+    assert.equal(needsTranslation('FlowMat', { allowBrandShortcut: true }), false);
+    assert.equal(needsTranslation('FlowMat booking app'), true);
     assert.equal(
       wizardBatchNeedsTranslation({
         appName: 'FlowMat',
-        ideaSummary: 'Yoga class booking for boutique studios',
-        targetUsers: 'Yoga students',
+        ideaSummary: 'An app that helps small barbershops manage their appointments and reminders',
+        targetUsers: 'Yoga students who want drop-in classes',
         mustHaveFeatures: ['Book a class'],
-        launchGoal: 'Fill 2 studios in the first month'
+        launchGoal: 'Fill studios with the first month of visits'
       }),
       false
+    );
+    // Short ideaSummary that looks like a brand must still reach the provider.
+    assert.equal(
+      wizardBatchNeedsTranslation({
+        appName: '',
+        ideaSummary: 'FlowMat'
+      }),
+      true
     );
   });
 });
@@ -432,10 +508,10 @@ describe('Sprint 13 — English normalization before generation', () => {
     const result = await normalizeWizardInput(
       {
         appName: 'FlowMat',
-        ideaSummary: 'Yoga class booking for boutique studios',
+        ideaSummary: 'An app that helps small barbershops manage their appointments and reminders',
         targetUsers: 'Yoga students who want drop-in classes',
         mustHaveFeatures: ['Book a class'],
-        launchGoal: 'Fill 2 studios in the first month'
+        launchGoal: 'Fill studios with the first month of visits'
       },
       {
         translateBatch: async () => {
@@ -448,6 +524,86 @@ describe('Sprint 13 — English normalization before generation', () => {
     assert.equal(result.translated, false);
     assert.equal(called, 0);
     assert.ok(elapsed < 50, `English normalize took ${elapsed}ms`);
+  });
+
+  test('uncertain Latin reaches provider; already-English response → translated:false', async () => {
+    let called = 0;
+    const idea = 'Barbershop booking app';
+    const result = await normalizeWizardInput(
+      {
+        appName: 'Clip',
+        ideaSummary: idea,
+        targetUsers: 'Owners',
+        mustHaveFeatures: ['Book'],
+        launchGoal: 'Launch',
+        demoMode: true
+      },
+      {
+        translateBatch: async (fields) => {
+          called += 1;
+          return fields;
+        }
+      }
+    );
+    assert.equal(called, 1);
+    assert.equal(result.translated, false);
+    assert.equal(result.input.ideaSummary, idea);
+  });
+
+  test('uncertain English continues when provider is down (never blocks)', async () => {
+    const timings = [];
+    for (const idea of ENGLISH_MAY_REACH_PROVIDER) {
+      let called = 0;
+      const t0 = Date.now();
+      const result = await normalizeWizardInput(
+        {
+          appName: '',
+          ideaSummary: idea,
+          targetUsers: '',
+          mustHaveFeatures: [],
+          launchGoal: '',
+          demoMode: true
+        },
+        {
+          retries: 1,
+          translateBatch: async () => {
+            called += 1;
+            throw new Error('provider down');
+          }
+        }
+      );
+      timings.push({ idea, ms: Date.now() - t0, called });
+      assert.equal(result.translated, false);
+      assert.equal(result.input.ideaSummary, idea);
+      assert.equal(result.providerSkippedOnFailure, true);
+      assert.equal(called, 2);
+    }
+    // Report measured retry waits (mocked provider; no real network).
+    assert.ok(timings.every((t) => t.ms < 200), JSON.stringify(timings));
+  });
+
+  test('clearly foreign Latin still 503s when provider is down', async () => {
+    await assert.rejects(
+      () =>
+        normalizeWizardInput(
+          {
+            appName: '',
+            ideaSummary: 'App zur Terminbuchung in kleinen Friseursalons',
+            demoMode: true
+          },
+          {
+            retries: 0,
+            translateBatch: async () => {
+              throw new Error('provider down');
+            }
+          }
+        ),
+      (err) => {
+        assert.equal(err.code, TRANSLATION_ERROR_CODE);
+        assert.equal(err.recoverable, true);
+        return true;
+      }
+    );
   });
 
   test('provider failure retries then returns recoverable error with preserved input', async () => {
@@ -470,6 +626,29 @@ describe('Sprint 13 — English normalization before generation', () => {
       }
     );
     assert.equal(attempts, 2);
+  });
+
+  test('normalizeUserText fail-open for uncertain; 503 for clearly foreign', async () => {
+    const uncertain = await normalizeUserText('Uber for dog walking', {
+      retries: 0,
+      translateText: async () => {
+        throw new Error('down');
+      }
+    });
+    assert.equal(uncertain.text, 'Uber for dog walking');
+    assert.equal(uncertain.translated, false);
+    assert.equal(uncertain.providerSkippedOnFailure, true);
+
+    await assert.rejects(
+      () =>
+        normalizeUserText('reservas peluqueria', {
+          retries: 0,
+          translateText: async () => {
+            throw new Error('down');
+          }
+        }),
+      (err) => err.code === TRANSLATION_ERROR_CODE
+    );
   });
 
   test('prompt-injection text is wrapped as data and cannot empty the idea', async () => {
@@ -577,16 +756,18 @@ describe('Sprint 13 — optional appName + AI suggestion + rename', () => {
     const { specV2, nameSuggested } = await runWizardEnglishPipeline(
       {
         appName: '',
-        ideaSummary: 'Yoga class booking for boutique studios with monthly passes',
-        targetUsers: 'Yoga students',
+        ideaSummary:
+          'An app that helps boutique studios manage yoga class bookings and monthly passes',
+        targetUsers: 'Yoga students who want drop-in visits',
         mustHaveFeatures: ['Book a class', 'Buy a pass'],
         selectedIntegrations: ['stripe'],
-        launchGoal: 'Fill 2 studios',
+        launchGoal: 'Fill studios with the first month of visits',
         demoMode: true
       },
       {
         skipLlm: true,
-        suggestNameWithLlm: async () => null
+        suggestNameWithLlm: async () => null,
+        translateBatch: async (f) => f
       }
     );
     assert.equal(nameSuggested, true);
@@ -1067,19 +1248,24 @@ describe('Sprint 13 — measured English-path latency', () => {
   test('English wizard pipeline stays in the fast deterministic band', async () => {
     const input = {
       appName: 'FlowMat',
-      ideaSummary: 'Yoga class booking for boutique studios with monthly passes',
-      targetUsers: 'Yoga students and boutique studios that want drop-in visits',
+      ideaSummary:
+        'An app that helps boutique studios manage yoga class bookings and monthly passes',
+      targetUsers: 'Yoga students who want drop-in visits',
       mustHaveFeatures: ['Browse studios', 'Pick a session', 'User Accounts'],
       selectedIntegrations: ['stripe', 'whatsapp'],
-      launchGoal: 'Fill 2 studios in the first 30 days',
+      launchGoal: 'Fill studios with the first month of visits',
       demoMode: true
     };
+    let translateCalls = 0;
     const samples = [];
     for (let i = 0; i < 5; i += 1) {
       const t0 = Date.now();
       const { specV2, translated } = await runWizardEnglishPipeline(input, {
         skipLlm: true,
-        translateBatch: async (f) => f,
+        translateBatch: async (f) => {
+          translateCalls += 1;
+          return f;
+        },
         suggestNameWithLlm: async () => {
           throw new Error('should not run when name present');
         }
@@ -1088,8 +1274,34 @@ describe('Sprint 13 — measured English-path latency', () => {
       assert.equal(translated, false);
       assertSpecEnglishOnly(specV2, 'latency');
     }
+    assert.equal(translateCalls, 0, 'confidently English input must skip the provider');
     const avg = samples.reduce((a, b) => a + b, 0) / samples.length;
     assert.ok(avg < 100, `avg English pipeline ${avg}ms samples=${samples.join(',')}`);
+  });
+
+  test('short uncertain English ideas that reach the provider report mock wait', async () => {
+    const report = [];
+    for (const idea of ENGLISH_MAY_REACH_PROVIDER) {
+      let called = 0;
+      const t0 = Date.now();
+      const result = await normalizeUserText(idea, {
+        retries: 0,
+        translateText: async (text) => {
+          called += 1;
+          return text;
+        }
+      });
+      const ms = Date.now() - t0;
+      report.push({ idea, called, ms, translated: result.translated });
+      assert.equal(called, 1);
+      assert.equal(result.translated, false);
+      assert.equal(result.text, idea);
+    }
+    // Mocked provider only — no real network latency to measure beyond local overhead.
+    assert.ok(
+      report.every((r) => r.ms < 50),
+      `short English provider overhead: ${JSON.stringify(report)}`
+    );
   });
 });
 

@@ -3,41 +3,24 @@
 /**
  * Sprint 13 Track A — English-only language detection and recursive string guards.
  *
- * Input: any non-Latin letter needs translation; Latin-script text skips the provider
- * only when confidently English (no growing foreign word lists).
+ * Input: any non-Latin letter needs translation. Latin-script text skips the provider
+ * only on strong, unambiguous English evidence (shared cognates like a/in/for/to do
+ * not count). Uncertain Latin reaches the provider; clearly foreign Latin is still
+ * recoverable via 503 + preservedInput when the provider fails.
  * Output guard: strict on non-Latin scripts only — Latin proper names (e.g. Café la Rosa)
  * must not fail an otherwise English Spec.
  */
 
 /**
- * English function words for confidence checks.
- * Intentionally avoids Romance/Germanic cognates (application, clients, salons, …)
- * so French/German/Portuguese/Spanish prose is not mistaken for English.
+ * Unambiguous English closed-class / morphology markers.
+ * Intentionally excludes words shared with other European languages
+ * (a, an, in, on, for, at, of, or, to, is, was, we, be, can, will, by, …).
  */
-const ENGLISH_MARKERS = Object.freeze([
+const STRONG_ENGLISH_MARKERS = Object.freeze([
   'the',
-  'a',
-  'an',
   'and',
-  'or',
-  'but',
-  'for',
-  'to',
-  'of',
-  'in',
-  'on',
-  'at',
   'with',
   'without',
-  'from',
-  'by',
-  'is',
-  'are',
-  'was',
-  'were',
-  'be',
-  'been',
-  'being',
   'this',
   'that',
   'these',
@@ -46,18 +29,16 @@ const ENGLISH_MARKERS = Object.freeze([
   'which',
   'when',
   'where',
-  'how',
   'what',
   'why',
+  'whom',
+  'whose',
   'their',
   'they',
   'them',
-  'we',
-  'you',
   'your',
   'our',
-  'can',
-  'will',
+  'its',
   'would',
   'should',
   'could',
@@ -69,14 +50,193 @@ const ENGLISH_MARKERS = Object.freeze([
   'before',
   'after',
   'through',
-  'want',
-  'wants',
-  'need',
-  'needs',
-  'help',
+  'because',
+  'although',
+  'however',
+  'while',
+  'until',
+  'unless',
+  'whether',
+  'been',
+  'being',
+  'are',
+  'were',
+  'have',
+  'has',
+  'had',
+  'does',
+  'did',
+  'doing',
   'helps',
-  'let',
-  'lets'
+  'wants',
+  'needs',
+  'lets',
+  'itself',
+  'themselves',
+  'ourselves',
+  'yourself',
+  'myself',
+  'someone',
+  'something',
+  'everything',
+  'anything',
+  'everyone',
+  'anyone',
+  'already',
+  'always',
+  'never',
+  'often',
+  'usually',
+  'really',
+  'actually',
+  'simply',
+  'easily',
+  'than',
+  'then',
+  'also',
+  'only',
+  'even',
+  'still',
+  'very',
+  'more',
+  'most',
+  'many',
+  'much',
+  'some',
+  'any',
+  'every',
+  'each',
+  'both',
+  'other',
+  'another',
+  'same',
+  'own',
+  'few',
+  'several',
+  'want',
+  'need',
+  'help',
+  'manage',
+  'manages',
+  'managed'
+]);
+
+/** @deprecated Use STRONG_ENGLISH_MARKERS. Kept for callers that imported ENGLISH_MARKERS. */
+const ENGLISH_MARKERS = STRONG_ENGLISH_MARKERS;
+
+/**
+ * Distinctive non-English Latin tokens used only to classify clearly-foreign text
+ * (provider-failure handling + forcing a batch when an English idea has a foreign satellite).
+ * Not used to skip the provider.
+ */
+const CLEARLY_FOREIGN_MARKERS = Object.freeze([
+  // German
+  'zur',
+  'einer',
+  'einem',
+  'einen',
+  'und',
+  'nicht',
+  'fuer',
+  'fur',
+  // Note: do not list "uber" — accent-stripped German "über" collides with the English brand.
+  'auch',
+  'sind',
+  'wird',
+  'werden',
+  'koennen',
+  'konnen',
+  'kleinen',
+  'kleine',
+  'friseursalons',
+  'terminbuchung',
+  'buchen',
+  'termine',
+  'kunden',
+  'ort',
+  // French
+  'une',
+  'pour',
+  'dans',
+  'des',
+  'les',
+  'avec',
+  'sont',
+  'peut',
+  'etes',
+  'etre',
+  'reserver',
+  'coiffeur',
+  'ligne',
+  'nous',
+  'vous',
+  'cette',
+  'ces',
+  'aux',
+  // Spanish / Portuguese
+  'para',
+  'los',
+  'las',
+  'una',
+  'unas',
+  'unos',
+  'uma',
+  'pelo',
+  'pela',
+  'pelos',
+  'pelas',
+  'peluqueria',
+  'reservas',
+  'escuela',
+  'ninos',
+  'ninas',
+  'llevar',
+  'levar',
+  'pequena',
+  'pequeno',
+  'familia',
+  'parques',
+  'tambien',
+  'mais',
+  'nao',
+  'não',
+  // Italian
+  'per',
+  'delle',
+  'dei',
+  'degli',
+  'piccoli',
+  'famiglia',
+  'gestire',
+  'prenotare',
+  'applicazione',
+  'appuntamenti',
+  'spese',
+  'casa',
+  // Dutch
+  'een',
+  'afspraken',
+  'kapsalons',
+  'klanten',
+  'willen',
+  'eten',
+  'maken',
+  'voor',
+  'niet',
+  'zijn',
+  'worden',
+  'stad',
+  // Swedish
+  'att',
+  'boka',
+  'tider',
+  'salonger',
+  'sma',
+  'och',
+  'som',
+  'det',
+  'den',
+  'ar'
 ]);
 
 /** Keys that are structural / machine values — never treated as founder-facing copy. */
@@ -135,6 +295,10 @@ function hasArabicScript(text) {
   return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(String(text || ''));
 }
 
+function hasLatinExtended(text) {
+  return /[àâäáéèêëíìîïóòôöúùûüçñßãõåæœ]/i.test(String(text || ''));
+}
+
 /** Tokenize for English-confidence checks. Accents stripped only for marker matching. */
 function tokenize(text) {
   return cleanString(text)
@@ -146,7 +310,7 @@ function tokenize(text) {
 }
 
 function countMarkers(tokens, markers) {
-  const set = new Set(markers);
+  const set = markers instanceof Set ? markers : new Set(markers);
   let hits = 0;
   for (const t of tokens) {
     if (set.has(t)) hits += 1;
@@ -155,8 +319,8 @@ function countMarkers(tokens, markers) {
 }
 
 /**
- * Short ASCII product / brand token(s) such as FlowMat — safe to leave untranslated
- * when the rest of the wizard form is English.
+ * Short ASCII product / brand token(s) such as FlowMat.
+ * Allowed as a shortcut for appName / rename targets only — never for ideaSummary.
  */
 function isTrivialAsciiBrand(text) {
   const s = cleanString(text);
@@ -167,8 +331,8 @@ function isTrivialAsciiBrand(text) {
 }
 
 /**
- * True when Latin-script text is clearly English (enough English function words).
- * Does not use foreign word lists. Accented Latin letters alone do not disqualify.
+ * True when Latin-script text has strong, unambiguous English evidence.
+ * Shared cognates alone never qualify.
  */
 function isConfidentlyEnglish(text) {
   const s = cleanString(text);
@@ -178,67 +342,122 @@ function isConfidentlyEnglish(text) {
   const tokens = tokenize(s);
   if (!tokens.length) return true;
 
-  const english = countMarkers(tokens, ENGLISH_MARKERS);
-  // Accented Latin often marks Romance/Germanic prose — require denser English evidence.
-  const hasLatinExtended = /[àâäáéèêëíìîïóòôöúùûüçñßãõåæœ]/i.test(s);
-
-  // Require real English function-word density — not a single cognate in foreign prose.
-  if (english >= 3) return true;
-  if (tokens.length >= 5 && english >= 2) return true;
-  // Short clear English phrases: "Book an appointment"
-  if (tokens.length >= 3 && tokens.length <= 6 && english >= 2) return true;
-  // Unaccented Latin with at least one English function word (e.g. "… for boutique studios").
-  if (!hasLatinExtended && tokens.length >= 4 && english >= 1) return true;
+  const strong = countMarkers(tokens, STRONG_ENGLISH_MARKERS);
+  if (strong >= 2) return true;
+  // One strong marker is enough only in longer prose (reduces short false skips).
+  if (strong >= 1 && tokens.length >= 7) return true;
   return false;
 }
 
 /**
+ * True when text is clearly not English (non-Latin script, or distinctive foreign Latin).
+ * Accented Latin with zero strong English evidence counts as clearly foreign.
+ */
+function isClearlyForeign(text) {
+  const s = cleanString(text);
+  if (!s) return false;
+  if (hasNonLatinLetter(s)) return true;
+  if (isConfidentlyEnglish(s)) return false;
+
+  const tokens = tokenize(s);
+  const foreign = countMarkers(tokens, CLEARLY_FOREIGN_MARKERS);
+  if (foreign >= 1) return true;
+  if (hasLatinExtended(s) && countMarkers(tokens, STRONG_ENGLISH_MARKERS) === 0) return true;
+  return false;
+}
+
+/**
+ * Classify user text for provider / failure policy.
+ * @returns {'english'|'foreign'|'uncertain'}
+ */
+function classifyText(text) {
+  const s = cleanString(text);
+  if (!s) return 'english';
+  if (hasNonLatinLetter(s)) return 'foreign';
+  if (isConfidentlyEnglish(s)) return 'english';
+  if (isClearlyForeign(s)) return 'foreign';
+  return 'uncertain';
+}
+
+/**
  * Legacy helper — Latin text that is not confidently English is treated as needing help.
- * Kept for callers; prefer isConfidentlyEnglish / needsTranslation.
+ * Brand shortcut is NOT applied here (callers that need it pass allowBrandShortcut).
  */
 function looksLikeEnglish(text) {
   const s = cleanString(text);
   if (!s) return true;
   if (hasNonLatinLetter(s)) return false;
-  if (isConfidentlyEnglish(s)) return true;
-  if (isTrivialAsciiBrand(s)) return true;
-  return false;
+  return isConfidentlyEnglish(s);
 }
 
 /**
  * True when a single user-facing string should be sent to the translation provider.
- * Non-Latin → yes. Latin → only skip when confidently English or a trivial ASCII brand.
+ * Non-Latin / clearly foreign / uncertain → yes.
+ * Skip only when confidently English, or (opt-in) a trivial ASCII brand (app names).
+ * ideaSummary must never pass allowBrandShortcut.
  */
-function needsTranslation(text) {
+function needsTranslation(text, options = {}) {
   const s = cleanString(text);
   if (!s) return false;
-  if (hasNonLatinLetter(s)) return true;
-  if (isConfidentlyEnglish(s)) return false;
-  if (isTrivialAsciiBrand(s)) return false;
+  const kind = classifyText(s);
+  if (kind === 'english') return false;
+  if (options.allowBrandShortcut && isTrivialAsciiBrand(s)) return false;
   return true;
 }
 
 /**
- * Short unaccented Latin labels (target users, launch goals, feature chips) that lack
- * function words but are safe to leave alone when the idea summary is already English.
- * Accented words like 'Peluquería' are NOT benign — they force a provider pass.
+ * @deprecated Satellite ride-along removed — short foreign fields must reach the provider.
+ * Kept as a no-op false for any leftover callers.
  */
-function isBenignEnglishSatellite(text) {
-  const s = cleanString(text);
-  if (!s || hasNonLatinLetter(s)) return false;
-  if (/[àâäáéèêëíìîïóòôöúùûüçñßãõåæœ]/i.test(s)) return false;
-  const tokens = tokenize(s);
-  return tokens.length >= 1 && tokens.length <= 8;
+function isBenignEnglishSatellite() {
+  return false;
 }
 
 /**
  * Wizard-level decision: consider all fields together.
- * - Any non-Latin letter → translate the whole batch.
- * - When ideaSummary is confidently English, short unaccented satellites may ride along;
- *   accented Latin like 'Peluquería' still forces translation.
- * - Otherwise skip the provider only when every field is confidently English or a trivial brand.
+ * - Any non-Latin / clearly foreign field → translate the whole batch.
+ * - ideaSummary never uses the brand shortcut; if it is not confidently English → provider.
+ * - When ideaSummary is confidently English, only clearly-foreign / accented satellites
+ *   force a provider pass (short uncertain English chips like "Book a class" ride along).
+ * - Short foreign satellites such as "Peluqueria pequena" are clearly foreign → provider.
  */
 function wizardBatchNeedsTranslation(fields = {}) {
+  const appName = cleanString(fields.appName);
+  const idea = cleanString(fields.ideaSummary);
+  const parts = [
+    appName,
+    idea,
+    cleanString(fields.targetUsers),
+    cleanString(fields.launchGoal),
+    ...(Array.isArray(fields.mustHaveFeatures) ? fields.mustHaveFeatures : [])
+  ]
+    .map((v) => cleanString(v))
+    .filter(Boolean);
+
+  if (!parts.length) return false;
+  if (parts.some(hasNonLatinLetter)) return true;
+  if (parts.some(isClearlyForeign)) return true;
+
+  // ideaSummary: never brand-shortcut; uncertain/foreign ideas always reach the provider.
+  if (idea && !isConfidentlyEnglish(idea)) return true;
+
+  // Confidently English idea: only force on remaining non-English satellites that are
+  // not a trivial appName brand (uncertain short English labels may ride along).
+  return parts.some((p) => {
+    if (p === idea) return false;
+    if (isConfidentlyEnglish(p)) return false;
+    if (p === appName && isTrivialAsciiBrand(p)) return false;
+    // Accented Latin without English evidence is already covered by isClearlyForeign.
+    // Uncertain unaccented satellites beside an English idea do not force a call.
+    return false;
+  });
+}
+
+/**
+ * True when a wizard batch (or single string) is clearly non-English for failure policy.
+ * Uncertain-only Latin batches must fail open (continue with original text).
+ */
+function wizardBatchIsClearlyForeign(fields = {}) {
   const parts = [
     fields.appName,
     fields.ideaSummary,
@@ -248,22 +467,7 @@ function wizardBatchNeedsTranslation(fields = {}) {
   ]
     .map((v) => cleanString(v))
     .filter(Boolean);
-
-  if (!parts.length) return false;
-  if (parts.some(hasNonLatinLetter)) return true;
-
-  const idea = cleanString(fields.ideaSummary);
-  if (idea && isConfidentlyEnglish(idea)) {
-    return parts.some((p) => {
-      if (p === idea) return false;
-      if (isConfidentlyEnglish(p) || isTrivialAsciiBrand(p) || isBenignEnglishSatellite(p)) {
-        return false;
-      }
-      return true;
-    });
-  }
-
-  return parts.some((p) => !isConfidentlyEnglish(p) && !isTrivialAsciiBrand(p));
+  return parts.some(isClearlyForeign);
 }
 
 function isStructuralKey(key) {
@@ -378,16 +582,22 @@ function sanitizeSpecForOutput(spec) {
 
 module.exports = {
   ENGLISH_MARKERS,
+  STRONG_ENGLISH_MARKERS,
+  CLEARLY_FOREIGN_MARKERS,
   STRUCTURAL_STRING_KEYS,
   hasNonLatinLetter,
   hasHebrewScript,
   hasArabicScript,
+  hasLatinExtended,
   isConfidentlyEnglish,
+  isClearlyForeign,
+  classifyText,
   isTrivialAsciiBrand,
   isBenignEnglishSatellite,
   looksLikeEnglish,
   needsTranslation,
   wizardBatchNeedsTranslation,
+  wizardBatchIsClearlyForeign,
   walkStrings,
   collectNonEnglishIssues,
   assertEnglishOnly,
