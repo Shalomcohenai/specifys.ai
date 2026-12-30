@@ -59,6 +59,17 @@ describe('Sprint 13 mockup rows', () => {
       assert.equal(cleaned[0][1], 'Maya');
     }
 
+    const withOpen = sanitizeSampleRows([['Essay help', 'Thu 17:30', 'Open']]);
+    assert.deepEqual(withOpen, [['Essay help', 'Thu 17:30', 'Open']]);
+    const withNew = sanitizeSampleRows([['Login help', 'Sam', 'New']]);
+    assert.deepEqual(withNew, [['Login help', 'Sam', 'New']]);
+    const withConfirmed = sanitizeSampleRows([['Next step', 'Tue 10:00', 'Confirmed']]);
+    assert.deepEqual(withConfirmed, [['Next step', 'Tue 10:00', 'Confirmed']]);
+    const openTitle = sanitizeSampleRows([['Open', 'Maya', 'Booked']]);
+    assert.deepEqual(openTitle, []);
+    const buttonStatus = sanitizeSampleRows([['Invoice', 'Alex', 'Pay Now']]);
+    assert.deepEqual(buttonStatus, [['Invoice', 'Alex', '']]);
+
     const wireframe = buildFounderWireframe('User Profile', 'Review account details', 'REQ-001', {
       ideaSummary: 'Clinic booking for patients',
       listTitle: 'Upcoming appointments',
@@ -246,16 +257,21 @@ describe('Sprint 13 mockup rows', () => {
     assert.doesNotMatch(JSON.stringify(account.wireframe), /hunter2|Password/);
   });
 
-  test('rename replaces the old name as a whole phrase, including regex and common words', () => {
+  test('rename replaces distinctive names as a whole phrase; common words stay protective', () => {
     assert.equal(RENAME_REPLACE_RULE.wholePhrase, true);
     assert.equal(RENAME_REPLACE_RULE.commonWordExactCase, true);
+    assert.equal(RENAME_REPLACE_RULE.commonWordProtectOrdinaryCopy, true);
     assert.ok(RENAME_REPLACE_RULE.skipKeys.includes('id'));
     assert.ok(RENAME_REPLACE_RULE.skipKeys.includes('route'));
 
     assert.equal(replaceAppNamePhrase('Cut+ helps owners', 'Cut+', 'ClipSync'), 'ClipSync helps owners');
     assert.equal(replaceAppNamePhrase('Use Cut+Plus today', 'Cut+', 'ClipSync'), 'Use Cut+Plus today');
-    assert.equal(replaceAppNamePhrase('Shift helps teams', 'Shift', 'Rosterly'), 'Rosterly helps teams');
+    assert.equal(replaceAppNamePhrase('Book an appointment', 'Book', 'NewName'), 'Book an appointment');
+    assert.equal(replaceAppNamePhrase('Tasks for the MVP', 'Tasks', 'NewName'), 'Tasks for the MVP');
+    assert.equal(replaceAppNamePhrase('Open Tasks', 'Tasks', 'NewName'), 'Open Tasks');
+    assert.equal(replaceAppNamePhrase('Ship Shift', 'Shift', 'Rosterly'), 'Ship Shift');
     assert.equal(replaceAppNamePhrase('Pick a shift today', 'Shift', 'Rosterly'), 'Pick a shift today');
+    assert.equal(replaceAppNamePhrase('try Shift today', 'Shift', 'Rosterly'), 'try Rosterly today');
     assert.equal(replaceAppNamePhrase('Shifty plans', 'Shift', 'Rosterly'), 'Shifty plans');
 
     const spec = buildSafeIdeaSpec({
@@ -293,13 +309,15 @@ describe('Sprint 13 mockup rows', () => {
     });
     shiftSpec.brief.vision = 'Shift helps coordinators fill open slots.';
     shiftSpec.brief.problem = 'Coordinators still pick a shift by text.';
+    shiftSpec.overview.oneLiner = 'Teams try Shift today for weekend coverage.';
     shiftSpec.tasks[0].title = 'Ship Shift';
     const { specV2 } = applyQuickAdd(shiftSpec, { kind: 'rename', name: 'Rosterly' });
     assert.equal(specV2.title, 'Rosterly');
     assert.match(specV2.brief.vision, /^Rosterly helps/);
     assert.match(specV2.brief.problem, /pick a shift by text/);
     assert.doesNotMatch(specV2.brief.problem, /Rosterly/);
-    assert.equal(specV2.tasks[0].title, 'Ship Rosterly');
+    assert.match(specV2.overview.oneLiner, /try Rosterly today/);
+    assert.equal(specV2.tasks[0].title, 'Ship Shift');
   });
 
   test('screens token cap keeps 40 percent headroom and the pipeline stays inside 20s', () => {

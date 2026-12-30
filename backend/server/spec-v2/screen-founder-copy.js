@@ -280,10 +280,13 @@ function primaryActionLabel(screenName, purpose) {
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const COLUMN_NAME =
   /^(date|time|day|name|patient name|patient|setting|settings|current value|change|status|email|phone|id|type|amount|action|actions|value|title|detail|details|owner|user|column)$/i;
-const ACTION_CELL =
+/** Status values that are clearly buttons, not record states. */
+const BUTTON_STATUS_CELL = /^(pay now|edit|submit|view map|delete)$/i;
+/** Title/detail cells that look like actions or empty fillers, including Open. */
+const TITLE_DETAIL_ACTION_CELL =
   /^(pay now|edit|submit|view map|save|continue|delete|view|open|confirm|cancel|send)$/i;
 const PLACEHOLDER_CELL =
-  /^(dog|cat|bird|yes|no|image\d+|photo\d+(?:\.\w+)?|item\s*\d+|details|open|new)$/i;
+  /^(dog|cat|bird|yes|no|image\d+|photo\d+(?:\.\w+)?|item\s*\d+|details)$/i;
 const GENERIC_HEADINGS =
   /^(what needs attention|today'?s next step|waiting on reply|upcoming appointments|scheduled walks|upcoming visits|upcoming bookings)$/i;
 
@@ -374,8 +377,13 @@ function normalizeRowCells(row) {
     const title = rewriteFullDates(cleanString(row.title || row.name || row.label)).slice(0, 80);
     const detail = rewriteFullDates(cleanString(row.detail || row.subtitle || row.description)).slice(0, 80);
     let status = rewriteFullDates(cleanString(row.status)).slice(0, 40);
-    if (ACTION_CELL.test(status)) status = '';
-    return [title, detail, status].filter((cell, index) => cell || index === 0);
+    // Open / New / Confirmed stay as status. Only clear clear button words.
+    if (BUTTON_STATUS_CELL.test(status)) status = '';
+    let nextTitle = title;
+    let nextDetail = detail;
+    if (TITLE_DETAIL_ACTION_CELL.test(nextTitle)) nextTitle = '';
+    if (TITLE_DETAIL_ACTION_CELL.test(nextDetail)) nextDetail = '';
+    return [nextTitle, nextDetail, status].filter((cell, index) => cell || index === 0);
   }
   return [];
 }
@@ -383,6 +391,9 @@ function normalizeRowCells(row) {
 /**
  * Keep only example records the mockup can show.
  * Drops column headers, card numbers, bare numbers, yes/no, file names, emails, and phones.
+ * Status may be Open / New / Confirmed. Button words are dropped only from status when
+ * they are clearly buttons (Pay now, Edit, Submit, View map, Delete). Open is still
+ * dropped from title and detail.
  */
 function sanitizeSampleRows(rows) {
   if (!Array.isArray(rows)) return [];
@@ -397,16 +408,24 @@ function sanitizeSampleRows(rows) {
     if (cells.some((cell) => /password|passwd/i.test(cell))) continue;
     if (cells.every((cell) => /^[\d\s.,:%-]+$/.test(cell))) continue;
     if (rowIsMeaningless(cells)) continue;
-    if (cells.some((cell) => ACTION_CELL.test(cell)) && cells.filter((cell) => !ACTION_CELL.test(cell)).length === 0) {
-      continue;
+    if (
+      cells.every((cell) => BUTTON_STATUS_CELL.test(cell) || TITLE_DETAIL_ACTION_CELL.test(cell)) &&
+      cells.some((cell) => BUTTON_STATUS_CELL.test(cell) || TITLE_DETAIL_ACTION_CELL.test(cell))
+    ) {
+      const nonButton = cells.filter(
+        (cell) => !BUTTON_STATUS_CELL.test(cell) && !TITLE_DETAIL_ACTION_CELL.test(cell)
+      );
+      if (!nonButton.length) continue;
     }
     if (looksLikeSecretCode(cells[cells.length - 1]) && cells.some((cell) => looksLikeCardNumber(cell) || /^\d{1,2}\/\d{2}$/.test(cell))) {
       continue;
     }
-    cells = cells.map((cell, index) => (index === cells.length - 1 && ACTION_CELL.test(cell) ? '' : cell)).filter(Boolean);
-    if (!cells[0] || ACTION_CELL.test(cells[0])) continue;
-    // Viewer shape: [title, detail, status]
-    const shaped = [cells[0], cells[1] || '', cells[2] || ''];
+    // Title / detail: drop Open and other action words. Status: drop only clear buttons.
+    const title = TITLE_DETAIL_ACTION_CELL.test(cells[0]) ? '' : cells[0];
+    const detail = cells[1] && TITLE_DETAIL_ACTION_CELL.test(cells[1]) ? '' : cells[1] || '';
+    const status = cells[2] && BUTTON_STATUS_CELL.test(cells[2]) ? '' : cells[2] || '';
+    if (!title) continue;
+    const shaped = [title, detail, status];
     kept.push(shaped);
     if (kept.length >= 2) break;
   }

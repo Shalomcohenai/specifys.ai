@@ -109,31 +109,103 @@ const COMMON_WORD_APP_NAMES = new Set([
 ]);
 
 /**
- * Whole-phrase rename rule, also used by the viewer for unsaved previews.
+ * Rename rule for saved specs and unsaved previews (viewer copies this).
+ *
+ * Distinctive / multi-word names:
  * - Escape regex characters in the old name.
- * - Replace the old name only as a whole phrase in generated text.
- * - Never rewrite ids, routes, paths, or codes (those keys are skipped by the caller).
- * - A one-word common name such as "Shift" matches only the exact-case full name.
+ * - Replace the old name as a whole phrase in generated text.
+ * - Never rewrite ids, routes, paths, or codes.
+ *
+ * Common one-word names (Book, Tasks, Shift, …):
+ * - Always update title and overview.appName.
+ * - Update a field only when the whole string equals the old name (app-name fields).
+ * - Update subject fields when the old name leads the sentence (vision, oneLiner, …).
+ * - Otherwise replace only exact-case mentions that are clearly the product:
+ *   not at the start of a sentence or label, and not inside a capitalised run
+ *   such as "Open Tasks". Leave the text alone when unsure.
  */
 const RENAME_REPLACE_RULE = Object.freeze({
   wholePhrase: true,
   escapeRegex: true,
   skipKeys: Object.freeze(['id', 'route', 'path', 'basePath', 'code', 'codes', 'slug']),
-  commonWordExactCase: true
+  commonWordExactCase: true,
+  commonWordProtectOrdinaryCopy: true
 });
 
-function replaceAppNamePhrase(text, previousName, nextName) {
+const APP_NAME_PATHS = new Set([
+  'title',
+  'overview.appName',
+  'brief.vision',
+  'brief.coreValue',
+  'brief.valueProposition',
+  'overview.oneLiner',
+  'overview.valueProposition',
+  'gtm.oneLiner',
+  'goToMarket.positioning'
+]);
+
+const SUBJECT_PATHS =
+  /^(title|overview\.appName|overview\.oneLiner|overview\.valueProposition|brief\.vision|brief\.coreValue|brief\.valueProposition|gtm\.oneLiner|goToMarket\.positioning)$/;
+
+function pathIsAppNameField(path) {
+  if (APP_NAME_PATHS.has(path)) return true;
+  if (/\.label$/.test(path) || /\.name$/.test(path)) return true;
+  if (/^architecture\.nodes\[\d+\]\.label$/.test(path)) return true;
+  if (/^architecture\.components\[\d+\]\.name$/.test(path)) return true;
+  return false;
+}
+
+function pathSkipsRename(path) {
+  return /(?:^|\.)(id|route|path|basePath|code|codes|slug|presetId)(?:$|\[|\.)/.test(String(path || ''));
+}
+
+function looksCapitalizedToken(token) {
+  return /^[A-Z]/.test(String(token || ''));
+}
+
+/**
+ * Replace clear mid-copy product mentions of a common one-word app name.
+ * Leaves ordinary English and Title Case phrases alone when unsure.
+ */
+function replaceCommonWordProductMentions(text, previousName, nextName) {
   const source = String(text == null ? '' : text);
   const prev = cleanString(previousName);
   const next = cleanString(nextName);
   if (!source || !prev || prev === next) return source;
   const escaped = escapeRegExp(prev);
   const pattern = new RegExp(`(^|[^A-Za-z0-9])(${escaped})(?=$|[^A-Za-z0-9])`, 'g');
-  return source.replace(pattern, (_, lead) => `${lead}${next}`);
+  return source.replace(pattern, (match, lead, _name, offset) => {
+    const nameStart = offset + lead.length;
+    const before = source.slice(0, nameStart);
+    const after = source.slice(nameStart + prev.length);
+
+    // Start of the string / label.
+    if (nameStart === 0) return match;
+    // Start of a sentence after . ! ?
+    if (/[.!?]\s*$/.test(before)) return match;
+    // Start of a line.
+    if (/(?:^|\n)\s*$/.test(before)) return match;
+
+    const prevToken = (before.match(/([A-Za-z0-9+]+)[^A-Za-z0-9]*$/) || [])[1];
+    const nextToken = (after.match(/^[^A-Za-z0-9]*([A-Za-z0-9+]+)/) || [])[1];
+    // Capitalised run such as "Open Tasks" or "Ship Shift".
+    if (looksCapitalizedToken(prevToken) || looksCapitalizedToken(nextToken)) return match;
+
+    return `${lead}${next}`;
+  });
 }
 
-function pathSkipsRename(path) {
-  return /(?:^|\.)(id|route|path|basePath|code|codes|slug|presetId)(?:$|\[|\.)/.test(String(path || ''));
+function replaceAppNamePhrase(text, previousName, nextName) {
+  const source = String(text == null ? '' : text);
+  const prev = cleanString(previousName);
+  const next = cleanString(nextName);
+  if (!source || !prev || prev === next) return source;
+  if (isCommonWordName(prev)) {
+    return replaceCommonWordProductMentions(source, prev, next);
+  }
+  const escaped = escapeRegExp(prev);
+  const pattern = new RegExp(`(^|[^A-Za-z0-9])(${escaped})(?=$|[^A-Za-z0-9])`, 'g');
+  return source.replace(pattern, (_, lead) => `${lead}${next}`);
 }
 
 function titleCaseWords(value) {
@@ -309,9 +381,7 @@ function isCommonWordName(name) {
 
 /**
  * Replace app name mentions in display copy.
- * - Skips structural keys (id/route/type/…) and code-like keys.
- * - Replaces the old name as a whole phrase in generated text fields.
- * - Common one-word names match only exact-case full-name occurrences.
+ * See RENAME_REPLACE_RULE for the viewer-facing contract.
  */
 function renameAppInSpec(spec, newName) {
   const nextName = cleanString(newName);
@@ -351,12 +421,21 @@ function renameAppInSpec(spec, newName) {
     };
   }
 
+  const common = isCommonWordName(previousName);
+  const leadingName = new RegExp(`^${escapeRegExp(previousName)}\\b`);
+
   const replaced = mapStrings(spec, (text, path) => {
     if (!text) return text;
     if (path === 'title' || path === 'overview.appName') return nextName;
     if (pathSkipsRename(path)) return text;
-    // Exact-case whole phrase for every name. Common words such as Shift
-    // therefore leave lowercase "shift" untouched.
+    if (common) {
+      // Avoid corrupting ordinary copy ("Book an appointment", "Tasks for MVP").
+      if (cleanString(text) === previousName && pathIsAppNameField(path)) return nextName;
+      if (SUBJECT_PATHS.test(path) && leadingName.test(text)) {
+        return text.replace(leadingName, nextName);
+      }
+      return replaceAppNamePhrase(text, previousName, nextName);
+    }
     return replaceAppNamePhrase(text, previousName, nextName);
   });
 
