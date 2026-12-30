@@ -414,7 +414,7 @@
             try {
                 const token = await user.getIdToken();
                 const apiBase = (window.getApiBaseUrl && window.getApiBaseUrl()) || window.API_BASE_URL || window.BACKEND_URL || '';
-                const mod = await import('/assets/js/spec-v2/ui/save-preview.js?v=20261230i');
+                const mod = await import('/assets/js/spec-v2/ui/save-preview.js?v=20261230p');
                 showSuccess(mod.SAVING_MESSAGE);
                 const successMsg = document.getElementById('success-message');
                 if (successMsg) {
