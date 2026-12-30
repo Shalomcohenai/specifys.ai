@@ -486,7 +486,7 @@ function createSprint8SpecRouter(deps = {}) {
         throw pipeErr;
       }
 
-      const { specV2, source, nameSuggested, translated } = pipelineResult;
+      const { specV2, source, nameSuggested, translated, parts } = pipelineResult;
       const safeSpecV2 = sanitizeSpecForOutput(specV2);
 
       if (demoMode) {
@@ -496,6 +496,7 @@ function createSprint8SpecRouter(deps = {}) {
           persisted: false,
           demoMode: true,
           source,
+          parts: parts || null,
           nameSuggested: Boolean(nameSuggested),
           translated: Boolean(translated),
           viewerUrl: null,
@@ -529,6 +530,7 @@ function createSprint8SpecRouter(deps = {}) {
         specV2: safeSpecV2,
         persisted: true,
         source,
+        parts: parts || null,
         nameSuggested: Boolean(nameSuggested),
         translated: Boolean(translated),
         viewerUrl: `/pages/spec-v2.html?id=${specId}`,

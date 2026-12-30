@@ -104,6 +104,10 @@ function preservedFromRaw(rawInput, ideaSummary) {
  * @param {object} [deps]
  */
 async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
+  const pipelineStarted = Date.now();
+  const pipelineBudgetMs = Number(
+    deps.pipelineBudgetMs || process.env.SPEC_WIZARD_PIPELINE_MS || 20000
+  );
   const ideaSummary = cleanString(rawInput.ideaSummary);
   if (!ideaSummary) {
     const err = new Error('Please describe your idea in a short summary.');
@@ -164,20 +168,27 @@ async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
     });
   }
 
+  // Leave headroom for merge/copy after LLM parts; keep total ≤ pipeline budget.
+  const remainingForContent = Math.max(
+    1500,
+    pipelineBudgetMs - (Date.now() - pipelineStarted) - 300
+  );
   const generated = await generateFn(input, {
     skipLlm: deps.skipLlm === true,
     enrichWithLlm: deps.enrichWithLlm,
     logger: deps.logger,
+    overallBudgetMs: remainingForContent,
     ...deps.generateDeps
   });
 
   let source = generated.source || 'deterministic';
+  let parts = generated.parts || null;
   let specV2 = refineDeterministicScreens(generated.specV2, input);
   specV2 = attachMetadata(specV2, {
     nameSuggested,
     translated: normalized.translated,
     contentSource: source,
-    contentParts: generated.parts
+    contentParts: parts
   });
 
   let issues = collectNonEnglishIssues(specV2);
@@ -185,10 +196,12 @@ async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
     const { specV2: deterministic } = await generateFn(input, { skipLlm: true });
     specV2 = refineDeterministicScreens(deterministic, input);
     source = 'deterministic';
+    // Keep the last parts report so operators can see why AI output was discarded.
     specV2 = attachMetadata(specV2, {
       nameSuggested,
       translated: normalized.translated,
-      contentSource: source
+      contentSource: source,
+      contentParts: parts
     });
     issues = collectNonEnglishIssues(specV2);
     if (issues.length) {
@@ -208,7 +221,7 @@ async function runWizardEnglishPipeline(rawInput = {}, deps = {}) {
     source,
     nameSuggested,
     translated: Boolean(normalized.translated),
-    parts: generated.parts || null,
+    parts,
     preservedInput: null
   };
 }
