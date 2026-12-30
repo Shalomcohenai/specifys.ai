@@ -140,7 +140,10 @@ const rateLimiters = {
         path === '/logs' ||
         path === '/admin/css-crash-logs' ||
         path === '/analytics/web-vitals' ||
-        path === '/analytics/page-view'
+        path === '/analytics/page-view' ||
+        path === '/v2/telemetry/journey' ||
+        path === '/v2/telemetry/feedback' ||
+        path === '/v2/telemetry/funnel'
       ) {
         return true;
       }

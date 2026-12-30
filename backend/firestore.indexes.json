@@ -100,6 +100,31 @@
       ]
     },
     {
+      "collectionGroup": "journey_events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "step", "order": "ASCENDING" },
+        { "fieldPath": "occurredAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "journey_events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "trafficClass", "order": "ASCENDING" },
+        { "fieldPath": "step", "order": "ASCENDING" },
+        { "fieldPath": "occurredAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "journey_events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "sessionId", "order": "ASCENDING" },
+        { "fieldPath": "occurredAt", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "page_views",
       "queryScope": "COLLECTION",
       "fields": [

@@ -1,0 +1,126 @@
+/* Sprint 12 — Spec Viewer feedback prompt (non-blocking) */
+
+.sj-feedback {
+  --sj-ink: #0f172a;
+  --sj-muted: #64748b;
+  --sj-line: #e2e8f0;
+  --sj-surface: #ffffff;
+  --sj-accent: #0f7a6c;
+  --sj-accent-deep: #0b5f54;
+  --sj-soft: #ecfdf5;
+  box-sizing: border-box;
+  width: min(100%, 28rem);
+  margin: 0.75rem 0 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--sj-line);
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, var(--sj-soft) 0%, var(--sj-surface) 48%);
+  color: var(--sj-ink);
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+}
+
+.sj-feedback *,
+.sj-feedback *::before,
+.sj-feedback *::after {
+  box-sizing: border-box;
+}
+
+.sj-feedback__title {
+  margin: 0 0 0.55rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sj-feedback__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sj-feedback__form {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.sj-feedback__input {
+  width: 100%;
+  max-width: 100%;
+  resize: vertical;
+  min-height: 2.5rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--sj-line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--sj-ink);
+  background: #fff;
+}
+
+.sj-feedback__input:focus {
+  outline: 2px solid rgba(15, 122, 108, 0.35);
+  outline-offset: 1px;
+  border-color: var(--sj-accent);
+}
+
+.sj-feedback__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.sj-feedback__submit,
+.sj-feedback__dismiss {
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.sj-feedback__submit {
+  background: var(--sj-accent);
+  color: #fff;
+}
+
+.sj-feedback__submit:hover {
+  background: var(--sj-accent-deep);
+  text-decoration: none;
+}
+
+.sj-feedback__dismiss {
+  background: transparent;
+  color: var(--sj-muted);
+}
+
+.sj-feedback__dismiss:hover {
+  color: var(--sj-ink);
+  text-decoration: none;
+}
+
+.sj-feedback__status {
+  margin: 0.45rem 0 0;
+  font-size: 0.85rem;
+  color: var(--sj-accent-deep);
+}
+
+@media (max-width: 390px) {
+  .sj-feedback {
+    width: 100%;
+    margin-inline: 0;
+    padding: 0.75rem;
+  }
+}

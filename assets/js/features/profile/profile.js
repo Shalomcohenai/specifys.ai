@@ -9,7 +9,7 @@ import {
     getSpecV2ProgressItems,
     getLegacyProgressItems
 } from './spec-card-helpers.js';
-import { trackProCtaClicked } from '../../shared/funnel-telemetry.js?v=20261228a';
+import { trackProCtaJourney } from '../../shared/journey/journey-telemetry.js?v=20261230a';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { 
             createUserWithEmailAndPassword, 
@@ -149,7 +149,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
         document.addEventListener('click', (event) => {
             const cta = event.target?.closest?.('[data-pro-cta]');
             if (!cta) return;
-            trackProCtaClicked({
+            trackProCtaJourney({
                 surface: cta.getAttribute('data-pro-surface') || 'profile',
                 href: cta.getAttribute('href') || '/pages/pricing.html'
             });

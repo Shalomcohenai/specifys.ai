@@ -892,10 +892,18 @@ async function purchaseSpec(evt, productKey) {
                 setButtonLoading(triggerButton, false);
                 restoreButtonText(triggerButton);
                 
-                // Track checkout initiation
-                if (typeof window.analyticsTracker !== 'undefined') {
-                    window.analyticsTracker.trackFunnelStep('checkout_initiated', user.uid, {
-                        productKey
+                // Sprint 12 — journey checkout_started replaces checkout_initiated emitter.
+                if (window.specifysJourney && typeof window.specifysJourney.trackStep === 'function') {
+                    window.specifysJourney.trackStep('checkout_started', {
+                        dedupeKey: String(productKey || 'checkout'),
+                        meta: { productKey: productKey || undefined, surface: 'pricing' },
+                        getAuthToken: async () => {
+                            try {
+                                return (await user.getIdToken?.()) || null;
+                            } catch {
+                                return null;
+                            }
+                        }
                     });
                 }
             },
