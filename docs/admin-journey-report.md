@@ -35,7 +35,7 @@ Aligned with Track A writers in `backend/server/journey/` (`recordJourneyEvent`,
 | Feedback in range | `occurredAt >= from AND occurredAt < to ORDER BY occurredAt DESC LIMIT n` | **No** |
 | Traffic filter | In-memory after fetch | **No** |
 
-Indexes also listed in `backend/firestore.indexes.json` (Track A + Track B) for optional/future composites (`step`+`occurredAt`, `trafficClass`+`step`+`occurredAt`, `sessionId`+`occurredAt`, `trafficClass`+`occurredAt`). **The report does not require those composites.** Deploy when using other admin tools that need them:
+Optional composites from Track A remain in `backend/firestore.indexes.json` (`step`+`occurredAt`, `trafficClass`+`step`+`occurredAt`, `sessionId`+`occurredAt`) for other writers/tools. **This report does not require those composites**, and it does not list single-field+`__name__` entries (Firestore creates those automatically and rejects them on deploy). Deploy Track A composites only when another tool needs them:
 
 ```bash
 cd backend && npx firebase deploy --only firestore:indexes

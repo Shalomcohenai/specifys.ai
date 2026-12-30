@@ -208,8 +208,26 @@ function initFixtureMode() {
   return false;
 }
 
+/**
+ * E2E / Playwright seam: set window.__JOURNEY_E2E_AUTH__ = { email, getIdToken }
+ * before the module runs (addInitScript) to stub sign-in without Firebase.
+ */
+function readE2eAuth() {
+  const hook = typeof window !== 'undefined' ? window.__JOURNEY_E2E_AUTH__ : null;
+  if (!hook || typeof hook !== 'object') return null;
+  const email = String(hook.email || '').toLowerCase();
+  if (!email) return null;
+  const getIdToken =
+    typeof hook.getIdToken === 'function'
+      ? () => Promise.resolve(hook.getIdToken())
+      : () => Promise.resolve(String(hook.token || hook.getIdToken || ''));
+  return { email, getIdToken };
+}
+
 async function boot() {
   const isFixture = initFixtureMode();
+  const e2eAuth = readE2eAuth();
+
   bindControls(() => {
     if (isFixture) {
       if (state.fixtureMode === 'error') {
@@ -217,6 +235,10 @@ async function boot() {
         return;
       }
       loadAndRender(null);
+      return;
+    }
+    if (e2eAuth) {
+      loadAndRender(e2eAuth.getIdToken);
       return;
     }
     const app = getApps()[0] || initializeApp(firebaseConfig);
@@ -231,6 +253,17 @@ async function boot() {
       return;
     }
     await loadAndRender(null);
+    return;
+  }
+
+  if (e2eAuth) {
+    state.authReady = true;
+    if (!ADMIN_EMAILS.has(e2eAuth.email)) {
+      showAuthGate('אין הרשאת מנהל לדף זה.');
+      return;
+    }
+    showMain();
+    await loadAndRender(e2eAuth.getIdToken);
     return;
   }
 

@@ -11,7 +11,9 @@
  * | Range feedback | occurredAt >= from, < toExclusive, orderBy occurredAt desc, limit | NO (single-field occurredAt) |
  * | Filter by trafficClass | in-memory after fetch | NO |
  * | step + occurredAt (unused) | Track A composite exists if ever needed | YES if used |
- * | trafficClass + occurredAt (unused) | Track B composite listed; NOT required by this report | YES if used |
+ *
+ * Do NOT add composite indexes that are only a single field plus __name__ — Firestore
+ * creates those automatically and rejects them on deploy ("this index is not necessary").
  *
  * On query/index failure: return dataUnavailable + queryError; never fake empty zeros.
  */

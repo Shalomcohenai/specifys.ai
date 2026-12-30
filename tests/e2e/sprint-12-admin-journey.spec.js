@@ -148,4 +148,101 @@ test.describe('Sprint 12 Track B — admin journey report', () => {
     expect(robots).toMatch(/noindex/i);
     await expect(page.getByTestId('brand')).toContainText('Specifys');
   });
+
+  test('non-fixture path calls configured backend origin with bearer and renders', async ({
+    page
+  }) => {
+    const BEARER = 'e2e-journey-bearer-token';
+    const observed = { url: null, authorization: null };
+
+    await page.addInitScript((token) => {
+      window.__JOURNEY_E2E_AUTH__ = {
+        email: 'specifysai@gmail.com',
+        getIdToken: async () => token
+      };
+    }, BEARER);
+
+    const samplePath = path.join(
+      process.cwd(),
+      'assets/fixtures/journey-report/sample-report.json'
+    );
+    const sample = JSON.parse(fs.readFileSync(samplePath, 'utf8'));
+    if (sample.meta) delete sample.meta.fixture;
+
+    await page.route(/\/api\/admin\/journey\/report/, async (route) => {
+      const req = route.request();
+      observed.url = req.url();
+      observed.authorization = req.headers().authorization || null;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(sample)
+      });
+    });
+
+    await page.goto('/pages/admin-journey.html', { waitUntil: 'networkidle' });
+
+    const configuredBase = await page.evaluate(() => {
+      if (typeof window.getApiBaseUrl === 'function') {
+        return window.getApiBaseUrl();
+      }
+      return window.API_BASE_URL || window.BACKEND_URL || '';
+    });
+    expect(configuredBase).toBe('http://localhost:10000');
+
+    await expect(page.getByTestId('main-funnel')).toBeVisible();
+    await expect(page.getByTestId('funnel-count-visit')).toHaveText('18');
+    await expect(page.getByTestId('funnel-total-signup_completed')).toContainText('7');
+    await expect(page.getByTestId('fixture-banner')).toHaveCount(0);
+
+    expect(observed.url, 'report request URL should be captured').toBeTruthy();
+    const requested = new URL(observed.url);
+    expect(requested.origin).toBe(configuredBase);
+    expect(requested.pathname).toBe('/api/admin/journey/report');
+    expect(requested.searchParams.get('range')).toBe('7');
+    expect(observed.authorization).toBe(`Bearer ${BEARER}`);
+
+    const outDir = path.join(process.cwd(), 'test-results', 'sprint-12-journey');
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, 'non-fixture-request-url.txt'), observed.url, 'utf8');
+    // Exact URL for CI/agent report
+    console.log(`NON_FIXTURE_REQUEST_URL=${observed.url}`);
+  });
+
+  test('non-fixture dataUnavailable shows error and no zeros', async ({ page }) => {
+    const BEARER = 'e2e-journey-bearer-token';
+
+    await page.addInitScript((token) => {
+      window.__JOURNEY_E2E_AUTH__ = {
+        email: 'specifysai@gmail.com',
+        getIdToken: async () => token
+      };
+    }, BEARER);
+
+    await page.route(/\/api\/admin\/journey\/report/, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: false,
+          dataUnavailable: true,
+          meta: {
+            dataUnavailable: true,
+            indexRequired: true,
+            queryError: 'The query requires an index',
+            empty: false
+          },
+          funnel: null
+        })
+      });
+    });
+
+    await page.goto('/pages/admin-journey.html', { waitUntil: 'networkidle' });
+
+    await expect(page.getByTestId('journey-query-error')).toBeVisible();
+    await expect(page.getByTestId('journey-query-error')).toContainText(/אינדקס|index/i);
+    await expect(page.getByTestId('main-funnel')).toHaveCount(0);
+    await expect(page.getByTestId('funnel-count-visit')).toHaveCount(0);
+    await expect(page.getByTestId('total-human')).toHaveCount(0);
+  });
 });
