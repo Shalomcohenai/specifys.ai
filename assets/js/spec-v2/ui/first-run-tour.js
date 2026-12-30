@@ -6,6 +6,15 @@ import { escapeHtml } from './dom.js?v=20261228c';
 
 export const TOUR_STORAGE_KEY = 'specifys_spec_v2_tour_done';
 
+/** @constant — viewport padding for card clamping */
+export const TOUR_VIEWPORT_PAD = 12;
+
+/** @constant — gap between target and card */
+export const TOUR_CARD_GAP = 12;
+
+/** @constant — pad around target for spotlight hole */
+export const TOUR_SPOTLIGHT_PAD = 8;
+
 export const TOUR_STEPS = Object.freeze([
   {
     id: 'title',
@@ -44,6 +53,187 @@ export const TOUR_STEPS = Object.freeze([
     body: 'Come back here anytime if you get stuck.'
   }
 ]);
+
+/**
+ * @typedef {{ top: number, left: number, width: number, height: number, right: number, bottom: number }} DomRectLike
+ */
+
+/**
+ * @param {DomRectLike} targetRect
+ * @param {number} [pad]
+ * @returns {{ top: number, left: number, width: number, height: number }}
+ */
+export function computeSpotlightRect(targetRect, pad = TOUR_SPOTLIGHT_PAD) {
+  return {
+    top: targetRect.top - pad,
+    left: targetRect.left - pad,
+    width: targetRect.width + pad * 2,
+    height: targetRect.height + pad * 2
+  };
+}
+
+/**
+ * Spotlight rect must fully contain the target bounding box (within float tolerance).
+ * @param {DomRectLike} spotlightRect
+ * @param {DomRectLike} targetRect
+ * @param {number} [tolerance]
+ */
+export function spotlightContainsTarget(spotlightRect, targetRect, tolerance = 1) {
+  const sRight = spotlightRect.left + spotlightRect.width;
+  const sBottom = spotlightRect.top + spotlightRect.height;
+  return (
+    spotlightRect.left <= targetRect.left + tolerance &&
+    spotlightRect.top <= targetRect.top + tolerance &&
+    sRight >= targetRect.right - tolerance &&
+    sBottom >= targetRect.bottom - tolerance
+  );
+}
+
+/**
+ * @param {DomRectLike} a
+ * @param {DomRectLike} b
+ * @param {number} [gap]
+ */
+export function rectsOverlapWithGap(a, b, gap = 0) {
+  return !(
+    a.left + a.width + gap <= b.left ||
+    b.left + b.width + gap <= a.left ||
+    a.top + a.height + gap <= b.top ||
+    b.top + b.height + gap <= a.top
+  );
+}
+
+/**
+ * @param {number} value
+ * @param {number} min
+ * @param {number} max
+ */
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+/**
+ * @param {{
+ *   targetRect: DomRectLike,
+ *   cardWidth: number,
+ *   cardHeight: number,
+ *   viewportWidth: number,
+ *   viewportHeight: number,
+ *   viewportPad?: number,
+ *   cardGap?: number,
+ *   narrow?: boolean
+ * }} params
+ * @returns {{ top: number, left: number }}
+ */
+export function computeCardPosition(params) {
+  const viewportPad = params.viewportPad ?? TOUR_VIEWPORT_PAD;
+  const cardGap = params.cardGap ?? TOUR_CARD_GAP;
+  const { targetRect, cardWidth, cardHeight, viewportWidth, viewportHeight } = params;
+  const narrow = Boolean(params.narrow);
+
+  const effectiveCardW = narrow
+    ? Math.min(cardWidth, viewportWidth - viewportPad * 2)
+    : cardWidth;
+  const effectiveCardH = cardHeight;
+
+  const targetBox = {
+    top: targetRect.top,
+    left: targetRect.left,
+    width: targetRect.width,
+    height: targetRect.height
+  };
+
+  const spaceBelow = viewportHeight - targetRect.bottom - cardGap - viewportPad;
+  const spaceAbove = targetRect.top - cardGap - viewportPad;
+  const preferBelow = spaceBelow >= effectiveCardH || spaceBelow >= spaceAbove;
+
+  /** @type {Array<{ top: number, left: number, primary: boolean }>} */
+  const candidates = [];
+
+  const alignLeft = () =>
+    narrow ? viewportPad : clamp(targetRect.left, viewportPad, viewportWidth - effectiveCardW - viewportPad);
+
+  if (preferBelow) {
+    candidates.push({
+      top: targetRect.bottom + cardGap,
+      left: alignLeft(),
+      primary: true
+    });
+    candidates.push({
+      top: targetRect.top - cardGap - effectiveCardH,
+      left: alignLeft(),
+      primary: false
+    });
+  } else {
+    candidates.push({
+      top: targetRect.top - cardGap - effectiveCardH,
+      left: alignLeft(),
+      primary: true
+    });
+    candidates.push({
+      top: targetRect.bottom + cardGap,
+      left: alignLeft(),
+      primary: false
+    });
+  }
+
+  /** @type {{ top: number, left: number } | null} */
+  let best = null;
+  let bestScore = -Infinity;
+
+  for (const cand of candidates) {
+    let top = cand.top;
+    let left = cand.left;
+    top = clamp(top, viewportPad, viewportHeight - effectiveCardH - viewportPad);
+    left = clamp(left, viewportPad, viewportWidth - effectiveCardW - viewportPad);
+
+    const cardRect = {
+      top,
+      left,
+      width: effectiveCardW,
+      height: effectiveCardH
+    };
+
+    const inViewport =
+      top >= viewportPad - 0.5 &&
+      left >= viewportPad - 0.5 &&
+      top + effectiveCardH <= viewportHeight - viewportPad + 0.5 &&
+      left + effectiveCardW <= viewportWidth - viewportPad + 0.5;
+
+    const overlaps = rectsOverlapWithGap(cardRect, targetBox, 4);
+    const score =
+      (inViewport ? 1000 : 0) +
+      (overlaps ? -500 : 200) +
+      (cand.primary ? 50 : 0) +
+      (preferBelow && cand.top > targetRect.bottom ? 30 : 0);
+
+    if (score > bestScore) {
+      bestScore = score;
+      best = { top, left };
+    }
+  }
+
+  if (!best) {
+    best = {
+      top: clamp(targetRect.bottom + cardGap, viewportPad, viewportHeight - effectiveCardH - viewportPad),
+      left: alignLeft()
+    };
+  }
+
+  let { top, left } = best;
+  const cardRect = { top, left, width: effectiveCardW, height: effectiveCardH };
+  if (rectsOverlapWithGap(cardRect, targetBox, 4)) {
+    if (targetRect.bottom + cardGap + effectiveCardH <= viewportHeight - viewportPad) {
+      top = targetRect.bottom + cardGap;
+    } else {
+      top = targetRect.top - cardGap - effectiveCardH;
+    }
+    top = clamp(top, viewportPad, viewportHeight - effectiveCardH - viewportPad);
+    left = clamp(left, viewportPad, viewportWidth - effectiveCardW - viewportPad);
+  }
+
+  return { top, left };
+}
 
 /**
  * @param {Storage|null|undefined} storage
@@ -112,6 +302,7 @@ export function createFirstRunTour(options = {}) {
   const root = options.root || doc;
   const storage = options.storage || (typeof localStorage !== 'undefined' ? localStorage : null);
   const allSteps = Array.isArray(options.steps) ? options.steps : TOUR_STEPS;
+  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
 
   let active = false;
   let index = 0;
@@ -121,34 +312,103 @@ export function createFirstRunTour(options = {}) {
   let previousFocus = null;
   /** @type {Array<object>} */
   let liveSteps = [];
+  let placementGeneration = 0;
+  /** @type {((event: Event) => void)|null} */
+  let onViewportChange = null;
 
   function resolveLiveSteps() {
     liveSteps = allSteps.filter((step) => Boolean(queryFirst(step.selector, root)));
     return liveSteps;
   }
 
-  function placeCard(target, card) {
-    if (!target || !card || !doc) return;
-    const rect = target.getBoundingClientRect();
-    const pad = 12;
-    const cardHeight = card.offsetHeight || 180;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const placeBelow = spaceBelow > cardHeight + pad || rect.top < cardHeight + pad;
-    let top = placeBelow ? rect.bottom + pad : Math.max(pad, rect.top - cardHeight - pad);
-    let left = Math.max(pad, Math.min(rect.left, window.innerWidth - card.offsetWidth - pad));
-    if (window.innerWidth <= 420) {
-      left = pad;
-    }
-    card.style.top = `${Math.round(top)}px`;
-    card.style.left = `${Math.round(left)}px`;
-
+  function applySpotlight(target) {
     const spot = overlay?.querySelector?.('.s2-tour__spotlight');
-    if (spot) {
-      spot.style.top = `${Math.round(rect.top - 6)}px`;
-      spot.style.left = `${Math.round(rect.left - 6)}px`;
-      spot.style.width = `${Math.round(rect.width + 12)}px`;
-      spot.style.height = `${Math.round(rect.height + 12)}px`;
+    if (!spot || !target || !win) return;
+    const rect = target.getBoundingClientRect();
+    const hole = computeSpotlightRect(rect);
+    spot.style.top = `${Math.round(hole.top)}px`;
+    spot.style.left = `${Math.round(hole.left)}px`;
+    spot.style.width = `${Math.round(hole.width)}px`;
+    spot.style.height = `${Math.round(hole.height)}px`;
+  }
+
+  function placeCard(target, card) {
+    if (!target || !card || !doc || !win) return;
+    const rect = target.getBoundingClientRect();
+    const narrow = win.innerWidth <= 720;
+    overlay?.classList?.toggle?.('s2-tour--narrow', narrow);
+
+    const cardWidth = card.offsetWidth || Math.min(352, win.innerWidth - TOUR_VIEWPORT_PAD * 2);
+    const cardHeight = card.offsetHeight || 180;
+
+    const { top, left } = computeCardPosition({
+      targetRect: rect,
+      cardWidth,
+      cardHeight,
+      viewportWidth: win.innerWidth,
+      viewportHeight: win.innerHeight,
+      narrow
+    });
+
+    card.style.top = `${Math.round(top)}px`;
+    if (narrow) {
+      card.style.removeProperty('left');
+      card.style.removeProperty('width');
+    } else {
+      card.style.left = `${Math.round(left)}px`;
+      card.style.removeProperty('right');
     }
+
+    applySpotlight(target);
+  }
+
+  function runPlacement() {
+    if (!active || !overlay || !liveSteps.length) return;
+    const step = liveSteps[index];
+    if (!step) return;
+    const target = queryFirst(step.selector, root);
+    const card = overlay.querySelector('.s2-tour__card');
+    if (!target || !card) return;
+    try {
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+    } catch {
+      try {
+        target.scrollIntoView();
+      } catch {
+        /* ignore */
+      }
+    }
+    placeCard(target, card);
+  }
+
+  function schedulePlacement() {
+    if (!win) return;
+    const generation = ++placementGeneration;
+    const done = () => {
+      if (generation !== placementGeneration || !active) return;
+      runPlacement();
+    };
+
+    const afterFonts = (fn) => {
+      const fonts = doc?.fonts;
+      if (fonts?.ready && typeof fonts.ready.then === 'function') {
+        fonts.ready.then(fn).catch(fn);
+      } else {
+        fn();
+      }
+    };
+
+    win.requestAnimationFrame(() => {
+      win.requestAnimationFrame(() => {
+        afterFonts(() => {
+          if (typeof win.requestIdleCallback === 'function') {
+            win.requestIdleCallback(done, { timeout: 120 });
+          } else {
+            done();
+          }
+        });
+      });
+    });
   }
 
   function paintStep() {
@@ -178,8 +438,7 @@ export function createFirstRunTour(options = {}) {
     if (nextBtn) nextBtn.textContent = index >= liveSteps.length - 1 ? 'Finish' : 'Next';
     if (backBtn) backBtn.disabled = index === 0;
 
-    const card = overlay.querySelector('.s2-tour__card');
-    placeCard(target, card);
+    schedulePlacement();
     nextBtn?.focus?.();
   }
 
@@ -229,12 +488,24 @@ export function createFirstRunTour(options = {}) {
       else if (action === 'tour-back') back();
     });
     doc.addEventListener('keydown', onKeyDown, true);
+
+    onViewportChange = () => {
+      if (active) schedulePlacement();
+    };
+    win?.addEventListener?.('scroll', onViewportChange, true);
+    win?.addEventListener?.('resize', onViewportChange);
   }
 
   function finish(markDone) {
     if (!active) return;
     active = false;
+    placementGeneration += 1;
     if (markDone) markTourCompleted(storage);
+    if (onViewportChange) {
+      win?.removeEventListener?.('scroll', onViewportChange, true);
+      win?.removeEventListener?.('resize', onViewportChange);
+      onViewportChange = null;
+    }
     if (overlay?.parentNode) overlay.parentNode.removeChild(overlay);
     overlay = null;
     doc?.removeEventListener?.('keydown', onKeyDown, true);

@@ -11,6 +11,16 @@ const WIZARD_PREVIEW_HANDOFF_KEY = 'specifys_wizard_preview_handoff';
 const ORANGE_RE =
   /#(ff6b35|b33a00|c2410c|ea580c|f97316|d97706|9a3412|8f2e00|e85d04|ff5722|f59e0b|ff8551|fbbf24|fcd34d|fb923c|fdba74)|rgb\(\s*(255\s*,\s*107|179\s*,\s*58|194\s*,\s*65|234\s*,\s*88|249\s*,\s*115|245\s*,\s*158|251\s*,\s*191)/i;
 
+/** Mirrors TOUR_STEPS selectors in first-run-tour.js (first match wins). */
+const TOUR_STEP_SELECTORS = [
+  '[data-testid="spec-title-edit"], [data-role="spec-title"]',
+  '[data-testid="viewer-actions"]',
+  '.s2-tabs',
+  '[data-tab="wireframes"]',
+  '[data-testid="screen-mockup"], [data-testid="spec-v2-main"]',
+  '[data-testid="how-this-works"]'
+];
+
 const PREVIEW_SPEC = {
   schemaVersion: '2.0',
   id: 'wizard-preview',
@@ -133,6 +143,69 @@ async function seedPreview(page, spec = PREVIEW_SPEC, opts = {}) {
       autoCompleteTour,
       force
     }
+  );
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {string} selector
+ */
+async function assertTourStepLayout(page, selector) {
+  await page.waitForFunction(
+    (sel) => {
+      const tol = 6;
+    const parts = String(sel)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    let target = null;
+    for (const part of parts) {
+      try {
+        target = document.querySelector(part);
+        if (target) break;
+      } catch {
+        /* invalid */
+      }
+    }
+    const spotlight = document.querySelector('.s2-tour__spotlight');
+    const card = document.querySelector('.s2-tour__card');
+    if (!target || !spotlight || !card) {
+      return false;
+    }
+    const spotH = parseFloat(spotlight.style.height);
+    if (!Number.isFinite(spotH) || spotH < 4) {
+      return false;
+    }
+    const t = target.getBoundingClientRect();
+    const s = spotlight.getBoundingClientRect();
+    const c = card.getBoundingClientRect();
+
+    const contains =
+      s.left <= t.left + tol &&
+      s.top <= t.top + tol &&
+      s.right >= t.right - tol &&
+      s.bottom >= t.bottom - tol;
+
+    const pad = 4;
+    const inViewport =
+      c.left >= pad &&
+      c.top >= pad &&
+      c.right <= window.innerWidth - pad &&
+      c.bottom <= window.innerHeight - pad;
+
+    const ix = Math.max(0, Math.min(c.right, t.right) - Math.max(c.left, t.left));
+    const iy = Math.max(0, Math.min(c.bottom, t.bottom) - Math.max(c.top, t.top));
+    const intersection = ix * iy;
+    const targetArea = Math.max(1, t.width * t.height);
+    const stacked =
+      c.top >= t.bottom - tol ||
+      c.bottom <= t.top + tol ||
+      intersection <= targetArea * 0.15;
+
+      return contains && inViewport && stacked;
+    },
+    selector,
+    { timeout: 12000 }
   );
 }
 
@@ -292,6 +365,38 @@ test.describe('Sprint 13 Track B — founder UX', () => {
     await expect(page.getByTestId('spec-title-edit')).toContainText('Neighborhood Book', {
       timeout: 20000
     });
+  });
+
+  test('tour spotlight and card placement for all steps at 1440 and 390', async ({ page }) => {
+    const viewports = [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 }
+    ];
+
+    for (const vp of viewports) {
+      await page.setViewportSize(vp);
+      await seedPreview(page, PREVIEW_SPEC, { autoCompleteTour: false, force: true });
+      await page.addInitScript(() => {
+        try {
+          localStorage.removeItem('specifys_spec_v2_tour_done');
+        } catch {
+          /* ignore */
+        }
+      });
+      await page.goto('/pages/spec-v2.html?preview=wizard', { waitUntil: 'domcontentloaded' });
+      await expect(page.getByTestId('first-run-tour')).toBeVisible({ timeout: 20000 });
+      await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
+
+      for (let step = 0; step < TOUR_STEP_SELECTORS.length; step += 1) {
+        await expect(page.getByTestId('tour-progress')).toContainText(
+          `Step ${step + 1} of ${TOUR_STEP_SELECTORS.length}`
+        );
+        await assertTourStepLayout(page, TOUR_STEP_SELECTORS[step]);
+        if (step < TOUR_STEP_SELECTORS.length - 1) {
+          await page.getByTestId('tour-next').click();
+        }
+      }
+    }
   });
 
   test('tour skip, reopen from How this works, no auto-repeat', async ({ page }) => {
