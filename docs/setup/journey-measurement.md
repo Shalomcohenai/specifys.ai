@@ -19,7 +19,7 @@ Shared contract for `journey_events` / `spec_feedback`. Track B builds the admin
 4. Optional GA4: mark journey-mirrored key events in the specify-ai property if desired (`spec_generated`, `signup_completed`, `checkout_started`, `payment_completed`). Journey storage does not depend on GA4 key events.
 5. Internal QA: open any page with `?internal=1` (persists in localStorage). Clear with `?internal=0`.
 
-**Do rules/indexes deploy automatically?** No GitHub Action in this repo runs `firebase deploy`. `.github/workflows/deploy-backend.yml` deploys the Render backend only. `scripts/backend/deploy.sh` can deploy Firestore when run by hand. Until rules are deployed, Admin SDK ingest still writes (rules only constrain client SDKs; unmatched collections are already client-denied). Until indexes are deployed, writes still succeed; Track B admin queries that need the new composites may fail until indexes exist.
+**Do rules/indexes deploy automatically?** No GitHub Action in this repo runs `firebase deploy`. `.github/workflows/deploy-backend.yml` deploys the Render backend only. `scripts/backend/deploy.sh` can deploy Firestore when run by hand. Until rules are deployed, Admin SDK ingest still writes (rules only constrain client SDKs; unmatched collections are already client-denied). Writes succeed without composites. Track B’s journey report uses automatic single-field `occurredAt` indexes only (no extra composites in `firestore.indexes.json`); other tools that need Track A’s step/session composites may fail until those are deployed by hand.
 
 ## Classification (server)
 

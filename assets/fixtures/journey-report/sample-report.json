@@ -1,0 +1,153 @@
+{
+  "success": true,
+  "meta": {
+    "timezone": "Asia/Jerusalem",
+    "range": {
+      "preset": "14",
+      "fromDay": "2026-03-03",
+      "toDay": "2026-03-16",
+      "from": "2026-03-02T22:00:00.000Z",
+      "toExclusive": "2026-03-16T22:00:00.000Z"
+    },
+    "firstDataAt": "2026-03-03T08:00:00.000Z",
+    "firstDataDay": "2026-03-03",
+    "truncated": false,
+    "scannedEvents": 48,
+    "maxEvents": 15000,
+    "empty": false,
+    "emptyMessage": null,
+    "smallSample": true,
+    "smallSampleThreshold": 20,
+    "methodology": {
+      "uniqueness": "person",
+      "personResolution": "VisitorIds that share a verified uid are one person. Webhook payments (srv_* visitorId) join via uid and inherit first-touch source/device/trafficClass; unlinkable payments are unlinked, not new visitors. Internal uid ⇒ internal payment.",
+      "cohort": "Main-path cohort requires all earlier steps in-range (order irrelevant). total is anyone who reached the step any way. Rates = cohort(N)/cohort(N-1) with no cap.",
+      "mainPath": ["visit", "wizard_started", "spec_generated", "signup_completed", "payment_completed"],
+      "productUsage": ["workspace_opened", "brief_opened", "agents_md_copied", "ask_ai_used", "pro_cta_clicked"],
+      "defaultTrafficClass": "human",
+      "timezone": "Asia/Jerusalem"
+    },
+    "methodologyHe": "במסלול הראשי מוצג מספר האנשים שעברו את כל השלבים עד כאן (קבוצה), ולצידו סך כל מי שהגיעו לשלב הזה בכל דרך; אנשים מחוברים לפי חשבון מחובר (uid), ותשלום שלא ניתן לשייך מסומן כלא-מקושר ולא כמבקר חדש.",
+    "trafficFilter": "human",
+    "unlinkedPayments": 1,
+    "fixture": true
+  },
+  "traffic": {
+    "activeFilter": "human",
+    "totals": {
+      "human": 18,
+      "suspected_bot": 4,
+      "internal": 2,
+      "raw": 24,
+      "unlinkedPayments": 1
+    }
+  },
+  "funnel": [
+    { "step": "visit", "cohort": 18, "total": 18, "count": 18, "rateFromPrevious": null, "dropOffCount": null, "dropOffRate": null },
+    { "step": "wizard_started", "cohort": 9, "total": 9, "count": 9, "rateFromPrevious": 50, "dropOffCount": 9, "dropOffRate": 50 },
+    { "step": "spec_generated", "cohort": 5, "total": 5, "count": 5, "rateFromPrevious": 55.6, "dropOffCount": 4, "dropOffRate": 44.4 },
+    { "step": "signup_completed", "cohort": 2, "total": 7, "count": 2, "rateFromPrevious": 40, "dropOffCount": 3, "dropOffRate": 60 },
+    { "step": "payment_completed", "cohort": 1, "total": 1, "count": 1, "rateFromPrevious": 50, "dropOffCount": 1, "dropOffRate": 50 }
+  ],
+  "productUsage": [
+    { "step": "workspace_opened", "count": 4, "rateFromVisit": 22.2 },
+    { "step": "brief_opened", "count": 3, "rateFromVisit": 16.7 },
+    { "step": "agents_md_copied", "count": 2, "rateFromVisit": 11.1 },
+    { "step": "ask_ai_used", "count": 3, "rateFromVisit": 16.7 },
+    { "step": "pro_cta_clicked", "count": 2, "rateFromVisit": 11.1 }
+  ],
+  "sources": [
+    {
+      "source": "google",
+      "medium": "cpc",
+      "campaign": "founders",
+      "content": "ad_a",
+      "visitors": 8,
+      "specs": 3,
+      "signups": 1,
+      "payments": 1
+    },
+    {
+      "source": "newsletter",
+      "medium": "email",
+      "campaign": "weekly",
+      "content": "(none)",
+      "visitors": 5,
+      "specs": 1,
+      "signups": 1,
+      "payments": 0
+    },
+    {
+      "source": "(direct)",
+      "medium": "(none)",
+      "campaign": "(none)",
+      "content": "(none)",
+      "visitors": 5,
+      "specs": 1,
+      "signups": 5,
+      "payments": 0
+    },
+    {
+      "source": "unlinked",
+      "medium": "(none)",
+      "campaign": "(none)",
+      "content": "(none)",
+      "visitors": 0,
+      "specs": 0,
+      "signups": 0,
+      "payments": 1
+    }
+  ],
+  "devices": {
+    "mobile": 7,
+    "desktop": 10,
+    "tablet": 1,
+    "unknown": 0
+  },
+  "daily": [
+    { "day": "2026-03-03", "visitors": 3, "wizard_starts": 2, "specs": 1, "signups": 0, "payments": 0 },
+    { "day": "2026-03-04", "visitors": 2, "wizard_starts": 1, "specs": 0, "signups": 0, "payments": 0 },
+    { "day": "2026-03-05", "visitors": 1, "wizard_starts": 1, "specs": 1, "signups": 0, "payments": 0 },
+    { "day": "2026-03-10", "visitors": 4, "wizard_starts": 2, "specs": 1, "signups": 1, "payments": 0 },
+    { "day": "2026-03-12", "visitors": 3, "wizard_starts": 1, "specs": 1, "signups": 0, "payments": 0 },
+    { "day": "2026-03-15", "visitors": 3, "wizard_starts": 1, "specs": 1, "signups": 1, "payments": 1 },
+    { "day": "2026-03-16", "visitors": 2, "wizard_starts": 1, "specs": 0, "signups": 0, "payments": 0 }
+  ],
+  "goals": {
+    "label": "initial",
+    "windowDays": 14,
+    "firstDataDay": "2026-03-03",
+    "windowFromDay": "2026-03-03",
+    "windowToDay": "2026-03-16",
+    "targets": {
+      "visitors": 100,
+      "wizard_starts": 20,
+      "generated_specs": 10,
+      "signups": 3
+    },
+    "actual": {
+      "visitors": 18,
+      "wizard_starts": 9,
+      "generated_specs": 5,
+      "signups": 2
+    },
+    "progress": {
+      "visitors": 18,
+      "wizard_starts": 45,
+      "generated_specs": 50,
+      "signups": 66.7
+    }
+  },
+  "feedback": [
+    {
+      "occurredAt": "2026-03-15T14:00:00.000Z",
+      "text": "המפרט עזר לי להסביר את הרעיון למפתח",
+      "specMode": "preview"
+    },
+    {
+      "occurredAt": "2026-03-12T09:30:00.000Z",
+      "text": "הייתי רוצה עוד דוגמאות לתחום הבריאות",
+      "specMode": "example"
+    }
+  ]
+}

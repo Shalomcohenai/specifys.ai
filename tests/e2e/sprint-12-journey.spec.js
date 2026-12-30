@@ -331,4 +331,119 @@ test.describe('Sprint 12 journey measurement', () => {
     expect(events.some((e) => e.step === 'visit')).toBeTruthy();
     await context.close();
   });
+
+  test('human path mirrors conversion steps into the gtag/dataLayer queue once', async ({
+    page
+  }) => {
+    await humanPathOverrides(page);
+    await mockJourneyIngest(page);
+    await page.goto('/pages/new-spec.html');
+    await expect(page.getByTestId('wizard-shell')).toBeVisible({ timeout: 15000 });
+
+    const result = await page.evaluate(async (modUrl) => {
+      const mod = await import(modUrl);
+      window.dataLayer = window.dataLayer || [];
+      const before = window.dataLayer.length;
+      const gtagCalls = [];
+      const gtagImpl = (...args) => {
+        gtagCalls.push(args);
+        window.dataLayer.push(args);
+      };
+      const fetchImpl = async () => ({
+        ok: true,
+        status: 202,
+        json: async () => ({ ok: true, stored: true, markInternal: false })
+      });
+      const shared = {
+        baseUrl: 'http://127.0.0.1',
+        dedupeKey: 'e2e_ga4_wizard',
+        preferBeacon: false,
+        fetchImpl,
+        gtagImpl,
+        meta: { mode: 'preview', idea: 'must not leak', email: 'leak@example.com' },
+        device: 'desktop'
+      };
+      await mod.trackJourneyStep('wizard_started', shared);
+      await mod.trackJourneyStep('wizard_started', shared);
+      await mod.trackJourneyStep('payment_completed', {
+        preferBeacon: false,
+        fetchImpl,
+        gtagImpl
+      });
+      return {
+        gtagCount: gtagCalls.length,
+        eventName: gtagCalls[0]?.[1] || null,
+        sendTo: gtagCalls[0]?.[2]?.send_to || null,
+        mode: gtagCalls[0]?.[2]?.mode || null,
+        hasIdea: Boolean(gtagCalls[0]?.[2]?.idea),
+        hasEmail: Boolean(gtagCalls[0]?.[2]?.email),
+        dataLayerGrew: window.dataLayer.length > before
+      };
+    }, JOURNEY_MODULE_URL);
+
+    expect(result.gtagCount).toBe(1);
+    expect(result.eventName).toBe('wizard_started');
+    expect(result.sendTo).toBe('G-4YR9LK63MR');
+    expect(result.mode).toBe('preview');
+    expect(result.hasIdea).toBe(false);
+    expect(result.hasEmail).toBe(false);
+    expect(result.dataLayerGrew).toBe(true);
+  });
+
+  test('internal flag does not mirror journey conversions to GA4', async ({ page }) => {
+    await humanPathOverrides(page);
+    await mockJourneyIngest(page);
+    await page.goto('/pages/new-spec.html?internal=1');
+    await expect(page.getByTestId('wizard-shell')).toBeVisible({ timeout: 15000 });
+
+    const gtagCount = await page.evaluate(async (modUrl) => {
+      const mod = await import(modUrl);
+      const gtagCalls = [];
+      await mod.trackJourneyStep('spec_generated', {
+        baseUrl: 'http://127.0.0.1',
+        skipDedupe: true,
+        preferBeacon: false,
+        gtagImpl: (...args) => gtagCalls.push(args),
+        fetchImpl: async () => ({
+          ok: true,
+          status: 202,
+          json: async () => ({ ok: true })
+        }),
+        meta: { persisted: false }
+      });
+      return gtagCalls.length;
+    }, JOURNEY_MODULE_URL);
+
+    expect(gtagCount).toBe(0);
+  });
+
+  test('webdriver traffic does not mirror journey conversions to GA4', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__SPECIFYS_JOURNEY_TEST__ = { publicHost: true };
+    });
+    await mockJourneyIngest(page);
+    await page.goto('/pages/new-spec.html');
+    await expect(page.getByTestId('wizard-shell')).toBeVisible({ timeout: 15000 });
+    expect(await page.evaluate(() => navigator.webdriver)).toBe(true);
+
+    const gtagCount = await page.evaluate(async (modUrl) => {
+      const mod = await import(modUrl);
+      const gtagCalls = [];
+      await mod.trackJourneyStep('checkout_started', {
+        baseUrl: 'http://127.0.0.1',
+        skipDedupe: true,
+        preferBeacon: false,
+        gtagImpl: (...args) => gtagCalls.push(args),
+        fetchImpl: async () => ({
+          ok: true,
+          status: 202,
+          json: async () => ({ ok: true })
+        }),
+        meta: { productKey: 'pro_monthly' }
+      });
+      return gtagCalls.length;
+    }, JOURNEY_MODULE_URL);
+
+    expect(gtagCount).toBe(0);
+  });
 });

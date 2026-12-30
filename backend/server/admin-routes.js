@@ -3837,6 +3837,10 @@ router.post('/pipeline-canary/run', requireAdmin, async (req, res, next) => {
   }
 });
 
+// Sprint 12 Track B — visitor journey report (separate module; Track A owns ingest)
+const journeyReportRoutes = require('./journey-report-routes');
+router.use('/journey', journeyReportRoutes);
+
 // Debug: Log all registered routes (must be after all route definitions)
 logger.info('[admin-routes] Admin routes initialized. Registered routes:');
 router.stack.forEach((layer) => {
