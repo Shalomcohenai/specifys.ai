@@ -6,7 +6,10 @@
 import { brandLockupHtml } from '../brand/brand-lockup.js?v=20261228a';
 import { resolveSpecV2BaseUrl } from '../spec-v2/ui/spec-v2-api.js?v=20261228a';
 import { getAuthToken, getCurrentUser, ensureAuthSession } from '../spec-v2/ui/auth-session.js?v=20261228a';
-import { trackFunnelEventAsync, trackProCtaClicked } from '../shared/funnel-telemetry.js?v=20261228a';
+import {
+  trackJourneyStepAsync,
+  trackProCtaJourney
+} from '../shared/journey/journey-telemetry.js?v=20261230a';
 
 export const WIZARD_PREVIEW_STORAGE_KEY = 'specifys_wizard_preview_spec';
 
@@ -153,8 +156,9 @@ export function createIdeaWizard(root, options = {}) {
   function trackStartedOnce() {
     if (startedTracked) return;
     startedTracked = true;
-    trackFunnelEventAsync('wizard_started', {
+    trackJourneyStepAsync('wizard_started', {
       baseUrl,
+      dedupeKey: 'wizard',
       meta: { surface: 'new-spec' },
       getAuthToken: getToken
     });
@@ -419,16 +423,15 @@ export function createIdeaWizard(root, options = {}) {
 
       const result = await callWizardGenerate(body);
 
-      trackFunnelEventAsync('wizard_completed', {
+      // Journey layer: one generation → one step (spec_generated). No wizard_completed twin.
+      trackJourneyStepAsync('spec_generated', {
         baseUrl,
-        specId: result.specId || undefined,
-        meta: { demoMode: Boolean(result.demoMode || demoMode), source: result.source || 'api' },
-        getAuthToken: getToken
-      });
-      trackFunnelEventAsync('spec_generated', {
-        baseUrl,
-        specId: result.specId || undefined,
-        meta: { persisted: Boolean(result.persisted), source: result.source || 'api' },
+        meta: {
+          persisted: Boolean(result.persisted),
+          demoMode: Boolean(result.demoMode || demoMode),
+          source: result.source || 'api',
+          surface: 'new-spec'
+        },
         getAuthToken: getToken
       });
 
@@ -598,7 +601,7 @@ export function createIdeaWizard(root, options = {}) {
     root.addEventListener('click', (event) => {
       const cta = event.target?.closest?.('[data-pro-cta]');
       if (!cta || !root.contains(cta)) return;
-      trackProCtaClicked({
+      trackProCtaJourney({
         surface: cta.getAttribute('data-pro-surface') || 'wizard',
         href: cta.getAttribute('href') || '/pages/pricing.html',
         baseUrl,

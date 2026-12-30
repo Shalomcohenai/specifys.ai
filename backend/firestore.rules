@@ -253,6 +253,18 @@ service cloud.firestore {
       allow write: if false; // Only backend can write
     }
 
+    // Sprint 12 — journey measurement (Track A). Clients cannot read or write.
+    match /journey_events/{eventId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Sprint 12 — spec viewer feedback. Clients cannot read or write.
+    match /spec_feedback/{feedbackId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // Article views collection - backend writes, admin reads
     match /article_views/{viewId} {
       allow read: if isAdmin();

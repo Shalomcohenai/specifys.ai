@@ -42,7 +42,7 @@ import { listControlPlaneTemplates } from './telemetry/templates-loader.js?v=202
 import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261228c';
 import { createDemoWorkspace } from './demo-data.js?v=20261228c';
 import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js?v=20261228c';
-import { trackFunnelEventAsync } from '../shared/funnel-telemetry.js?v=20261228a';
+import { trackJourneyStepAsync } from '../shared/journey/journey-telemetry.js?v=20261230a';
 import {
   DEFAULT_WORKSPACE_SPEC_ID,
   UNIFIED_TEMPLATE_META,
@@ -1421,8 +1421,7 @@ export async function bootWorkspaceApp(root, options = {}) {
         const text = source?.value || buildCodexAgentsMd(ctx.workspace);
         const ok = await copyText(text);
         if (ok) {
-          trackFunnelEventAsync('agents_md_copied', {
-            specId: ctx.specId || undefined,
+          trackJourneyStepAsync('agents_md_copied', {
             meta: { surface: 'workspace-ide-sync' }
           });
         }
@@ -1858,6 +1857,14 @@ export async function bootWorkspaceApp(root, options = {}) {
       source: ctx.source
     })
   );
+  trackJourneyStepAsync('workspace_opened', {
+    dedupeKey: String(ctx.specId || 'workspace'),
+    meta: {
+      surface: 'workspace',
+      href: typeof window !== 'undefined' ? window.location.pathname : '/pages/workspace.html'
+    },
+    getAuthToken: options.getAuthToken || options.getToken || getAuthToken
+  });
 
   return {
     getWorkspace: () => ctx.workspace,

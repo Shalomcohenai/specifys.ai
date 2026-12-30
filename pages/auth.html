@@ -81,30 +81,10 @@
     
     <!-- Removed heavy libraries: Mermaid, Marked, Highlight.js, jsPDF (not needed on auth page) -->
     
-    <!-- Google Analytics
-         The stub queues every gtag() call, including config and later conversion events.
-         gtag.js itself loads on the first pointer, key, or touch, or after 5s of idle,
-         then drains dataLayer. Page views and conversions are not dropped; they wait in the queue. -->
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      window.gtag = gtag;
-      gtag('js', new Date());
-      gtag('config', 'G-RWBT69JCM7', { 'send_page_view': true });
-      gtag('config', 'G-4YR9LK63MR');
-      function loadGtag() {
-        if (window.__gtagLoaded) return;
-        window.__gtagLoaded = true;
-        var script = document.createElement('script');
-        script.async = true;
-        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-RWBT69JCM7';
-        document.head.appendChild(script);
-      }
-      ['pointerdown', 'keydown', 'touchstart'].forEach(function (type) {
-        window.addEventListener(type, loadGtag, { once: true, passive: true });
-      });
-      if (window.requestIdleCallback) requestIdleCallback(loadGtag, { timeout: 5000 });
-      else setTimeout(loadGtag, 5000);
+    <!-- Sprint 12 Track A — journey + GA4 + Vercel (replaces inline dual-gtag; keeps both IDs). -->
+    <script type="module">
+      import { bootstrapSiteAnalytics } from '/assets/js/shared/journey/analytics-bootstrap.js?v=20261230a';
+      bootstrapSiteAnalytics({ deferGtag: true });
     </script>
     <!-- Analytics Events functions are available via includes/analytics-events.html -->
 <!-- Structured Data (JSON-LD) for SEO -->
@@ -722,11 +702,17 @@
                 console.log('[Auth] createUserDocument: success', result?.created ? 'created' : 'existing');
                 try {
                     const isSignup = isNewUser === true || result?.created === true;
-                    if (isSignup && user?.uid && window.analyticsTracker && typeof window.analyticsTracker.trackSignupCompleted === 'function') {
-                        window.analyticsTracker.trackSignupCompleted(user.uid, {
-                            method: requestBody.method || 'email',
-                            stitched: true
-                        });
+                    if (isSignup && user?.uid) {
+                        // Sprint 12 — journey signup_completed replaces analyticsTracker emitter for this step.
+                        if (window.specifysJourney && typeof window.specifysJourney.trackStep === 'function') {
+                            const tokenPromise =
+                                user.getIdToken ? user.getIdToken().catch(() => null) : Promise.resolve(null);
+                            window.specifysJourney.trackStep('signup_completed', {
+                                dedupeKey: user.uid,
+                                meta: { method: requestBody.method || 'email', surface: 'auth' },
+                                getAuthToken: () => tokenPromise
+                            });
+                        }
                     }
                 } catch (_) { /* ignore analytics */ }
                 return result;
