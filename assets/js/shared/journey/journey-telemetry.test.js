@@ -44,6 +44,33 @@ const {
   resolveJourneyApiBase
 } = await import('./journey-telemetry.js');
 
+/** Node 18 CI has no global navigator; browsers and newer Node do. */
+function stubWebdriver(value) {
+  const hadNavigator = typeof globalThis.navigator !== 'undefined' && globalThis.navigator != null;
+  if (!hadNavigator) {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      writable: true,
+      value: { userAgent: 'Mozilla/5.0', language: 'en', webdriver: value }
+    });
+    return () => {
+      delete globalThis.navigator;
+    };
+  }
+  const prev = Object.getOwnPropertyDescriptor(globalThis.navigator, 'webdriver');
+  Object.defineProperty(globalThis.navigator, 'webdriver', {
+    configurable: true,
+    get: () => value
+  });
+  return () => {
+    if (prev) {
+      Object.defineProperty(globalThis.navigator, 'webdriver', prev);
+    } else {
+      delete globalThis.navigator.webdriver;
+    }
+  };
+}
+
 describe('Sprint 12 client journey contract', () => {
   test('steps match the shared contract', () => {
     assert.ok(JOURNEY_STEPS.includes('spec_generated'));
@@ -112,25 +139,17 @@ describe('Sprint 12 client ids + attribution', () => {
   test('webdriver alone suppresses third-party analytics', async () => {
     const { isAutomationWebdriver } = await import('./journey-ids.js');
     const prevWindow = globalThis.window;
-    const prevWebdriver = Object.getOwnPropertyDescriptor(globalThis.navigator, 'webdriver');
+    const restoreWebdriver = stubWebdriver(true);
     globalThis.window = {
       location: { hostname: 'www.specifys-ai.com' },
       __SPECIFYS_JOURNEY_TEST__: { publicHost: true }
     };
-    Object.defineProperty(globalThis.navigator, 'webdriver', {
-      configurable: true,
-      get: () => true
-    });
     try {
       clearBrowserInternal();
       assert.equal(isAutomationWebdriver(), true);
       assert.equal(shouldSuppressThirdPartyAnalytics(), true);
     } finally {
-      if (prevWebdriver) {
-        Object.defineProperty(globalThis.navigator, 'webdriver', prevWebdriver);
-      } else {
-        delete globalThis.navigator.webdriver;
-      }
+      restoreWebdriver();
       globalThis.window = prevWindow;
     }
   });
@@ -166,15 +185,11 @@ describe('Sprint 12 trackJourneyStep', () => {
 
   test('webdriver visit is not posted as clientInternal so the server can classify suspected_bot', async () => {
     const prevWindow = globalThis.window;
-    const prevWebdriver = Object.getOwnPropertyDescriptor(globalThis.navigator, 'webdriver');
+    const restoreWebdriver = stubWebdriver(true);
     globalThis.window = {
       location: { hostname: 'www.specifys-ai.com', pathname: '/pages/new-spec.html' },
       __SPECIFYS_JOURNEY_TEST__: { publicHost: true }
     };
-    Object.defineProperty(globalThis.navigator, 'webdriver', {
-      configurable: true,
-      get: () => true
-    });
     clearBrowserInternal();
     const calls = [];
     try {
@@ -193,11 +208,7 @@ describe('Sprint 12 trackJourneyStep', () => {
         }
       });
     } finally {
-      if (prevWebdriver) {
-        Object.defineProperty(globalThis.navigator, 'webdriver', prevWebdriver);
-      } else {
-        delete globalThis.navigator.webdriver;
-      }
+      restoreWebdriver();
       globalThis.window = prevWindow;
     }
     assert.equal(calls.length, 1);
