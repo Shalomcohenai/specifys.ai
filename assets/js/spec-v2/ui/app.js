@@ -8,7 +8,7 @@ import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261
 import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261228c';
 import { renderBriefHtml } from './brief-view.js?v=20261230e';
 import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261230f';
-import { renderWireframeHtml } from './wireframe-view.js?v=20261230m';
+import { renderWireframeHtml, pickLinkedGoalForScreen } from './wireframe-view.js?v=20261230n';
 import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261228c';
 import { renderApiExplorerHtml } from './api-explorer.js?v=20261230f';
 import { renderRequirementsHtml } from './requirements-view.js?v=20261230d';
@@ -1977,11 +1977,9 @@ export function createSpecV2App(root, options = {}) {
         );
       if (stillLinked) return;
     }
-    const firstReq =
-      screen.requirementIds?.[0] ||
-      screen.wireframe?.components?.find((c) => c.requirementIds?.length)?.requirementIds?.[0];
-    if (firstReq) {
-      selection = { type: 'requirement', id: firstReq };
+    const picked = pickLinkedGoalForScreen(screen, spec?.requirements || []);
+    if (picked?.id) {
+      selection = { type: 'requirement', id: picked.id };
     } else if (selection?.type !== 'screen') {
       selection = { type: 'screen', id: screen.id };
     }

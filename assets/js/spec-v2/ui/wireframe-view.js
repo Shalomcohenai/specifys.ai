@@ -12,6 +12,78 @@ import {
 
 export { tableRowsForComponent };
 
+const GOAL_STOP_WORDS = new Set([
+  'a',
+  'an',
+  'and',
+  'or',
+  'the',
+  'with',
+  'for',
+  'of',
+  'to',
+  'in',
+  'on',
+  'at',
+  'by',
+  'from',
+  'this',
+  'that'
+]);
+
+/**
+ * @param {unknown} text
+ * @returns {string[]}
+ */
+function contentWords(text) {
+  return String(text || '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 1 && !GOAL_STOP_WORDS.has(word));
+}
+
+/**
+ * Pick the linked goal whose title shares the most words with the screen
+ * name and description. Keep the first linked goal when none match.
+ * @param {object|null|undefined} screen
+ * @param {object[]} [requirements]
+ * @returns {object|null}
+ */
+export function pickLinkedGoalForScreen(screen, requirements = []) {
+  if (!screen) return null;
+  const linkedIds = [
+    ...(screen.requirementIds || []),
+    ...((screen.wireframe?.components || []).flatMap((c) => c.requirementIds || []))
+  ];
+  const seen = new Set();
+  const linked = [];
+  for (const id of linkedIds) {
+    const key = String(id || '');
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const req = (requirements || []).find((r) => r && String(r.id) === key);
+    if (req) linked.push(req);
+  }
+  if (!linked.length) return null;
+
+  const screenWords = new Set(
+    contentWords(
+      [screen.name, screen.plainSummary, screen.purpose, screen.description].filter(Boolean).join(' ')
+    )
+  );
+
+  let best = linked[0];
+  let bestScore = 0;
+  for (const req of linked) {
+    const score = contentWords(req.title).filter((word) => screenWords.has(word)).length;
+    if (score > bestScore) {
+      bestScore = score;
+      best = req;
+    }
+  }
+  return best;
+}
+
 export const WIREFRAME_STATES = ['default', 'loading', 'empty', 'error'];
 
 /** Plain labels shown in the Advanced state switcher. */

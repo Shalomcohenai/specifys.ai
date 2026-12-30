@@ -864,4 +864,55 @@ test.describe('Sprint 13 Track B — founder UX', () => {
     await expect(page.getByTestId('screen-plain-summary')).toContainText(/today’s overview/i);
     await assertNoOrangeOrUnderline(page, '[data-testid="spec-v2-app"]');
   });
+
+  test('example header hides the name under 700px; visitor names keep 12 characters', async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/pages/spec-v2.html?demo=1&id=saas-crm', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('example-switcher')).toBeVisible({ timeout: 20000 });
+    await expect(page.getByTestId('example-switcher')).toContainText(/Pipeflow/i);
+    await expect(page.locator('.s2-app[data-view-mode="example"] .s2-title-slot')).toBeHidden();
+
+    await page.setViewportSize({ width: 700, height: 844 });
+    await expect(page.locator('[data-role="spec-title"]')).toBeVisible();
+    await expect(page.locator('[data-role="spec-title"]')).toContainText(/Pipeflow/i);
+
+    const longName = 'Neighborhood Booking Studio';
+    await seedPreview(page, {
+      ...PREVIEW_SPEC,
+      title: longName,
+      overview: { appName: longName }
+    });
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.goto('/pages/spec-v2.html?preview=wizard', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('spec-title-edit')).toBeVisible({ timeout: 20000 });
+    const visibleChars = await page.locator('.s2-title-edit__name').evaluate((el) => {
+      const text = String(el.textContent || '');
+      const style = getComputedStyle(el);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      if (el.scrollWidth <= el.clientWidth + 1) return text.length;
+      const room = el.clientWidth - ctx.measureText('…').width;
+      let lo = 0;
+      let hi = text.length;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (ctx.measureText(text.slice(0, mid)).width <= room + 0.5) lo = mid;
+        else hi = mid - 1;
+      }
+      return lo;
+    });
+    expect(visibleChars).toBeGreaterThanOrEqual(12);
+  });
+
+  test('Pipeline Board linked goal prefers the matching title', async ({ page }) => {
+    await page.goto('/pages/spec-v2.html?demo=1&id=saas-crm', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('spec-v2-app')).toBeVisible({ timeout: 20000 });
+    await page.getByRole('tab', { name: /App Screens/i }).click();
+    await page.getByTestId('wireframe-screen-SCR-002').click();
+    await expect(page.locator('.s2-wf-inspector')).toContainText(/Deal pipeline board/i);
+    await expect(page.locator('.s2-wf-inspector')).not.toContainText(/Workspace & team onboarding/i);
+  });
 });

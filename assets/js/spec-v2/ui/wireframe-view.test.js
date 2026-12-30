@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { createDemoSpecV2 } from './demo-data.js';
 import {
+  pickLinkedGoalForScreen,
   renderWireframeHtml,
   resolveWireframeState,
   screenPlainSummary,
@@ -102,4 +103,28 @@ test('read-only mode hides Redesign', () => {
   const html = renderWireframeHtml(screen, 'default', null, { canEdit: false, advancedOpen: true });
   assert.doesNotMatch(html, /Redesign this screen/);
   assert.match(html, /Advanced/);
+});
+
+test('Linked goal prefers the title that shares most words with the screen', () => {
+  const board = {
+    id: 'SCR-002',
+    name: 'Pipeline Board',
+    purpose: 'Primary deal board with stages, filters, and stale badges.',
+    requirementIds: ['REQ-001', 'REQ-002', 'REQ-003', 'REQ-005']
+  };
+  const requirements = [
+    { id: 'REQ-001', title: 'Workspace & team onboarding' },
+    { id: 'REQ-002', title: 'Lead capture' },
+    { id: 'REQ-003', title: 'Deal pipeline board' },
+    { id: 'REQ-005', title: 'Follow-up nudges' }
+  ];
+  assert.equal(pickLinkedGoalForScreen(board, requirements)?.id, 'REQ-003');
+
+  const unmatched = {
+    id: 'SCR-009',
+    name: 'Settings',
+    purpose: 'Manage preferences',
+    requirementIds: ['REQ-001', 'REQ-002']
+  };
+  assert.equal(pickLinkedGoalForScreen(unmatched, requirements)?.id, 'REQ-001');
 });

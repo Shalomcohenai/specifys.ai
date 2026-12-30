@@ -1391,3 +1391,30 @@ body.spec-v2-page {
     max-width: none;
   }
 }
+
+/* Visitor specs keep at least 12 characters of the name visible. */
+.s2-app[data-view-mode='preview'] .s2-title-slot,
+.s2-app[data-view-mode='saved'] .s2-title-slot,
+.s2-app[data-view-mode='preview'] .s2-title-edit,
+.s2-app[data-view-mode='saved'] .s2-title-edit,
+.s2-app[data-view-mode='preview'] .s2-title-edit__name,
+.s2-app[data-view-mode='saved'] .s2-title-edit__name,
+.s2-app[data-view-mode='preview'] .s2-page-sub[data-role='spec-title'],
+.s2-app[data-view-mode='saved'] .s2-page-sub[data-role='spec-title'] {
+  /* 12 characters plus the ellipsis glyph when a longer name is truncated. */
+  min-width: 14ch;
+}
+
+.s2-app[data-view-mode='preview'] .s2-title-edit__name,
+.s2-app[data-view-mode='saved'] .s2-title-edit__name,
+.s2-app[data-view-mode='preview'] .s2-page-sub[data-role='spec-title'],
+.s2-app[data-view-mode='saved'] .s2-page-sub[data-role='spec-title'] {
+  max-width: 100%;
+}
+
+/* Examples already name the app in the picker — hide the truncated header name. */
+@media (max-width: 699px) {
+  .s2-app[data-view-mode='example'] .s2-title-slot {
+    display: none;
+  }
+}
