@@ -31,8 +31,8 @@ export function formatTargetUsers(value) {
 }
 
 /**
- * Prefer authored coreGoals. When empty (visitor chose no features), use
- * requirement titles so older generated specs still show 3–5 goals.
+ * Prefer authored coreGoals (chosen features — keep every one).
+ * When empty, use requirement titles so older generated specs still show goals.
  * @param {object} brief
  * @param {object[]} [requirements]
  * @returns {string[]}

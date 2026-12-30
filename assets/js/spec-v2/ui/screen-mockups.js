@@ -173,6 +173,28 @@ function statusTone(status) {
 }
 
 /**
+ * True when the first cell is a day/time chip (not a person name like "Alex").
+ * Word boundaries avoid matching "am" inside Amanda / Alex / Sam.
+ * @param {string} cell
+ */
+export function cellLooksLikeTimeSlot(cell) {
+  const text = String(cell || '').trim();
+  if (!text) return false;
+  if (/\d{1,2}:\d{2}/.test(text)) return true;
+  return /\b(?:am|pm|tue|wed|thu|fri|sat|sun|mon)\b/i.test(text);
+}
+
+/**
+ * Prefer list rows unless the first cell itself looks like a day/time chip.
+ * Do not force slots just because the screen kind is calendar — Home screens
+ * often mention "schedule" in purpose while listing named appointments.
+ * @param {string[][]} rows
+ */
+function rowsLookLikeSlots(rows) {
+  return (Array.isArray(rows) ? rows : []).some((r) => cellLooksLikeTimeSlot(r?.[0]));
+}
+
+/**
  * @param {string[][]} rows
  * @param {{ selectable?: boolean }} [opts]
  */
@@ -343,16 +365,20 @@ export function actionButtonLabel(component, screen) {
     }
   }
 
-  if (hasWholeWord(name, 'dashboard|home|overview|feed|list')) {
-    return name ? `Continue with ${name}` : 'Continue';
-  }
-
   // Remaining purpose heuristics — whole words only.
   if (hasWholeWord(purpose, 'create|start') && name) return `Create ${name}`;
   if (hasWholeWord(purpose, 'submit|report') && name) return `Submit ${name}`;
   if (hasWholeWord(purpose, 'save')) return 'Save';
   if (hasWholeWord(purpose, 'send') && hasWholeWord(purpose, 'messages?')) {
     return 'Send message';
+  }
+
+  // Home / Dashboard / Overview: natural purpose action above, else plain Continue.
+  if (hasWholeWord(name, 'dashboard|home|overview')) {
+    return 'Continue';
+  }
+  if (hasWholeWord(name, 'feed|list')) {
+    return name ? `Continue with ${name}` : 'Continue';
   }
 
   if (name) return `Continue with ${name}`;
@@ -431,9 +457,7 @@ function renderComponentBlock(component, screen, screenKind) {
   if (kind === 'rows') {
     const rows = tableRowsForComponent(component, { screenName });
     if (!rows.length) return '';
-    const looksLikeSlots =
-      screenKind === 'calendar' ||
-      rows.some((r) => /\d{1,2}:\d{2}|am|pm|tue|wed|thu|fri|sat|sun|mon/i.test(String(r[0] || '')));
+    const looksLikeSlots = rowsLookLikeSlots(rows);
     const heading =
       label && label !== 'Content'
         ? el('p', { class: 's2-mockup__section-label' }, escapeHtml(label))
@@ -471,11 +495,7 @@ function renderComponentBlock(component, screen, screenKind) {
   // Cards / blocks with authored sampleRows render as lists (same shape as backend rows).
   const authoredRows = tableRowsForComponent(component, { screenName });
   if (authoredRows.length) {
-    const looksLikeSlots =
-      screenKind === 'calendar' ||
-      authoredRows.some((r) =>
-        /\d{1,2}:\d{2}|am|pm|tue|wed|thu|fri|sat|sun|mon/i.test(String(r[0] || ''))
-      );
+    const looksLikeSlots = rowsLookLikeSlots(authoredRows);
     return el('div', { class: 's2-mockup__section' }, [
       label && label !== 'Content'
         ? el('p', { class: 's2-mockup__section-label' }, escapeHtml(label))

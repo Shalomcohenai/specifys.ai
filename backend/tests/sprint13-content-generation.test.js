@@ -763,4 +763,40 @@ describe('Sprint 13 content — buildSafeIdeaSpec helpers', () => {
     assert.doesNotMatch(specBlob(spec), /Primary workflow|\/primarys/i);
     assert.ok(spec.screens.every((s) => !/primary workflow/i.test(s.name)));
   });
+
+  test('empty-feature coreGoals skip account/settings screen titles', () => {
+    const spec = buildSafeIdeaSpec({
+      appName: 'Garage Pilot',
+      ideaSummary: 'Help garage owners manage appointments and reminders',
+      targetUsers: '',
+      mustHaveFeatures: [],
+      selectedIntegrations: [],
+      launchGoal: '10 garages'
+    });
+    const goals = spec.brief.coreGoals || [];
+    assert.ok(goals.length >= 1, 'expected at least one product goal');
+    for (const goal of goals) {
+      assert.doesNotMatch(goal, /\b(account|profile|settings|preferences?)\b/i);
+      assert.doesNotMatch(goal, /^reminder preferences$/i);
+      assert.doesNotMatch(goal, /^your account$/i);
+    }
+    assert.ok(
+      goals.some((g) => /appoint|manage|book|remind/i.test(g)),
+      `expected a product goal, got ${JSON.stringify(goals)}`
+    );
+  });
+
+  test('chosen features stay in coreGoals even when screen-like', async () => {
+    const { specV2 } = await generateIdeaContentSpec(
+      {
+        appName: 'Acme',
+        ideaSummary: 'A CRM for freelancers',
+        mustHaveFeatures: ['User Accounts', 'Dashboard', 'Follow-ups'],
+        selectedIntegrations: [],
+        launchGoal: '10 freelancers'
+      },
+      { skipLlm: true }
+    );
+    assert.deepEqual(specV2.brief.coreGoals, ['User Accounts', 'Dashboard', 'Follow-ups']);
+  });
 });

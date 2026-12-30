@@ -158,6 +158,8 @@ test('renderArchitectureHtml paints all edge paths before all edge labels', () =
 
 test('plainArchitectureEdgeLabel uses word boundaries and keeps plain sentences', () => {
   assert.equal(plainArchitectureEdgeLabel('HTTPS JSON'), 'sends and receives data');
+  assert.equal(plainArchitectureEdgeLabel('HTTPS'), 'sends and receives data');
+  assert.equal(plainArchitectureEdgeLabel('HTTP'), 'sends and receives data');
   assert.equal(plainArchitectureEdgeLabel('REST'), 'sends and receives data');
   assert.equal(plainArchitectureEdgeLabel('Read/Write'), 'saves and reads');
   assert.equal(plainArchitectureEdgeLabel('queue jobs'), 'runs background work');
@@ -169,6 +171,21 @@ test('plainArchitectureEdgeLabel uses word boundaries and keeps plain sentences'
   assert.equal(plainArchitectureEdgeLabel('job listings board'), 'job listings board');
   // Already-plain sentences stay as written.
   assert.equal(plainArchitectureEdgeLabel('sends booking updates'), 'sends booking updates');
+});
+
+test('protocol-only HTTPS edges render as sends and receives data', () => {
+  const html = renderArchitectureHtml(
+    {
+      nodes: [
+        { id: 'a', label: 'Frontend', type: 'frontend' },
+        { id: 'b', label: 'Backend', type: 'backend' }
+      ],
+      edges: [{ from: 'a', to: 'b', protocol: 'HTTPS' }]
+    },
+    []
+  );
+  assert.match(html, /sends and receives data/);
+  assert.doesNotMatch(html, />HTTPS</);
 });
 
 test('plainDataModelSentence drops ids, FKs, timestamps and uses plain words', () => {

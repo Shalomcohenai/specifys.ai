@@ -1301,12 +1301,7 @@ function buildSafeIdeaSpec(input = {}) {
       targetUsers,
       coreValue: oneLiner,
       valueProposition: oneLiner,
-      coreGoals: finalFeatures.length
-        ? finalFeatures.slice()
-        : requirements
-            .map((req) => cleanString(req.title))
-            .filter(Boolean)
-            .slice(0, 5),
+      coreGoals: resolveBriefCoreGoals(finalFeatures, requirements, screens),
       successMetrics: successMetrics.slice(),
       constraints: nonGoals.slice(),
       nonGoals: nonGoals.slice(),
@@ -1327,6 +1322,16 @@ function buildSafeIdeaSpec(input = {}) {
   };
 
   spec = applyFounderScreenCopy(spec, { ideaSummary, appName });
+  // Recompute after founder copy so goals track the titles the visitor sees.
+  if (!finalFeatures.length && spec.brief) {
+    spec = {
+      ...spec,
+      brief: {
+        ...spec.brief,
+        coreGoals: pickFallbackCoreGoals(spec.requirements, spec.screens)
+      }
+    };
+  }
   return spec;
 }
 
@@ -1693,6 +1698,34 @@ function overlapScore(query, screen) {
 
 function isSupportScreenName(name) {
   return /\b(account|profile|settings|preferences?)\b/i.test(cleanString(name));
+}
+
+/**
+ * Fallback Core Goals when the visitor chose no features.
+ * Prefer final requirement titles that are not screen chrome or account/settings.
+ */
+function pickFallbackCoreGoals(requirements, screens) {
+  const titles = (Array.isArray(requirements) ? requirements : [])
+    .map((req) => cleanString(req?.title))
+    .filter(Boolean);
+  const screenNames = new Set(
+    (Array.isArray(screens) ? screens : [])
+      .map((screen) => cleanString(screen?.name).toLowerCase())
+      .filter(Boolean)
+  );
+  const usable = (title) =>
+    Boolean(title) &&
+    !isSupportScreenName(title) &&
+    !/^reminder preferences$/i.test(title);
+  const nonScreen = titles.filter((title) => usable(title) && !screenNames.has(title.toLowerCase()));
+  if (nonScreen.length) return nonScreen.slice(0, 5);
+  return titles.filter(usable).slice(0, 5);
+}
+
+function resolveBriefCoreGoals(features, requirements, screens) {
+  const featureList = asStringArray(features);
+  if (featureList.length) return featureList.slice();
+  return pickFallbackCoreGoals(requirements, screens);
 }
 
 function firstMainJourneyScreen(screens) {
@@ -2542,6 +2575,19 @@ async function generateIdeaContentSpec(input = {}, deps = {}) {
     appName: input.appName,
     preserveAiWireframes: true
   });
+
+  // Core Goals were seeded early from screen-named stubs. After links/screens
+  // merge, recompute from the final requirement titles the visitor sees.
+  const chosenFeatures = asStringArray(input.mustHaveFeatures);
+  if (spec.brief) {
+    spec = {
+      ...spec,
+      brief: {
+        ...spec.brief,
+        coreGoals: resolveBriefCoreGoals(chosenFeatures, spec.requirements, spec.screens)
+      }
+    };
+  }
 
   const publicParts = publicPartsStatus(partStatus);
   const successes = PART_NAMES.filter((n) => publicParts[n].ok).length;

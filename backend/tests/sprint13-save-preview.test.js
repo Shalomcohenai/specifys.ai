@@ -10,6 +10,7 @@ const express = require('express');
 const http = require('http');
 
 const { createSprint8SpecRouter } = require('../server/spec-v2/sprint8-routes');
+const { createControlPlaneRouter } = require('../server/control-plane');
 const { createMemoryDb, authAs } = require('../server/spec-v2/test-helpers');
 const { SAVE_PREVIEW_MAX_BYTES } = require('../server/spec-v2/save-preview');
 
@@ -169,6 +170,58 @@ describe('Sprint 13 — save preview', () => {
         body: huge
       });
       assert.equal(oversized.status, 413);
+    });
+  });
+
+  test('save-preview → rename → workspace header uses the new name', async () => {
+    const router = makeRouter();
+    const workspaceRouter = createControlPlaneRouter({
+      db,
+      authMiddleware: authAs('user-a')
+    });
+    await withApp((app) => {
+      app.use('/api/v2/spec', router);
+      app.use('/api/v2', workspaceRouter);
+    }, async (base) => {
+      const preview = await demoPreview(base);
+      const saved = await request(base, 'POST', '/api/v2/spec/save-preview', {
+        token: 'ok',
+        body: {
+          previewId: preview.previewId,
+          specV2: { ...preview.specV2, title: 'Garage Appointment Manager' }
+        }
+      });
+      assert.equal(saved.status, 201);
+      const specId = saved.json.specId;
+      const wsBefore = db._store.get(`specs/${specId}/workspace/state`);
+      assert.equal(wsBefore.title, 'Garage Appointment Manager');
+
+      const renamed = await request(base, 'POST', `/api/v2/spec/${specId}/quick-add`, {
+        token: 'ok',
+        body: { kind: 'rename', name: 'Garage Pilot' }
+      });
+      assert.equal(renamed.status, 200);
+      assert.equal(renamed.json.specV2.title, 'Garage Pilot');
+
+      const wsAfter = db._store.get(`specs/${specId}/workspace/state`);
+      assert.equal(wsAfter.title, 'Garage Pilot');
+
+      const workspaceGet = await request(base, 'GET', `/api/v2/workspace/${specId}`, {
+        token: 'ok'
+      });
+      assert.equal(workspaceGet.status, 200);
+      assert.equal(workspaceGet.json.workspace.title, 'Garage Pilot');
+
+      // Already-renamed docs: Spec title wins even if workspace/state lags.
+      db._store.set(`specs/${specId}/workspace/state`, {
+        ...wsAfter,
+        title: 'Garage Appointment Manager'
+      });
+      const staleGet = await request(base, 'GET', `/api/v2/workspace/${specId}`, {
+        token: 'ok'
+      });
+      assert.equal(staleGet.status, 200);
+      assert.equal(staleGet.json.workspace.title, 'Garage Pilot');
     });
   });
 

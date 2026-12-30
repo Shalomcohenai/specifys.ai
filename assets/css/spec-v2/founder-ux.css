@@ -899,7 +899,9 @@ body.spec-v2-page {
 }
 
 .s2-mockup__list-row {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: 0.25rem;
   padding: 0.55rem 0.65rem;
   border: 1px solid #e8eef5;
@@ -916,16 +918,21 @@ body.spec-v2-page {
 
 .s2-mockup__list-top {
   display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   min-width: 0;
+  width: 100%;
 }
 
 .s2-mockup__list-main {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 0.1rem;
   min-width: 0;
+  width: 100%;
 }
 
 .s2-mockup__list-name {
@@ -934,15 +941,18 @@ body.spec-v2-page {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--s2-ink);
-  overflow-wrap: anywhere;
-  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .s2-mockup__list-detail {
   display: block;
+  width: 100%;
+  flex: 0 0 auto;
   font-size: 0.78rem;
   color: var(--s2-ink-soft);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   white-space: normal;
   min-width: 0;
 }

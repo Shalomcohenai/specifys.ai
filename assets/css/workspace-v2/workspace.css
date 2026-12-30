@@ -78,7 +78,6 @@ body.ws-page {
   top: 0;
   z-index: 20;
   min-width: 0;
-  overflow: hidden;
 }
 
 .ws-actions {
@@ -1002,6 +1001,43 @@ body.ws-page {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
+}
+
+.ws-auth-badge.s2-auth-badge,
+.ws-auth-slot .s2-auth-badge {
+  height: 36px;
+  padding: 0 0.65rem 0 0.35rem;
+  border-radius: 8px;
+  border: 1px solid var(--ws-line);
+  background: var(--ws-surface);
+  font-family: var(--ws-font);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  overflow: hidden;
+}
+
+.ws-auth-slot .s2-auth-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ws-accent) 16%, #fff);
+  color: var(--ws-accent);
+  font-weight: 600;
+  font-size: 0.75rem;
+  flex: 0 0 auto;
+}
+
+.ws-auth-slot .s2-auth-name {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .ws-ide-select {
@@ -1188,8 +1224,22 @@ body.ws-page {
     margin-right: 0.5rem;
   }
 
+  .ws-topbar {
+    flex-wrap: wrap;
+    row-gap: 0.45rem;
+    max-height: none;
+    height: auto;
+    min-height: 56px;
+  }
+
+  .ws-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    max-width: 100%;
+  }
+
   .ws-actions .ws-btn {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
   }
 
   .ws-brand-lockup .brand-wordmark {
@@ -1209,6 +1259,87 @@ body.ws-page {
   .ws-brand__sep,
   .ws-context-dot {
     display: none;
+  }
+
+  /* Phones: avatar initial only — long emails must not wrap to the screen edge. */
+  .ws-auth-slot .s2-auth-name {
+    display: none;
+  }
+
+  .ws-auth-badge.s2-auth-badge,
+  .ws-auth-slot .s2-auth-badge {
+    padding: 0 0.35rem;
+  }
+}
+
+.ws-menus-desktop {
+  display: contents;
+}
+
+.ws-menus-mobile {
+  display: none;
+}
+
+/* Collapse Tools + Export into Menu before the header clips or overlaps. */
+@media (max-width: 1023px) {
+  .ws-menus-desktop {
+    display: none;
+  }
+
+  .ws-menus-mobile {
+    display: block;
+    flex: 0 0 auto;
+  }
+
+  .ws-auth-slot [data-action='sign-out'] {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .ws-topbar {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .ws-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+
+  .ws-brand-lockup .brand-wordmark {
+    display: none;
+  }
+
+  .ws-brand__title {
+    max-width: 8.5rem;
+  }
+
+  .ws-demo-badge {
+    display: none;
+  }
+
+  [data-testid='connect-ide-btn'] {
+    max-width: 11.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-left: 0.55rem;
+    padding-right: 0.55rem;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .ws-brand__title {
+    max-width: 6.5rem;
+  }
+
+  [data-testid='connect-ide-btn'] {
+    max-width: 9.5rem;
   }
 }
 
@@ -1517,8 +1648,9 @@ body.ws-page {
 
 @media (max-width: 720px) {
   .ws-actions {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: flex-end;
+    min-width: 0;
   }
 
   .ws-topbar {
@@ -1526,8 +1658,12 @@ body.ws-page {
     max-height: none;
     min-height: 64px;
     padding: 0.65rem 1rem;
-    overflow: visible;
     flex-wrap: wrap;
+    row-gap: 0.45rem;
+  }
+
+  .ws-auth-slot .s2-auth-name {
+    max-width: 7rem;
   }
 
   .ws-two-click {

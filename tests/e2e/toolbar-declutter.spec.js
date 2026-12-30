@@ -134,12 +134,15 @@ test.describe('Decluttered Spec 2.0 + Workspace toolbars', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${baseURL}/pages/workspace.html?demo=1`);
-    await page.waitForSelector('[data-testid="tools-menu-toggle"]', { timeout: 20000 });
+    await page.waitForSelector('[data-testid="more-menu-toggle"]', { timeout: 20000 });
+    await expect(page.getByTestId('more-menu-toggle')).toBeVisible();
+    await expect(page.getByTestId('tools-menu-toggle')).toBeHidden();
+    await expect(page.getByTestId('export-menu-toggle')).toBeHidden();
     await page.screenshot({
       path: path.join(ARTIFACTS, 'workspace-toolbar-decluttered-390.png'),
       fullPage: false
     });
-    await openMenu(page, 'tools-menu-toggle');
+    await openMenu(page, 'more-menu-toggle');
     await page.screenshot({
       path: path.join(ARTIFACTS, 'workspace-tools-menu-open-390.png'),
       fullPage: false

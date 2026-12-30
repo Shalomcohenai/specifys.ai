@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   FORBIDDEN_TYPE_NAMES,
   actionButtonLabel,
+  cellLooksLikeTimeSlot,
   inferScreenKind,
   isColumnHeaderRow,
   renderScreenMockupHtml,
@@ -104,7 +105,28 @@ test('actionButtonLabel uses whole words and prefers the screen name', () => {
       name: 'Dashboard',
       purpose: 'overview with sending digests'
     }),
-    'Continue with Dashboard'
+    'Continue'
+  );
+  assert.equal(
+    actionButtonLabel(cont, {
+      name: 'Home',
+      purpose: 'see today’s schedule'
+    }),
+    'Continue'
+  );
+  assert.equal(
+    actionButtonLabel(cont, {
+      name: 'Home',
+      purpose: 'add new clients and see today’s schedule'
+    }),
+    'Add clients'
+  );
+  assert.equal(
+    actionButtonLabel(cont, {
+      name: 'Overview',
+      purpose: 'create reports for owners'
+    }),
+    'Create Overview'
   );
   assert.equal(
     actionButtonLabel(cont, { name: 'Address Book', purpose: 'add contacts' }),
@@ -174,6 +196,33 @@ test('list rows put title and status on one line with detail below', () => {
   assert.match(html, /s2-mockup__list-name[^>]*>Acme Series A</);
   assert.match(html, /s2-mockup__status[^>]*>Negotiation</);
   assert.match(html, /s2-mockup__list-detail[^>]*>\$18k · Maya</);
+});
+
+test('names like Alex/Sam are list rows, not time-slot chips', () => {
+  assert.equal(cellLooksLikeTimeSlot('Haircut / with Alex'), false);
+  assert.equal(cellLooksLikeTimeSlot('Oil change with Sam'), false);
+  assert.equal(cellLooksLikeTimeSlot('Tue 10:00'), true);
+  assert.equal(cellLooksLikeTimeSlot('10:00 am'), true);
+  const html = renderScreenMockupHtml({
+    id: 'SCR-011',
+    name: 'Home',
+    purpose: 'See today’s schedule',
+    wireframe: {
+      components: [
+        { id: 'c1', type: 'app-bar', label: 'Home' },
+        {
+          id: 'c2',
+          type: 'table',
+          label: 'Today',
+          sampleRows: [['Haircut / with Alex', 'Salon Bliss - Tue 10:00', 'Confirmed']]
+        }
+      ]
+    }
+  });
+  assert.match(html, /s2-mockup__list-top/);
+  assert.match(html, /s2-mockup__list-name[^>]*>Haircut \/ with Alex</);
+  assert.match(html, /s2-mockup__list-detail[^>]*>Salon Bliss - Tue 10:00</);
+  assert.doesNotMatch(html, /s2-mockup__slot-chip/);
 });
 
 test('generic Continue is rewritten from the screen name; duplicate text+card is collapsed', () => {
