@@ -116,6 +116,30 @@ test.describe('Sprint 12 Track B — admin journey report', () => {
     await expect(page.getByTestId('journey-error')).toBeVisible();
   });
 
+  test('dataUnavailable payload shows query error, not zeros', async ({ page }) => {
+    await page.goto('/pages/admin-journey.html?fixtures=empty', { waitUntil: 'networkidle' });
+    await page.evaluate(async () => {
+      const { renderReport } = await import('/assets/js/pages/admin-journey-render.js');
+      const root = document.getElementById('journey-report-root');
+      document.getElementById('journey-main').hidden = false;
+      document.getElementById('journey-auth-gate').hidden = true;
+      renderReport(root, {
+        success: false,
+        dataUnavailable: true,
+        meta: {
+          dataUnavailable: true,
+          indexRequired: true,
+          queryError: 'The query requires an index',
+          empty: false
+        },
+        funnel: null
+      });
+    });
+    await expect(page.getByTestId('journey-query-error')).toBeVisible();
+    await expect(page.getByTestId('journey-query-error')).toContainText(/אינדקס|index/i);
+    await expect(page.getByTestId('main-funnel')).toHaveCount(0);
+  });
+
   test('page is noindex and Specifys.AI branded', async ({ page }) => {
     await page.goto('/pages/admin-journey.html?fixtures=empty', {
       waitUntil: 'domcontentloaded'

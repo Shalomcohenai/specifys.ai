@@ -7,7 +7,7 @@ API: `GET /api/admin/journey/report` (requires existing `requireAdmin` Bearer to
 
 Hebrew RTL report of how real visitors move through Specifys.AI:
 
-- Main path (unique visitors): visit → wizard_started → spec_generated → signup_completed → payment_completed
+- Main path (cohort + total): visit → wizard_started → spec_generated → signup_completed → payment_completed
 - Product usage (unordered): workspace, brief, AGENTS.md copy, Ask AI, Pro CTA
 - Sources / devices / daily trend
 - Initial 14-day goals from the first measurement day
@@ -15,37 +15,39 @@ Hebrew RTL report of how real visitors move through Specifys.AI:
 
 Default filter: `trafficClass=human`. Raw / suspected_bot / internal totals are always visible; toggle includes non-human traffic.
 
+Aligned with Track A writers in `backend/server/journey/` (`recordJourneyEvent`, `recordSpecFeedback`, `recordPaymentCompleted`): step allowlist, `trafficClass` ∈ {human, suspected_bot, internal}, `occurredAt` as Firestore Timestamp or ISO string, `uid`, attribution fields, feedback `{text, specMode}`, payments with `visitorId` `srv_<orderId>`.
+
 ## Person resolution + cohort policy
 
 - VisitorIds that share a verified `uid` are one person. Webhook `payment_completed` events use `visitorId` `srv_<orderId>` and join via `uid`, inheriting that person's first-touch source, device and traffic class.
 - If a uid is known as internal, its payment is internal.
-- A payment that cannot be linked is **unlinked** — never counted as a new visitor (shown in traffic totals and a sources row `unlinked`).
-- Main path is a **cohort**: a person counts at step N only if they also did every earlier main-path step in the range (arrival order does not matter). Rates are ≤100% by construction. Beside each step, **total** counts everyone who reached that step any way (e.g. direct signup).
+- A payment that cannot be linked is **unlinked** — never counted as a new visitor.
+- Main path is a **cohort**: a person counts at step N only if they also did every earlier main-path step in the range (arrival order does not matter). Beside each step, **total** counts everyone who reached that step any way.
 
-## Firestore
+## Firestore queries and indexes
 
-Collections (written by Track A):
+**GitHub Actions does not deploy Firestore indexes.** This report prefers queries that work with **automatic single-field indexes**.
 
-- `journey_events`
-- `spec_feedback`
+| Query | Shape | Composite needed? |
+|-------|--------|-------------------|
+| Events in range | `occurredAt >= from AND occurredAt < to ORDER BY occurredAt ASC LIMIT n` | **No** |
+| Earliest event | `ORDER BY occurredAt ASC LIMIT 1` | **No** |
+| Feedback in range | `occurredAt >= from AND occurredAt < to ORDER BY occurredAt DESC LIMIT n` | **No** |
+| Traffic filter | In-memory after fetch | **No** |
 
-Indexes added in `backend/firestore.indexes.json`:
-
-- `journey_events`: `occurredAt` ASC
-- `journey_events`: `trafficClass` ASC + `occurredAt` ASC
-- `spec_feedback`: `occurredAt` DESC / ASC
-
-Deploy indexes before relying on production queries:
+Indexes also listed in `backend/firestore.indexes.json` (Track A + Track B) for optional/future composites (`step`+`occurredAt`, `trafficClass`+`step`+`occurredAt`, `sessionId`+`occurredAt`, `trafficClass`+`occurredAt`). **The report does not require those composites.** Deploy when using other admin tools that need them:
 
 ```bash
 cd backend && npx firebase deploy --only firestore:indexes
 ```
 
+If a query fails or an index is missing, the API returns `dataUnavailable: true` with `queryError` / `indexRequired`. The page shows that error plainly and **never** paints a zeroed funnel as if measurement were empty.
+
 ## Env / ops
 
 No new environment variables. Uses existing Firebase Admin credentials and admin email allowlist (`specifysai@gmail.com` via `admin-config.js`).
 
-Query bounds: max 15 000 journey events and 100 feedback rows per request; the UI shows a truncation notice when capped.
+Query bounds: max 15 000 journey events and 100 feedback rows per request; truncation is surfaced in the UI.
 
 ## Local fixture UI (tests / screenshots)
 
@@ -54,8 +56,6 @@ Query bounds: max 15 000 journey events and 100 feedback rows per request; the
 /pages/admin-journey.html?fixtures=empty
 /pages/admin-journey.html?fixtures=error
 ```
-
-Fixture mode skips Firebase auth and loads JSON from `/assets/fixtures/journey-report/`. A banner always marks the data as test fixtures.
 
 ## Privacy
 

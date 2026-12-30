@@ -95,6 +95,21 @@ export function renderReport(root, report, options = {}) {
     return;
   }
 
+  if (report.dataUnavailable || report.meta?.dataUnavailable) {
+    const idx = report.meta?.indexRequired;
+    const detail = report.meta?.queryError || report.meta?.failedQuery?.note || '';
+    root.appendChild(
+      el(doc, 'div', {
+        className: 'journey-state journey-state-error',
+        'data-testid': 'journey-query-error',
+        text: idx
+          ? `לא ניתן לטעון את הדוח: חסר אינדקס Firestore או שהשאילתה נכשלה. GitHub Actions לא פורס אינדקסים — יש לפרוס אותם ידנית. ${detail}`
+          : `לא ניתן לטעון את הדוח (שגיאת שאילתה). לא מוצגים אפסים במקום נתונים. ${detail}`
+      })
+    );
+    return;
+  }
+
   if (report.meta?.empty) {
     root.appendChild(
       el(doc, 'div', {
