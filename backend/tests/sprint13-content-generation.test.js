@@ -26,7 +26,7 @@ const { runWizardEnglishPipeline } = require('../server/spec-v2/wizard-english-p
 const SALON_LEAK = /salon owner reviews|fade haircut|beard trim|\bbarbershops?\b|\bbarber\b|\bhaircut\b|\bsalon\b/i;
 const BANNED_FALLBACK = /Primary Workflow|\/primarys\b|People who need this product/i;
 
-/** Ten fallback ideas from the review + three unseen (no industry regex). */
+/** Fallback ideas from the review, later unseen ideas, and general-rule follow-ups. */
 const FALLBACK_IDEAS = Object.freeze([
   {
     id: 'barbershop',
@@ -143,6 +143,62 @@ const FALLBACK_IDEAS = Object.freeze([
       selectedIntegrations: ['stripe'],
       launchGoal: '3 rooms live'
     }
+  },
+  {
+    id: 'plants',
+    input: {
+      appName: 'PlantPal',
+      ideaSummary: 'Remind me to water my house plants',
+      targetUsers: '',
+      mustHaveFeatures: [],
+      selectedIntegrations: ['email'],
+      launchGoal: 'First plants kept alive'
+    },
+    allowReminder: true
+  },
+  {
+    id: 'choir',
+    input: {
+      appName: 'ChoirNote',
+      ideaSummary: 'for choir conductors to share sheet music and rehearsal notes',
+      targetUsers: '',
+      mustHaveFeatures: [],
+      selectedIntegrations: ['email'],
+      launchGoal: 'One choir using it'
+    }
+  },
+  {
+    id: 'pets',
+    input: {
+      appName: 'PetFind',
+      ideaSummary: 'Neighbours report lost pets and share sightings on a map',
+      targetUsers: '',
+      mustHaveFeatures: [],
+      selectedIntegrations: ['email'],
+      launchGoal: 'First neighbourhood live'
+    }
+  },
+  {
+    id: 'bees',
+    input: {
+      appName: 'HiveLog',
+      ideaSummary: 'Beekeepers log hive inspections and honey harvests',
+      targetUsers: '',
+      mustHaveFeatures: [],
+      selectedIntegrations: ['email'],
+      launchGoal: 'One apiary logging'
+    }
+  },
+  {
+    id: 'law',
+    input: {
+      appName: 'BriefCase',
+      ideaSummary: 'Small law firms organize client documents and case files',
+      targetUsers: '',
+      mustHaveFeatures: [],
+      selectedIntegrations: ['email'],
+      launchGoal: 'Two firms in a pilot'
+    }
   }
 ]);
 
@@ -177,10 +233,17 @@ function assertFallbackInvariants(spec, idea) {
   assertNoDuplicatePurposes(spec.screens);
   assert.doesNotMatch(blob, BANNED_FALLBACK, `${idea.id}: banned fallback wording`);
   assert.doesNotMatch(spec.overview.targetUsers || '', /People who need this product/i);
+  assert.doesNotMatch(spec.overview.targetUsers || '', /People working on:/i);
   assert.doesNotMatch(spec.overview.oneLiner || '', /helps .+ with .+helps/i);
+  assert.doesNotMatch(spec.overview.oneLiner || '', /\bis for:/i);
+  assert.match(clean(spec.overview.oneLiner), /[.!?]$/, `${idea.id}: one-liner should be a sentence`);
   assert.ok(clean(spec.overview.oneLiner).length > 12, `${idea.id}: empty one-liner`);
   assert.ok(clean(spec.overview.targetUsers).length > 3, `${idea.id}: empty audience`);
   assert.doesNotMatch(spec.overview.targetUsers, /^(Dog Walking|Scheduling)\b/i);
+  assert.ok(
+    (spec.dataModels || []).some((m) => !/^user$/i.test(m.name)),
+    `${idea.id}: expected an idea noun besides User`
+  );
 
   if (!idea.allowSalon) {
     assert.doesNotMatch(blob, SALON_LEAK, `${idea.id}: salon/barber leak`);
@@ -213,6 +276,16 @@ function assertFallbackInvariants(spec, idea) {
       screen.plainSummary,
       /Finish ["']Primary workflow["']/i,
       `${idea.id}: broken Primary workflow summary`
+    );
+    assert.doesNotMatch(
+      `${screen.name} ${screen.purpose} ${screen.plainSummary}`,
+      /Complete the main job on /i,
+      `${idea.id}: leftover placeholder copy on ${screen.name}`
+    );
+    assert.doesNotMatch(
+      screen.name,
+      /\s(on|in|at|to|for|with|by|from|of|and|the|a|an)$/i,
+      `${idea.id}: cut-off screen name ${screen.name}`
     );
   }
 }
@@ -287,7 +360,7 @@ describe('Sprint 13 content — domain substring traps', () => {
   });
 });
 
-describe('Sprint 13 content — ten no-key fallback ideas (final pipeline)', () => {
+describe('Sprint 13 content — no-key fallback ideas (final pipeline)', () => {
   for (const idea of FALLBACK_IDEAS) {
     test(`fallback ${idea.id}: honest screens, no salon leak, no Primary Workflow`, async () => {
       const prev = process.env.OPENAI_API_KEY;
@@ -350,6 +423,68 @@ describe('Sprint 13 content — ten no-key fallback ideas (final pipeline)', () 
     assert.doesNotMatch(inferAudience('Uber for dog walking', ''), /People who need this product/i);
     assert.doesNotMatch(inferAudience('Uber for dog walking', ''), /^Dog Walking$/i);
     assert.match(inferAudience('Uber for dog walking', ''), /pet|dog|walk/i);
+  });
+
+  test('fallback follow-ups: audience, both actions, nouns, and reminder copy', async () => {
+    const byId = Object.fromEntries(FALLBACK_IDEAS.map((idea) => [idea.id, idea]));
+    const load = async (id) => {
+      const { specV2 } = await generateIdeaContentSpec(byId[id].input, { skipLlm: true, apiKey: '' });
+      return specV2;
+    };
+    const names = (spec) => spec.screens.map((s) => s.name).join(' | ');
+    const models = (spec) => spec.dataModels.map((m) => m.name);
+
+    const plants = await load('plants');
+    assert.match(plants.overview.targetUsers, /people using this tool/i);
+    assert.doesNotMatch(plants.overview.targetUsers, /People working on:/i);
+    assert.match(names(plants), /water/i);
+    assert.match(plants.overview.oneLiner, /^PlantPal helps you water your house plants\.$/i);
+
+    const choir = await load('choir');
+    assert.match(choir.overview.targetUsers, /choir conductors/i);
+    assert.match(names(choir), /sheet music/i);
+    assert.match(names(choir), /rehearsal notes/i);
+
+    const pets = await load('pets');
+    assert.match(pets.overview.targetUsers, /neighbours/i);
+    assert.match(names(pets), /lost pets/i);
+    assert.match(names(pets), /sightings on a map/i);
+    assert.doesNotMatch(names(pets), /Share Sightings on$/i);
+    assert.ok(models(pets).some((n) => /pet|sighting/i.test(n)));
+
+    const bees = await load('bees');
+    assert.match(bees.overview.targetUsers, /beekeepers/i);
+    assert.match(names(bees), /hive inspections/i);
+    assert.match(names(bees), /honey harvests/i);
+    assert.ok(models(bees).some((n) => /hive|inspection|honey|harvest/i.test(n)));
+
+    const law = await load('law');
+    assert.match(law.overview.targetUsers, /small law firms/i);
+    assert.match(names(law), /client documents/i);
+    assert.match(names(law), /case files/i);
+    assert.ok(models(law).some((n) => /document|case|file/i.test(n)));
+
+    const volunteer = await load('volunteer');
+    assert.doesNotMatch(
+      `${names(volunteer)} ${volunteer.screens.map((s) => s.plainSummary).join(' ')}`,
+      /Complete the main job on Reminder preferences/i
+    );
+    assert.match(
+      buildPlainSummary(
+        'Reminder preferences',
+        'Complete the main job on Reminder preferences.',
+        byId.volunteer.input.ideaSummary
+      ),
+      /reminder/i
+    );
+    assert.doesNotMatch(
+      buildPlainSummary(
+        'Reminder preferences',
+        'Complete the main job on Reminder preferences.',
+        byId.volunteer.input.ideaSummary
+      ),
+      /Complete the main job on /i
+    );
   });
 });
 

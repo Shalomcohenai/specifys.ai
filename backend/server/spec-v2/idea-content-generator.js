@@ -153,9 +153,38 @@ function resolveIntegration(raw, index) {
   };
 }
 
+const ACTION_VERBS =
+  'track|manage|share|book|find|coordinate|borrow|lend|rent|schedule|reserve|update|organize|organise|monitor|log|assign|collect|send|create|report|water|record|plan|store|upload|review|check|keep|fill|run|host|trade|swap|catalog|catalogue';
+
+const PEOPLE_HEAD =
+  /\b(owners?|users?|teams?|managers?|staff|clients?|customers?|drivers?|couples?|cooks?|walkers?|volunteers?|coordinators?|freelancers?|students?|tutors?|patients?|members?|professionals?|shops?|agencies|firms?|conductors?|neighbou?rs?|keepers?|parents?|musicians?|teachers?|nurses?|doctors?|lawyers?|agents?|hosts?|beekeepers?|families|people)\b/i;
+
+function looksLikeAudience(phrase) {
+  const p = cleanString(phrase);
+  if (!p || p.split(/\s+/).length > 6) return false;
+  if (/^(scheduling|booking|tracking|managing|walking|sharing|logging|reporting|borrowing|lending|renting|coordinating)\b/i.test(p)) {
+    return false;
+  }
+  if (PEOPLE_HEAD.test(p)) return true;
+  // Occupation-like plurals, but only when every content word looks like people
+  // ("beekeepers"), not objects ("ladders", "drills").
+  const words = p.split(/\s+/).filter((w) => !/^(and|or|the|a|an)$/i.test(w));
+  return (
+    words.length > 0 &&
+    words.length <= 3 &&
+    words.every((w) => /[\w'-]*(?:ers|ors|ists|ians|eepers)$/i.test(w) || PEOPLE_HEAD.test(w))
+  );
+}
+
+function lowerFirst(value) {
+  const s = cleanString(value);
+  return s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+}
+
 /**
  * Infer a plain audience from the idea when targetUsers is empty.
- * Never returns the banned pain phrase or a raw gerund like "Dog Walking".
+ * Prefer the idea's own subject (Beekeepers, Choir conductors, Small law firms).
+ * Never returns the banned pain phrase, a raw gerund, or "People working on: …".
  */
 function inferAudience(ideaSummary, explicitUsers) {
   const users = cleanString(explicitUsers);
@@ -164,21 +193,34 @@ function inferAudience(ideaSummary, explicitUsers) {
   const idea = raw.toLowerCase();
   if (!idea) return 'People getting started with this product';
 
-  // Prefer "for <audience>" when the capture looks like people (not a bare activity).
+  // "for choir conductors to share…"
+  const forTo = raw.match(/\bfor\s+(.+?)\s+to\s+[a-z]/i);
+  if (forTo && looksLikeAudience(forTo[1])) {
+    return titleCase(clipWords(forTo[1].trim(), 72));
+  }
+
+  // "for <audience>" when the capture looks like people.
   const forMatch = raw.match(
     /\bfor\s+((?:[a-z][\w'-]*)(?:\s+(?:and\s+)?[a-z][\w'-]*){0,6})(?=\s+(?:who|that|with|to|in|without)\b|[.,]|$)/i
   );
-  if (forMatch) {
-    const candidate = clipWords(forMatch[1].trim(), 72);
-    const looksLikePeople =
-      /\b(owners?|users?|teams?|managers?|staff|clients?|customers?|drivers?|couples?|cooks?|walkers?|volunteers?|coordinators?|freelancers?|students?|tutors?|patients?|members?|professionals?|shops?|agencies)\b/i.test(
-        candidate
-      );
-    if (looksLikePeople && !/^(scheduling|booking|tracking|managing|walking)\b/i.test(candidate)) {
-      return titleCase(candidate);
-    }
+  if (forMatch && looksLikeAudience(forMatch[1])) {
+    return titleCase(clipWords(forMatch[1].trim(), 72));
   }
 
+  // Leading subject: "Beekeepers log…", "Neighbours report…", "Small law firms organize…"
+  const lead = raw.match(
+    new RegExp(
+      `^(?:(?:small|local|busy|independent|neighborhood|neighbourhood)\\s+)?(.{2,48}?)\\s+(?:${ACTION_VERBS}|helps?|wants?|needs?)\\b`,
+      'i'
+    )
+  );
+  if (lead && looksLikeAudience(lead[1]) && !/^people$/i.test(lead[1].trim())) {
+    const prefix = raw.match(/^(small|local|busy|independent|neighborhood|neighbourhood)\s+/i);
+    const subject = prefix ? `${prefix[1]} ${lead[1]}` : lead[1];
+    return titleCase(clipWords(subject.trim(), 72));
+  }
+
+  // Whole-word product hints only when the subject was not already clear.
   if (/\b(barbershops?|barber|salon|haircut)\b/i.test(idea)) return 'Barbershop owners and their clients';
   if (/\b(volunteer|nonprofit|non-profit)\b/i.test(idea)) return 'Nonprofit coordinators and volunteers';
   if (/\b(clinic|dental|dentist|doctor|patient)\b/i.test(idea)) return 'Clinic staff and patients';
@@ -194,22 +236,7 @@ function inferAudience(ideaSummary, explicitUsers) {
   if (/\b(crm|sales|deal|pipeline)\b/i.test(idea)) return 'Small sales teams';
   if (/\b(monitor|webhook|cron|uptime)\b/i.test(idea)) return 'Developers who run background jobs';
 
-  // Lead with a people noun when the idea starts with one ("Parents coordinate…").
-  const leadPeople = raw.match(
-    /^(parents|musicians|teachers|neighbors|students|cooks|drivers|freelancers|owners|teams|families|couples)\b/i
-  );
-  if (leadPeople) {
-    return titleCase(leadPeople[1]);
-  }
-
-  // Neutral — never the banned phrase; quote a short idea snippet.
-  const snippet = clipWords(
-    raw
-      .replace(/^(an?\s+)?(app|tool|platform|product)(\s+that)?\s+(helps?\s+)?/i, '')
-      .replace(/^(an?\s+)?(app|tool|platform|product)\s+for\s+/i, ''),
-    48
-  );
-  return snippet ? `People working on: ${snippet}` : 'People getting started with this product';
+  return 'People using this tool';
 }
 
 function composeOneLiner(appName, targetUsers, ideaSummary, opts = {}) {
@@ -232,39 +259,88 @@ function composeOneLiner(appName, targetUsers, ideaSummary, opts = {}) {
   const helpMatch = idea.match(/^helps?\s+(.+)$/i);
   if (helpMatch) return `${name} helps ${helpMatch[1]}.`.replace(/\.\.+$/, '.');
 
-  // When the wizard left targetUsers empty, quote the idea instead of inventing
-  // a "helps {inferred audience} with {idea}" sentence that often reads broken.
+  const forTo = idea.match(/^for\s+(.+?)\s+to\s+(.+)$/i);
+  if (forTo) {
+    return `${name} helps ${lowerFirst(forTo[1])} ${forTo[2]}.`.replace(/\.\.+$/, '.');
+  }
+  const remindMe = idea.match(/^(?:please\s+)?remind me to\s+(.+)$/i);
+  if (remindMe) {
+    const rest = remindMe[1].replace(/\bmy\b/gi, 'your');
+    return `${name} helps you ${rest}.`.replace(/\.\.+$/, '.');
+  }
+  const helpMe = idea.match(/^(?:please\s+)?help me (?:to\s+)?(.+)$/i);
+  if (helpMe) return `${name} helps you ${helpMe[1]}.`.replace(/\.\.+$/, '.');
+
   const users = cleanString(targetUsers);
   const ideaLower = idea.toLowerCase();
   const usersLower = users.toLowerCase();
-  const ideaIsClause = /^(people|an?\s|the\s|uber\b|airbnb\b)/i.test(idea);
-  const audienceLooksLikeActivity = /^(dog walking|scheduling|booking)\b/i.test(users);
   const explicitUsers = opts.explicitUsers === true;
-  if (
-    !explicitUsers ||
-    !users ||
-    /^people (who need|getting started|working on)/i.test(users) ||
-    audienceLooksLikeActivity ||
-    ideaIsClause ||
-    ideaLower.startsWith(usersLower)
-  ) {
-    return `${name} is for: ${idea}.`.replace(/\.\.+$/, '.');
+  const ideaIsClause = /^(people|neighbou?rs|beekeepers|parents|musicians)\b/i.test(idea);
+
+  // Idea already starts with its subject: "Beekeepers log hive inspections…"
+  if (users && ideaLower.startsWith(usersLower)) {
+    return `${name} helps ${lowerFirst(idea)}.`.replace(/\.\.+$/, '.');
   }
-  return `${name} helps ${users} with ${idea.charAt(0).toLowerCase()}${idea.slice(1)}.`.replace(
-    /\.\.+$/,
-    '.'
-  );
+  if (ideaIsClause) {
+    return `${name} helps ${lowerFirst(idea)}.`.replace(/\.\.+$/, '.');
+  }
+
+  // Explicit audience + noun-phrase idea can still read as "helps X with Y".
+  if (explicitUsers && users && !/^people /i.test(users)) {
+    return `${name} helps ${users} with ${lowerFirst(idea)}.`.replace(/\.\.+$/, '.');
+  }
+  if (users && !/^people /i.test(users)) {
+    return `${name} helps ${lowerFirst(users)} with ${lowerFirst(idea)}.`.replace(/\.\.+$/, '.');
+  }
+  return `${name} helps people with ${lowerFirst(idea)}.`.replace(/\.\.+$/, '.');
 }
+
+function singularizeNoun(word) {
+  const w = cleanString(word);
+  if (/ies$/i.test(w) && w.length > 4) return `${w.slice(0, -3)}y`;
+  if (/(ches|shes|sses|xes)$/i.test(w)) return w.slice(0, -2);
+  if (/s$/i.test(w) && !/ss$/i.test(w) && w.length > 3) return w.slice(0, -1);
+  return w;
+}
+
+const NOUN_STOP = new Set(
+  (
+    'a an and the of for to in on with or by my your our their this that these those ' +
+    'from into about over under after before me you we they people small local busy ' +
+    'independent neighborhood neighbourhood house'
+  ).split(/\s+/)
+);
 
 function extractIdeaNouns(ideaSummary, features) {
   const text = `${ideaSummary} ${features.join(' ')}`.toLowerCase();
   const nouns = [];
   const push = (name) => {
-    if (!name || /^(primary|account|access|record|workflow|reminders?)$/i.test(name)) return;
-    if (!nouns.some((n) => n.toLowerCase() === name.toLowerCase())) nouns.push(name);
+    if (!name || /^(primary|account|access|record|workflow|reminders?|user)$/i.test(name)) {
+      if (/^user$/i.test(name) && !nouns.includes('User')) nouns.push('User');
+      return;
+    }
+    const titled = titleCase(singularizeNoun(name));
+    if (!titled || titled.length < 3) return;
+    if (NOUN_STOP.has(titled.toLowerCase())) return;
+    if (new RegExp(`^(?:${ACTION_VERBS}|remind|helps?)$`, 'i').test(titled)) return;
+    if (new RegExp(`^(?:${ACTION_VERBS})ing$`, 'i').test(titled)) return;
+    {
+      const base = imperativeVerb(titled);
+      if (base && base !== titled.toLowerCase() && new RegExp(`^(?:${ACTION_VERBS})$`, 'i').test(base)) {
+        return;
+      }
+    }
+    if (/^(lost|out|private|their|local|house|list|hour|day|week|time|uber)$/i.test(titled)) return;
+    if (looksLikeAudience(titled) && titled.split(/\s+/).length === 1) return;
+    if (!nouns.some((n) => n.toLowerCase() === titled.toLowerCase())) nouns.push(titled);
   };
   push('User');
-  if (/\b(appointments?|schedul\w*|visits?)\b/i.test(text)) push('Appointment');
+  if (
+    /\b(appointments?|visits?)\b/i.test(text) ||
+    (/\bschedul\w*/i.test(text) && !/\b(shift|volunteer)\b/i.test(text))
+  ) {
+    push('Appointment');
+  }
   if (/\bbookings?\b/i.test(text)) push('Booking');
   if (/\b(shift|volunteer)\b/i.test(text)) push('Shift');
   if (/\bclasses?\b/i.test(text)) push('Class');
@@ -287,6 +363,15 @@ function extractIdeaNouns(ideaSummary, features) {
   if (/\b(clinic|patient|dental|dentist)\b/i.test(text)) push('PatientVisit');
   if (/\b(repair|workshop|job)\b/i.test(text)) push('RepairJob');
   if (/\b(spare|parts?)\b/i.test(text)) push('Part');
+
+  // Obvious object nouns from the idea's own actions.
+  for (const action of extractVerbObjectScreens(ideaSummary)) {
+    const words = cleanString(action.object || '')
+      .split(/[^a-z0-9]+/i)
+      .filter((w) => w.length > 2 && !NOUN_STOP.has(w.toLowerCase()));
+    for (const word of words) push(word);
+  }
+
   for (const feature of features) {
     const words = cleanString(feature)
       .split(/[^a-z0-9]+/i)
@@ -295,25 +380,26 @@ function extractIdeaNouns(ideaSummary, features) {
           w.length > 3 &&
           !/^(with|from|that|this|have|your|into|about|primary|access|workflow)$/i.test(w)
       );
-    if (words[0]) push(titleCase(words[0]));
+    if (words[0]) push(words[0]);
   }
-  // Pad with idea tokens so architecture stays usable; never "Primary" / "Account".
+
+  // Remaining content nouns from the idea, skipping audience/verbs.
   const ideaWords = cleanString(ideaSummary)
     .split(/[^a-z0-9]+/i)
-    .filter(
-      (w) =>
-        w.length > 3 &&
-        !/^(with|from|that|this|have|your|into|about|primary|access|workflow|helps|simple)$/i.test(w)
-    );
+    .filter((w) => w.length > 3 && !NOUN_STOP.has(w.toLowerCase()));
   for (const word of ideaWords) {
-    if (nouns.length >= 4) break;
-    push(titleCase(word));
+    if (nouns.length >= 5) break;
+    push(word);
   }
-  const pads = ['Record', 'Workspace', 'Activity', 'Note'];
-  let padIndex = 0;
-  while (nouns.length < 4 && padIndex < pads.length) {
-    push(pads[padIndex]);
-    padIndex += 1;
+
+  if (features.length > 0) {
+    const pads = ['Record', 'Workspace', 'Activity', 'Note'];
+    let padIndex = 0;
+    while (nouns.length < 4 && padIndex < pads.length) {
+      const pad = pads[padIndex];
+      padIndex += 1;
+      if (!nouns.includes(pad)) nouns.push(pad);
+    }
   }
   return nouns.slice(0, 5);
 }
@@ -462,45 +548,99 @@ function uniqueScreenName(candidate, used) {
  * Pull a short screen title from a verb + object phrase in the idea.
  * General pattern — not a per-industry list — so unseen ideas still get honest screens.
  */
+function imperativeVerb(raw) {
+  const v = cleanString(raw).toLowerCase();
+  const map = {
+    tracking: 'track',
+    managing: 'manage',
+    management: 'manage',
+    sharing: 'share',
+    booking: 'book',
+    finding: 'find',
+    coordinating: 'coordinate',
+    borrowing: 'borrow',
+    lending: 'lend',
+    renting: 'rent',
+    scheduling: 'schedule',
+    reserving: 'reserve',
+    updating: 'update',
+    organizing: 'organize',
+    organising: 'organise',
+    listing: 'list',
+    monitoring: 'monitor',
+    logging: 'log',
+    assigning: 'assign',
+    collecting: 'collect',
+    sending: 'send',
+    creating: 'create',
+    reporting: 'report',
+    watering: 'water',
+    recording: 'record',
+    planning: 'plan',
+    storing: 'store'
+  };
+  return map[v] || v.replace(/e?s$/, (m) => (v.length > 4 ? '' : m)) || v;
+}
+
+function cleanActionObject(object) {
+  let s = cleanString(object)
+    .replace(/^(the|a|an|my|your|our|their)\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Drop a dangling preposition left by a cut ("sightings on").
+  s = s.replace(/\s+(on|in|at|to|for|with|by|from|of|and|or)$/i, '').trim();
+  return s;
+}
+
+/**
+ * Pull screen titles from the idea's own verbs and objects.
+ * Captures coordinated actions ("report X and share Y") and keeps
+ * completing phrases such as "on a map".
+ */
 function extractVerbObjectScreens(ideaSummary) {
-  const idea = cleanString(ideaSummary);
+  let idea = cleanString(ideaSummary);
   if (!idea) return [];
+  idea = idea
+    .replace(/^for\s+.+?\s+to\s+/i, '')
+    .replace(/^(?:please\s+)?remind me to\s+/i, '')
+    .replace(/^(?:please\s+)?help me (?:to\s+)?/i, '');
+
   const out = [];
-  const verbRe =
-    /\b(track(?:ing)?|manage(?:ment)?|shar(?:e|ing)|book(?:ing)?|find(?:ing)?|coordinat(?:e|ing)|borrow(?:ing)?|lend(?:ing)?|rent(?:ing)?|schedul(?:e|ing)|reserv(?:e|ing)|updat(?:e|ing)|organiz(?:e|ing)|list(?:ing)?|monitor(?:ing)?|log(?:ging)?|assign(?:ing)?|collect(?:ing)?|send(?:ing)?|creat(?:e|ing))\s+([a-z][\w'-]*(?:\s+[a-z][\w'-]*){0,4})/gi;
+  const verbRe = new RegExp(
+    `\\b((?:${ACTION_VERBS})(?:e?s|ing)?|scheduling|logging|sharing|reporting|organizing|watering)\\s+`,
+    'gi'
+  );
+  const hits = [];
   let match;
-  while ((match = verbRe.exec(idea)) && out.length < 3) {
-    const rawVerb = match[1].toLowerCase();
-    const imperative = rawVerb
-      .replace(/borrowing/g, 'borrow')
-      .replace(/lending/g, 'lend')
-      .replace(/renting/g, 'rent')
-      .replace(/sharing/g, 'share')
-      .replace(/booking/g, 'book')
-      .replace(/finding/g, 'find')
-      .replace(/coordinating/g, 'coordinate')
-      .replace(/scheduling/g, 'schedule')
-      .replace(/reserving/g, 'reserve')
-      .replace(/updating/g, 'update')
-      .replace(/organizing/g, 'organize')
-      .replace(/listing/g, 'list')
-      .replace(/monitoring/g, 'monitor')
-      .replace(/logging/g, 'log')
-      .replace(/assigning/g, 'assign')
-      .replace(/collecting/g, 'collect')
-      .replace(/sending/g, 'send')
-      .replace(/creating/g, 'create')
-      .replace(/tracking/g, 'track')
-      .replace(/management/g, 'manage');
-    let object = cleanString(match[2])
-      .replace(/\b(for|with|by|to|from|and|the|their|our|your|a|an)\b.*$/i, '')
-      .trim();
-    if (!object || object.length < 3) continue;
-    object = clipWords(object, 36);
-    const name = clipWords(titleCase(`${imperative} ${object}`), 56);
-    const purpose = clipWords(`Use this screen to ${imperative} ${object.toLowerCase()}.`, 120);
-    if (!out.some((s) => s.name.toLowerCase() === name.toLowerCase())) {
-      out.push({ name, purpose, feature: null });
+  while ((match = verbRe.exec(idea))) {
+    const token = match[1];
+    const prev = idea.slice(0, match.index).trim().split(/\s+/).pop() || '';
+    const gerundOrNounVerb = /(?:ing|tion|sion)$/i.test(token) || /^lists?$/i.test(token);
+    // "shift scheduling" / "guest list" / "class booking" are nouns, not actions.
+    if (gerundOrNounVerb && prev && !/^(to|and|or|then|please|for)$/i.test(prev) && match.index > 0) {
+      continue;
+    }
+    hits.push({ verb: token, index: match.index, end: match.index + match[0].length });
+  }
+  for (let i = 0; i < hits.length && out.length < 4; i += 1) {
+    const hit = hits[i];
+    const nextStart = i + 1 < hits.length ? hits[i + 1].index : idea.length;
+    let span = idea.slice(hit.end, nextStart).replace(/\s+and\s*$/i, '').trim();
+    const objects = span
+      .split(/\s+and\s+/i)
+      .map(cleanActionObject)
+      .filter((part) => part.length >= 3 && !/^(for|with|by|to|from|of)\b/i.test(part));
+    const imperative = imperativeVerb(hit.verb);
+    for (const object of objects) {
+      if (out.length >= 4) break;
+      const clipped = object.length <= 48 ? object : clipWords(object, 48);
+      const name = titleCase(`${imperative} ${clipped}`);
+      if (name.length > 56) continue;
+      if (/\s(on|in|at|to|for|with|by|from|of|and|the|a|an)$/i.test(name)) continue;
+      const purpose = clipWords(`Use this screen to ${imperative} ${clipped.toLowerCase()}.`, 120);
+      if (!out.some((s) => s.name.toLowerCase() === name.toLowerCase())) {
+        out.push({ name, purpose, feature: null, object: clipped, verb: imperative });
+      }
     }
   }
   return out;
@@ -601,10 +741,24 @@ function deriveScreensFromIdea(ideaSummary, features) {
     push('Create invoice', 'Create and send an invoice to a client.');
   }
 
-  // General verb+object extraction only when no product screen was derived yet.
-  if (!screens.length) {
+  // Verb+object screens from the idea itself, including coordinated actions.
+  if (!features.length) {
     for (const derived of extractVerbObjectScreens(idea)) {
-      push(derived.name, derived.purpose);
+      const stem = (w) => w.toLowerCase().replace(/s$/, '');
+      const objWords = cleanString(derived.object)
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length > 3 && !NOUN_STOP.has(w))
+        .map(stem);
+      const overlap = screens.some((s) => {
+        const nameWords = String(s.name || '')
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter((w) => w.length > 3)
+          .map(stem);
+        return objWords.some((w) => nameWords.includes(w));
+      });
+      if (!overlap) push(derived.name, derived.purpose);
     }
   }
 
@@ -632,10 +786,6 @@ function deriveScreensFromIdea(ideaSummary, features) {
   // When the user listed must-have features, pad to 5–6 honest screens from the idea
   // so existing Spec depth holds. Empty-feature fallbacks stay fewer and idea-derived.
   if (features.length > 0 && screens.length < 6) {
-    for (const derived of extractVerbObjectScreens(idea)) {
-      if (screens.length >= 6) break;
-      push(derived.name, derived.purpose);
-    }
     const companions = [
       ['Open items', clipWords(`See what still needs attention for: ${idea}`, 120)],
       ['Today at a glance', clipWords(`Review today’s activity for: ${idea}`, 120)],
@@ -683,7 +833,11 @@ function requirementDescription(subject, ideaSummary, appName) {
   let action;
   if (/^user accounts?$/i.test(raw) || /^accounts?$/i.test(raw)) {
     action = 'manage their accounts';
-  } else if (/^(add|create|send|track|manage|view|browse|pick|set|book|share|reserve)\b/i.test(raw)) {
+  } else if (
+    /^(add|create|send|track|manage|view|browse|pick|set|book|share|reserve|log|report|water|organize|organise)\b/i.test(
+      raw
+    )
+  ) {
     action = lower;
   } else {
     action = `complete “${raw}”`;

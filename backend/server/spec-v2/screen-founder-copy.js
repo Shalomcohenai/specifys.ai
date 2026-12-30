@@ -118,7 +118,9 @@ function founderPurpose(screenName, feature, ideaSummary, appName) {
     if (ideaHas(idea, /\b(remind|notif|alert)\b/)) {
       return 'Decide when people get nudged so fewer things are missed.';
     }
-    return `Complete the main job on ${name}.`;
+    return idea
+      ? clipWords(`Choose reminder timing for: ${idea}`, 120)
+      : 'Choose when reminders should go out.';
   }
   if (/checkout|payment/i.test(name)) {
     return 'Review what you are buying and pay without leaving the flow.';
@@ -204,11 +206,13 @@ function buildPlainSummary(screenName, purpose, ideaSummary = '') {
       return 'The user sets when reminders should go out.';
     }
     // Do not invent appointment-reminder salon copy from the screen name alone.
-    if (purposeText) {
+    if (purposeText && !/^complete the main job on /i.test(purposeText)) {
       const sentence = /[.!?]$/.test(purposeText) ? purposeText : `${purposeText}.`;
       return clipWords(sentence, 140);
     }
-    return `On “${name}”, the user finishes the main step for this product.`;
+    return idea
+      ? clipWords(`The user chooses reminder timing for: ${idea}.`, 140)
+      : 'The user chooses when reminders should go out.';
   }
   if (/checkout|payment/i.test(name)) {
     return 'The user reviews the purchase and pays in place.';
