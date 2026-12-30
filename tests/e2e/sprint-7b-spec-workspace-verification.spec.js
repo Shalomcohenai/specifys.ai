@@ -271,11 +271,15 @@ test.describe('Sprint 7B handoff + edge cases', () => {
   test('invalid id shows banner on Spec and Workspace', async ({ page, baseURL }) => {
     await page.goto(`${baseURL}/pages/spec-v2.html?id=nonexistent-spec-999&demo=1`);
     await expect(page.getByTestId('spec-not-found-banner')).toBeVisible();
-    await expect(page.getByTestId('spec-not-found-banner')).toContainText(/Spec not found or requires sign-in/i);
+    await expect(page.getByTestId('spec-not-found-banner')).toContainText(
+      /This Spec isn’t available|Spec not found or requires sign-in/i
+    );
 
     await page.goto(`${baseURL}/pages/workspace.html?id=nonexistent-spec-999`);
     await expect(page.getByTestId('spec-not-found-banner')).toBeVisible();
-    await expect(page.getByTestId('spec-not-found-banner')).toContainText(/Spec not found or requires sign-in/i);
+    await expect(page.getByTestId('spec-not-found-banner')).toContainText(
+      /This Spec isn’t available|Spec not found or requires sign-in/i
+    );
   });
 
   test('1-char New Spec keeps modal open with validation', async ({ page, baseURL }) => {

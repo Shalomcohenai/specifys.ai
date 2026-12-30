@@ -3,6 +3,18 @@
  * Loaded alongside spec-v2.css. No orange/amber. No underlined text.
  */
 
+/* Absolute tips / tab overflow must not widen the page (Sprint 7B checks). */
+body.spec-v2-page {
+  overflow-x: clip;
+}
+
+.spec-v2-root,
+.s2-app,
+.s2-main {
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* Pull content up: tighter shell + collapse empty chrome slots */
 .spec-v2-page-shell {
   padding-top: 0.85rem;
@@ -237,6 +249,10 @@
   margin: 0;
   border-top: 1px solid var(--s2-line);
   padding: 0.1rem 0 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
@@ -371,6 +387,7 @@
   align-items: center;
   gap: 0.2rem;
   margin: 0;
+  max-width: 100%;
   padding: 0.1rem 0.4rem;
   border: 1px solid var(--s2-line);
   border-radius: 999px;
@@ -396,11 +413,11 @@
 
 .s2-code-tip {
   position: absolute;
-  left: 0;
+  left: 50%;
   bottom: calc(100% + 0.4rem);
   z-index: 50;
   width: max-content;
-  max-width: min(16rem, 70vw);
+  max-width: min(16rem, calc(100vw - 1.5rem));
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--s2-line);
   border-radius: 8px;
@@ -413,15 +430,17 @@
   white-space: normal;
   pointer-events: none;
   opacity: 0;
-  transform: translateY(2px);
-  transition: opacity 0.12s ease, transform 0.12s ease;
+  visibility: hidden;
+  transform: translate(-50%, 2px);
+  transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s ease;
 }
 
 .s2-code-badge:hover .s2-code-tip,
 .s2-code-badge:focus .s2-code-tip,
 .s2-code-badge.is-open .s2-code-tip {
   opacity: 1;
-  transform: translateY(0);
+  visibility: visible;
+  transform: translate(-50%, 0);
 }
 
 /* —— Screen mockups —— */
