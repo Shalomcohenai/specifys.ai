@@ -18,6 +18,7 @@ import {
   collectAutomationSignals,
   claimDedupeOnce
 } from './journey-ids.js';
+import { mirrorJourneyConversionToGa4 } from './journey-ga4.js';
 
 const RENDER_API_DEFAULT = 'https://specifys-ai-backend.onrender.com';
 
@@ -100,7 +101,8 @@ export function applyServerInternalMark(result) {
  *   getAuthToken?: () => Promise<string|null>|string|null,
  *   page?: string,
  *   device?: string,
- *   skipDedupe?: boolean
+ *   skipDedupe?: boolean,
+ *   gtagImpl?: (...args: unknown[]) => void
  * }} [options]
  * @returns {Promise<{ ok: boolean, skipped?: boolean, status?: number, transport?: string, markInternal?: boolean }>}
  */
@@ -142,6 +144,13 @@ export async function trackJourneyStep(step, options = {}) {
     referrerHost: attribution.referrerHost,
     meta: sanitizeJourneyMeta(options.meta, name)
   };
+
+  // GA4 conversions share journey dedupe: only fire when this step actually sends.
+  mirrorJourneyConversionToGa4(name, {
+    meta: body.meta,
+    device: body.device,
+    gtagImpl: options.gtagImpl
+  });
 
   const payload = JSON.stringify(body);
   const baseUrl = resolveJourneyApiBase(options.baseUrl);

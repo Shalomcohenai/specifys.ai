@@ -52,8 +52,34 @@ export const GA4_MEASUREMENT_ID_PRIMARY = 'G-4YR9LK63MR';
  */
 export const GA4_MEASUREMENT_ID_SECONDARY = 'G-RWBT69JCM7';
 
+/**
+ * Journey steps mirrored once to GA4 (specify-ai) when third-party analytics are allowed.
+ * payment_completed stays server-only and is intentionally omitted.
+ */
+export const GA4_CONVERSION_STEPS = Object.freeze([
+  'wizard_started',
+  'spec_generated',
+  'signup_completed',
+  'checkout_started'
+]);
+
+const GA4_CONVERSION_STEP_SET = new Set(GA4_CONVERSION_STEPS);
+
+/** GA4 event params only — never idea text, names, email, uid, or visitorId. */
+export const GA4_CONVERSION_PARAM_ALLOWLIST = Object.freeze([
+  'mode',
+  'persisted',
+  'method',
+  'productKey',
+  'device'
+]);
+
 export function isAllowedJourneyStep(step) {
   return JOURNEY_STEP_SET.has(String(step || '').trim());
+}
+
+export function isGa4ConversionStep(step) {
+  return GA4_CONVERSION_STEP_SET.has(String(step || '').trim());
 }
 
 /**
