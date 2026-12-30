@@ -7,7 +7,12 @@
  * screen | integration | feature | checklist_toggle
  */
 
-const { buildWireframe, padId, resolveIntegration } = require('./founder-spec-generator');
+const { padId, resolveIntegration } = require('./founder-spec-generator');
+const {
+  buildFounderWireframe,
+  buildPlainSummary
+} = require('./screen-founder-copy');
+const { renameAppInSpec } = require('./app-naming');
 
 function cleanString(value, fallback = '') {
   const s = String(value == null ? '' : value).trim();
@@ -84,11 +89,13 @@ function addScreen(spec, input) {
     notes: `Auto-linked when screen ${id} was added via Quick-Add`
   };
 
+  const plainSummary = buildPlainSummary(name, purpose, spec?.overview?.ideaSummary || '');
   const screen = {
     id,
     name,
     purpose,
     description: purpose,
+    plainSummary,
     requirementIds: [noteReqId],
     linkedRequirements: [noteReqId],
     linkedReqIds: [noteReqId],
@@ -96,7 +103,11 @@ function addScreen(spec, input) {
     taskIds: [],
     userFlowNextIds: [],
     position: { x: 80 + col * 280, y: 80 + row * 160 },
-    wireframe: buildWireframe(name, purpose, noteReqId)
+    wireframe: buildFounderWireframe(name, purpose, noteReqId, {
+      plainSummary,
+      ideaSummary: spec?.overview?.ideaSummary || '',
+      appName: spec?.overview?.appName || spec?.title || ''
+    })
   };
 
   const next = {
@@ -482,6 +493,15 @@ function toggleChecklist(spec, input) {
  * @param {object} spec
  * @param {{ kind: string } & Record<string, unknown>} body
  */
+function renameApp(spec, input) {
+  const newName = cleanString(input?.name || input?.appName || input?.newName);
+  const { specV2, previousName, nameSuggested } = renameAppInSpec(spec, newName);
+  return {
+    specV2,
+    addedItem: { kind: 'rename', previousName, name: newName, nameSuggested }
+  };
+}
+
 function applyQuickAdd(spec, body = {}) {
   if (!spec || typeof spec !== 'object') {
     const err = new Error('Spec document is missing');
@@ -500,9 +520,11 @@ function applyQuickAdd(spec, body = {}) {
       return addFeature(spec, body);
     case 'checklist_toggle':
       return toggleChecklist(spec, body);
+    case 'rename':
+      return renameApp(spec, body);
     default: {
       const err = new Error(
-        'Unknown Quick-Add kind. Use screen, integration, feature, or checklist_toggle.'
+        'Unknown Quick-Add kind. Use screen, integration, feature, checklist_toggle, or rename.'
       );
       err.statusCode = 400;
       err.code = 'VALIDATION_ERROR';
@@ -517,6 +539,7 @@ module.exports = {
   addIntegration,
   addFeature,
   toggleChecklist,
+  renameApp,
   findChecklistItemByPhaseKey,
   findChecklistItemByText,
   nextId

@@ -25,6 +25,9 @@ const { generateFounderSpecV2 } = require('./founder-spec-generator');
 const { applyQuickAdd } = require('./quick-add-mutator');
 const { answerAskAi } = require('./ask-ai-responder');
 const { recordFunnelEvent, FUNNEL_EVENT_ALLOWLIST } = require('./funnel-telemetry');
+const { runWizardEnglishPipeline } = require('./wizard-english-pipeline');
+const { normalizeUserText, TRANSLATION_ERROR_CODE } = require('./english-input-normalizer');
+const { sanitizeSpecForOutput } = require('./english-language');
 const {
   CURRENT_DOC_ID,
   createSpecV2StorageService,
@@ -98,6 +101,22 @@ function mapError(err, next, fallbackMessage) {
       )
     );
   }
+  if (status === 503 || err.code === TRANSLATION_ERROR_CODE || err.code === 'MIXED_LANGUAGE') {
+    const mapped = createHttpError(
+      err.message ||
+        'We could not prepare an English-only Spec from your idea. Your input was kept and no credit was charged. Please try again.',
+      503,
+      err.code || TRANSLATION_ERROR_CODE,
+      {
+        recoverable: true,
+        preservedInput: err.preservedInput || err.details?.preservedInput || null,
+        ...(err.details && typeof err.details === 'object' ? err.details : {})
+      }
+    );
+    mapped.recoverable = true;
+    mapped.preservedInput = err.preservedInput || null;
+    return next(mapped);
+  }
   return next(
     createHttpError(fallbackMessage || err.message || 'Internal error', 500, 'INTERNAL_ERROR', {
       details: err.message
@@ -121,10 +140,10 @@ function cleanString(value) {
 }
 
 function validateWizardBody(body = {}) {
+  // Sprint 13: appName is optional — empty names get a suggested English name.
   const appName = cleanString(body.appName);
   const ideaSummary = cleanString(body.ideaSummary);
   const errors = [];
-  if (!appName) errors.push('Please provide an app name.');
   if (!ideaSummary) errors.push('Please describe your idea in a short summary.');
   if (errors.length) {
     throw createHttpError(errors.join(' '), 400, 'VALIDATION_ERROR', { errors });
@@ -140,6 +159,20 @@ function validateWizardBody(body = {}) {
     launchGoal: cleanString(body.launchGoal),
     demoMode: Boolean(body.demoMode)
   };
+}
+
+function sendTranslationFailure(res, err) {
+  return res.status(503).json({
+    success: false,
+    error: {
+      code: err.code || TRANSLATION_ERROR_CODE,
+      message:
+        err.message ||
+        'We could not prepare an English-only Spec from your idea. Your input was kept and no credit was charged. Please try again.',
+      recoverable: true,
+      preservedInput: err.preservedInput || null
+    }
+  });
 }
 
 function workspaceFromSpecV2(specV2) {
@@ -233,8 +266,10 @@ function createSprint8SpecRouter(deps = {}) {
   const authRequired = deps.authMiddleware || defaultAuthRequired;
   const authOptional = deps.authOptionalMiddleware || defaultAuthOptional;
   const generateFn = deps.generateFounderSpecV2 || generateFounderSpecV2;
+  const wizardPipelineFn = deps.runWizardEnglishPipeline || runWizardEnglishPipeline;
   const applyQuickAddFn = deps.applyQuickAdd || applyQuickAdd;
   const answerAskAiFn = deps.answerAskAi || answerAskAi;
+  const normalizeUserTextFn = deps.normalizeUserText || normalizeUserText;
   const storage =
     deps.storage || (db ? createSpecV2StorageService({ db }) : null);
   const getAvailableCreditsFn =
@@ -282,8 +317,9 @@ function createSprint8SpecRouter(deps = {}) {
   }
 
   async function persistNewSpec(userId, specV2) {
+    const safeSpec = sanitizeSpecForOutput(specV2);
     if (typeof deps.persistNewSpec === 'function') {
-      return deps.persistNewSpec(userId, specV2);
+      return deps.persistNewSpec(userId, safeSpec);
     }
     if (!db) {
       throw createHttpError('Database unavailable', 500, 'INTERNAL_ERROR');
@@ -291,8 +327,8 @@ function createSprint8SpecRouter(deps = {}) {
     const now = nowIso();
     const payload = {
       userId,
-      title: String(specV2.title || specV2.overview?.appName || 'Untitled Spec').slice(0, 500),
-      specV2,
+      title: String(safeSpec.title || safeSpec.overview?.appName || 'Untitled Spec').slice(0, 500),
+      specV2: safeSpec,
       createdAt: now,
       updatedAt: now,
       version: 1,
@@ -317,17 +353,17 @@ function createSprint8SpecRouter(deps = {}) {
       .collection('specV2')
       .doc(CURRENT_DOC_ID)
       .set({
-        ...specV2,
-        version: Number(specV2.version) || 1,
-        createdAt: specV2.createdAt || now,
+        ...safeSpec,
+        version: Number(safeSpec.version) || 1,
+        createdAt: safeSpec.createdAt || now,
         updatedAt: now
       });
 
     // Initialize workspace/state for control-plane / Workspace v2.
-    const workspace = workspaceFromSpecV2(specV2);
+    const workspace = workspaceFromSpecV2(safeSpec);
     await db.collection('specs').doc(specId).collection('workspace').doc('state').set(workspace);
 
-    return { specId, specV2, workspace };
+    return { specId, specV2: safeSpec, workspace };
   }
 
   /**
@@ -357,8 +393,9 @@ function createSprint8SpecRouter(deps = {}) {
   }
 
   async function saveSpecV2Atomic(specId, specV2, extra = {}) {
+    const safeSpec = sanitizeSpecForOutput(specV2);
     if (typeof deps.saveSpecV2Atomic === 'function') {
-      return deps.saveSpecV2Atomic(specId, specV2, extra);
+      return deps.saveSpecV2Atomic(specId, safeSpec, extra);
     }
     if (!db) {
       throw createHttpError('Database unavailable', 500, 'INTERNAL_ERROR');
@@ -366,14 +403,14 @@ function createSprint8SpecRouter(deps = {}) {
     // Dual-write parent.specV2 + specs/{id}/specV2/current so signed-in GET
     // and share/ask-ai always see the same document after Quick-Add.
     if (storage && typeof storage.dualWriteSpecV2 === 'function') {
-      return storage.dualWriteSpecV2(specId, specV2, { extraParentFields: extra });
+      return storage.dualWriteSpecV2(specId, safeSpec, { extraParentFields: extra });
     }
     const now = nowIso();
     const toSave = {
-      ...specV2,
-      version: Number(specV2.version) || 1,
+      ...safeSpec,
+      version: Number(safeSpec.version) || 1,
       updatedAt: now,
-      createdAt: specV2.createdAt || now
+      createdAt: safeSpec.createdAt || now
     };
     const parentPatch = {
       specV2: toSave,
@@ -427,25 +464,46 @@ function createSprint8SpecRouter(deps = {}) {
         }
       }
 
-      const { specV2, source } = await generateFn(input, {
-        skipLlm: deps.skipLlm === true,
-        enrichWithLlm: deps.enrichWithLlm,
-        ...deps.generateDeps
-      });
+      // Sprint 13: normalize to English before generation. Failures happen
+      // before persist/credit consume — no charge, input preserved in error.
+      let pipelineResult;
+      try {
+        pipelineResult = await wizardPipelineFn(input, {
+          skipLlm: deps.skipLlm === true,
+          enrichWithLlm: deps.enrichWithLlm,
+          generateFounderSpecV2: generateFn,
+          normalizeWizardInput: deps.normalizeWizardInput,
+          translateBatch: deps.translateBatch,
+          translateText: deps.translateText,
+          suggestAppNameAsync: deps.suggestAppNameAsync,
+          suggestNameWithLlm: deps.suggestNameWithLlm,
+          ...deps.generateDeps
+        });
+      } catch (pipeErr) {
+        if (pipeErr && (pipeErr.code === TRANSLATION_ERROR_CODE || pipeErr.code === 'MIXED_LANGUAGE')) {
+          return sendTranslationFailure(res, pipeErr);
+        }
+        throw pipeErr;
+      }
+
+      const { specV2, source, nameSuggested, translated } = pipelineResult;
+      const safeSpecV2 = sanitizeSpecForOutput(specV2);
 
       if (demoMode) {
         return res.status(200).json({
           specId: null,
-          specV2,
+          specV2: safeSpecV2,
           persisted: false,
           demoMode: true,
           source,
+          nameSuggested: Boolean(nameSuggested),
+          translated: Boolean(translated),
           viewerUrl: null,
           workspaceUrl: null
         });
       }
 
-      const { specId } = await persistNewSpec(req.user.uid, specV2);
+      const { specId } = await persistNewSpec(req.user.uid, safeSpecV2);
 
       let creditResult = null;
       if (creditGate.unlimited === true) {
@@ -468,9 +526,11 @@ function createSprint8SpecRouter(deps = {}) {
 
       return res.status(201).json({
         specId,
-        specV2,
+        specV2: safeSpecV2,
         persisted: true,
         source,
+        nameSuggested: Boolean(nameSuggested),
+        translated: Boolean(translated),
         viewerUrl: `/pages/spec-v2.html?id=${specId}`,
         workspaceUrl: `/pages/workspace.html?id=${specId}`,
         credits: {
@@ -481,6 +541,9 @@ function createSprint8SpecRouter(deps = {}) {
         }
       });
     } catch (err) {
+      if (err && (err.code === TRANSLATION_ERROR_CODE || err.code === 'MIXED_LANGUAGE')) {
+        return sendTranslationFailure(res, err);
+      }
       return mapError(err, next, 'Failed to generate Spec from wizard');
     }
   });
@@ -531,13 +594,13 @@ function createSprint8SpecRouter(deps = {}) {
         specV2.overview?.appName ||
         'Shared Spec';
 
-      // NEVER return PII / private metadata. NEVER write.
+      // NEVER return PII / private metadata / original-language input. NEVER write.
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({
         ok: true,
         readOnly: true,
         title,
-        specV2
+        specV2: sanitizeSpecForOutput(specV2)
       });
     } catch (err) {
       return mapError(err, next, 'Failed to load shared Spec');
@@ -597,7 +660,71 @@ function createSprint8SpecRouter(deps = {}) {
         );
       }
 
-      const { specV2, addedItem } = applyQuickAddFn(current, req.body || {});
+      const body = { ...(req.body || {}) };
+      const kind = cleanString(body.kind).toLowerCase();
+
+      // Sprint 13: normalize Quick-Add user text to English before mutation.
+      try {
+        if (kind === 'screen') {
+          const nameNorm = await normalizeUserTextFn(body.name, {
+            purpose: 'screen name',
+            translateText: deps.translateText,
+            ...deps.normalizeDeps
+          });
+          const purposeNorm = await normalizeUserTextFn(body.purpose, {
+            purpose: 'screen purpose',
+            translateText: deps.translateText,
+            ...deps.normalizeDeps
+          });
+          body.name = nameNorm.text;
+          body.purpose = purposeNorm.text;
+        } else if (kind === 'feature') {
+          const titleNorm = await normalizeUserTextFn(body.title, {
+            purpose: 'feature title',
+            translateText: deps.translateText,
+            ...deps.normalizeDeps
+          });
+          const detailsNorm = await normalizeUserTextFn(body.details || body.title, {
+            purpose: 'feature details',
+            translateText: deps.translateText,
+            ...deps.normalizeDeps
+          });
+          body.title = titleNorm.text;
+          body.details = detailsNorm.text;
+        } else if (kind === 'integration') {
+          const serviceNorm = await normalizeUserTextFn(body.service, {
+            purpose: 'integration name',
+            translateText: deps.translateText,
+            ...deps.normalizeDeps
+          });
+          body.service = serviceNorm.text;
+          if (body.purpose) {
+            const purposeNorm = await normalizeUserTextFn(body.purpose, {
+              purpose: 'integration purpose',
+              translateText: deps.translateText,
+              ...deps.normalizeDeps
+            });
+            body.purpose = purposeNorm.text;
+          }
+        } else if (kind === 'rename') {
+          const nameNorm = await normalizeUserTextFn(body.name || body.appName || body.newName, {
+            purpose: 'app name',
+            allowBrandShortcut: true,
+            translateText: deps.translateText,
+            ...deps.normalizeDeps
+          });
+          body.name = nameNorm.text;
+          body.appName = nameNorm.text;
+          body.newName = nameNorm.text;
+        }
+      } catch (normErr) {
+        if (normErr && normErr.code === TRANSLATION_ERROR_CODE) {
+          return sendTranslationFailure(res, normErr);
+        }
+        throw normErr;
+      }
+
+      const { specV2, addedItem } = applyQuickAddFn(current, body);
       const saved = await saveSpecV2Atomic(specId, specV2, {
         launchChecklistState: specV2.checklistState || data.launchChecklistState || {}
       });
@@ -608,9 +735,14 @@ function createSprint8SpecRouter(deps = {}) {
         specId,
         version: saved.version,
         addedItem,
-        specV2: saved
+        nameSuggested:
+          kind === 'rename' ? false : saved?.metadata?.nameSuggested ?? current?.metadata?.nameSuggested,
+        specV2: sanitizeSpecForOutput(saved)
       });
     } catch (err) {
+      if (err && err.code === TRANSLATION_ERROR_CODE) {
+        return sendTranslationFailure(res, err);
+      }
       return mapError(err, next, 'Failed to apply Quick-Add');
     }
   });
@@ -622,9 +754,25 @@ function createSprint8SpecRouter(deps = {}) {
   router.post('/:specId/ask-ai', authOptional, async (req, res, next) => {
     try {
       const specId = cleanString(req.params.specId);
-      const question = cleanString(req.body?.question);
-      if (!question) {
+      const questionRaw = cleanString(req.body?.question);
+      if (!questionRaw) {
         throw createHttpError('Please ask a question about this Spec.', 400, 'VALIDATION_ERROR');
+      }
+
+      // Sprint 13: questions may be any language; answers are always English.
+      let question = questionRaw;
+      try {
+        const normalizedQ = await normalizeUserTextFn(questionRaw, {
+          purpose: 'product question',
+          translateText: deps.translateText,
+          ...deps.normalizeDeps
+        });
+        question = normalizedQ.text || questionRaw;
+      } catch (normErr) {
+        if (normErr && normErr.code === TRANSLATION_ERROR_CODE) {
+          return sendTranslationFailure(res, normErr);
+        }
+        throw normErr;
       }
 
       let specV2 = null;
@@ -661,6 +809,7 @@ function createSprint8SpecRouter(deps = {}) {
       const result = await answerAskAiFn(specV2, question, {
         skipLlm: deps.skipLlm === true,
         answerWithLlm: deps.answerWithLlm,
+        englishOnly: true,
         ...deps.askAiDeps
       });
 
@@ -682,6 +831,9 @@ function createSprint8SpecRouter(deps = {}) {
         suggestedFollowUps: result.suggestedFollowUps || []
       });
     } catch (err) {
+      if (err && err.code === TRANSLATION_ERROR_CODE) {
+        return sendTranslationFailure(res, err);
+      }
       return mapError(err, next, 'Failed to answer Ask AI question');
     }
   });

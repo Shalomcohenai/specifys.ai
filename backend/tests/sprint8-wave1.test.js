@@ -376,15 +376,15 @@ describe('Sprint 8 Wave 1 — HTTP routes', () => {
     });
   });
 
-  test('POST /wizard-generate validates missing fields with friendly 400', async () => {
+  test('POST /wizard-generate validates missing idea summary with friendly 400 (appName optional)', async () => {
     await withSprint8Server({ specRouter, telemetryRouter }, async (base) => {
       const res = await request(base, 'POST', '/api/v2/spec/wizard-generate', {
         token: 'ok',
         body: { appName: '', ideaSummary: '' }
       });
       assert.equal(res.status, 400);
-      assert.match(res.json.error, /app name/i);
       assert.match(res.json.error, /idea|summary/i);
+      assert.doesNotMatch(res.json.error, /app name/i);
     });
   });
 
