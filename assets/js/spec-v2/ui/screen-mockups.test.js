@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   FORBIDDEN_TYPE_NAMES,
+  actionButtonLabel,
   inferScreenKind,
   isColumnHeaderRow,
   renderScreenMockupHtml,
@@ -87,6 +88,45 @@ test('button component type always renders as a button with its own label', () =
   assert.match(html, /data-testid="mockup-slots"|data-testid="mockup-slot-selected"/);
   // Confirm booking must not appear only as a list row of grey boxes.
   assert.doesNotMatch(html, /s2-mockup__list-name[^>]*>Confirm booking</);
+});
+
+test('actionButtonLabel uses whole words and prefers the screen name', () => {
+  const cont = { type: 'primary-button', label: 'Continue' };
+  assert.equal(
+    actionButtonLabel(cont, {
+      name: 'Client List',
+      purpose: 'see clients and add new ones'
+    }),
+    'Add client'
+  );
+  assert.equal(
+    actionButtonLabel(cont, {
+      name: 'Dashboard',
+      purpose: 'overview with sending digests'
+    }),
+    'Continue with Dashboard'
+  );
+  assert.equal(
+    actionButtonLabel(cont, { name: 'Address Book', purpose: 'add contacts' }),
+    'Continue with Address Book'
+  );
+  assert.equal(
+    actionButtonLabel(cont, { name: 'News Feed', purpose: 'new posts arrive here' }),
+    'Continue with News Feed'
+  );
+  assert.equal(
+    actionButtonLabel(cont, { name: 'Renewals', purpose: 'renew subscriptions' }),
+    'Continue with Renewals'
+  );
+  assert.equal(actionButtonLabel(cont, { name: 'Checkout', purpose: 'pay now' }), 'Continue');
+  assert.equal(
+    actionButtonLabel(cont, { name: 'Booking', purpose: 'pick a time' }),
+    'Confirm Booking'
+  );
+  assert.equal(
+    actionButtonLabel(cont, { name: 'Settings', purpose: 'update preferences' }),
+    'Save'
+  );
 });
 
 test('destructive primary labels become create or continue actions', () => {

@@ -48,3 +48,16 @@ test('empty coreGoals fall back to requirement titles', () => {
   assert.match(html, /Client list/);
   assert.doesNotMatch(html, /Nothing listed yet/);
 });
+
+test('authored coreGoals keep every chosen feature (no 5-item cap)', () => {
+  const goals = [
+    'One',
+    'Two',
+    'Three',
+    'Four',
+    'Five',
+    'Six',
+    'Seven'
+  ];
+  assert.deepEqual(resolveCoreGoals({ coreGoals: goals }, []), goals);
+});

@@ -82,7 +82,7 @@ const GENERATED_STYLE_SPEC = {
     valueProposition: 'Book a cut without calling',
     coreGoals: [],
     nonGoals: [
-      'Ship only the first 2 must-have flows in week one',
+      'No extra features beyond the must-haves in the first release',
       'No second product until the first launch goal is reached',
       'No native mobile app for the first release'
     ],
@@ -391,6 +391,16 @@ test('generated-style preview has no sideways scroll on every tab from 320 to 14
         await expect(page.locator('.s2-architecture')).toContainText(/sends and receives data|saves and reads/i);
         await expect(page.locator('.s2-architecture')).not.toContainText(/HTTPS JSON/i);
         await expect(page.getByTestId('architecture-tech-details')).toBeVisible();
+        if (width < 768) {
+          const stack = page.getByTestId('architecture-phone-stack');
+          await expect(stack).toBeVisible();
+          const sizes = await stack.evaluate((el) => {
+            const nodes = [...el.querySelectorAll('.s2-arch-stack__label, .s2-arch-stack__edge-text')];
+            return nodes.map((n) => Number.parseFloat(getComputedStyle(n).fontSize));
+          });
+          expect(sizes.length).toBeGreaterThan(0);
+          expect(sizes.every((px) => px >= 12)).toBe(true);
+        }
       }
       if (/Launch & Marketing/i.test(String(tab))) {
         await expect(page.locator('.s2-gtm')).not.toContainText(/Source: generated/i);

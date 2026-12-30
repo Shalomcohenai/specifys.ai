@@ -682,6 +682,80 @@ body.spec-v2-page {
   overflow-x: hidden;
 }
 
+/* Phone: stacked boxes with connection text between — never shrink graph labels. */
+.s2-arch-stack {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.s2-arch-stack__node {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--s2-line);
+  border-radius: 12px;
+  background: var(--s2-surface, #fff);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.s2-arch-stack__type {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--s2-ink-soft);
+}
+
+.s2-arch-stack__label,
+.s2-arch-stack__edge-text {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--s2-ink);
+  overflow-wrap: anywhere;
+}
+
+.s2-arch-stack__label {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.s2-arch-stack__edge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.15rem 0.5rem;
+  color: var(--s2-ink-soft);
+  text-align: center;
+}
+
+.s2-arch-stack__edge-arrow {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.s2-arch-stack__edge-text {
+  font-size: 12px;
+  font-weight: 550;
+}
+
+@media (max-width: 767px) {
+  .s2-arch-canvas {
+    display: none;
+  }
+
+  .s2-arch-stack {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
 .s2-tech-details {
   margin-top: 1rem;
   border: 1px solid var(--s2-line);

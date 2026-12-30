@@ -1864,10 +1864,12 @@ function buildDeterministicSpecV2Legacy(input = {}) {
       targetUsers,
       coreValue: oneLiner,
       valueProposition: oneLiner,
-      coreGoals: (featureList.length
-        ? featureList
-        : requirements.map((req) => cleanString(req.title)).filter(Boolean)
-      ).slice(0, 5),
+      coreGoals: featureList.length
+        ? featureList.slice()
+        : requirements
+            .map((req) => cleanString(req.title))
+            .filter(Boolean)
+            .slice(0, 5),
       successMetrics: successMetrics.slice(),
       constraints: nonGoals.slice(),
       nonGoals: nonGoals.slice(),

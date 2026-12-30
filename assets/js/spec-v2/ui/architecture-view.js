@@ -189,30 +189,85 @@ export function resolveLabelCollisions(placements, nodeBoxes) {
 
 /**
  * Turn technical edge labels into plain words for founders.
+ * Matches protocol tokens as whole words so "rest" ≠ "restaurant",
+ * "auth" ≠ "author", and "job" ≠ "job listings".
+ * Plain sentences with no protocol tokens are left unchanged.
  * @param {string} raw
  * @returns {string}
  */
 export function plainArchitectureEdgeLabel(raw) {
   const text = String(raw || '').trim();
   if (!text) return '';
-  if (/https\s*json|json\s*over\s*https|rest|graphql/i.test(text)) return 'sends and receives data';
-  if (/read\s*\/?\s*write|sql|query|queries|row sets|crud/i.test(text)) return 'saves and reads';
-  if (/enqueue|queue|jobs?|async|worker/i.test(text)) return 'runs background work';
-  if (/webhook/i.test(text)) return 'sends updates';
-  if (/oauth|auth|jwt|token/i.test(text)) return 'signs in securely';
+  if (/\bhttps?\s*json\b|\bjson\s*over\s*https\b|\brest\b|\bgraphql\b/i.test(text)) {
+    return 'sends and receives data';
+  }
+  if (/\bread\s*\/?\s*write\b|\bsql\b|\bquer(?:y|ies)\b|\brow sets\b|\bcrud\b/i.test(text)) {
+    return 'saves and reads';
+  }
+  // "job listings" stays; "queue jobs" / lone "jobs" become background work.
+  if (
+    /\benqueue\b|\bqueue\b|\basync\b|\bworker\b|\bjobs?\b(?!\s+listings?\b)/i.test(text)
+  ) {
+    return 'runs background work';
+  }
+  if (/\bwebhook\b/i.test(text)) return 'sends updates';
+  if (/\boauth\b|\bauth\b|\bjwt\b|\btoken\b/i.test(text)) return 'signs in securely';
   return text;
+}
+
+/**
+ * Drop ids, foreign keys, and timestamps; turn remaining field names into plain words.
+ * @param {string} raw
+ * @returns {string}
+ */
+export function plainFieldLabel(raw) {
+  const name = String(raw || '').trim();
+  if (!name) return '';
+  const compact = name.replace(/[^a-zA-Z0-9]+/g, '').toLowerCase();
+  if (!compact) return '';
+  if (/^(id|uuid|guid)$/i.test(compact)) return '';
+  if (/(^|_)(id|uuid|guid)$/i.test(name) || /Id$|UUID$|Guid$/.test(name)) return '';
+  if (/^(created|updated|deleted|modified)(at|on)?$/i.test(compact)) return '';
+  if (/^(created|updated|deleted|modified)_?(at|on)$/i.test(name)) return '';
+  if (/timestamp|datetime/i.test(compact) && /^(created|updated|deleted|modified)/i.test(compact)) {
+    return '';
+  }
+  const words = name
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ');
+  const known = {
+    fullname: 'full name',
+    firstname: 'first name',
+    lastname: 'last name',
+    duedate: 'due date',
+    emailaddress: 'email',
+    phonenumber: 'phone number',
+    status: 'status',
+    title: 'title',
+    name: 'name',
+    amount: 'amount',
+    price: 'price',
+    client: 'client',
+    when: 'when'
+  };
+  const key = words.replace(/\s+/g, '');
+  if (known[key]) return known[key];
+  return words;
 }
 
 /**
  * One plain sentence describing a data model for the open summary list.
  * @param {object} model
  */
-function plainDataModelSentence(model) {
+export function plainDataModelSentence(model) {
   const name = String(model?.name || 'Record').trim() || 'Record';
   const fields = Array.isArray(model?.fields) ? model.fields : [];
   const fieldNames = fields
     .map((f) => (typeof f === 'string' ? f : f?.name || ''))
-    .map((n) => String(n || '').trim())
+    .map((n) => plainFieldLabel(n))
     .filter(Boolean)
     .slice(0, 3);
   if (fieldNames.length) {
@@ -382,6 +437,63 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
       ])
     : el('p', { class: 's2-empty' }, 'No data models yet.');
 
+  // Phone / tablet: stack boxes with connection text between them (readable ≥12px).
+  // Desktop keeps the interactive graph; CSS toggles which surface is visible.
+  const phoneStackItems = [];
+  const stackShown = new Set();
+  for (const edge of architecture.edges || []) {
+    const from = byId.get(edge.from);
+    const to = byId.get(edge.to);
+    if (!from || !to) continue;
+    if (!stackShown.has(from.id)) {
+      phoneStackItems.push(
+        el('li', { class: 's2-arch-stack__node', 'data-node-id': from.id }, [
+          el('span', { class: 's2-arch-stack__type' }, escapeHtml(from.type || '')),
+          el('span', { class: 's2-arch-stack__label' }, escapeHtml(from.label || from.id))
+        ])
+      );
+      stackShown.add(from.id);
+    }
+    const stackLabel = plainArchitectureEdgeLabel(edge.label || edge.protocol || '');
+    if (stackLabel) {
+      phoneStackItems.push(
+        el('li', { class: 's2-arch-stack__edge', 'aria-hidden': 'true' }, [
+          el('span', { class: 's2-arch-stack__edge-arrow' }, '↓'),
+          el('span', { class: 's2-arch-stack__edge-text' }, escapeHtml(stackLabel))
+        ])
+      );
+    }
+    if (!stackShown.has(to.id)) {
+      phoneStackItems.push(
+        el('li', { class: 's2-arch-stack__node', 'data-node-id': to.id }, [
+          el('span', { class: 's2-arch-stack__type' }, escapeHtml(to.type || '')),
+          el('span', { class: 's2-arch-stack__label' }, escapeHtml(to.label || to.id))
+        ])
+      );
+      stackShown.add(to.id);
+    }
+  }
+  for (const node of nodes) {
+    if (stackShown.has(node.id)) continue;
+    phoneStackItems.push(
+      el('li', { class: 's2-arch-stack__node', 'data-node-id': node.id }, [
+        el('span', { class: 's2-arch-stack__type' }, escapeHtml(node.type || '')),
+        el('span', { class: 's2-arch-stack__label' }, escapeHtml(node.label || node.id))
+      ])
+    );
+  }
+  const phoneStack = phoneStackItems.length
+    ? el(
+        'ol',
+        {
+          class: 's2-arch-stack',
+          'data-testid': 'architecture-phone-stack',
+          'aria-label': 'How the parts connect'
+        },
+        phoneStackItems
+      )
+    : '';
+
   return el('section', { class: 's2-architecture' }, [
     el('header', { class: 's2-section-header' }, [
       el('p', { class: 's2-kicker' }, 'How It Works'),
@@ -410,14 +522,15 @@ export function renderArchitectureHtml(architecture = {}, dataModels = []) {
         )
       ]
     ),
+    phoneStack,
     dataSummary,
     technicalDetails
   ]);
 }
 
 /**
- * Scale the System Graph stage to fit the canvas width on every viewport
- * so the page never scrolls sideways from 320–1440.
+ * Scale the System Graph stage to fit on wide viewports only.
+ * Below 768px the phone stack is shown instead — never shrink graph text.
  * @param {HTMLElement|null} canvas
  * @returns {() => void} cleanup
  */
@@ -431,7 +544,8 @@ export function fitArchitectureCanvas(canvas) {
 
   const apply = () => {
     const available = canvas.clientWidth;
-    if (designW > 0 && available > 0 && designW > available) {
+    const wide = window.innerWidth >= 768;
+    if (wide && designW > 0 && available > 0 && designW > available) {
       const scale = available / designW;
       stage.style.transform = `scale(${scale})`;
       stage.style.transformOrigin = 'top left';

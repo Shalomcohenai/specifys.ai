@@ -278,24 +278,84 @@ const DESTRUCTIVE_CTA =
   /^(cancel|delete|remove|discard|close)(\s|$)/i;
 
 /**
+ * Whole-word match so "add" does not hit "address" and "new" does not hit "renew"/"news".
+ * @param {string} text
+ * @param {string} alternation  // e.g. "add|create|start"
+ */
+function hasWholeWord(text, alternation) {
+  return new RegExp(`(?:^|[^a-z0-9])(?:${alternation})(?=[^a-z0-9]|$)`, 'i').test(
+    String(text || '')
+  );
+}
+
+/**
  * Prefer create / continue wording. Never use cancel, delete, or remove as the green CTA.
+ * Decide from the screen name first; use purpose only when it yields a natural short phrase.
  * @param {object} component
  * @param {object} [screen]
  */
-function actionButtonLabel(component, screen) {
+export function actionButtonLabel(component, screen) {
   const raw = safeLabel(component, '');
   if (raw && !/^continue$/i.test(raw) && !DESTRUCTIVE_CTA.test(raw)) return raw;
-  const screenName = String(screen?.name || '').trim();
+  const name = String(screen?.name || '').trim();
   const purpose = String(screen?.purpose || screen?.plainSummary || '').trim();
-  const blob = `${screenName} ${purpose}`;
-  if (/book|appoint|schedule|shift|reserv/i.test(blob)) return screenName ? `Confirm ${screenName}` : 'Confirm';
-  if (/create|add|new|start/i.test(blob)) return screenName ? `Create ${screenName}` : 'Create';
-  if (/report|submit|send/i.test(blob)) return screenName ? `Submit ${screenName}` : 'Submit';
-  if (/save|prefer|setting|account|profile/i.test(blob)) return 'Save';
-  if (/map|sight/i.test(blob)) return 'Share location';
-  if (/chat|message/i.test(blob)) return 'Send message';
-  if (/earn|pay|wallet|checkout/i.test(blob)) return 'Continue';
-  if (screenName) return `Continue with ${screenName}`;
+
+  // Name-first for strong screen kinds (avoid purpose traps like address/renew/news).
+  if (hasWholeWord(name, 'booking|appointments?|schedules?|shifts?|reservations?')) {
+    return name ? `Confirm ${name}` : 'Confirm';
+  }
+  if (/^book\b/i.test(name) && !/\baddress\b/i.test(name)) {
+    return name ? `Confirm ${name}` : 'Confirm';
+  }
+  if (hasWholeWord(name, 'checkout|payments?|wallet')) {
+    return 'Continue';
+  }
+  if (hasWholeWord(name, 'settings?|account|profile|preferences?')) {
+    return 'Save';
+  }
+  if (hasWholeWord(name, 'chat|messages?')) {
+    return 'Send message';
+  }
+  if (hasWholeWord(name, 'map|sights?')) {
+    return 'Share location';
+  }
+  if (hasWholeWord(name, 'reports?')) {
+    return name ? `Submit ${name}` : 'Submit';
+  }
+  if (/\baddress\s+book\b/i.test(name) || hasWholeWord(name, 'renewals?|news')) {
+    return name ? `Continue with ${name}` : 'Continue';
+  }
+
+  // Purpose only when it forms a natural short CTA (e.g. "Add client").
+  const purposeAdd = purpose.match(/\badd(?:\s+(?:a|an|the|new))?\s+([a-z][a-z\s]{1,28}?)\b/i);
+  if (purposeAdd) {
+    let object = String(purposeAdd[1] || '')
+      .replace(/\b(ones?|items?|entries)\b/gi, '')
+      .trim()
+      .replace(/\s+/g, ' ');
+    // "add new ones" → empty after stripping; use the noun before "and add…".
+    if (!object) {
+      const before = purpose.match(/\b([a-z]+)\b(?:\s+and)?\s+add\b/i);
+      object = before ? String(before[1] || '').replace(/s$/i, '') : '';
+    }
+    if (object && object.split(' ').length <= 3 && !/address|renew|news/i.test(object)) {
+      return `Add ${object}`;
+    }
+  }
+
+  if (hasWholeWord(name, 'dashboard|home|overview|feed|list')) {
+    return name ? `Continue with ${name}` : 'Continue';
+  }
+
+  // Remaining purpose heuristics — whole words only.
+  if (hasWholeWord(purpose, 'create|start') && name) return `Create ${name}`;
+  if (hasWholeWord(purpose, 'submit|report') && name) return `Submit ${name}`;
+  if (hasWholeWord(purpose, 'save')) return 'Save';
+  if (hasWholeWord(purpose, 'send') && hasWholeWord(purpose, 'messages?')) {
+    return 'Send message';
+  }
+
+  if (name) return `Continue with ${name}`;
   return 'Continue';
 }
 

@@ -1008,9 +1008,8 @@ function buildSafeIdeaSpec(input = {}) {
     explicitUsers: Boolean(cleanString(input.targetUsers))
   });
   const ideaLower = `${ideaSummary} ${finalFeatures.join(' ')}`.toLowerCase();
-  const flowCount = Math.max(finalFeatures.length, 2);
   const nonGoals = [
-    `Ship only the first ${flowCount} must-have flows in week one`,
+    'No extra features beyond the must-haves in the first release',
     'No second product until the first launch goal is reached',
     'No native mobile app for the first release'
   ];
@@ -1302,10 +1301,12 @@ function buildSafeIdeaSpec(input = {}) {
       targetUsers,
       coreValue: oneLiner,
       valueProposition: oneLiner,
-      coreGoals: (finalFeatures.length
-        ? finalFeatures
-        : requirements.map((req) => cleanString(req.title)).filter(Boolean)
-      ).slice(0, 5),
+      coreGoals: finalFeatures.length
+        ? finalFeatures.slice()
+        : requirements
+            .map((req) => cleanString(req.title))
+            .filter(Boolean)
+            .slice(0, 5),
       successMetrics: successMetrics.slice(),
       constraints: nonGoals.slice(),
       nonGoals: nonGoals.slice(),
