@@ -60,14 +60,23 @@ test.describe('Decluttered Spec 2.0 + Workspace toolbars', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${baseURL}/pages/spec-v2.html?demo=1&id=saas-crm`);
-    await page.waitForSelector('[data-testid="tools-menu-toggle"]', { timeout: 20000 });
+    await page.waitForSelector('[data-testid="more-menu-toggle"]', { timeout: 20000 });
+    await expect(page.getByTestId('more-menu-toggle')).toBeVisible();
+    await expect(page.getByTestId('tools-menu-toggle')).toBeHidden();
+    await expect(page.getByTestId('export-menu-toggle')).toBeHidden();
     await page.screenshot({
       path: path.join(ARTIFACTS, 'spec-v2-toolbar-decluttered-390.png'),
       fullPage: false
     });
-    await openMenu(page, 'tools-menu-toggle');
+    await openMenu(page, 'more-menu-toggle');
     await page.waitForTimeout(50);
-    const mobilePanel = page.getByTestId('tools-menu-panel');
+    const mobilePanel = page.getByTestId('more-menu-panel');
+    await expect(mobilePanel).toBeVisible();
+    await expect(mobilePanel).toContainText('New Spec 2.0');
+    await expect(mobilePanel).toContainText('Generate Launch & Marketing');
+    await expect(mobilePanel.getByTestId('more-new-spec-btn')).toBeVisible();
+    await expect(mobilePanel.getByTestId('more-export-client-brief')).toBeVisible();
+    await expect(mobilePanel.getByTestId('more-export-share-link')).toBeVisible();
     const mobileBox = await mobilePanel.boundingBox();
     expect(mobileBox.x).toBeGreaterThanOrEqual(-1);
     expect(mobileBox.x + mobileBox.width).toBeLessThanOrEqual(390 + 1);

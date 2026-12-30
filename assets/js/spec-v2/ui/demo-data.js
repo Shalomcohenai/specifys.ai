@@ -4,7 +4,7 @@
  */
 
 import { adaptSpecV2Example } from './example-adapter.js?v=20261228c';
-import { getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261228c';
+import { getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261230f';
 
 export const DEMO_SPEC_ID = 'saas-crm';
 

@@ -2,21 +2,21 @@
  * Spec 2.0 visual-first interactive UI bootstrap.
  */
 
-import { createSpecV2Api } from './spec-v2-api.js?v=20261228c';
-import { createDemoSpecV2 } from './demo-data.js?v=20261228c';
+import { createSpecV2Api } from './spec-v2-api.js?v=20261230f';
+import { createDemoSpecV2 } from './demo-data.js?v=20261230f';
 import { qs, qsa, setHtml, setHtmlIfChanged, escapeHtml } from './dom.js?v=20261228c';
 import { resolveLinkedIds, applyHighlights } from './cross-links.js?v=20261228c';
 import { renderBriefHtml } from './brief-view.js?v=20261230e';
-import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261230b';
-import { renderWireframeHtml } from './wireframe-view.js?v=20261230b';
+import { renderScreenMapHtml, attachMapPan } from './screen-map.js?v=20261230f';
+import { renderWireframeHtml } from './wireframe-view.js?v=20261230f';
 import { renderArchitectureHtml, fitArchitectureCanvas } from './architecture-view.js?v=20261228c';
-import { renderApiExplorerHtml } from './api-explorer.js?v=20261230b';
+import { renderApiExplorerHtml } from './api-explorer.js?v=20261230f';
 import { renderRequirementsHtml } from './requirements-view.js?v=20261230d';
-import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261230b';
+import { renderTasksHtml, buildAgentBriefClipboardText } from './tasks-view.js?v=20261230f';
 import { renderGtmAddonHtml, hydrateLaunchChecksFromSpec } from './gtm-addon.js?v=20261228c';
 import { buildWorkspaceUrl, buildWizardPreviewWorkspaceUrl, isDemoMode } from './nav-links.js?v=20261228c';
 import { adaptSpecV2Example } from './example-adapter.js?v=20261228c';
-import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261228c';
+import { listSpecV2Examples, getSpecV2Example } from '../telemetry/spec-v2-examples-loader.js?v=20261230f';
 import { createSpecV2Telemetry } from '../telemetry/spec-v2-telemetry.js?v=20261228c';
 import {
   ensureAuthSession,
@@ -36,7 +36,7 @@ import {
   TOOLBAR_ICONS,
   bindToolbarMenus
 } from '../../brand/toolbar-menu.js?v=20261228c';
-import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261228c';
+import { getWorkspaceTemplateAsSpec } from './workspace-template-to-spec.js?v=20261230f';
 import { tabIconHtml } from './tab-icons.js?v=20261228c';
 import { exampleShortTitle, exampleCategoryTag, exampleMenuLabel } from './example-meta.js?v=20261228c';
 import {
@@ -59,7 +59,7 @@ import {
   trackJourneyStepAsync,
   trackProCtaJourney
 } from '../../shared/journey/journey-telemetry.js?v=20261230a';
-import { mountSpecFeedbackPrompt } from '../../shared/journey/spec-feedback.js?v=20261230c';
+import { mountSpecFeedbackPrompt } from '../../shared/journey/spec-feedback.js?v=20261230f';
 import { trackFunnelEventAsync } from '../../shared/funnel-telemetry.js?v=20261228a';
 import {
   WIZARD_PREVIEW_STORAGE_KEY,
@@ -76,7 +76,7 @@ import {
   displayAppName,
   renderSpecTitleHtml
 } from './spec-title-edit.js?v=20261230c';
-import { attachCodeTipBehavior } from './spec-codes.js?v=20261230b';
+import { attachCodeTipBehavior } from './spec-codes.js?v=20261230c';
 import { createFirstRunTour } from './first-run-tour.js?v=20261230e';
 
 const MIN_NEW_SPEC_IDEA_LENGTH = 12;
@@ -747,7 +747,9 @@ export function createSpecV2App(root, options = {}) {
             })}
           </div>
         </div>
-        <nav class="s2-tabs" role="tablist" aria-label="Spec views" data-testid="spec-tabs">${tabs}</nav>
+        <div class="s2-tabs-shell" data-role="tabs-shell" data-testid="spec-tabs-shell">
+          <nav class="s2-tabs" role="tablist" aria-label="Spec views" data-testid="spec-tabs">${tabs}</nav>
+        </div>
         <div class="s2-main" data-role="main" role="tabpanel" data-testid="spec-v2-main"></div>
         <div data-role="feedback-slot" data-testid="spec-feedback-slot"></div>
         <div class="s2-toast" data-role="toast" data-testid="spec-v2-toast" hidden></div>
@@ -978,6 +980,40 @@ export function createSpecV2App(root, options = {}) {
     }
   }
 
+  function syncTabsFade() {
+    const tabs = qs(root, '[data-testid="spec-tabs"]');
+    const shell = qs(root, '[data-role="tabs-shell"]');
+    if (!tabs || !shell) return;
+    const maxScroll = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
+    const canScroll = maxScroll > 2;
+    shell.classList.toggle('is-scrollable', canScroll);
+    shell.classList.toggle('is-at-start', !canScroll || tabs.scrollLeft <= 1);
+    shell.classList.toggle('is-at-end', !canScroll || tabs.scrollLeft >= maxScroll - 1);
+  }
+
+  function syncTabsChrome() {
+    const tabs = qs(root, '[data-testid="spec-tabs"]');
+    if (!tabs) return;
+    if (!tabs.dataset.tabsChromeBound) {
+      tabs.dataset.tabsChromeBound = '1';
+      tabs.addEventListener('scroll', () => syncTabsFade(), { passive: true });
+      globalThis.addEventListener?.('resize', () => {
+        const active = qs(tabs, '.s2-tab.is-active');
+        active?.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: 'auto' });
+        syncTabsFade();
+      });
+    }
+    const active = qs(tabs, '.s2-tab.is-active');
+    if (active && typeof active.scrollIntoView === 'function') {
+      try {
+        active.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'auto' });
+      } catch {
+        /* ignore */
+      }
+    }
+    syncTabsFade();
+  }
+
   function paint() {
     const titleSlot = qs(root, '[data-role="title-slot"]');
     const sourcePill = qs(root, '[data-role="source-pill"]');
@@ -1070,6 +1106,7 @@ export function createSpecV2App(root, options = {}) {
       tab.classList.toggle('is-active', on);
       tab.setAttribute('aria-selected', on ? 'true' : 'false');
     });
+    syncTabsChrome();
 
     if (detachPan) {
       detachPan();

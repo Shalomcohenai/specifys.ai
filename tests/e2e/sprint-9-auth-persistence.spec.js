@@ -105,25 +105,33 @@ test.describe('Sprint 9 Wave 1 — Auth readiness, Auth UX & Share UI', () => {
     expect(html).toMatch(/forceDemo[\s\S]*known/);
   });
 
-  test('spec-v2 page bumps cache-bust to 20261230b', async () => {
+  test('spec-v2 and workspace pages stamp every local module and never split versions', async () => {
+    const { assertPagesUseSingleStampedVersions } = await import('./cache-bust-graph.js');
+    assertPagesUseSingleStampedVersions(expect, [
+      'pages/spec-v2.html',
+      'pages/workspace.html',
+      'pages/spec-brief.html',
+      'pages/new-spec.html',
+      'pages/auth.html'
+    ]);
     const specHtml = fs.readFileSync('pages/spec-v2.html', 'utf8');
     const wsHtml = fs.readFileSync('pages/workspace.html', 'utf8');
-    expect(specHtml).toMatch(/\?v=20261230b/);
-    expect(wsHtml).toMatch(/\?v=20261230b/);
     // Entry modules must be dynamically imported so a broken graph can show a boot error.
-    expect(specHtml).toMatch(/await import\('\/assets\/js\/spec-v2\/ui\/app\.js\?v=20261230b'\)/);
+    expect(specHtml).toMatch(/await import\('\/assets\/js\/spec-v2\/ui\/app\.js\?v=[^']+'\)/);
     expect(specHtml).toMatch(/spec-v2-boot-error|showBootError/);
-    expect(wsHtml).toMatch(/await import\('\/assets\/js\/workspace-v2\/app\.js\?v=20261230b'\)/);
+    expect(wsHtml).toMatch(/await import\('\/assets\/js\/workspace-v2\/app\.js\?v=[^']+'\)/);
   });
 
   test('spec-v2 app.js cache-busts critical relative imports', async () => {
-    const appJs = fs.readFileSync('assets/js/spec-v2/ui/app.js', 'utf8');
-    expect(appJs).toMatch(/from '\.\/dom\.js\?v=20261228c'/);
-    expect(appJs).toMatch(/from '\.\/auth-session\.js\?v=20261228c'/);
-    expect(appJs).toMatch(/from '\.\.\/\.\.\/shared\/funnel-telemetry\.js\?v=20261228a'/);
-    expect(appJs).toMatch(/from '\.\.\/\.\.\/shared\/journey\/journey-telemetry\.js\?v=20261230a'/);
-    const authSession = fs.readFileSync('assets/js/spec-v2/ui/auth-session.js', 'utf8');
-    expect(authSession).toMatch(/from '\.\.\/\.\.\/shared\/auth-ready\.js\?v=20261228c'/);
+    const { inspectPageAssetGraph } = await import('./cache-bust-graph.js');
+    const report = inspectPageAssetGraph('pages/spec-v2.html');
+    expect(report.missing).toEqual([]);
+    expect(report.splits).toEqual([]);
+    expect(report.files).toEqual(expect.arrayContaining([
+      'assets/js/spec-v2/ui/app.js',
+      'assets/js/spec-v2/ui/auth-session.js',
+      'assets/js/spec-v2/ui/dom.js'
+    ]));
   });
 
   test('saved Spec Quick-Add, Ask AI, and Share Link hit live APIs with Bearer token', async ({

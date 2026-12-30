@@ -4,7 +4,7 @@
  * Does not dual-write to legacy funnel/analytics trackers.
  */
 
-import { isAllowedJourneyStep, sanitizeJourneyMeta } from './journey-contract.js';
+import { isAllowedJourneyStep, sanitizeJourneyMeta } from './journey-contract.js?v=20261230a';
 import {
   getOrCreateVisitorId,
   getOrCreateSessionId,
@@ -17,8 +17,8 @@ import {
   detectDevice,
   collectAutomationSignals,
   claimDedupeOnce
-} from './journey-ids.js';
-import { mirrorJourneyConversionToGa4 } from './journey-ga4.js';
+} from './journey-ids.js?v=20261230a';
+import { mirrorJourneyConversionToGa4 } from './journey-ga4.js?v=20261230a';
 
 const RENDER_API_DEFAULT = 'https://specifys-ai-backend.onrender.com';
 

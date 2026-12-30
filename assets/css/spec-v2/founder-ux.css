@@ -244,6 +244,40 @@ body.spec-v2-page {
 }
 
 /* Keep tabs visually separate from the action row — tight spacing */
+.s2-tabs-shell {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.s2-tabs-shell::before,
+.s2-tabs-shell::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.75rem;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 1;
+}
+
+.s2-tabs-shell::before {
+  left: 0;
+  background: linear-gradient(to right, var(--s2-bg, #f8fafc), transparent);
+}
+
+.s2-tabs-shell::after {
+  right: 0;
+  background: linear-gradient(to left, var(--s2-bg, #f8fafc), transparent);
+}
+
+.s2-tabs-shell.is-scrollable:not(.is-at-start)::before,
+.s2-tabs-shell.is-scrollable:not(.is-at-end)::after {
+  opacity: 1;
+}
+
 .s2-tabs {
   display: flex;
   flex-wrap: nowrap;
@@ -266,6 +300,33 @@ body.spec-v2-page {
   white-space: nowrap;
   padding-top: 0.4rem;
   padding-bottom: 0.4rem;
+}
+
+@media (max-width: 768px) {
+  .s2-tabs {
+    gap: 0;
+  }
+
+  .s2-tabs .s2-tab {
+    padding: 0.32rem 0.16rem;
+    font-size: 0.68rem;
+  }
+
+  .s2-tabs .s2-tab-inner {
+    gap: 0.14rem;
+  }
+
+  .s2-tabs .s2-tab-icon {
+    width: 11px;
+    height: 11px;
+  }
+
+  .s2-tabs .s2-tab-badge {
+    margin-left: 0.02rem;
+    padding: 0.04rem 0.16rem;
+    font-size: 0.52rem;
+    letter-spacing: 0.01em;
+  }
 }
 
 .s2-main {

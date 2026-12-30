@@ -254,11 +254,16 @@ test.describe('Sprint 10 Track 3 — preview handoff & gallery', () => {
     }
   });
 
-  test('source files keep cache-bust 20261230b for Track 3 surfaces', async () => {
-    const specHtml = fs.readFileSync(path.join(process.cwd(), 'pages/spec-v2.html'), 'utf8');
+  test('source files stamp local modules and keep a single version per page', async () => {
+    const { assertPagesUseSingleStampedVersions } = await import('./cache-bust-graph.js');
+    assertPagesUseSingleStampedVersions(expect, [
+      'pages/spec-v2.html',
+      'pages/workspace.html',
+      'pages/spec-brief.html',
+      'pages/new-spec.html',
+      'pages/auth.html'
+    ]);
     const wsHtml = fs.readFileSync(path.join(process.cwd(), 'pages/workspace.html'), 'utf8');
-    expect(specHtml).toMatch(/\?v=20261230b/);
-    expect(wsHtml).toMatch(/\?v=20261230b/);
     expect(wsHtml).toMatch(/preview=wizard|wizardPreview/);
   });
 });

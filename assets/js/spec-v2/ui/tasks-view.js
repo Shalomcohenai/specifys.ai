@@ -1,6 +1,6 @@
 import { el, escapeHtml } from './dom.js?v=20261228c';
 import { buildWorkspaceUrl } from './nav-links.js?v=20261228c';
-import { renderCodeBadgeHtml } from './spec-codes.js?v=20261230b';
+import { renderCodeBadgeHtml } from './spec-codes.js?v=20261230c';
 
 /**
  * @param {object} task

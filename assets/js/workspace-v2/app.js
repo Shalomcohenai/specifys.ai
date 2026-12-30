@@ -38,8 +38,8 @@ import {
   trackSpecDriftDetected,
   trackNextAgentTaskLaunched
 } from './telemetry/control-plane-telemetry.js?v=20261228c';
-import { listControlPlaneTemplates } from './telemetry/templates-loader.js?v=20261228c';
-import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261228c';
+import { listControlPlaneTemplates } from './telemetry/templates-loader.js?v=20261230f';
+import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261230f';
 import { createDemoWorkspace } from './demo-data.js?v=20261228c';
 import { buildSpecV2Url } from '../spec-v2/ui/nav-links.js?v=20261228c';
 import { trackJourneyStepAsync } from '../shared/journey/journey-telemetry.js?v=20261230a';

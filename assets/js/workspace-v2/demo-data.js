@@ -4,7 +4,7 @@
  */
 
 import { REQ_STATUSES } from './constants.js?v=20261228c';
-import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261228c';
+import { adaptTemplateToWorkspace } from './template-adapter.js?v=20261230f';
 import { getSpecExampleAsWorkspace } from './spec-example-to-workspace.js?v=20261228c';
 import {
   DEFAULT_WORKSPACE_SPEC_ID,

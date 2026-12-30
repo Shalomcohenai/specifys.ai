@@ -256,10 +256,14 @@ test.describe('Sprint 11 Track 2 frontend', () => {
     expect(consoleErrors.filter((e) => !unavailableInTests.test(e))).toEqual([]);
   });
 
-  test('source files keep Sprint 13 cache-bust for Track 2 surfaces', async () => {
-    const specHtml = fs.readFileSync(path.join(process.cwd(), 'pages/spec-v2.html'), 'utf8');
-    const wsHtml = fs.readFileSync(path.join(process.cwd(), 'pages/workspace.html'), 'utf8');
-    expect(specHtml).toMatch(/\?v=20261230b/);
-    expect(wsHtml).toMatch(/\?v=20261230b/);
+  test('source files stamp local modules and keep a single version per page', async () => {
+    const { assertPagesUseSingleStampedVersions } = await import('./cache-bust-graph.js');
+    assertPagesUseSingleStampedVersions(expect, [
+      'pages/spec-v2.html',
+      'pages/workspace.html',
+      'pages/spec-brief.html',
+      'pages/new-spec.html',
+      'pages/auth.html'
+    ]);
   });
 });

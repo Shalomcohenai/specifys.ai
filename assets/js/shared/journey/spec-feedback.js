@@ -4,8 +4,8 @@
  * Shown once per generated spec. Text is submitted as plain text (never as HTML).
  */
 
-import { submitSpecFeedback } from './journey-telemetry.js';
-import { claimDedupeOnce } from './journey-ids.js';
+import { submitSpecFeedback } from './journey-telemetry.js?v=20261230a';
+import { claimDedupeOnce } from './journey-ids.js?v=20261230a';
 
 const FEEDBACK_SHOWN_PREFIX = 'specifys_feedback_shown:';
 

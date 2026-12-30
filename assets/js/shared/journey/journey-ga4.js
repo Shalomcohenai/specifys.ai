@@ -7,8 +7,8 @@ import {
   GA4_MEASUREMENT_ID_PRIMARY,
   GA4_CONVERSION_PARAM_ALLOWLIST,
   isGa4ConversionStep
-} from './journey-contract.js';
-import { shouldSuppressThirdPartyAnalytics } from './journey-ids.js';
+} from './journey-contract.js?v=20261230a';
+import { shouldSuppressThirdPartyAnalytics } from './journey-ids.js?v=20261230a';
 
 const GA4_PARAM_SET = new Set(GA4_CONVERSION_PARAM_ALLOWLIST);
 
